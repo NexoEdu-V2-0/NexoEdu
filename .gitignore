@@ -14,3 +14,8 @@ out/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Cliente de Prisma generado (se crea con `prisma generate`)
+apps/api/src/generated/
+next-env.d.ts
+*.tsbuildinfo

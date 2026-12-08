@@ -1,0 +1,10 @@
+# Lo que no debe entrar al contexto de Docker: dependencias, compilados y secretos.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/src/generated
+**/.env
+**/.env.*
+!**/.env.example
+.git
