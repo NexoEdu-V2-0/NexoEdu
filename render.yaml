@@ -1,0 +1,29 @@
+# Blueprint de Render: describe la API del entorno de pruebas.
+# Render lo lee al crear el servicio desde "New > Blueprint". Solo define cómo
+# correr el contenedor; la imagen es la misma que usaría la Alcaldía.
+services:
+  - type: web
+    name: nexoedu-api
+    runtime: docker
+    plan: free
+    # Misma región que la base de Supabase (us-east-1) para que las consultas sean rápidas.
+    region: virginia
+    branch: develop
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # Apagado a propósito: GitHub Actions primero migra la base y luego
+    # dispara el despliegue con el Deploy Hook (ver .github/workflows/deploy-api.yml).
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # En pruebas sí publicamos Swagger (/docs) para que el equipo pruebe la API.
+      # En producción (Alcaldía) va en "false" para no exponer las rutas internas.
+      - key: SWAGGER_ENABLED
+        value: "true"
+      # Valores secretos: Render los pide al crear el servicio y no se guardan en el repo.
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

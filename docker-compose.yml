@@ -1,0 +1,62 @@
+# Levanta NexoEdu completo en local, igual que se desplegaría en un servidor propio:
+#   docker compose up --build
+# Web: http://localhost:3000  ·  API: http://localhost:3001/health
+# Los valores de aquí son solo para desarrollo local; nunca uses estas contraseñas en otro entorno.
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: nexoedu
+      POSTGRES_PASSWORD: nexoedu
+      POSTGRES_DB: nexoedu
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexoedu -d nexoedu"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Paso aparte: aplica las migraciones y termina. La API espera a que acabe bien.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrator
+    environment:
+      DIRECT_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
+      CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "3001:3001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      # Dentro de la red de Docker la API se llama "api".
+      API_URL: http://api:3001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

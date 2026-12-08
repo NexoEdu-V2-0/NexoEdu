@@ -1,0 +1,119 @@
+# Despliegue de NexoEdu
+
+Este documento explica cómo corre NexoEdu en el **entorno de pruebas** y cómo
+repetirlo en cualquier otro servidor (por ejemplo, el de la Alcaldía).
+La decisión de fondo está en el ADR 0002 (entorno de pruebas portable).
+
+## Resumen
+
+| Pieza | Dónde corre en pruebas | Qué se despliega | Cuándo |
+|---|---|---|---|
+| Web (`apps/web`) | Vercel | Next.js | Cada push a `develop`, y un preview por cada PR |
+| API (`apps/api`) | Render (plan Free, Docker) | `apps/api/Dockerfile` | Lo dispara GitHub Actions después de migrar |
+| Base de datos | Supabase (solo como PostgreSQL) | Migraciones de Prisma | GitHub Actions, antes de desplegar la API |
+
+La rama que se despliega es **`develop`**. `main` queda para demos y para la Alcaldía.
+
+## Variables de entorno
+
+Los valores reales **nunca** van al repositorio: viven en el panel de cada servicio
+o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
+
+| Dónde | Variable | Valor en pruebas |
+|---|---|---|
+| Render | `DATABASE_URL` | Supabase, *Transaction pooler* (puerto 6543) |
+| Render | `CORS_ORIGINS` | URL de Vercel y el patrón de sus previews, separados por coma |
+| Render | `NODE_ENV` | `production` (ya viene en `render.yaml`) |
+| Render | `SWAGGER_ENABLED` | `true` en pruebas (ya viene en `render.yaml`); `false` en producción |
+| Vercel | `API_URL` | URL pública de la API en Render |
+| GitHub, environment `pruebas` | `DIRECT_URL` | Supabase, *Session pooler* (puerto 5432) |
+| GitHub, environment `pruebas` | `RENDER_DEPLOY_HOOK_URL` | Deploy Hook del servicio en Render |
+
+### ¿Por qué dos URLs de base de datos?
+
+- **`DATABASE_URL` (pooler de transacciones):** la API hace muchas consultas cortas.
+  El pooler reparte pocas conexiones reales entre todas, y así no se agota el límite
+  de conexiones del plan gratis.
+- **`DIRECT_URL` (pooler de sesión):** las migraciones necesitan una conexión que dure
+  toda la operación, y con el pooler de transacciones fallan.
+  No usamos la "conexión directa" de Supabase porque solo funciona por IPv6, y ni
+  Render ni GitHub Actions salen por IPv6.
+- En un PostgreSQL propio, sin pooler, las dos variables pueden tener la misma URL.
+
+## Cómo se despliega la API
+
+`.github/workflows/deploy-api.yml` se ejecuta con cada push a `develop` que toque la API:
+
+1. `prisma migrate deploy` aplica las migraciones pendientes con `DIRECT_URL`.
+2. Si todo salió bien, llama al Deploy Hook de Render, que construye la imagen y la publica.
+
+En Render el auto-deploy está **apagado** a propósito: si Render desplegara solo,
+la API nueva podría arrancar antes de que existan las tablas que necesita.
+Si la migración falla, la API anterior sigue funcionando.
+
+> La API **nunca** migra al arrancar. Migrar es un paso aparte del despliegue.
+
+## Documentación de la API (Swagger)
+
+La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
+`/docs-json` (especificación en JSON). La controla `SWAGGER_ENABLED`:
+
+- **Pruebas:** `true`, para que el equipo pruebe los endpoints desde el navegador.
+- **Producción (Alcaldía):** `false`, para no exponer las rutas internas.
+- Si no se define, se publica en desarrollo y se oculta cuando `NODE_ENV=production`.
+
+## Previews por PR
+
+- **Web:** Vercel crea una URL de preview en cada PR y la comenta en GitHub. El preview
+  usa la API de pruebas compartida.
+- **API:** no tiene preview. Necesitaría su propia base de datos; si todos compartieran
+  la de pruebas, las migraciones de un PR sin aprobar romperían la base del equipo.
+
+## Configuración inicial (una sola vez)
+
+### 1. Supabase
+
+1. Crear el proyecto `nexoedu-pruebas` en la región **East US (North Virginia)**.
+   Guardar la contraseña de la base en un gestor de contraseñas.
+2. *Project Settings → Data API*: **desactivarla**. Supabase expone por defecto las
+   tablas por HTTP; como solo lo usamos como PostgreSQL, apagarla evita que una tabla
+   quede legible desde internet.
+3. Botón **Connect**: copiar la cadena *Transaction pooler* (para `DATABASE_URL`) y la
+   *Session pooler* (para `DIRECT_URL`), reemplazando `[YOUR-PASSWORD]`.
+
+### 2. Render
+
+1. *New → Blueprint* y elegir este repositorio: Render lee `render.yaml`.
+2. Pegar `DATABASE_URL` y `CORS_ORIGINS` cuando los pida.
+3. En el servicio: *Settings → Deploy Hook*, copiar la URL (es secreta: quien la tenga
+   puede disparar despliegues).
+
+### 3. GitHub
+
+1. *Settings → Environments → New environment* `pruebas`.
+2. Agregar los secretos `DIRECT_URL` y `RENDER_DEPLOY_HOOK_URL`.
+
+### 4. Vercel
+
+1. *Add New → Project* e importar el repositorio.
+2. *Root Directory*: `apps/web`. Vercel detecta Next.js y pnpm solo.
+3. Variable `API_URL` con la URL de Render.
+4. *Settings → Environments → Production*: rama `develop`.
+
+## Llevarlo a otro servidor (Alcaldía)
+
+Sin cambiar código:
+
+1. Base: `pg_dump` de Supabase y `pg_restore` en su PostgreSQL (todos los schemas).
+2. Migraciones: `docker build -f apps/api/Dockerfile --target migrator -t nexoedu-migrate .`
+   y correrla con `DIRECT_URL`.
+3. API y web: construir las imágenes con sus Dockerfiles y correrlas con sus variables.
+4. `docker-compose.yml` en la raíz muestra cómo encajan las piezas y sirve de ensayo local:
+   `docker compose up --build`.
+
+## Limitaciones del plan gratis
+
+- Render apaga la API tras 15 minutos sin tráfico y tarda cerca de un minuto en
+  despertar. Antes de una demo, abrir la web un minuto antes.
+- Supabase pausa los proyectos gratis tras unos días sin actividad; se reactivan desde el panel.
+- Render no permite `preDeployCommand` en el plan gratis; por eso las migraciones van en GitHub Actions.
