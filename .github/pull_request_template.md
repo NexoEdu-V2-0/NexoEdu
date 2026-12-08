@@ -4,7 +4,7 @@
 
 ## Ticket de Jira
 
-<!-- Ej: NEXO-12. El título del PR debe ser: type(scope): summary [NEXO-12] -->
+<!-- Ej: NEXOEDU-12. El título del PR debe ser: type(scope): summary [NEXOEDU-12] -->
 
 ## Tipo de cambio
 

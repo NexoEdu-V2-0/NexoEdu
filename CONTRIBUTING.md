@@ -18,18 +18,18 @@ Nadie hace push directo a `main` ni a `develop`: todo entra por pull request.
 Usamos [Conventional Commits](https://www.conventionalcommits.org/), siempre en inglés:
 
 ```
-type(scope): short summary in lowercase [NEXO-12]
+type(scope): short summary in lowercase [NEXOEDU-12]
 ```
 
 - **type**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
 - **scope** (opcional): `web`, `api`, `shared`, `data`, `ci`...
-- **[NEXO-12]**: clave del ticket de Jira, para que Jira enlace el cambio.
+- **[NEXOEDU-12]**: clave del ticket de Jira, para que Jira enlace el cambio.
 
 Ejemplos:
 
 ```
-feat(web): add tenant selector to login [NEXO-12]
-fix(api): return 404 when school does not exist [NEXO-31]
+feat(web): add tenant selector to login [NEXOEDU-12]
+fix(api): return 404 when school does not exist [NEXOEDU-31]
 chore: bump turbo to 2.x
 ```
 

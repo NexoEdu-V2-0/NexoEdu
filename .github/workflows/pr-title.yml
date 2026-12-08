@@ -32,4 +32,4 @@ jobs:
           subjectPattern: ^(?![A-Z]).+$
           subjectPatternError: |
             The subject "{subject}" must start with a lowercase letter.
-            Example: "feat(web): add login page [NEXO-12]"
+            Example: "feat(web): add login page [NEXOEDU-12]"
