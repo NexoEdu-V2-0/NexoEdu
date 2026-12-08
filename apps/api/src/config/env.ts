@@ -13,6 +13,8 @@ export interface AppConfig {
   databaseUrl: string;
   /** Orígenes permitidos por CORS (pueden incluir `*` como comodín). */
   corsOrigins: string[];
+  /** Si se publica la documentación Swagger en /docs. */
+  swaggerEnabled: boolean;
 }
 
 /**
@@ -37,7 +39,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0);
 
-  return { port, databaseUrl, corsOrigins };
+  // Swagger: se decide con SWAGGER_ENABLED. Si no se define, se publica en
+  // desarrollo y se oculta en producción (para no exponer las rutas internas).
+  const swaggerEnabled =
+    env.SWAGGER_ENABLED !== undefined
+      ? env.SWAGGER_ENABLED === 'true'
+      : env.NODE_ENV !== 'production';
+
+  return { port, databaseUrl, corsOrigins, swaggerEnabled };
 }
 
 /**

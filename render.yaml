@@ -18,6 +18,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # En pruebas sí publicamos Swagger (/docs) para que el equipo pruebe la API.
+      # En producción (Alcaldía) va en "false" para no exponer las rutas internas.
+      - key: SWAGGER_ENABLED
+        value: "true"
       # Valores secretos: Render los pide al crear el servicio y no se guardan en el repo.
       - key: DATABASE_URL
         sync: false

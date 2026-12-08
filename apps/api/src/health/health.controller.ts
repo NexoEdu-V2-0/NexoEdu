@@ -1,18 +1,21 @@
 import { Controller, Get } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Respuesta del endpoint de salud. */
-export interface HealthResponse {
-  /** La API responde (si contesta, siempre es "ok"). */
-  api: 'ok';
-  /** Resultado de consultar la base de datos. */
-  database: 'ok' | 'error';
+/** Respuesta del endpoint de salud (es una clase para que Swagger la documente). */
+export class HealthResponse {
+  @ApiProperty({ description: 'La API responde (si contesta, siempre es "ok")', enum: ['ok'] })
+  api!: 'ok';
+
+  @ApiProperty({ description: 'Resultado de consultar la base de datos', enum: ['ok', 'error'] })
+  database!: 'ok' | 'error';
 }
 
 /**
  * Endpoint de salud: lo usan Render (health check), Docker (HEALTHCHECK)
  * y la página de inicio de la web para saber si todo está arriba.
  */
+@ApiTags('health')
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
@@ -23,6 +26,8 @@ export class HealthController {
    * responde. Así un problema de la base no reinicia la API en bucle.
    */
   @Get()
+  @ApiOperation({ summary: 'Estado de la API y de la base de datos' })
+  @ApiOkResponse({ type: HealthResponse })
   async check(): Promise<HealthResponse> {
     try {
       await this.prisma.$queryRaw`SELECT 1`;

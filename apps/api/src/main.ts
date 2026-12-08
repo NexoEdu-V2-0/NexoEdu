@@ -4,6 +4,7 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { isOriginAllowed, loadConfig } from './config/env';
+import { SWAGGER_PATH, setupSwagger } from './swagger';
 
 /** Punto de entrada: valida la configuración y levanta el servidor HTTP. */
 async function bootstrap(): Promise<void> {
@@ -23,12 +24,20 @@ async function bootstrap(): Promise<void> {
     },
   });
 
+  // Documentación Swagger en /docs, solo si SWAGGER_ENABLED lo permite.
+  if (config.swaggerEnabled) {
+    setupSwagger(app);
+  }
+
   // Cierra conexiones ordenadamente cuando Docker o Render detienen el contenedor.
   app.enableShutdownHooks();
 
   // 0.0.0.0 para que el contenedor sea accesible desde fuera.
   await app.listen(config.port, '0.0.0.0');
   console.log(`API escuchando en el puerto ${config.port}`);
+  if (config.swaggerEnabled) {
+    console.log(`Documentación Swagger en /${SWAGGER_PATH}`);
+  }
 }
 
 void bootstrap();

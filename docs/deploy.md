@@ -24,6 +24,7 @@ o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
 | Render | `DATABASE_URL` | Supabase, *Transaction pooler* (puerto 6543) |
 | Render | `CORS_ORIGINS` | URL de Vercel y el patrón de sus previews, separados por coma |
 | Render | `NODE_ENV` | `production` (ya viene en `render.yaml`) |
+| Render | `SWAGGER_ENABLED` | `true` en pruebas (ya viene en `render.yaml`); `false` en producción |
 | Vercel | `API_URL` | URL pública de la API en Render |
 | GitHub, environment `pruebas` | `DIRECT_URL` | Supabase, *Session pooler* (puerto 5432) |
 | GitHub, environment `pruebas` | `RENDER_DEPLOY_HOOK_URL` | Deploy Hook del servicio en Render |
@@ -51,6 +52,15 @@ la API nueva podría arrancar antes de que existan las tablas que necesita.
 Si la migración falla, la API anterior sigue funcionando.
 
 > La API **nunca** migra al arrancar. Migrar es un paso aparte del despliegue.
+
+## Documentación de la API (Swagger)
+
+La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
+`/docs-json` (especificación en JSON). La controla `SWAGGER_ENABLED`:
+
+- **Pruebas:** `true`, para que el equipo pruebe los endpoints desde el navegador.
+- **Producción (Alcaldía):** `false`, para no exponer las rutas internas.
+- Si no se define, se publica en desarrollo y se oculta cuando `NODE_ENV=production`.
 
 ## Previews por PR
 
