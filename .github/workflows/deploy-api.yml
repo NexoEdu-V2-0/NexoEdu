@@ -1,0 +1,54 @@
+name: Deploy API (pruebas)
+
+# Despliega la API del entorno de pruebas en dos pasos, en este orden:
+#   1. Aplica las migraciones de Prisma a la base (Supabase).
+#   2. Si salieron bien, pide a Render que despliegue la nueva versión.
+# Así la API nueva nunca arranca contra una base sin sus tablas.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "apps/api/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-api.yml"
+  # Permite lanzarlo a mano desde la pestaña Actions.
+  workflow_dispatch:
+
+# Nunca dos despliegues a la vez; si llega uno nuevo, espera al anterior.
+concurrency:
+  group: deploy-api-pruebas
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Migrate database and deploy API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Los secretos viven en el environment "pruebas" de GitHub, no en el repo.
+    environment: pruebas
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install API dependencies
+        run: pnpm install --frozen-lockfile --filter api...
+
+      - name: Apply database migrations
+        env:
+          # Supabase "Session pooler" (puerto 5432): conexión estable para migrar.
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: pnpm --filter api db:migrate:deploy
+
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
