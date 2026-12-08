@@ -5,6 +5,7 @@ Plataforma distrital multitenant para la Alcaldía (Secretaría de Educación): 
 - Responde siempre en **español**. Código, identificadores y **mensajes de commit en inglés**; textos de UI y docs en español.
 - **Sin marca de Claude**: nada de `Co-Authored-By`, `Generated with Claude Code`, enlaces de sesión ni firmas en commits, PRs, comentarios o código.
 - **Código para un equipo junior**: sencillo, legible y fácil de entender antes que ingenioso. Funciones cortas con un solo propósito, nombres descriptivos, sin abstracciones innecesarias, buenas prácticas del framework. Documentado: JSDoc en clases, servicios y funciones públicas, y **comentarios en español** que expliquen el porqué y los pasos no obvios (sobre todo multitenancy y seguridad). Identificadores en inglés.
+- **Arquitectura de código**: monolito modular en capas (NestJS), multitenant por schema. Dentro de cada módulo: Controller → Service → Repository. Sin hexagonal ni clean completo. Ver ADR 0003.
 - Antes de planear, lee `docs/context/` (STACK, ARCHITECTURE, CONVENTIONS, DEBT, V1). Es la fuente de verdad del proyecto.
 
 ## Roles

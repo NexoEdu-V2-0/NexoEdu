@@ -2,6 +2,14 @@
 
 Resumen operativo del PDF `Propuesta_Arquitectura_Multitenant_NexoEdu` (v1.0, nov 2026), que es la base aceptada. Ante dudas, manda el PDF; los cambios se registran como ADR.
 
+## Estilo arquitectónico (ADR 0003)
+**Monolito modular en capas, multitenant por schema.**
+- **Monolito:** una sola aplicación NestJS que se despliega como una unidad (no microservicios).
+- **Modular:** un módulo por dominio (auth, tenants, students, campaigns, indicators, imports…), cada uno con su carpeta y responsabilidad. Un módulo usa a otro solo por los servicios que este exporta.
+- **En capas:** `Controller` (HTTP, DTOs y validación) → `Service` (reglas de negocio) → `Repository` (acceso a datos con Prisma vía `CorePrismaService` o `TenantPrismaFactory`). Cada capa solo llama a la de abajo.
+- **Multitenant por schema:** `public` central y un `tenant_<hex>` por institución; el backend resuelve el schema en cada petición.
+- Sin arquitectura hexagonal ni clean completa. La lógica compleja (p. ej. elegibilidad de campañas, semáforo de vigencia) va en funciones puras fáciles de probar.
+
 ## Modelo de aislamiento
 - **`public` (Core / plano de control):** `users` (UUID, email y username normalizados, password_hash, status), `roles` (SUPER_ADMIN, INSTITUTION_ADMIN, STUDENT, ALUMNI, TEACHER; scope GLOBAL/TENANT), `permissions`, `role_permissions`, `tenants` (name, slug, schema_name, status PROVISIONING/ACTIVE/SUSPENDED/ERROR/INACTIVE, schema_version), `tenant_memberships` (user, tenant, role, status, vigencia), `student_profiles` y `teacher_profiles` (índice de identidad: user + tenant + id local), `audit_logs` (append-only), `tenant_migrations`, `tenant_context_sessions` (opcional).
 - **`tenant_<hex>` (uno por institución, misma estructura):** estudiantes/egresados, acudientes, vinculación y periodos, campañas institucionales (targets, preguntas, respuestas), `profile_updates`, `data_change_history`, `consent_records`, catálogos académicos, `import_batches`/`import_rows`/`validation_errors`.
