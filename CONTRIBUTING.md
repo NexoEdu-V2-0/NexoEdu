@@ -47,7 +47,7 @@ type(scope): short summary in lowercase [NEXOEDU-12]
 
 - **type**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
 - **scope** (opcional): `web`, `api`, `shared`, `data`, `ci`...
-- **[NEXOEDU-12]**: clave del ticket de Jira, para que Jira enlace el cambio.
+- **[NEXOEDU-12]** (opcional): clave del ticket de Jira, como referencia.
 
 Ejemplos:
 
