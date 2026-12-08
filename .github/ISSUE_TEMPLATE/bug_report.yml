@@ -1,0 +1,37 @@
+name: Reporte de error
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasa
+      description: Describe el error.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Ir a ...
+        2. Hacer clic en ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qué esperabas que pasara
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Módulo
+      options: [Frontend (web), Backend (api), Datos / analítica, Infraestructura, Otro]
+    validations:
+      required: true
+  - type: input
+    id: jira
+    attributes:
+      label: Ticket de Jira (si existe)

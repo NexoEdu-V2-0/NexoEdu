@@ -1,0 +1,80 @@
+# Cómo contribuir a NexoEdu
+
+## Equipo
+
+| Persona | Rol principal | Apoya en |
+|---------|---------------|----------|
+| Habith | Scrum Master, ingeniería de datos y analítica | |
+| Jorge | Ingeniería de datos y analítica | Backend |
+| Oscar | Ingeniería de datos y analítica | Frontend |
+| José | Frontend | |
+| Daniel | Backend | |
+
+## Ceremonias
+
+- **Daily**: todos los días a las 8:00, 15 minutos. Qué hice, qué haré y qué me bloquea.
+- Los sprints, sus tickets y su planeación viven en Jira (proyecto `NEXOEDU`).
+
+## Definición de terminado
+
+Una historia está terminada cuando **todo funciona**. En la práctica:
+
+- Cumple lo que pide el ticket de Jira y se probó a mano.
+- El CI está en verde (lint, typecheck, tests y build).
+- Tiene al menos una aprobación en el PR y está mergeada en `develop`.
+- No rompe nada que ya funcionaba.
+
+## Ramas
+
+| Rama | Para qué |
+|------|----------|
+| `main` | Lo que está en producción. Solo recibe merges desde `develop` (o un `hotfix/`). |
+| `develop` | Integración del sprint. Todas las ramas de trabajo salen de aquí y vuelven aquí. |
+| `feat/NNN-slug` | Funcionalidad nueva. `NNN` es el número del ticket de Jira. Ej: `feat/12-login-page`. |
+| `fix/NNN-slug` | Corrección de un error. |
+| `chore/slug`, `docs/slug`, `ci/slug` | Mantenimiento, documentación o pipeline. |
+| `hotfix/slug` | Urgencia en producción: sale de `main` y vuelve a `main` y a `develop`. |
+
+Nadie hace push directo a `main` ni a `develop`: todo entra por pull request.
+
+## Commits
+
+Usamos [Conventional Commits](https://www.conventionalcommits.org/), siempre en inglés:
+
+```
+type(scope): short summary in lowercase [NEXOEDU-12]
+```
+
+- **type**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- **scope** (opcional): `web`, `api`, `shared`, `data`, `ci`...
+- **[NEXOEDU-12]** (opcional): clave del ticket de Jira, como referencia.
+
+Ejemplos:
+
+```
+feat(web): add tenant selector to login [NEXOEDU-12]
+fix(api): return 404 when school does not exist [NEXOEDU-31]
+chore: bump turbo to 2.x
+```
+
+## Pull requests
+
+1. Crea tu rama desde `develop` actualizado.
+2. Abre el PR contra `develop` y llena la plantilla.
+3. El **título del PR** sigue el mismo formato de commit; el CI lo valida. Al hacer merge, el título se convierte en el commit final.
+4. Requisitos para mergear:
+   - 1 aprobación como mínimo (no vale la tuya).
+   - CI en verde: lint, typecheck, tests, build y título del PR.
+   - Todas las conversaciones resueltas.
+   - La rama al día con `develop`.
+5. Solo se permite **squash merge**; la rama se borra sola después del merge.
+6. PRs pequeños: si pasa de ~400 líneas, considera dividirlo.
+
+## Releases
+
+Al cerrar un sprint se abre un PR de `develop` a `main` con título `chore(release): sprint N`.
+
+## Revisiones
+
+- Revisa en menos de 24 horas hábiles cuando te asignen.
+- Comenta con propuestas concretas; usa "Request changes" solo si algo bloquea el merge.
