@@ -1,5 +1,29 @@
 # Cómo contribuir a NexoEdu
 
+## Equipo
+
+| Persona | Rol principal | Apoya en |
+|---------|---------------|----------|
+| Habith | Scrum Master, ingeniería de datos y analítica | |
+| Jorge | Ingeniería de datos y analítica | Backend |
+| Oscar | Ingeniería de datos y analítica | Frontend |
+| José | Frontend | |
+| Daniel | Backend | |
+
+## Ceremonias
+
+- **Daily**: todos los días a las 8:00, 15 minutos. Qué hice, qué haré y qué me bloquea.
+- Los sprints, sus tickets y su planeación viven en Jira (proyecto `NEXOEDU`).
+
+## Definición de terminado
+
+Una historia está terminada cuando **todo funciona**. En la práctica:
+
+- Cumple lo que pide el ticket de Jira y se probó a mano.
+- El CI está en verde (lint, typecheck, tests y build).
+- Tiene al menos una aprobación en el PR y está mergeada en `develop`.
+- No rompe nada que ya funcionaba.
+
 ## Ramas
 
 | Rama | Para qué |
