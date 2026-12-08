@@ -1,0 +1,9 @@
+# Code owners are requested automatically as reviewers.
+# Replace or extend with each area's GitHub login when the team is set.
+
+*                 @inghabith
+
+# /apps/web/      @frontend-login
+# /apps/api/      @backend-login
+# /packages/data/ @data-login-1 @data-login-2 @data-login-3
+/.github/         @inghabith

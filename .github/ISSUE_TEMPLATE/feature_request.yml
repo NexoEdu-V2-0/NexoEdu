@@ -1,0 +1,27 @@
+name: Propuesta de mejora
+description: Una funcionalidad nueva o un cambio
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qué problema resuelve
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Módulo
+      options: [Frontend (web), Backend (api), Datos / analítica, Infraestructura, Otro]
+    validations:
+      required: true
+  - type: input
+    id: jira
+    attributes:
+      label: Ticket de Jira (si existe)
