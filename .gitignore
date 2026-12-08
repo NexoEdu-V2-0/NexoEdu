@@ -1,0 +1,20 @@
+# Dependencias y builds
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+
+# Secretos y datos
+.env
+.env.*
+!.env.example
+*.dump
+*.sql.gz
+
+# Claude: configuración personal (no se comparte)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
