@@ -1,0 +1,41 @@
+# syntax=docker/dockerfile:1
+# Imagen de la API de NexoEdu. Se construye desde la RAÍZ del repo:
+#   docker build -f apps/api/Dockerfile -t nexoedu-api .
+# Etapas:
+#   build    -> instala dependencias y compila
+#   migrator -> corre `prisma migrate deploy` (paso de despliegue aparte)
+#   runtime  -> imagen final, liviana y sin root (la que corre Render o la Alcaldía)
+
+FROM node:22-alpine AS base
+RUN corepack enable
+WORKDIR /repo
+
+# ---------- build ----------
+FROM base AS build
+# Primero solo los manifiestos: Docker reutiliza esta capa si no cambian las dependencias.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/
+RUN pnpm install --frozen-lockfile --filter api...
+COPY apps/api apps/api
+RUN pnpm --filter api build
+# Copia la app con solo sus dependencias de producción a /out.
+RUN pnpm --filter api deploy --prod --legacy /out
+
+# ---------- migrator ----------
+# Uso: docker build --target migrator ... y correrla con DIRECT_URL definida.
+FROM build AS migrator
+WORKDIR /repo/apps/api
+CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
+
+# ---------- runtime (por defecto) ----------
+FROM node:22-alpine AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build --chown=node:node /out ./
+# Nunca correr como root dentro del contenedor.
+USER node
+EXPOSE 3001
+# Docker marca el contenedor como sano si /health responde.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3001) + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+CMD ["node", "dist/main.js"]
