@@ -28,13 +28,13 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 | `docs/plans/sprint-N.md` | Tareas del sprint (T<sprint>.<n>), dependencias, día a día, **orden de merge** y criterio de salida. |
 | [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
 | [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
-| [`docs/decisions/`](docs/decisions/) | ADR aceptados (0001 a 0004 hoy). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
+| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0004 y 0011). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, PR y definición de terminado. |
 | [`docs/deploy.md`](docs/deploy.md) | Cómo se despliega (Vercel, Render, Supabase) y por qué hay dos URLs de base de datos. |
 
 Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N.md` > `docs/context/` > el PDF de arquitectura > este archivo.** Si encuentras una contradicción entre ellos o con el código, **detente y repórtala**; no decidas tú. Ejemplo conocido: `docs/context/STACK.md` menciona la cabecera `X-Tenant-Id` como selector, pero `contratos.md §5.1` dice que el colegio sale de la membresía y que `X-Tenant-Id` solo se acepta en S4 para el superadmin con acceso contextual. Vale lo de `contratos.md`.
 
-> **Cambio en curso (9 dic):** Habith decidió quitar Next.js. El frontend pasa a ser una app **React (SPA) desplegada en Vercel**. La decisión queda en el ADR 0011. `contratos.md` ya describe la estructura de la web en React (§2.2 y §8). Algunos planes de sprint, XML o `docs/context/` pueden seguir mencionando Next.js (`next.config.ts`, `proxy.ts`, App Router). Ignora esas partes, no escribas código de Next y usa lo que dice este archivo; si una tarea depende de ellas, pregunta a Habith.
+> **Frontend:** desde el 9 dic la web es una SPA de **React + Vite** desplegada en Vercel (ADR 0011). No hay Next.js en el proyecto. Si algún documento todavía menciona Next.js, ignora esa parte y avísale a Habith.
 
 ## 3. Forma de trabajar
 
@@ -48,14 +48,16 @@ Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N
 
 | Capa | Tecnología |
 |---|---|
-| Monorepo | pnpm 10 (workspaces) + Turborepo, Node 22, TypeScript 5.9 strict. **Nunca `npm` ni `yarn`.** |
-| API (`apps/api`) | NestJS 12, Prisma 7 con `@prisma/adapter-pg`, PostgreSQL 17, class-validator, `@nestjs/swagger`, Jest + supertest. JWT con `@nestjs/jwt` y guards propios, Argon2id. |
-| Web (`apps/web`) | SPA con Vite + React 19 + TypeScript, React Router (`createBrowserRouter`), desplegada en Vercel (ADR 0011; no agregues Next.js). Tailwind v4 con `@tailwindcss/vite`, componentes shadcn/ui en `src/components/ui`, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4. |
+| Monorepo | pnpm 10 (workspaces), **sin Turborepo**: los scripts de la raíz usan `pnpm -r`. Node 22, TypeScript 5.9 strict. **Nunca `npm` ni `yarn`.** |
+| API (`apps/api`) | NestJS 12, Prisma 7 con `@prisma/adapter-pg`, PostgreSQL 17, class-validator, `@nestjs/swagger`, Jest + supertest (en S0 reemplazan a `node:test`, que no soporta los decoradores de NestJS). JWT con `@nestjs/jwt` y guards propios, Argon2id. |
+| Web (`apps/web`) | SPA con Vite + React 19 + TypeScript, React Router (`createBrowserRouter`), desplegada en Vercel (ADR 0011; no agregues Next.js). Tailwind v4 con `@tailwindcss/vite`, componentes shadcn/ui en `src/components/ui`, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y Leaflet + react-leaflet (GeoJSON local y teselas de OpenStreetMap) solo en S4. |
 | Compartido (`packages/shared`, `@nexoedu/shared`) | Solo tipos, enums, constantes y funciones puras. **Sin dependencias** (ni Nest, ni React, ni Prisma). |
-| Colas | BullMQ + Redis, **opcional**: la API debe arrancar sin Redis. |
+| Colas | BullMQ + Redis (desde S2). En pruebas, Redis es Render Key Value; en local y en la Alcaldía, un contenedor `redis`. **Opcional**: la API debe arrancar sin Redis. |
+| Tareas programadas | `@nestjs/schedule` dentro de la API (métricas, recordatorios). En pruebas se corren a mano porque Render Free se duerme. |
+| Proxy inverso (Alcaldía) | Nginx. |
 | Correo | `MailService` con adaptadores `console` · `smtp` (Mailpit en local) · `brevo` (API HTTP, porque Render Free bloquea SMTP). |
 
-**Prohibido:** el paquete npm `xlsx` (usar `exceljs`), Passport, Supabase JS y cualquier servicio de Supabase que no sea Postgres (Auth, Storage, RLS de Supabase, Data API, Edge Functions), APIs exclusivas de Vercel o Render, otro ORM o query builder distinto de Prisma, otra librería de UI distinta de shadcn/ui.
+**Prohibido:** el paquete npm `xlsx` (usar `exceljs`), Passport, Supabase JS y cualquier servicio de Supabase que no sea Postgres (Auth, Storage, RLS de Supabase, Data API, Edge Functions), APIs exclusivas de Vercel o Render, otro ORM o query builder distinto de Prisma, otra librería de UI distinta de shadcn/ui, Next.js, Turborepo, Playwright u otras pruebas e2e en navegador, Caddy, workflows programados de GitHub y monitores externos como UptimeRobot.
 
 Para agregar una dependencia: `pnpm --filter <app> add <paquete>`. Que esté mantenida y sin alertas de seguridad.
 
@@ -142,8 +144,8 @@ Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supab
 | Comando | Qué hace |
 |---|---|
 | `pnpm install` | Instala todo el workspace (Node 22, pnpm 10). |
-| `pnpm dev` | Levanta API (puerto 3001) y web (puerto 3000) con Turborepo. |
-| `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build` | Lo mismo que corre el CI. Deben pasar antes del PR. |
+| `pnpm dev` | Levanta API (puerto 3001) y web (puerto 3000) en paralelo con `pnpm -r`. |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build` | Lo mismo que corre el CI (`pnpm -r` en cada paquete). Deben pasar antes del PR. |
 | `pnpm format` | Prettier (llega con T0.3 / HU-03). |
 | `docker compose up --build` | Todo en local como en un servidor: Postgres 17, migraciones, API y web. |
 | `pnpm --filter api db:generate` | Genera los clientes de Prisma. |
@@ -152,6 +154,7 @@ Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supab
 | `pnpm --filter api db:migrate:tenants` | Runner: aplica migraciones tenant a todos los colegios registrados (S1). |
 | `pnpm --filter api db:seed` | Catálogos y superadmin, idempotente (S0). `db:seed:demo` llega en S3. |
 | `pnpm --filter api test:e2e` | Pruebas e2e con Postgres real, incluida la suite de aislamiento (S1). |
+| `pnpm --filter api metrics:run` | Calcula las métricas a mano, igual que el cron de la API (S3). |
 
 Algunos scripts aún no existen: nacen en la tarea que indica `contratos.md §10`. Si un script no está en el `package.json`, no lo reemplaces con otro comando sin preguntar.
 
@@ -202,6 +205,7 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 
 - Funciones puras: unitarias con casos borde. Servicios: unitarias con el repositorio simulado. Endpoints: e2e con supertest contra Postgres real (`apps/api/test`).
 - Cada criterio de aceptación de la historia tiene al menos una prueba automática o un paso manual descrito en el PR.
+- Web con Vitest. No hay Playwright ni pruebas en navegador: los flujos los cubren las e2e de la API.
 - **Nunca** desactives, saltes ni borres una prueba para que el CI pase.
 
 ## 14. Git, commits y PR
@@ -224,7 +228,7 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 
 - `.github/rulesets/`, `.github/CODEOWNERS` y la configuración de ramas protegidas.
 - Migraciones ya mergeadas.
-- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (los números 0005 a 0010 ya están reservados en `contratos.md §11`).
+- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0005 a 0010 están reservados y 0011 ya se usó; mira `contratos.md §11`).
 - Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `src/router.tsx` de la web, el `index.ts` de shared o `contratos.md`.
 - Versiones de dependencias existentes, salvo que la tarea lo pida.
 
