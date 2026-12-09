@@ -30,7 +30,7 @@ jobs:
     # Los secretos viven en el environment "pruebas" de GitHub, no en el repo.
     environment: pruebas
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v4
 
