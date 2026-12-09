@@ -23,7 +23,7 @@
       <steps>
         <step>src/pages/superadmin/schools/NewSchoolPage.tsx (ruta /superadmin/schools/new en src/router.tsx) con react-hook-form + zod tipado con CreateTenantRequest.</step>
         <step>Selector localidad → barrio con GET /catalogs (hook useCatalogs en features/catalogs/api.ts, staleTime largo). Validar DANE de 12 dígitos y correo.</step>
-        <step>Al guardar (202) redirigir a /superadmin/schools/[id] con toast "Colegio registrado; preparando su espacio…". Errores con toastApiError (409 DANE repetido).</step>
+        <step>Al guardar (202) redirigir a /superadmin/schools/:id con toast "Colegio registrado; preparando su espacio…". Errores con toastApiError (409 DANE repetido).</step>
         <step>Solo componentes de components/ui. Funciona en 360 px.</step>
       </steps>
     </task>

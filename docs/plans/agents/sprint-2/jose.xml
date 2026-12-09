@@ -29,7 +29,7 @@
     </task>
     <task order="4" id="T2.9f" story="HU-29 (front)" jira="NEXOEDU-41" branch="feat/41-student-detail-edit" pr-title="feat(web): add student detail and academic edit [NEXOEDU-41]" due="2026-12-26">
       <steps>
-        <step>/admin/students/[id]: datos del estudiante y botón "Editar datos académicos" que abre un Dialog (grado, estado, grupo, por graduarse).</step>
+        <step>/admin/students/:id: datos del estudiante y botón "Editar datos académicos" que abre un Dialog (grado, estado, grupo, por graduarse).</step>
       </steps>
     </task>
     <task order="5" id="T2.15" story="HU-40" jira="NEXOEDU-52" points="3" branch="feat/52-bulk-import-screen" pr-title="feat(web): add bulk import screen [NEXOEDU-52]" due="2026-12-27">

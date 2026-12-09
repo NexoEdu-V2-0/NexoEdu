@@ -33,7 +33,7 @@
       <steps>
         <step>features/tenants/api.ts: useTenants(params), useTenant(id), useRetryProvisioning.</step>
         <step>/superadmin/schools: tabla con búsqueda (debounce 300 ms), filtros de estado y localidad, paginación del servidor, chip de estado, botón "Registrar colegio".</step>
-        <step>/superadmin/schools/[id]: datos, admins, número de estudiantes, versión del schema; "Reintentar" si ERROR; refresco cada 3 s mientras PROVISIONING.</step>
+        <step>/superadmin/schools/:id: datos, admins, número de estudiantes, versión del schema; "Reintentar" si ERROR; refresco cada 3 s mientras PROVISIONING.</step>
       </steps>
     </task>
   </tasks>

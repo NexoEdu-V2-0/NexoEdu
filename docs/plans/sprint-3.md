@@ -91,7 +91,7 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 
 ### T3.14 — HU-15 Recuperación y cambio de contraseña (Daniel back, Oscar front) · NEXOEDU-27 · 3 pts
 
-- **Back (Daniel):** `POST /auth/forgot-password` (respuesta 202 idéntica exista o no el correo; `@SensitiveThrottle`), token `PASSWORD_RESET` de 1 h, `POST /auth/reset-password`, `POST /auth/change-password` (pide la actual). Tras cambiar, revoca todas las demás sesiones. Validador de contraseña común en `src/core/auth/password-policy.ts`: mínimo 10 y no estar en `assets/common-passwords.txt` (lista pública de 10.000, con su licencia en el encabezado); aplicarlo también a la activación (S2). **Front (Oscar):** `/forgot-password`, `/reset-password/[token]`, "Cambiar contraseña" en el menú de usuario.
+- **Back (Daniel):** `POST /auth/forgot-password` (respuesta 202 idéntica exista o no el correo; `@SensitiveThrottle`), token `PASSWORD_RESET` de 1 h, `POST /auth/reset-password`, `POST /auth/change-password` (pide la actual). Tras cambiar, revoca todas las demás sesiones. Validador de contraseña común en `src/core/auth/password-policy.ts`: mínimo 10 y no estar en `assets/common-passwords.txt` (lista pública de 10.000, con su licencia en el encabezado); aplicarlo también a la activación (S2). **Front (Oscar):** `/forgot-password`, `/reset-password/:token`, "Cambiar contraseña" en el menú de usuario.
 
 ### T3.15 — HU-09 Datos demo (Oscar) · NEXOEDU-21 · 3 pts
 
@@ -103,7 +103,7 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 
 ### T3.17 — HU-32 Historial de cambios (Jorge endpoint, José pantalla) · NEXOEDU-44
 
-- `GET /students/:id/history` (IA) paginado, más reciente primero, con nombre del autor (desde `public.users`). Pestaña "Historial" en `/admin/students/[id]`.
+- `GET /students/:id/history` (IA) paginado, más reciente primero, con nombre del autor (desde `public.users`). Pestaña "Historial" en `/admin/students/:id`.
 
 ### T3.18 — HU-25 Editar y desactivar colegio (Daniel back, José front) · NEXOEDU-37 · 2 pts
 

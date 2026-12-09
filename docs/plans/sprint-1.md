@@ -138,7 +138,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 ### T1.13 — HU-23 Lista y detalle de colegios (José front, Daniel back) · NEXOEDU-35 · 3 pts
 
 - **Back (Daniel, viernes 18):** `GET /tenants` paginado en servidor con `search` (nombre o DANE), `status`, `localityId`; `GET /tenants/:id` con admins, `studentCount` (cuenta en el schema del colegio con `forSchema`, solo si `ACTIVE`) y `schemaVersion`. Tipos `TenantSummary`, `TenantDetail` en shared.
-- **Front (José):** `/superadmin/schools` (tabla con búsqueda con espera de 300 ms, filtros y paginación del servidor; chip de estado PROVISIONING/ACTIVE/ERROR/INACTIVE; botón "Registrar colegio") y `/superadmin/schools/[id]` (datos, admins, número de estudiantes, versión del schema; botón "Reintentar" si `ERROR`). Mientras esté `PROVISIONING`, refresca cada 3 s.
+- **Front (José):** `/superadmin/schools` (tabla con búsqueda con espera de 300 ms, filtros y paginación del servidor; chip de estado PROVISIONING/ACTIVE/ERROR/INACTIVE; botón "Registrar colegio") y `/superadmin/schools/:id` (datos, admins, número de estudiantes, versión del schema; botón "Reintentar" si `ERROR`). Mientras esté `PROVISIONING`, refresca cada 3 s.
 
 ### T1.14 — HU-52 Definición de indicadores (Habith) · NEXOEDU-64 · 3 pts
 
