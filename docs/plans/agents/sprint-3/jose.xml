@@ -22,7 +22,7 @@
     <task order="3" id="T3.misc" due="2027-01-03">
       <goal>Fronts pequeños de otras historias (un PR por historia):</goal>
       <steps>
-        <step>HU-32: pestaña Historial en /admin/students/[id] (feat(web): add student change history tab [NEXOEDU-44]).</step>
+        <step>HU-32: pestaña Historial en /admin/students/:id (feat(web): add student change history tab [NEXOEDU-44]).</step>
         <step>HU-16: /superadmin/audit con fecha en hora de Bogotá, actor, rol, colegio, acción, IP, correlationId [NEXOEDU-28].</step>
         <step>HU-34: selección múltiple en /admin/students y acción "Graduar seleccionados" con confirmación [NEXOEDU-46].</step>
         <step>HU-25: edición de colegio y "Desactivar" con Dialog que pide escribir el nombre del colegio [NEXOEDU-37].</step>

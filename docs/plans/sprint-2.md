@@ -79,7 +79,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 ### T2.9 — HU-29 Editar datos académicos (Daniel back, José front) · NEXOEDU-41 · 2 pts
 
-- **Depende de:** T2.4. **Back:** `PATCH /students/:id` con `UpdateStudentAcademicDto` (`gradeCode`, `status`, `groupName`, `readyToGraduate`). El DTO **no** tiene campo de colegio; si alguien lo manda, `forbidNonWhitelisted` responde 400. En una transacción: actualiza y llama `recordChanges(…, 'ADMIN_EDIT')`. Auditoría `STUDENT_UPDATED`. **Front:** `/admin/students/[id]` (detalle con datos y botón "Editar datos académicos" en un `Dialog`).
+- **Depende de:** T2.4. **Back:** `PATCH /students/:id` con `UpdateStudentAcademicDto` (`gradeCode`, `status`, `groupName`, `readyToGraduate`). El DTO **no** tiene campo de colegio; si alguien lo manda, `forbidNonWhitelisted` responde 400. En una transacción: actualiza y llama `recordChanges(…, 'ADMIN_EDIT')`. Auditoría `STUDENT_UPDATED`. **Front:** `/admin/students/:id` (detalle con datos y botón "Editar datos académicos" en un `Dialog`).
 
 ### T2.10 — HU-30 Perfil del estudiante (Daniel back, Oscar front) · NEXOEDU-42 · 3 pts
 
@@ -117,7 +117,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 ### T2.16 — HU-24 Gestión de admins del colegio (Daniel back, Oscar front) · NEXOEDU-36 · 3 pts
 
-- **Back (Daniel, en su módulo `tenants`):** `POST /tenants/:id/admins` (crea usuario + membresía + invitación), `PATCH /tenants/:id/admins/:userId { status }` (al desactivar revoca todos sus refresh tokens), `POST …/resend-invitation`. **Front:** sección "Administradores" en `/superadmin/schools/[id]` con tabla, alta en `Dialog`, activar/desactivar con confirmación. Pruebas: admin desactivado no puede entrar ni refrescar.
+- **Back (Daniel, en su módulo `tenants`):** `POST /tenants/:id/admins` (crea usuario + membresía + invitación), `PATCH /tenants/:id/admins/:userId { status }` (al desactivar revoca todos sus refresh tokens), `POST …/resend-invitation`. **Front:** sección "Administradores" en `/superadmin/schools/:id` con tabla, alta en `Dialog`, activar/desactivar con confirmación. Pruebas: admin desactivado no puede entrar ni refrescar.
 
 ### T2.17 — HU-41 Modelo de campañas distritales e institucionales (Habith) · NEXOEDU-53 · 3 pts
 

@@ -6,7 +6,7 @@
       <steps>
         <step>Lunes 4: conseguir GeoJSON de barrios de Barranquilla de fuente abierta; si no hay uno utilizable ese día, reemplazar por mapa de calor en tabla.</step>
         <step>Simplificar con mapshaper (&lt; 1 MB) → apps/web/public/geo/barranquilla-barrios.geojson con README de fuente y licencia; correspondencia polígono ↔ neighborhoods.id.</step>
-        <step>NeighborhoodMap con react-leaflet (dynamic, ssr false), color por indicador de GET /indicators/district, leyenda y tooltip.</step>
+        <step>NeighborhoodMap con react-leaflet (cargado con React.lazy), color por indicador de GET /indicators/district, leyenda y tooltip. Teselas de OpenStreetMap con atribución visible; anotar en DEBT.md que las teselas se revisan con la Alcaldía antes de producción.</step>
       </steps>
     </task>
     <task order="2" id="T4.15" story="HU-69" jira="NEXOEDU-81" points="1" due="2027-01-04">

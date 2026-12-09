@@ -17,7 +17,7 @@
     </task>
     <task order="2" id="T3.14f" story="HU-15 (front)" jira="NEXOEDU-27" branch="feat/27-password-recovery-pages" pr-title="feat(web): add password recovery and change pages [NEXOEDU-27]" due="2026-12-30">
       <steps>
-        <step>/forgot-password (mismo mensaje siempre: "Si el correo existe, te enviamos un enlace"), /reset-password/[token] (contraseña dos veces, mínimo 10) y "Cambiar contraseña" en el menú de usuario (pide la actual).</step>
+        <step>/forgot-password (mismo mensaje siempre: "Si el correo existe, te enviamos un enlace"), /reset-password/:token (contraseña dos veces, mínimo 10) y "Cambiar contraseña" en el menú de usuario (pide la actual).</step>
       </steps>
     </task>
     <task order="3" id="T3.12f" story="HU-50 (front)" jira="NEXOEDU-62" branch="feat/62-notification-bell" pr-title="feat(web): add notification bell [NEXOEDU-62]" due="2026-12-31">

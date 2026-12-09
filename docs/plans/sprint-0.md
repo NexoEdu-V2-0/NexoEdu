@@ -98,7 +98,7 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
   1. `packages/shared/package.json` (`name: "@nexoedu/shared"`, `main: dist/index.js`, `types: dist/index.d.ts`, scripts `build: tsc -p tsconfig.json`, `lint`, `typecheck`, `test`), `tsconfig.json` (CommonJS, `declaration: true`, `strict: true`).
   2. Archivos de S0 según `contratos.md §2.3`: `roles.ts` (`Role` como objeto `as const` + tipo), `errors.ts` (`ErrorCode` con los códigos base y `ApiErrorBody`), `pagination.ts` (`PageQuery`, `PageResult<T>`), `catalogs.ts`, `index.ts`. Todo con JSDoc en español.
   3. Agregar `"@nexoedu/shared": "workspace:*"` a `apps/api` y `apps/web`. Vite lo consume compilado (`dist/`), así que en la web no hace falta configuración extra.
-  4. Verificar que `turbo run build` compila `shared` antes que `api` y `web` (`dependsOn: ["^build"]` ya está).
+  4. Verificar que `pnpm build` compila `shared` antes que `api` y `web` (`pnpm -r` sigue el orden de dependencias del workspace).
   5. Actualizar los Dockerfiles: copiar `packages/shared/package.json` en la etapa de dependencias y `packages/shared` antes de compilar (`--filter api...` ya incluye dependencias del workspace).
 - **Hecho cuando:** la API y la web importan `Role` desde `@nexoedu/shared`, el build de Docker funciona y el CI pasa.
 

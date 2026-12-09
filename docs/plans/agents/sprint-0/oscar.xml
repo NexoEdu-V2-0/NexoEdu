@@ -19,7 +19,7 @@
         <step>Dockerfiles de api y web: copiar packages/shared/package.json en la etapa de dependencias y packages/shared antes de compilar. Probar docker compose up --build.</step>
       </steps>
       <acceptance>
-        <criterion>turbo run build compila shared antes que api y web; CI verde.</criterion>
+        <criterion>pnpm build compila shared antes que api y web; CI verde.</criterion>
         <criterion>Las imágenes Docker de api y web construyen.</criterion>
       </acceptance>
       <handoff>Avisar a todos: desde aquí los tipos compartidos van en packages/shared.</handoff>

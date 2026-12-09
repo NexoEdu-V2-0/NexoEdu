@@ -54,7 +54,7 @@ Ejemplos:
 ```
 feat(web): add tenant selector to login [NEXOEDU-12]
 fix(api): return 404 when school does not exist [NEXOEDU-31]
-chore: bump turbo to 2.x
+chore: bump vite to 8.x
 ```
 
 ## Pull requests

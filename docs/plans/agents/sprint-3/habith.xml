@@ -30,7 +30,7 @@
   </tasks>
   <scrum-master>
     <item>Domingo 3: hoja de cálculo manual de los indicadores con los datos demo para validar el PR de Jorge (T3.13).</item>
-    <item>Preparar con Oscar la hoja de validación. Crear el monitor externo de /health (UptimeRobot o similar) y el correo de alertas (T3.16).</item>
+    <item>Preparar con Oscar la hoja de validación. Definir el correo que recibe las alertas (ALERT_EMAIL_TO, T3.16).</item>
     <item>Si el miércoles 30 hay atraso, cortar en este orden: HU-39, HU-35, HU-34, HU-15.</item>
   </scrum-master>
 </assignment>

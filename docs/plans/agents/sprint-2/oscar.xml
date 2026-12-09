@@ -19,7 +19,7 @@
     <task order="3" id="T2.16f" story="HU-24 (front)" jira="NEXOEDU-36" branch="feat/36-school-admins-ui" pr-title="feat(web): add school admin management section [NEXOEDU-36]" due="2026-12-26">
       <depends-on>Endpoints de Daniel (T2.16b).</depends-on>
       <steps>
-        <step>Sección Administradores en /superadmin/schools/[id]: tabla, alta en Dialog (correo), activar/desactivar con confirmación, reenviar invitación.</step>
+        <step>Sección Administradores en /superadmin/schools/:id: tabla, alta en Dialog (correo), activar/desactivar con confirmación, reenviar invitación.</step>
       </steps>
     </task>
     <task order="4" id="T2.e2e" due="2026-12-27">

@@ -18,7 +18,7 @@ Cada contrato indica el sprint y la historia que lo crea: `[S1 · HU-10]`.
 | Correo | Se guarda en minúsculas y sin espacios (`trim().toLowerCase()`), único en `public.users`. |
 | Documento del estudiante | Solo dígitos y letras, sin puntos ni espacios. **Único en todo el sistema** (`UNIQUE` en `public.student_profiles.document_number`). |
 | SQL | PostgreSQL estándar (17 en local). Prohibido: extensiones no incluidas en Postgres, funciones o APIs de Supabase (Auth, Storage, RLS de Supabase, Data API), `$queryRawUnsafe`. Permitido: `plpgsql` para triggers, `gen_random_uuid()`, arreglos, `jsonb`. |
-| Paquetes | `pnpm` (workspaces) + Turborepo. Node 22. Nunca `npm install` ni `yarn`. |
+| Paquetes | `pnpm` (workspaces), sin Turborepo: los scripts de la raíz usan `pnpm -r`. Node 22. Nunca `npm install` ni `yarn`. |
 
 ---
 
@@ -422,7 +422,7 @@ Transacción todo o nada entre `public` y el schema del colegio (HU-27, HU-38): 
 - Estilos: Tailwind v4 (`@tailwindcss/vite`) con tokens en `src/index.css` (`@theme`), componentes base de shadcn/ui en `components/ui/`. **Nunca** `dangerouslySetInnerHTML` ni `innerHTML`.
 - Seguridad (HU-13): `vercel.json` (pruebas) y `nginx/default.conf.template` (Docker/Alcaldía) envían las **mismas** cabeceras: `Content-Security-Policy` sin `unsafe-inline` para scripts, `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`. El build de Vite no mete scripts en línea, así que no hace falta nonce.
 - Rutas: React Router en modo datos (`createBrowserRouter` en `src/router.tsx`). Navegación con `<Link>`/`useNavigate`, parámetros con `useParams` (por ejemplo `/activate/:token`).
-- Gráficas: Recharts [S4]. Mapa: Leaflet + react-leaflet con GeoJSON local [S4].
+- Gráficas: Recharts [S4]. Mapa: Leaflet + react-leaflet con GeoJSON local [S4]. Las teselas públicas de OpenStreetMap exigen la atribución visible, no permiten descargas masivas ni uso offline y no tienen garantía de servicio ([política de uso](https://operations.osmfoundation.org/policies/tiles/)). Sirven para pruebas y la demo; antes de producción se revisa con la Alcaldía si usa sus propias teselas o un proveedor.
 
 ---
 
@@ -472,7 +472,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 
 | Script | Dónde | Desde |
 |---|---|---|
-| `pnpm dev` / `build` / `lint` / `typecheck` / `test` | raíz (Turborepo) | S0 |
+| `pnpm dev` / `build` / `lint` / `typecheck` / `test` | raíz (`pnpm -r`, en orden de dependencias) | S0 |
 | `pnpm format` | raíz (Prettier) | S0 · HU-03 |
 | `pnpm --filter api test:e2e` | api | S1 · HU-20 |
 | `pnpm --filter api db:generate` | api (ambos clientes) | S0/S1 |
@@ -505,9 +505,9 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 |---|---|---|
 | Web | Vercel (rama `develop`), build estático + `vercel.json` (rewrite `/api` → Render) | Contenedor `apps/web/Dockerfile` (nginx con el build y proxy `/api` → `API_URL`) detrás del proxy inverso |
 | API | Render, contenedor `apps/api/Dockerfile` | El mismo contenedor |
-| Proxy inverso | Lo hace Vercel (`vercel.json`) | Nginx o Caddy: TLS, HSTS, `/` y `/api/` → `web:3000` (el nginx de la web reenvía `/api` a la API) |
+| Proxy inverso | Lo hace Vercel (`vercel.json`) | Nginx: TLS, HSTS, `/` y `/api/` → `web:3000` (el nginx de la web reenvía `/api` a la API) |
 | BD | Supabase (solo Postgres) | PostgreSQL 17 estándar, red interna de Docker |
-| Redis | Render Key Value (S2) | Contenedor `redis` interno |
+| Redis | Render Key Value (S2, aprobado el 9 dic) | Contenedor `redis` interno |
 | Correo | Brevo por HTTP | Brevo o el SMTP de la Alcaldía (solo cambia `MAIL_PROVIDER`) |
 | Migraciones | GitHub Actions: core → seed → tenants → Deploy Hook | Runbook: `docker compose run --rm migrate` (mismas etapas) |
 | Secretos | Render, Vercel y environment `pruebas` de GitHub | Archivo `.env` con permisos 600 o Docker secrets |

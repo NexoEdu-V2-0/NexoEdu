@@ -85,13 +85,13 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 - **Cómo:**
   1. Migración Core `school_metrics_daily` y `district_metrics_daily` (`contratos.md §3.5`).
   2. `src/modules/indicators/metrics/`: una función por `metric_key` que, para un colegio, corre su SQL (`$queryRaw` etiquetado + `tenantSql`) y devuelve filas `{ dimensionKey, dimensionValue, value }`. `MetricsRunner.runForDate(date)`: recorre los colegios `ACTIVE`, hace `upsert` en `school_metrics_daily`, y luego calcula `district_metrics_daily` sumando las de colegio y uniendo localidad y barrio del colegio. Un colegio que falla no detiene a los demás (se reporta).
-  3. Tres formas de correrlo (las tres llaman `runForDate`): script `pnpm --filter api metrics:run` (CLI), cron dentro de la API con `@nestjs/schedule` si `METRICS_CRON` tiene valor, y `POST /indicators/recalculate` (SA). En pruebas, como Render Free se duerme, un workflow de GitHub Actions programado diario corre el script contra Supabase (`.github/workflows/metrics.yml`, environment `pruebas`). En la Alcaldía, el cron de la API.
+  3. Tres formas de correrlo (las tres llaman `runForDate`): script `pnpm --filter api metrics:run` (CLI), cron dentro de la API con `@nestjs/schedule` si `METRICS_CRON` tiene valor, y `POST /indicators/recalculate` (SA). En pruebas, Render Free se duerme y el cron solo corre si la API está despierta: cuando haga falta, el superadmin llama a `POST /indicators/recalculate` o alguien corre `metrics:run` a mano contra Supabase. En la Alcaldía, el cron de la API (el servidor no se duerme).
   4. Endpoints de lectura que S4 solo pinta: `GET /indicators/school` (IA, su colegio) y `GET /indicators/district` (SA, con filtros de localidad y campaña), ambos leyendo **solo** las tablas de métricas. Tipos `SchoolIndicators`, `DistrictIndicators` en shared, con la forma que necesitan las gráficas (series por fecha y desgloses).
   5. Validación: con los datos demo, una hoja de cálculo manual (Habith) contra el resultado; adjuntar la comparación al PR. Prueba de aislamiento: `GET /indicators/school` del admin A no incluye nada de B.
 
 ### T3.14 — HU-15 Recuperación y cambio de contraseña (Daniel back, Oscar front) · NEXOEDU-27 · 3 pts
 
-- **Back (Daniel):** `POST /auth/forgot-password` (respuesta 202 idéntica exista o no el correo; `@SensitiveThrottle`), token `PASSWORD_RESET` de 1 h, `POST /auth/reset-password`, `POST /auth/change-password` (pide la actual). Tras cambiar, revoca todas las demás sesiones. Validador de contraseña común en `src/core/auth/password-policy.ts`: mínimo 10 y no estar en `assets/common-passwords.txt` (lista pública de 10.000, con su licencia en el encabezado); aplicarlo también a la activación (S2). **Front (Oscar):** `/forgot-password`, `/reset-password/[token]`, "Cambiar contraseña" en el menú de usuario.
+- **Back (Daniel):** `POST /auth/forgot-password` (respuesta 202 idéntica exista o no el correo; `@SensitiveThrottle`), token `PASSWORD_RESET` de 1 h, `POST /auth/reset-password`, `POST /auth/change-password` (pide la actual). Tras cambiar, revoca todas las demás sesiones. Validador de contraseña común en `src/core/auth/password-policy.ts`: mínimo 10 y no estar en `assets/common-passwords.txt` (lista pública de 10.000, con su licencia en el encabezado); aplicarlo también a la activación (S2). **Front (Oscar):** `/forgot-password`, `/reset-password/:token`, "Cambiar contraseña" en el menú de usuario.
 
 ### T3.15 — HU-09 Datos demo (Oscar) · NEXOEDU-21 · 3 pts
 
@@ -99,11 +99,11 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 
 ### T3.16 — HU-74 Alertas de eventos de seguridad (Jorge) · NEXOEDU-313 · 2 pts
 
-- **Cómo:** `AlertService.recordSecurityEvent(type)` con ventana deslizante (Redis; en memoria si no hay Redis) para `LOGIN_FAILED`, `CROSS_TENANT_DENIED`, `SERVER_ERROR` (el filtro de errores lo llama en 5xx). Al pasar `ALERT_*_THRESHOLD` en `ALERT_WINDOW_MINUTES`, envía `SECURITY_ALERT` a `ALERT_EMAIL_TO` (como máximo una por tipo cada 30 min). Habith crea un monitor externo gratis (UptimeRobot o similar) sobre `/health`. Documentar todo en `.env.example` y `render.yaml`.
+- **Cómo:** `AlertService.recordSecurityEvent(type)` con ventana deslizante (Redis; en memoria si no hay Redis) para `LOGIN_FAILED`, `CROSS_TENANT_DENIED`, `SERVER_ERROR` (el filtro de errores lo llama en 5xx). Al pasar `ALERT_*_THRESHOLD` en `ALERT_WINDOW_MINUTES`, envía `SECURITY_ALERT` a `ALERT_EMAIL_TO` (como máximo una por tipo cada 30 min). Documentar todo en `.env.example` y `render.yaml`. Para la caída de la API no hay monitor externo: se verifica que el health check de Render y el `healthcheck` de Docker sobre `/health` reinician la API cuando falla (criterio 2 de HU-74).
 
 ### T3.17 — HU-32 Historial de cambios (Jorge endpoint, José pantalla) · NEXOEDU-44
 
-- `GET /students/:id/history` (IA) paginado, más reciente primero, con nombre del autor (desde `public.users`). Pestaña "Historial" en `/admin/students/[id]`.
+- `GET /students/:id/history` (IA) paginado, más reciente primero, con nombre del autor (desde `public.users`). Pestaña "Historial" en `/admin/students/:id`.
 
 ### T3.18 — HU-25 Editar y desactivar colegio (Daniel back, José front) · NEXOEDU-37 · 2 pts
 
@@ -136,9 +136,9 @@ Orden de merge: **T3.1 → T3.15 → T3.10 → T3.14 → T3.3 → T3.12 → T3.2
 
 - [ ] Campañas institucionales y distritales completas, Graduados por colegio, inscripción y actualización de datos.
 - [ ] `EligibilityService` medido con datos demo.
-- [ ] `GET /indicators/school` y `/indicators/district` validados contra cálculo manual; `metrics:run` diario en pruebas.
+- [ ] `GET /indicators/school` y `/indicators/district` validados contra cálculo manual; `metrics:run` corrido en pruebas (a mano o con el endpoint).
 - [ ] Datos demo reproducibles (`db:seed:demo`).
-- [ ] Auditoría inmutable y consultable; alertas por correo; monitor externo de `/health`.
+- [ ] Auditoría inmutable y consultable; alertas por correo.
 - [ ] Notificaciones, recuperación de contraseña, ocupación de egresados, graduar, editar/desactivar colegio.
 - [ ] Carga masiva en cola con progreso.
 
@@ -149,4 +149,4 @@ Orden de merge: **T3.1 → T3.15 → T3.10 → T3.14 → T3.3 → T3.12 → T3.2
 | La consulta de elegibilidad es lenta | Índices en `students(grade_code, status, locality_id)`; medir con demo; si pasa de 200 ms, materializar por colegio. |
 | Fin de año: menos horas disponibles | Las historias Should (HU-15, HU-34, HU-35, HU-39) se cortan primero si al miércoles 30 hay atraso; HU-42/43/44/46/53 no se cortan. |
 | Notificar a muchos elegibles bloquea la petición | `notifyMany` va en la cola si hay Redis. |
-| Render dormido no corre el cron | Por eso el workflow programado de GitHub Actions. |
+| Render dormido no corre el cron | En pruebas las métricas se recalculan a mano (`POST /indicators/recalculate` o `metrics:run`) antes de revisar tableros o de la demo. |
