@@ -1,5 +1,8 @@
-# Levanta NexoEdu completo en local, igual que se desplegaría en un servidor propio:
-#   docker compose up --build
+# Dos formas de usarlo:
+#   docker compose up -d db   -> solo la base de datos. Es lo normal para desarrollar:
+#                                luego corres `pnpm dev` y tienes recarga en caliente.
+#   docker compose up --build -> NexoEdu completo (base, migraciones, API y web),
+#                                igual que se desplegaría en un servidor propio.
 # Web: http://localhost:3000  ·  API: http://localhost:3001/health
 # Los valores de aquí son solo para desarrollo local; nunca uses estas contraseñas en otro entorno.
 

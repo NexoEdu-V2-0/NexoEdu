@@ -473,7 +473,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | Script | Dónde | Desde |
 |---|---|---|
 | `pnpm dev` / `build` / `lint` / `typecheck` / `test` | raíz (`pnpm -r`, en orden de dependencias) | S0 |
-| `pnpm format` | raíz (Prettier) | S0 · HU-03 |
+| `pnpm format` / `format:check` | raíz (Prettier; `format:check` corre en el CI) | S0 · HU-03 |
 | `pnpm --filter api test:e2e` | api | S1 · HU-20 |
 | `pnpm --filter api db:generate` | api (ambos clientes) | S0/S1 |
 | `pnpm --filter api db:migrate:core` | api | S0 · HU-06 (reemplaza a `db:migrate:deploy`) |
