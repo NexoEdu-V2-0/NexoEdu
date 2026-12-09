@@ -23,7 +23,7 @@
       <acceptance source="Jira HU-57">Mismos filtros; celdas escapadas.</acceptance>
     </task>
     <task order="4" id="T4.8" story="HU-51" jira="NEXOEDU-63" points="3" priority="Could" branch="feat/63-weekly-reminders" pr-title="feat(api): add weekly reminders [NEXOEDU-63]" due="2027-01-06">
-      <steps><step>scripts/run-reminders.ts + cron REMINDERS_CRON + workflow semanal en pruebas. Un correo por estudiante por semana con campañas pendientes o semáforo rojo; respeta el límite diario.</step></steps>
+      <steps><step>scripts/run-reminders.ts + cron REMINDERS_CRON; en pruebas se corre a mano (sin workflow programado). Un correo por estudiante por semana con campañas pendientes o semáforo rojo; respeta el límite diario.</step></steps>
       <cut-rule>Primera historia que se corta si hay atraso.</cut-rule>
     </task>
     <task order="5" id="T4.11" story="HU-64" jira="NEXOEDU-76" points="3" branch="docs/76-owasp-review" pr-title="docs(api): add owasp top 10 security review [NEXOEDU-76]" due="2027-01-08">

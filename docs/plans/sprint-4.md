@@ -53,7 +53,7 @@
 
 ### T4.8 — HU-51 Recordatorios automáticos (Jorge) · NEXOEDU-63 · 3 pts · Could
 
-- **Cómo:** `scripts/run-reminders.ts` + cron en la API (`REMINDERS_CRON`) + workflow programado semanal en pruebas (igual que métricas). Por colegio: estudiantes con campañas pendientes o semáforo rojo → un solo correo `CAMPAIGN_REMINDER` por estudiante a la semana, respetando el límite diario de correo. **Se corta primero si hay atraso.**
+- **Cómo:** `scripts/run-reminders.ts` + cron en la API (`REMINDERS_CRON`). En pruebas se corre a mano con el script, igual que las métricas. Por colegio: estudiantes con campañas pendientes o semáforo rojo → un solo correo `CAMPAIGN_REMINDER` por estudiante a la semana, respetando el límite diario de correo. **Se corta primero si hay atraso.**
 
 ### T4.9 — HU-61 Responsive y accesibilidad básica (Oscar) · NEXOEDU-73 · 3 pts
 

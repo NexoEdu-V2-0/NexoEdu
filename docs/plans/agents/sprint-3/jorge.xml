@@ -41,13 +41,13 @@
         <step>AlertService.recordSecurityEvent(type) con ventana deslizante (Redis o memoria) para LOGIN_FAILED, CROSS_TENANT_DENIED, SERVER_ERROR (el filtro de errores lo llama en 5xx).</step>
         <step>Sobre ALERT_*_THRESHOLD en ALERT_WINDOW_MINUTES → SECURITY_ALERT a ALERT_EMAIL_TO, máximo una por tipo cada 30 min. Variables documentadas.</step>
       </steps>
-      <acceptance source="Jira HU-74">Los 3 criterios (el monitor externo de /health lo crea Habith).</acceptance>
+      <acceptance source="Jira HU-74">Los 3 criterios. El 2 se cumple con el health check de Render y el healthcheck de Docker sobre /health (sin monitor externo).</acceptance>
     </task>
     <task order="7" id="T3.13" story="HU-53" jira="NEXOEDU-65" points="8" branch="feat/65-metrics-aggregation" pr-title="feat(api): add metrics aggregation and indicator endpoints [NEXOEDU-65]" due="2027-01-03">
       <steps>
         <step>Migración Core school_metrics_daily y district_metrics_daily (contratos.md §3.5).</step>
         <step>src/modules/indicators/metrics: una función por metric_key de docs/indicators (HU-52) con $queryRaw etiquetado + tenantSql. MetricsRunner.runForDate(date): colegios ACTIVE → upsert school_metrics_daily → district_metrics_daily; un colegio que falla no detiene a los demás.</step>
-        <step>Tres entradas que llaman runForDate: script metrics:run, cron @nestjs/schedule si METRICS_CRON tiene valor, POST /indicators/recalculate (SA). Workflow .github/workflows/metrics.yml diario (environment pruebas) porque Render Free se duerme.</step>
+        <step>Tres entradas que llaman runForDate: script metrics:run, cron @nestjs/schedule si METRICS_CRON tiene valor, POST /indicators/recalculate (SA). En pruebas no hay workflow programado: como Render Free se duerme, las métricas se recalculan a mano (endpoint o script).</step>
         <step>GET /indicators/school (IA) y GET /indicators/district (SA, filtros localityId y campaignId) leyendo SOLO tablas de métricas. Tipos SchoolIndicators y DistrictIndicators en shared con la forma que necesitan las gráficas (series por fecha y desgloses). Acordar la forma con José y Oscar.</step>
         <step>Validación contra la hoja manual de Habith con datos demo (adjuntar al PR). Caso de aislamiento para /indicators/school.</step>
       </steps>
