@@ -25,3 +25,15 @@
 - [ ] Agregué o actualicé tests cuando aplica
 - [ ] Actualicé la documentación si cambia algún comportamiento
 - [ ] No hay secretos, credenciales ni `.env` en el diff
+
+## Security checklist
+
+<!-- Revisa cada punto antes de pedir revisión. Si no aplica, márcalo igual y explica en "Qué cambia". -->
+
+- [ ] New endpoints have a role guard and check that the resource belongs to the user or their school
+- [ ] If it touches school data, I added its case to the isolation suite (HU-20)
+- [ ] All client input goes through a validated DTO
+- [ ] No `$queryRawUnsafe`, no `dangerouslySetInnerHTML`, no string-built SQL
+- [ ] Errors do not expose internal details, and on failure access is denied (fail closed)
+- [ ] No personal data, tokens or passwords in logs
+- [ ] New dependencies are maintained and have no security alerts
