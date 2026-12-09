@@ -18,7 +18,7 @@
     <file path="docs/context/ARCHITECTURE.md">Arquitectura resumida.</file>
     <file path="docs/decisions/">ADR vigentes (0001 a 0004 y los que se vayan agregando). Un ADR aceptado manda sobre tu opinión.</file>
     <file path="CONTRIBUTING.md">Ramas, commits, PR, definición de terminado.</file>
-    <file path="apps/web/AGENTS.md">Si tocas apps/web: Next.js 16 cambió APIs (por ejemplo, proxy.ts reemplaza a middleware.ts). Lee node_modules/next/dist/docs/ antes de escribir código de Next.</file>
+    <file path="docs/decisions/0011-frontend-react-vite-spa.md">Si tocas apps/web: es una SPA de React + Vite, NO Next.js. No hay server components, App Router, next.config.ts ni proxy.ts. Las rutas van en src/router.tsx y el proxy /api lo hacen vite.config.ts, vercel.json y nginx.</file>
   </read-before-coding>
 
   <working-method>
@@ -32,7 +32,7 @@
   <stack>
     <item>Monorepo pnpm 10 (workspaces) + Turborepo. Node 22. Nunca npm ni yarn. Agregar dependencias con: pnpm --filter &lt;app&gt; add &lt;paquete&gt;.</item>
     <item>API: NestJS 12, TypeScript 5.9 strict, Prisma 7 con @prisma/adapter-pg, PostgreSQL 17, class-validator, @nestjs/swagger, Jest + supertest.</item>
-    <item>Web: Next.js 16 (App Router) + React 19, Tailwind v4, componentes de shadcn/ui en components/ui, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4.</item>
+    <item>Web: React 19 + Vite (SPA, ADR 0011), React Router (createBrowserRouter en src/router.tsx), Tailwind v4 con @tailwindcss/vite, componentes de shadcn/ui en src/components/ui, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4.</item>
     <item>Compartido: packages/shared (@nexoedu/shared): solo tipos, enums, constantes y funciones puras. Sin dependencias.</item>
     <item>Colas: BullMQ + Redis (opcional: la API debe arrancar sin Redis). Correo: MailService (console | smtp/Mailpit | brevo).</item>
     <forbidden>Paquete npm "xlsx" (usar exceljs). Passport (usamos guards propios con @nestjs/jwt). Supabase JS, Supabase Auth/Storage/Data API. APIs exclusivas de Vercel o Render. ORM o query builder distinto de Prisma. Librerías de UI distintas de shadcn/ui.</forbidden>
@@ -44,7 +44,7 @@
     <rule>Lógica compleja (elegibilidad, semáforo, validación de la carga, diff de historial) en funciones puras en archivos *.rules.ts con pruebas unitarias.</rule>
     <rule>Un módulo usa otro solo por los servicios que este exporta. Nunca importes el repositorio de otro módulo.</rule>
     <rule>Multitenant: el colegio SIEMPRE sale de la membresía del usuario (RequestContext), nunca de un parámetro, body o cabecera enviada por el cliente. Nunca SET search_path en una conexión compartida.</rule>
-    <rule>Las variables de entorno se leen SOLO en apps/api/src/config/env.ts (API) o en next.config.ts / código de servidor (web). Toda variable nueva va en .env.example, render.yaml (si aplica) y en contratos.md §9 en el mismo PR.</rule>
+    <rule>Las variables de entorno se leen SOLO en apps/api/src/config/env.ts (API) o, en la web, en vite.config.ts / nginx/default.conf.template (variables del proxy, como API_URL) o src/config/env.ts (solo VITE_*, que quedan públicas en el bundle). Toda variable nueva va en .env.example, render.yaml (si aplica) y en contratos.md §9 en el mismo PR.</rule>
     <rule>Portabilidad (ADR 0002): debe funcionar igual en docker compose, en Vercel + Render + Supabase y en los servidores de la Alcaldía. PostgreSQL estándar, sin extensiones ni funciones de proveedor.</rule>
   </architecture>
 
@@ -81,7 +81,7 @@ const taken = await this.identity.findTakenDocuments(numbers);]]></good>
   <web-rules>
     <rule>El navegador llama a la API SOLO con apiFetch (lib/api/client.ts) en rutas /api/...; nunca fetch directo ni la URL de Render.</rule>
     <rule>Datos con TanStack Query desde features/&lt;dominio&gt;/api.ts. Formularios con react-hook-form + zod tipado con el tipo de @nexoedu/shared.</rule>
-    <rule>Solo componentes de components/ui y tokens de app/globals.css. No crees botones, inputs ni colores propios.</rule>
+    <rule>Solo componentes de src/components/ui y tokens de src/index.css. No crees botones, inputs ni colores propios.</rule>
     <rule>Prohibido dangerouslySetInnerHTML e innerHTML. El texto de usuarios se muestra como texto.</rule>
     <rule>Cada pantalla nueva se registra en components/layout/nav-items.ts y funciona en 360 px de ancho.</rule>
     <rule>Estados de carga (Skeleton), vacío (EmptyState) y error (toastApiError) en toda pantalla con datos.</rule>

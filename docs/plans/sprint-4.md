@@ -61,7 +61,7 @@
 
 ### T4.10 — HU-62 Landing pública (José) · NEXOEDU-74 · 2 pts
 
-- **Cómo:** `app/(public)/page.tsx`: qué es NexoEdu, para quién (colegios, estudiantes y egresados, Alcaldía), tres beneficios, botón "Ingresar", logos (Alcaldía, Riwi) en el pie con la franja tricolor. Estática, sin datos.
+- **Cómo:** `src/pages/public/LandingPage.tsx` (ruta `/`, reemplaza la página de estado del esqueleto): qué es NexoEdu, para quién (colegios, estudiantes y egresados, Alcaldía), tres beneficios, botón "Ingresar", logos (Alcaldía, Riwi) en el pie con la franja tricolor. Estática, sin datos.
 
 ### T4.11 — HU-64 Revisión de seguridad OWASP (Jorge, con Habith) · NEXOEDU-76 · 3 pts
 
@@ -79,7 +79,7 @@
 
 - **Cómo:** `deploy/alcaldia/`:
   - `docker-compose.prod.yml`: `proxy` (Nginx), `web`, `api`, `migrate` (perfil de una sola vez), `db` (Postgres 17, sin puerto publicado), `redis` (sin puerto publicado, con contraseña). Imágenes con versión fija, `read_only: true` donde se pueda, `no-new-privileges`, `cap_drop: [ALL]`, usuario no root, límites de memoria, `restart: unless-stopped`, red interna para `db` y `redis`.
-  - `nginx/nexoedu.conf`: solo HTTPS (TLS 1.2+), redirección 80 → 443, HSTS, cabeceras de seguridad, `client_max_body_size` igual a `IMPORT_MAX_FILE_MB`, `/` → `web:3000`, `/api/` → `web:3000` (el rewrite de Next lo manda a la API, igual que en Vercel; así la cookie y la CSP no cambian). Certificados de la Alcaldía o Let's Encrypt (documentar ambos).
+  - `nginx/nexoedu.conf`: solo HTTPS (TLS 1.2+), redirección 80 → 443, HSTS, cabeceras de seguridad, `client_max_body_size` igual a `IMPORT_MAX_FILE_MB`, `/` → `web:3000`, `/api/` → `web:3000` (el nginx de la imagen web lo manda a la API, igual que `vercel.json` en pruebas; así la cookie y la CSP no cambian). Certificados de la Alcaldía o Let's Encrypt (documentar ambos).
   - `.env.example` de producción con todas las variables de `contratos.md §9`, `SWAGGER_ENABLED=false`, y la API se niega a arrancar con secretos de ejemplo o de pruebas (validación en `env.ts`).
   - Postgres: `scram-sha-256`, roles de HU-73, TLS si la BD queda en otro servidor.
   - CI: job con **Trivy** que escanea las imágenes de `api` y `web` y falla con vulnerabilidades críticas.

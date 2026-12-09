@@ -6,7 +6,7 @@
 - **¿Se aparta del PDF de arquitectura?:** No (el PDF no cubre repositorio ni frontend)
 
 ## Contexto
-La v1 (Express sin ORM, JS vanilla con Vite) no encaja con NestJS + Prisma + Next.js. Su repositorio tiene problemas de seguridad que no deben heredarse. La v2 maneja datos de menores.
+La v1 (Express sin ORM, JS vanilla con Vite) no encaja con NestJS + Prisma + el nuevo frontend (Next.js en ese momento; desde el 9 dic es React + Vite, ver ADR 0011). Su repositorio tiene problemas de seguridad que no deben heredarse. La v2 maneja datos de menores.
 
 ## Opciones
 1. **Fork de la v1:** conserva historial, pero un fork de un repo público queda público y arrastra código que no sobrevive.

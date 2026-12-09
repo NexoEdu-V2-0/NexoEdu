@@ -10,12 +10,12 @@ Producción será en servidores de la Alcaldía, pero todavía no hay acceso y n
 
 ## Opciones
 1. **Usar a fondo los servicios gestionados** (Supabase Auth/Storage, funciones de Vercel). Es rápido al inicio, pero el traslado obligaría a reescribir autenticación, almacenamiento y despliegue.
-2. **Servicios gestionados solo como infraestructura genérica**: Vercel ejecuta Next.js, Render ejecuta un contenedor y Supabase es solo un PostgreSQL. Cuesta un poco más al inicio, pero mudarse es cambiar variables de entorno y apuntar contenedores a otro servidor.
+2. **Servicios gestionados solo como infraestructura genérica**: Vercel sirve el frontend, Render ejecuta un contenedor y Supabase es solo un PostgreSQL. Cuesta un poco más al inicio, pero mudarse es cambiar variables de entorno y apuntar contenedores a otro servidor.
 3. **Esperar a la Alcaldía.** No es viable con la fecha límite.
 
 ## Decisión
 Opción 2.
-- **Frontend:** Vercel. Next.js con `output: 'standalone'` y Dockerfile.
+- **Frontend:** Vercel. ~~Next.js con `output: 'standalone'`~~ Desde el 9 dic, React + Vite (build estático) y Dockerfile con nginx; ver ADR 0011.
 - **API:** Render, con el Dockerfile de `apps/api`.
 - **BD:** Supabase solo como PostgreSQL vía `DATABASE_URL`. Sin Auth, Storage, Realtime, Edge Functions ni su SDK.
 - Toda la configuración por variables de entorno con `.env.example`.

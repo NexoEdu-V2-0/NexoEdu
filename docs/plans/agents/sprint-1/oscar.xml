@@ -21,7 +21,7 @@
     </task>
     <task order="2" id="T1.8f" story="HU-22 (front)" jira="NEXOEDU-34" branch="feat/34-school-registration-form" pr-title="feat(web): add school registration form [NEXOEDU-34]" due="2026-12-18">
       <steps>
-        <step>app/(app)/superadmin/schools/new/page.tsx con react-hook-form + zod tipado con CreateTenantRequest.</step>
+        <step>src/pages/superadmin/schools/NewSchoolPage.tsx (ruta /superadmin/schools/new en src/router.tsx) con react-hook-form + zod tipado con CreateTenantRequest.</step>
         <step>Selector localidad → barrio con GET /catalogs (hook useCatalogs en features/catalogs/api.ts, staleTime largo). Validar DANE de 12 dígitos y correo.</step>
         <step>Al guardar (202) redirigir a /superadmin/schools/[id] con toast "Colegio registrado; preparando su espacio…". Errores con toastApiError (409 DANE repetido).</step>
         <step>Solo componentes de components/ui. Funciona en 360 px.</step>

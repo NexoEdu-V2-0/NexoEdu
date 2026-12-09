@@ -1,33 +1,27 @@
 # syntax=docker/dockerfile:1
-# Imagen de la web de NexoEdu (Next.js standalone). Se construye desde la RAÍZ del repo:
+# Imagen de la web de NexoEdu (React + Vite servida con nginx). Se construye desde la RAÍZ del repo:
 #   docker build -f apps/web/Dockerfile -t nexoedu-web .
 # En Vercel no se usa; sirve para correr la web en cualquier servidor (Alcaldía).
+#
+# Variables al correr el contenedor:
+#   API_URL  URL interna de la API, sin barra final (por defecto http://api:3001)
 
-FROM node:22-alpine AS base
+FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /repo
-
-# ---------- build ----------
-FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile --filter web...
 COPY apps/web apps/web
-ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter web build
 
 # ---------- runtime ----------
-FROM node:22-alpine AS runtime
-ENV NODE_ENV=production \
-    NEXT_TELEMETRY_DISABLED=1 \
-    PORT=3000 \
-    HOSTNAME=0.0.0.0
-WORKDIR /app
-# El modo standalone trae un server.js con solo lo necesario para correr.
-COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
-COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
-USER node
+# nginx sin root: escucha en el puerto 3000 y corre con un usuario sin privilegios.
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+ENV API_URL=http://api:3001
+# Las plantillas de /etc/nginx/templates se procesan con envsubst al arrancar.
+COPY apps/web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
-  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000)).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
-CMD ["node", "apps/web/server.js"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+  CMD wget -q --spider http://127.0.0.1:3000/ || exit 1
