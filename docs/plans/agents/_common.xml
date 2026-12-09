@@ -30,12 +30,12 @@
   </working-method>
 
   <stack>
-    <item>Monorepo pnpm 10 (workspaces) + Turborepo. Node 22. Nunca npm ni yarn. Agregar dependencias con: pnpm --filter &lt;app&gt; add &lt;paquete&gt;.</item>
+    <item>Monorepo pnpm 10 (workspaces), sin Turborepo: los scripts de la raíz usan pnpm -r. Node 22. Nunca npm ni yarn. Agregar dependencias con: pnpm --filter &lt;app&gt; add &lt;paquete&gt;.</item>
     <item>API: NestJS 12, TypeScript 5.9 strict, Prisma 7 con @prisma/adapter-pg, PostgreSQL 17, class-validator, @nestjs/swagger, Jest + supertest.</item>
     <item>Web: React 19 + Vite (SPA, ADR 0011), React Router (createBrowserRouter en src/router.tsx), Tailwind v4 con @tailwindcss/vite, componentes de shadcn/ui en src/components/ui, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4.</item>
     <item>Compartido: packages/shared (@nexoedu/shared): solo tipos, enums, constantes y funciones puras. Sin dependencias.</item>
     <item>Colas: BullMQ + Redis (opcional: la API debe arrancar sin Redis). Correo: MailService (console | smtp/Mailpit | brevo).</item>
-    <forbidden>Paquete npm "xlsx" (usar exceljs). Passport (usamos guards propios con @nestjs/jwt). Supabase JS, Supabase Auth/Storage/Data API. APIs exclusivas de Vercel o Render. ORM o query builder distinto de Prisma. Librerías de UI distintas de shadcn/ui.</forbidden>
+    <forbidden>Paquete npm "xlsx" (usar exceljs). Passport (usamos guards propios con @nestjs/jwt). Supabase JS, Supabase Auth/Storage/Data API. APIs exclusivas de Vercel o Render. ORM o query builder distinto de Prisma. Librerías de UI distintas de shadcn/ui. Turborepo. Playwright u otras pruebas e2e en navegador. Caddy (el proxy de la Alcaldía es Nginx).</forbidden>
   </stack>
 
   <architecture>

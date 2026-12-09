@@ -2,7 +2,6 @@
 **/node_modules
 **/dist
 **/.next
-**/.turbo
 **/src/generated
 **/.env
 **/.env.*

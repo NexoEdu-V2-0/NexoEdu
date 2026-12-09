@@ -97,7 +97,7 @@ Read more in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) and th
 | Database | PostgreSQL 17 (standard, no vendor-specific features) |
 | Auth | Short-lived JWT + rotating refresh token in an httpOnly cookie, Argon2id |
 | Email | [Brevo](https://www.brevo.com/) HTTP API in the test environment, Mailpit locally |
-| Monorepo | pnpm 10 workspaces + [Turborepo](https://turbo.build/) |
+| Monorepo | pnpm 10 workspaces |
 | Language | TypeScript 5.9 on Node.js 22 |
 | Containers | Docker and Docker Compose |
 | CI/CD | GitHub Actions |
@@ -125,7 +125,6 @@ Read more in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) and th
 ├── .github/                 # CI workflows, PR and issue templates, rulesets
 ├── docker-compose.yml       # Full stack locally (db, migrations, api, web)
 ├── render.yaml              # Render blueprint for the test API
-├── turbo.json               # Turborepo pipeline
 └── pnpm-workspace.yaml
 ```
 
@@ -207,7 +206,7 @@ New variables (JWT secrets, email provider, Redis) will be added here as the fea
 
 ## Available scripts
 
-Run them from the repository root. Turborepo runs each one in every app that defines it.
+Run them from the repository root. Each one runs `pnpm -r`, which calls the script in every package that defines it, in dependency order.
 
 | Command | What it does |
 |---|---|

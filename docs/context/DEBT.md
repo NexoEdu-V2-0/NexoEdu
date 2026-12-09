@@ -9,7 +9,7 @@
 6. Credenciales de base de datos: el provisioning crea schemas desde la API y el PDF pide que el usuario de la API no tenga `CREATE SCHEMA`. Definir credencial separada para provisioning y migraciones.
 7. Migrar datos de la v1 o arrancar con semillas.
 8. MFA del superadmin: el PDF lo exige para el acceso contextual y en el backlog es opcional (HU-17).
-9. ~~Entorno de pruebas~~ → ADR 0002. ~~Gestor de paquetes~~ → pnpm + Turborepo. ~~Proveedor de correo~~ → Brevo. ~~Roles, consentimiento e identidad~~ → ADR 0004.
+9. ~~Entorno de pruebas~~ → ADR 0002. ~~Gestor de paquetes~~ → pnpm (workspaces, sin Turborepo). ~~Proveedor de correo~~ → Brevo. ~~Roles, consentimiento e identidad~~ → ADR 0004.
 
 ## Lecciones de la v1 que no deben repetirse
 - Secretos y datos personales versionados en el repositorio.
