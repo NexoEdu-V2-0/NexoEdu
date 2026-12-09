@@ -12,14 +12,16 @@
       <goal>Crear @nexoedu/shared, el paquete de tipos que usan la API y la web desde S1.</goal>
       <depends-on>T0.3 de Daniel (lint) idealmente; si no está, rebase después.</depends-on>
       <steps>
-        <step>packages/shared/package.json: name "@nexoedu/shared", private, main dist/index.js, types dist/index.d.ts, scripts build (tsc -p tsconfig.json), lint, typecheck, test.</step>
+        <step>packages/shared/package.json: name "@nexoedu/shared", private, main dist/index.js, types dist/index.d.ts, scripts build (tsc -p tsconfig.json), dev (tsc -p tsconfig.json --watch), lint, typecheck, test. En el README del paquete: después de clonar o cambiar shared, correr pnpm --filter @nexoedu/shared build una vez.</step>
         <step>tsconfig.json: module CommonJS, declaration true, strict true, outDir dist, rootDir src.</step>
         <step>src/roles.ts (Role como objeto "as const" + tipo), src/errors.ts (ErrorCode con VALIDATION_FAILED, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT, RATE_LIMITED, INTERNAL_ERROR; interfaz ApiErrorBody), src/pagination.ts (PageQuery, PageResult&lt;T&gt;), src/catalogs.ts (CatalogItem, Locality, Neighborhood, CatalogsResponse), src/index.ts. JSDoc en español en todo.</step>
         <step>Dependencia "@nexoedu/shared": "workspace:*" en apps/api y apps/web; usar Role en algún lugar real para probar (por ejemplo un tipo en la API).</step>
-        <step>Dockerfiles de api y web: copiar packages/shared/package.json en la etapa de dependencias y packages/shared antes de compilar. Probar docker compose up --build.</step>
+        <step>Probar en Vite que la web importa Role con pnpm --filter web dev Y con pnpm --filter web build. shared es CommonJS enlazado en el workspace: si Vite falla, agregar en vite.config.ts optimizeDeps: { include: ['@nexoedu/shared'] } (y si el build falla, build.commonjsOptions.include: [/shared/, /node_modules/]) con un comentario del porqué.</step>
+        <step>Dockerfiles de api y web: copiar packages/shared/package.json en la etapa de dependencias y packages/shared antes de compilar. Ojo: apps/web/Dockerfile hoy no copia packages/shared; hay que agregarlo. Probar docker compose up --build.</step>
       </steps>
       <acceptance>
         <criterion>pnpm build compila shared antes que api y web; CI verde.</criterion>
+        <criterion>La web importa Role desde @nexoedu/shared en dev y en build de Vite.</criterion>
         <criterion>Las imágenes Docker de api y web construyen.</criterion>
       </acceptance>
       <handoff>Avisar a todos: desde aquí los tipos compartidos van en packages/shared.</handoff>

@@ -94,7 +94,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 - **Back (Daniel):**
   1. `src/core/tenants/` (`TenantsModule`, `TenantsController`, `TenantsService`, `TenantsRepository`), DTO `CreateTenantDto implements CreateTenantRequest` (nombre, código DANE de 12 dígitos, localidad, barrio de esa localidad, correo del admin).
   2. `POST /tenants` (SA): crea `tenants` con `status=PROVISIONING`, `schema_name = 'tenant_' + randomBytes(6).toString('hex')`, crea el usuario admin (`PENDING_ACTIVATION`) y su membresía `INSTITUTION_ADMIN`, responde 202 y lanza `ProvisioningService.provision(id)` sin esperar (en S3 pasa a cola).
-  3. `src/tenant-platform/provisioning/provisioning.service.ts`: pasos idempotentes (`contratos.md §7`), cada uno verifica si ya está hecho: `CREATE SCHEMA IF NOT EXISTS` con el nombre validado por regex **y** citado como identificador → `TenantMigrator.migrateSchema` → `createGraduatesCampaign` (vacío con `// TODO(HU-46, S3)`) → invitar admin → `ACTIVE`. Si falla: `status=ERROR`, `provisioning_error` con mensaje corto, sin datos sensibles. `POST /tenants/:id/retry-provisioning` reanuda.
+  3. `src/tenant-platform/provisioning/provisioning.service.ts`: pasos idempotentes (`contratos.md §7`), cada uno verifica si ya está hecho: `CREATE SCHEMA IF NOT EXISTS` con el nombre validado por regex **y** citado como identificador → `TenantMigrator.migrateSchema` → `createGraduatesCampaign` (vacío con `// TODO(HU-46, S3)`: en S3 se quita, porque Graduados la crea la migración tenant) → invitar admin → `ACTIVE`. Si falla: `status=ERROR`, `provisioning_error` con mensaje corto, sin datos sensibles. `POST /tenants/:id/retry-provisioning` reanuda.
   4. `src/infrastructure/mail/`: interfaz `MailService`, `MailTemplate`, adaptador `ConsoleMailAdapter` (imprime destinatario, plantilla y enlace; **en producción enmascara el correo**). `MAIL_PROVIDER=console`.
   5. `src/core/auth/one-time-token.service.ts` (`OneTimeTokenService`): token de 32 bytes, guarda SHA-256, `ACTIVATION` 72 h. El enlace es `${WEB_BASE_URL}/activate/<token>`; la página llega en S2.
   6. Auditoría `TENANT_CREATED`, `ADMIN_INVITED`.
@@ -148,7 +148,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 ### T1.15 — HU-71 Controles de cadena de suministro en CI (Habith) · NEXOEDU-310 · 2 pts
 
 - **Ya hecho (PR #6 y #12):** CodeQL, dependency review (`high`), `pnpm audit --audit-level high`, `minimumReleaseAge` de 3 días, checklist de seguridad en la plantilla de PR, `SECURITY.md`.
-- **Falta:** fijar versiones exactas de las imágenes base (`node:22.x.y-alpine`, `postgres:17.x-alpine`, `redis:7.x-alpine`) en Dockerfiles y `docker-compose.yml`; marcar CodeQL, dependency review y e2e como checks obligatorios del ruleset; confirmar que secret scanning con push protection y las alertas de Dependabot están activos.
+- **Falta:** fijar versiones exactas de las imágenes base (`node:22.x.y-alpine`, `nginxinc/nginx-unprivileged:1.x.y-alpine` de la web, `postgres:17.x-alpine`, `redis:7.x-alpine`) en Dockerfiles y `docker-compose.yml`; marcar CodeQL, dependency review y e2e como checks obligatorios del ruleset; confirmar que secret scanning con push protection y las alertas de Dependabot están activos.
 
 ### T1.16 — HU-72 Modelo de amenazas (Habith, sesión con todo el equipo) · NEXOEDU-311 · 2 pts
 
@@ -159,7 +159,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
 | Lun 14 | HU-52 | HU-12 · HU-08 | HU-60 client + token-store | HU-59 layout | **T1.1 (PR mañana)** · HU-10 |
-| Mar 15 | HU-52 · HU-71 | HU-12 (PR) + Audit · HU-08 | HU-60 (PR) | HU-13 login UI + rewrite | HU-10 (PR) · HU-11 |
+| Mar 15 | HU-52 · HU-71 | HU-12 (PR) + Audit · HU-08 | HU-60 (PR) | HU-13 login UI + cabeceras | HU-10 (PR) · HU-11 |
 | Mié 16 | HU-71 (PR) · prueba de cookie | HU-08 (PR) · HU-19 | HU-22 formulario | HU-13 contra API real | HU-11 (PR) · HU-18 |
 | Jue 17 | HU-52 (PR) · revisión | HU-19 | HU-22 formulario | HU-13 (PR) · HU-23 UI | HU-18 (PR) · HU-22 back |
 | Vie 18 | Revisión | HU-19 (PR) · HU-20 base | HU-22 front (PR) | HU-23 UI | HU-22 back (PR) · HU-23 back |

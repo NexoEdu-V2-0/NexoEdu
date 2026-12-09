@@ -4,7 +4,7 @@
 
 **Por qué importa para S1:** en S1 cinco personas escriben auth, multitenancy y pantallas al mismo tiempo. Si al terminar S0 no hay ERD, esquema Core, paquete `shared`, ESLint/Jest y componentes base, cada uno inventará los suyos y en S2 nada encaja.
 
-Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2, 4, 6.1, 9, 10, 11) y los ADR 0001–0004.
+Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2, 4, 6.1, 9, 10, 11) los ADR 0001–0004 y el ADR 0011 (web en React + Vite).
 
 ## Estado al iniciar (9 dic)
 
@@ -17,12 +17,12 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 ### T0.1 — HU-01 Reglas del repo y CI (Habith) · NEXOEDU-13 · 2 pts
 
 - **Qué falta:** confirmar que el CI bloquea de verdad con el primer PR real (T0.3 de Daniel), cambiar la rama por defecto del repo a `develop` (Settings → General), y activar a mano Dependabot alerts, Dependabot security updates y secret scanning con push protection (Settings → Code security). Esto último es parte de HU-71, pero conviene hacerlo ya.
-- **Además (orquestación):** aprobar este plan (PR de `docs/plans`), decidir las reasignaciones propuestas en `README.md`, crear en Jira las subtareas de los "adelantos" y asignar a Daniel y José cuando entren a Jira.
+- **Además (orquestación):** ya hecho el 9 dic: plan aprobado (PR #13), reasignaciones decididas, subtareas de los "adelantos" creadas en Jira, Daniel y José asignados y Sprint 0 iniciado. Queda revisar los PR del sprint.
 - **Hecho cuando:** un PR con lint roto queda bloqueado; un PR con título inválido falla; `develop` es la rama por defecto.
 
 ### T0.2 — HU-02 Swagger protegido y cierre del despliegue (Daniel) · NEXOEDU-14 · 5 pts
 
-> **Ya implementado en el PR #6** (basic auth en `/docs` y `/docs-json`, apagado en producción sin credenciales, pruebas). Lo que queda: confirmar que `SWAGGER_USER` y `SWAGGER_PASSWORD` están en Render, verificar `/docs` (401 sin credenciales) y `/health` en Render, y cerrar la historia en Jira. Los pasos de abajo quedan como referencia de lo que se hizo.
+> **Ya implementado en el PR #6** (basic auth en `/docs` y `/docs-json`, apagado en producción sin credenciales, pruebas). Habith ya cargó `SWAGGER_USER` y `SWAGGER_PASSWORD` en Render (9 dic). Lo que queda: verificar `/docs` (401 sin credenciales) y `/health` en Render, y cerrar la historia en Jira. Los pasos de abajo quedan como referencia de lo que se hizo.
 
 - **Depende de:** nada. **Bloquea:** nada (cierra la historia).
 - **Cómo:**
@@ -30,7 +30,7 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
   2. En `src/swagger.ts`, antes de `SwaggerModule.setup`, montar un middleware de autenticación básica sobre `/docs` y `/docs-json` (`app.use(['/docs', '/docs-json'], basicAuth)`). Escribirlo a mano con `crypto.timingSafeEqual` (10–15 líneas, comentado) en `src/common/middleware/basic-auth.middleware.ts`; no agregar dependencia.
   3. Documentar las dos variables en `apps/api/.env.example` y en `render.yaml` (`sync: false`).
   4. Prueba unitaria de `loadConfig` para el caso "Swagger encendido en producción sin credenciales → error".
-  5. Pedirle a Habith que cargue `SWAGGER_USER` y `SWAGGER_PASSWORD` en Render antes de mergear.
+  5. Cargar `SWAGGER_USER` y `SWAGGER_PASSWORD` en Render (hecho por Habith el 9 dic).
 - **Hecho cuando:** `GET https://nexoedu-api.onrender.com/docs` sin credenciales responde 401 y con credenciales muestra Swagger; `/health` sigue respondiendo.
 - **No tocar:** CORS (es HU-12, S1).
 
@@ -95,12 +95,13 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 
 - **Depende de:** T0.3 (lint). **Bloquea:** S1 completo. **Va el miércoles 9.**
 - **Cómo:**
-  1. `packages/shared/package.json` (`name: "@nexoedu/shared"`, `main: dist/index.js`, `types: dist/index.d.ts`, scripts `build: tsc -p tsconfig.json`, `lint`, `typecheck`, `test`), `tsconfig.json` (CommonJS, `declaration: true`, `strict: true`).
+  1. `packages/shared/package.json` (`name: "@nexoedu/shared"`, `main: dist/index.js`, `types: dist/index.d.ts`, scripts `build: tsc -p tsconfig.json`, `dev: tsc -p tsconfig.json --watch`, `lint`, `typecheck`, `test`), `tsconfig.json` (CommonJS, `declaration: true`, `strict: true`).
   2. Archivos de S0 según `contratos.md §2.3`: `roles.ts` (`Role` como objeto `as const` + tipo), `errors.ts` (`ErrorCode` con los códigos base y `ApiErrorBody`), `pagination.ts` (`PageQuery`, `PageResult<T>`), `catalogs.ts`, `index.ts`. Todo con JSDoc en español.
-  3. Agregar `"@nexoedu/shared": "workspace:*"` a `apps/api` y `apps/web`. Vite lo consume compilado (`dist/`), así que en la web no hace falta configuración extra.
+  3. Agregar `"@nexoedu/shared": "workspace:*"` a `apps/api` y `apps/web`. La API y la web consumen la versión compilada (`dist/`): después de clonar o de cambiar `shared` hay que correr `pnpm --filter @nexoedu/shared build` una vez; con `pnpm dev` el script `dev` de `shared` lo recompila solo. Documentarlo en el README del paquete y en CONTRIBUTING.
   4. Verificar que `pnpm build` compila `shared` antes que `api` y `web` (`pnpm -r` sigue el orden de dependencias del workspace).
-  5. Actualizar los Dockerfiles: copiar `packages/shared/package.json` en la etapa de dependencias y `packages/shared` antes de compilar (`--filter api...` ya incluye dependencias del workspace).
-- **Hecho cuando:** la API y la web importan `Role` desde `@nexoedu/shared`, el build de Docker funciona y el CI pasa.
+  5. **Verificar en Vite** que la web importa `Role` tanto con `pnpm --filter web dev` como con `pnpm --filter web build`. Como `shared` es CommonJS y está enlazado en el workspace, Vite puede no pre-empaquetarlo en dev. Si falla, agregar en `vite.config.ts` `optimizeDeps: { include: ['@nexoedu/shared'] }` (y, si el build también falla, `build.commonjsOptions.include: [/shared/, /node_modules/]`) con un comentario que explique por qué. Ver la guía de Vite sobre dependencias enlazadas en monorepos.
+  6. Actualizar los Dockerfiles: copiar `packages/shared/package.json` en la etapa de dependencias y `packages/shared` antes de compilar, **en los dos** (`apps/api/Dockerfile` y `apps/web/Dockerfile`; hoy el de la web no lo copia). `--filter api...` y `--filter web...` ya incluyen las dependencias del workspace.
+- **Hecho cuando:** la API y la web importan `Role` desde `@nexoedu/shared` (en dev y en build), las dos imágenes Docker construyen y el CI pasa.
 
 ### T0.8 — HU-70 Spike de Prisma con schemas dinámicos (Jorge) · NEXOEDU-305 · 3 pts
 
@@ -134,8 +135,8 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Mié 9 | Aprueba plan, reasignaciones, Jira | Inventario v1 + ERD public | T0.7 shared (PR) | Dos paletas | T0.3 lint/test (PR, **primero**) · T0.2 |
-| Jue 10 | Elige paleta; revisa PR | ERD public (PR borrador 6 p. m.) | Limpia catálogos | Tokens + Tailwind | T0.2 (PR) · T0.5 arranca · onboarding |
+| Mié 9 | Plan, reasignaciones y Jira (hecho) · rama por defecto y Code security | Inventario v1 + ERD public | T0.7 shared (PR) | Dos paletas | T0.3 lint/test (PR, **primero**) · T0.2 (solo verificar) |
+| Jue 10 | Elige paleta; revisa PR | ERD public (PR borrador 6 p. m.) | Limpia catálogos | Tokens + Tailwind | T0.5 arranca · onboarding |
 | Vie 11 | Revisa ERD con el equipo | ERD tenant + ADR 0005 (PR) · spike arranca | Seed (espera T0.5) | Componentes base | T0.5 (PR) |
 | Sáb 12 | Revisa PR | Spike pruebas 2 y 3 | Seed (PR) | Componentes + vitrina | `/catalogs` · despliegue verde |
 | Dom 13 | Review del sprint + planning S1 | ADR 0006 (PR) | Verifica conteos en Supabase | Vitrina (PR) | Apoyo a Oscar con el seed |
@@ -150,8 +151,8 @@ Orden de merge obligatorio: **T0.3 → T0.7 → T0.4 (public) → T0.5 → T0.6 
 - [ ] Catálogos cargados (5 localidades, 187 barrios) y `GET /catalogs` funcionando.
 - [ ] ERD aprobado (`docs/data-model.md`) + ADR 0005.
 - [ ] Estrategia de tenant probada + ADR 0006 (o plan B decidido por Habith).
-- [ ] Componentes base y tokens en `apps/web/components/ui`.
-- [ ] Swagger con usuario y contraseña en Render.
+- [ ] Componentes base en `apps/web/src/components/ui` y tokens en `apps/web/src/index.css`.
+- [x] Swagger con usuario y contraseña en Render (9 dic).
 
 ## Riesgos y qué hacer
 

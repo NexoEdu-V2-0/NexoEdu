@@ -396,7 +396,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `MailTemplate` | `'ADMIN_INVITATION' \| 'STUDENT_INVITATION' \| 'PASSWORD_RESET' \| 'CAMPAIGN_CONFIRMATION' \| 'CAMPAIGN_REMINDER' \| 'SECURITY_ALERT'` | S1/S2 | |
 | `OneTimeTokenService` | `issue(userId, purpose, ttl): Promise<string>` (devuelve el token en claro una sola vez; invalida los anteriores del mismo propósito) · `consume(token, purpose): Promise<userId>` | S1 · HU-22 | activación, recuperación |
 | `TenantMigrator` | `migrateSchema(schemaName): Promise<MigrationReport>` · `migrateAll(): Promise<MigrationReport[]>` | S1 · HU-08 | provisioning, runner CLI |
-| `ProvisioningService` | `provision(tenantId): Promise<void>` idempotente; pasos: `createSchema → migrate → createGraduatesCampaign (vacío hasta S3) → inviteAdmin → markActive` | S1 · HU-22 | tenants |
+| `ProvisioningService` | `provision(tenantId): Promise<void>` idempotente; pasos: `createSchema → migrate → createGraduatesCampaign (vacío; se quita en S3 porque Graduados la crea la migración tenant) → inviteAdmin → markActive` | S1 · HU-22 | tenants |
 | `CatalogService` | `getAll()` (cacheado en memoria) · `assertValid({documentTypeCode?, genderCode?, gradeCode?, localityId?, neighborhoodId?})` lanza 400 si un código no existe o el barrio no es de la localidad | S0 · HU-07 (Daniel; datos de Oscar) | students, imports, tenants |
 | `StudentIdentityService` | `reserveDocument(tx, {documentNumber, …})` · `isDocumentTaken(documentNumber)` · `findTakenDocuments(numbers[])` | S2 · HU-27 | students, imports |
 | `StudentHistoryService` | `recordChanges(tx, studentId, before, after, source)` usando la función pura `diffStudent(before, after): FieldChange[]` | S2 · HU-29 | students, campaigns, imports |
@@ -433,7 +433,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | Variable | App | Desde | Ejemplo / valor por defecto | Nota |
 |---|---|---|---|---|
 | `PORT` | api | S0 | `3001` | |
-| `NODE_ENV` | api/web | S0 | `production` en Render y Alcaldía | |
+| `NODE_ENV` | api (la web es estática y solo lo usa Vite al compilar) | S0 | `production` en Render y Alcaldía | |
 | `DATABASE_URL` | api | S0 | pooler de transacciones (6543) en Supabase | En S2 (HU-73) usa el rol `nexoedu_runtime` |
 | `DIRECT_URL` | api (CLI y provisioning) | S0 | pooler de sesión (5432) en Supabase | Lo usan las migraciones y, desde S1, `TenantMigrator`/provisioning dentro de la API (crear schemas). Rol `nexoedu_migrator` desde S2 (HU-73) |
 | `CORS_ORIGINS` | api | S0 | `https://nexoedu-ashen.vercel.app` | Comodín `*` solo cubre `[a-z0-9-]` (HU-12) |
