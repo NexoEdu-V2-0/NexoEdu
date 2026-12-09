@@ -8,9 +8,9 @@ on:
   push:
     branches: [develop]
     paths:
-      - "apps/api/**"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/deploy-api.yml"
+      - 'apps/api/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-api.yml'
   # Permite lanzarlo a mano desde la pestaña Actions.
   workflow_dispatch:
 

@@ -20,7 +20,7 @@
 - [Architecture](#architecture)
 - [Tech stack](#tech-stack)
 - [Repository structure](#repository-structure)
-- [Getting started](#getting-started)
+- [Getting started in 10 minutes](#getting-started-in-10-minutes)
 - [Environment variables](#environment-variables)
 - [Available scripts](#available-scripts)
 - [API documentation](#api-documentation)
@@ -130,7 +130,7 @@ Read more in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) and th
 
 A shared `packages/shared` package (types and DTOs used by both apps) will be added when the first feature needs it.
 
-## Getting started
+## Getting started in 10 minutes
 
 ### Prerequisites
 
@@ -156,9 +156,14 @@ docker compose up --build
 
 ### Option B: development mode (hot reload)
 
-Run only the database in Docker and the apps on your machine:
+This is the day-to-day setup. Only the database runs in Docker; the API and the web run on your machine and reload when you save a file.
 
 ```bash
+# 0. Clone the repo and enable pnpm (once per machine)
+git clone https://github.com/NexoEdu-V2-0/NexoEdu.git
+cd NexoEdu
+corepack enable
+
 # 1. Start PostgreSQL
 docker compose up -d db
 
@@ -174,11 +179,29 @@ pnpm --filter api db:migrate:deploy
 pnpm dev
 ```
 
+Open http://localhost:3000. The web forwards `/api/...` to the API on port 3001.
+
+Before you push, run the same checks as CI:
+
+```bash
+pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
+```
+
+If `format:check` fails, `pnpm format` fixes the files for you.
+
 ### Troubleshooting
 
 - **Port 5432 already in use:** another PostgreSQL is running. Stop it or change the port mapping in `docker-compose.yml`.
 - **The API exits on start with a config error:** a required variable is missing. Compare your `.env` with `.env.example`.
 - **Prisma client errors after pulling:** run `pnpm --filter api db:generate`.
+
+### Common Windows issues
+
+- **Use WSL2.** Docker Desktop needs the WSL2 backend. Cloning the repo inside the WSL file system (for example `~/code/NexoEdu`) instead of `C:\` makes installs and hot reload much faster.
+- **Line endings.** The repo uses LF (`.gitattributes` enforces it). If Prettier or ESLint flag every line, run `git config --global core.autocrlf input` and clone again.
+- **`corepack enable` fails with a permissions error.** Open the terminal as administrator once and run it again.
+- **Port 3000, 3001 or 5432 already in use.** Find the process with `netstat -ano | findstr :3001` and stop it with `taskkill /PID <pid> /F`, or stop the other PostgreSQL service from *Services*.
+- **Scripts do not run in PowerShell.** Use Git Bash or the WSL terminal; the commands in this README assume a Bash-like shell (for example `cp`).
 
 ## Environment variables
 
@@ -212,9 +235,11 @@ Run them from the repository root. Each one runs `pnpm -r`, which calls the scri
 |---|---|
 | `pnpm dev` | Starts API and web in watch mode. |
 | `pnpm build` | Builds every app. |
-| `pnpm lint` | Runs the linters. |
+| `pnpm lint` | Runs ESLint in every app. |
+| `pnpm format` | Formats the code with Prettier. |
+| `pnpm format:check` | Checks the format without changing files (CI runs this). |
 | `pnpm typecheck` | Checks TypeScript types. |
-| `pnpm test` | Runs the test suites. |
+| `pnpm test` | Runs the tests: Jest in the API (`*.spec.ts`), Vitest in the web (`*.test.ts(x)`). |
 | `pnpm --filter api db:migrate:dev` | Creates a new migration from changes in `schema.prisma` (local only). |
 | `pnpm --filter api db:migrate:deploy` | Applies pending migrations. |
 | `pnpm --filter api db:generate` | Regenerates the Prisma client. |

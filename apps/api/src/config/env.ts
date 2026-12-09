@@ -82,9 +82,7 @@ export function isOriginAllowed(origin: string, allowed: string[]): boolean {
   return allowed.some((pattern) => {
     // 1. Escapamos los caracteres especiales de regex para tomarlos literal.
     // 2. Cambiamos cada `*` por "una o más letras, números o guiones".
-    const escaped = pattern
-      .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*/g, '[a-z0-9-]+');
+    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9-]+');
     // Comparamos sin distinguir mayúsculas: los dominios no las distinguen.
     return new RegExp(`^${escaped}$`, 'i').test(origin);
   });

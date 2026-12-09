@@ -146,7 +146,7 @@ Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supab
 | `pnpm install` | Instala todo el workspace (Node 22, pnpm 10). |
 | `pnpm dev` | Levanta API (puerto 3001) y web (puerto 3000) en paralelo con `pnpm -r`. |
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build` | Lo mismo que corre el CI (`pnpm -r` en cada paquete). Deben pasar antes del PR. |
-| `pnpm format` | Prettier (llega con T0.3 / HU-03). |
+| `pnpm format` · `pnpm format:check` | Prettier: formatea el código o solo revisa el formato (el CI corre `format:check`). Los `.md` no se formatean. |
 | `docker compose up --build` | Todo en local como en un servidor: Postgres 17, migraciones, API y web. |
 | `pnpm --filter api db:generate` | Genera los clientes de Prisma. |
 | `pnpm --filter api db:migrate:core` | Migraciones del schema `public` (reemplaza a `db:migrate:deploy` desde HU-06). |

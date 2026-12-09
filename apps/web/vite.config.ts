@@ -29,7 +29,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
-      environment: 'node',
+      // jsdom simula el navegador para poder montar componentes de React en las pruebas.
+      environment: 'jsdom',
     },
   };
 });

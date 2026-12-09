@@ -14,14 +14,14 @@ services:
     healthCheckPath: /health
     # Apagado a propósito: GitHub Actions primero migra la base y luego
     # dispara el despliegue con el Deploy Hook (ver .github/workflows/deploy-api.yml).
-    autoDeployTrigger: "off"
+    autoDeployTrigger: 'off'
     envVars:
       - key: NODE_ENV
         value: production
       # En pruebas sí publicamos Swagger (/docs) para que el equipo pruebe la API.
       # En producción (Alcaldía) va en "false" para no exponer las rutas internas.
       - key: SWAGGER_ENABLED
-        value: "true"
+        value: 'true'
       # Usuario y contraseña de Swagger. Sin ellos, Swagger queda apagado en Render.
       - key: SWAGGER_USER
         sync: false
