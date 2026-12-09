@@ -34,7 +34,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 
 Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N.md` > `docs/context/` > el PDF de arquitectura > este archivo.** Si encuentras una contradicción entre ellos o con el código, **detente y repórtala**; no decidas tú. Ejemplo conocido: `docs/context/STACK.md` menciona la cabecera `X-Tenant-Id` como selector, pero `contratos.md §5.1` dice que el colegio sale de la membresía y que `X-Tenant-Id` solo se acepta en S4 para el superadmin con acceso contextual. Vale lo de `contratos.md`.
 
-> **Cambio en curso (9 dic):** Habith decidió quitar Next.js. El frontend pasa a ser una app **React (SPA) desplegada en Vercel**. Mientras se migra, `contratos.md`, `docs/context/` y los planes de sprint todavía mencionan Next.js (`next.config.ts`, `proxy.ts`, App Router). Ignora esas partes y no escribas código de Next; si una tarea depende de ellas, pregunta a Habith.
+> **Cambio en curso (9 dic):** Habith decidió quitar Next.js. El frontend pasa a ser una app **React (SPA) desplegada en Vercel**. La decisión queda en el ADR 0011. Mientras se migra, `contratos.md`, `docs/context/` y los planes de sprint pueden seguir mencionando Next.js (`next.config.ts`, `proxy.ts`, App Router). Ignora esas partes, no escribas código de Next y usa lo que dice este archivo; si una tarea depende de ellas, pregunta a Habith.
 
 ## 3. Forma de trabajar
 
@@ -50,7 +50,7 @@ Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N
 |---|---|
 | Monorepo | pnpm 10 (workspaces) + Turborepo, Node 22, TypeScript 5.9 strict. **Nunca `npm` ni `yarn`.** |
 | API (`apps/api`) | NestJS 12, Prisma 7 con `@prisma/adapter-pg`, PostgreSQL 17, class-validator, `@nestjs/swagger`, Jest + supertest. JWT con `@nestjs/jwt` y guards propios, Argon2id. |
-| Web (`apps/web`) | React 19 como SPA, desplegada en Vercel (la herramienta de build y el enrutador los fija la migración desde Next.js; no agregues Next.js), Tailwind v4, componentes shadcn/ui en `components/ui`, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4. |
+| Web (`apps/web`) | SPA con Vite + React 19 + TypeScript, React Router (`createBrowserRouter`), desplegada en Vercel (ADR 0011; no agregues Next.js). Tailwind v4 con `@tailwindcss/vite`, componentes shadcn/ui en `components/ui`, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4. |
 | Compartido (`packages/shared`, `@nexoedu/shared`) | Solo tipos, enums, constantes y funciones puras. **Sin dependencias** (ni Nest, ni React, ni Prisma). |
 | Colas | BullMQ + Redis, **opcional**: la API debe arrancar sin Redis. |
 | Correo | `MailService` con adaptadores `console` · `smtp` (Mailpit en local) · `brevo` (API HTTP, porque Render Free bloquea SMTP). |
@@ -103,7 +103,7 @@ El repo arrancó como un esqueleto (8 dic). Hoy `apps/api` tiene `prisma/schema.
 
 ## 7. Reglas de la API
 
-- Rutas **sin prefijo** (`/auth/login`). El navegador siempre llama a `/api/...` en el mismo dominio del front, y un rewrite lo manda a la API quitando `/api` (en pruebas lo hace Vercel; en la Alcaldía, Nginx o Caddy). Así la cookie de sesión queda en el dominio del front.
+- Rutas **sin prefijo** (`/auth/login`). El navegador siempre llama a `/api/...` en el mismo dominio del front, y algo en medio lo manda a la API quitando `/api`: en local, el proxy de Vite (`vite.config.ts`); en Vercel, el rewrite de `apps/web/vercel.json`; en Docker y en la Alcaldía, el nginx del contenedor de la web. Así la cookie de sesión queda en el dominio del front.
 - **Todo endpoint es privado por defecto.** Se abre con `@Public()`, se restringe con `@Roles()` y, si usa datos del colegio, lleva `@TenantScoped()`. Orden de guards: Throttler → JwtAuth → Roles → Tenant → Consent.
 - **DTO con class-validator que implementa el tipo compartido**: `class CreateStudentDto implements CreateStudentRequest`. `ValidationPipe` global con `whitelist` y `forbidNonWhitelisted` (rechaza campos extra).
 - **Errores** siempre con el cuerpo `ApiErrorBody`: `{ statusCode, code, message (en español), correlationId, details }`. Nunca stack traces ni nombres de tablas. Los `ErrorCode` nuevos se agregan en `packages/shared/src/errors.ts` en el mismo PR.
@@ -117,7 +117,7 @@ El repo arrancó como un esqueleto (8 dic). Hoy `apps/api` tiene `prisma/schema.
 ## 8. Reglas de la web
 
 - La web es una **SPA de React**, no Next.js: no hay código de servidor ni Server Components. Todo lo que llega al navegador es público, así que ahí no van secretos.
-- La protección de rutas en el front es solo de experiencia de usuario (redirigir a `/login`); la seguridad real la pone la API.
+- Rutas con React Router en `src/routes/`. Las privadas van dentro de `RequireAuth`, que al cargar intenta `POST /api/auth/refresh` y si no hay sesión manda a `/login`. Es solo experiencia de usuario: la seguridad real la pone la API.
 - El navegador llama a la API **solo con `apiFetch`** (`lib/api/client.ts`) en rutas `/api/...`. Nunca `fetch` directo ni la URL de Render.
 - Datos con TanStack Query desde `features/<dominio>/api.ts`. Formularios con react-hook-form + zod, tipados con el tipo de `@nexoedu/shared` (`z.ZodType<CreateStudentRequest>`).
 - Solo componentes de `components/ui` y tokens de `app/globals.css`. No crees botones, inputs ni colores propios.
@@ -130,8 +130,8 @@ El repo arrancó como un esqueleto (8 dic). Hoy `apps/api` tiene `prisma/schema.
 
 Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supabase** (usado **solo como PostgreSQL**). Producción será el servidor de la Alcaldía. Todo tiene que poder mudarse sin reescribir nada:
 
-- Web y API en **Docker** (un `Dockerfile` por app; la web se sirve como archivos estáticos). Tiene que funcionar igual en `docker compose up`, en Vercel + Render + Supabase y en los servidores de la Alcaldía.
-- **Configuración solo por variables de entorno.** En la API se leen **únicamente** en `apps/api/src/config/env.ts`; en la web, en un solo módulo de configuración (lo fija la migración a React) y nunca con secretos, porque terminan en el navegador. Toda variable nueva va, en el mismo PR, en el `.env.example` de la app, en `render.yaml` (si aplica) y en la tabla de `contratos.md §9`.
+- Web y API en **Docker** (un `Dockerfile` por app). La web es el `dist` de Vite servido por nginx, que además hace de proxy de `/api/`. Tiene que funcionar igual en `docker compose up`, en Vercel + Render + Supabase y en los servidores de la Alcaldía.
+- **Configuración solo por variables de entorno.** En la API se leen **únicamente** en `apps/api/src/config/env.ts`; en la web, el navegador no lee variables: `API_URL` solo la usan `vite.config.ts` (desarrollo) y la plantilla de nginx del contenedor (se resuelve con `envsubst` al arrancar). Si algún día hace falta una variable pública, va como `VITE_*` y se lee solo en `src/config/env.ts`; nunca secretos, porque terminan en el navegador. Toda variable nueva va, en el mismo PR, en el `.env.example` de la app, en `render.yaml` (si aplica) y en la tabla de `contratos.md §9`.
 - **PostgreSQL estándar.** Permitido: `plpgsql` para triggers, `gen_random_uuid()`, arreglos, `jsonb`. Prohibido: extensiones que no traiga Postgres y cualquier función o API de un proveedor.
 - **Migraciones con el CLI de Prisma**, como paso aparte del despliegue. **La API nunca migra al arrancar.** Orden en cada despliegue: migrar Core → seed → migrar tenants → desplegar la API.
 - Dos URLs de base de datos: `DATABASE_URL` (pooler de transacciones, la usa la API) y `DIRECT_URL` (pooler de sesión, la usan migraciones y provisioning). En un Postgres propio pueden ser la misma.
