@@ -10,7 +10,7 @@
   </read-first>
 
   <tasks>
-    <task id="T0.4" order="1" story="HU-05" jira="NEXOEDU-17" points="5" branch="docs/17-data-model-erd" pr-title="docs(data): add erd for core and tenant schemas [NEXOEDU-17]" due="public: 2026-12-10 18:00 · completo: 2026-12-11">
+    <task order="1" id="T0.4" story="HU-05" jira="NEXOEDU-17" points="5" branch="docs/17-data-model-erd" pr-title="docs(data): add erd for core and tenant schemas [NEXOEDU-17]" due="public: 2026-12-10 18:00 · completo: 2026-12-11">
       <goal>ERD aprobado que valida y completa contratos.md §3. No se parte de cero: se revisa el contrato, se corrige lo que haga falta y se justifica.</goal>
       <steps>
         <step>Inventario de las 17 tablas de la v1: tabla Markdown con columnas Tabla v1 | Destino v2 (migrada/rediseñada/descartada) | Schema | Motivo. No copiar datos; credentials, people y personal_contacts solo como estructura.</step>
@@ -29,7 +29,7 @@
       </acceptance>
     </task>
 
-    <task id="T0.8" order="2" story="HU-70" jira="NEXOEDU-305" points="3" branch="chore/305-prisma-tenant-spike" pr-title="docs(api): add prisma dynamic schema spike and adr [NEXOEDU-305]" due="2026-12-13">
+    <task order="2" id="T0.8" story="HU-70" jira="NEXOEDU-305" points="3" branch="chore/305-prisma-tenant-spike" pr-title="docs(api): add prisma dynamic schema spike and adr [NEXOEDU-305]" due="2026-12-13">
       <goal>Probar ANTES de S1 que Prisma 7 sirve con un schema por colegio. El resultado decide cómo se construyen HU-08 y HU-19.</goal>
       <hypothesis>Un cliente generado desde un schema.prisma de tenant, instanciado una vez por schema con new PrismaPg({ connectionString }, { schema: 'tenant_x' }), consulta solo ese schema, también a través del pooler de transacciones de Supabase (6543).</hypothesis>
       <steps>

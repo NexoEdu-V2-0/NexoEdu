@@ -8,31 +8,31 @@
     <file>packages/shared/src/students.ts, imports.ts, freshness.ts</file>
   </read-first>
   <tasks>
-    <task id="T2.5f" order="1" story="HU-14 (front)" jira="NEXOEDU-26" branch="feat/26-activation-page" pr-title="feat(web): add account activation page [NEXOEDU-26]" due="2026-12-22">
+    <task order="1" id="T2.5f" story="HU-14 (front)" jira="NEXOEDU-26" branch="feat/26-activation-page" pr-title="feat(web): add account activation page [NEXOEDU-26]" due="2026-12-22">
       <steps>
         <step>app/(public)/activate/[token]/page.tsx: muestra el correo (GET /api/auth/activation/:token); contraseña dos veces con indicador de fuerza (mínimo 10); al terminar entra a la app; si mustConsent va a /consent.</step>
         <step>Enlace vencido (410): "Este enlace ya no es válido. Pide a tu colegio que te reenvíe la invitación."</step>
       </steps>
     </task>
-    <task id="T2.7f" order="2" story="HU-27 (front)" jira="NEXOEDU-39" branch="feat/39-create-student-form" pr-title="feat(web): add create student form [NEXOEDU-39]" due="2026-12-23">
+    <task order="2" id="T2.7f" story="HU-27 (front)" jira="NEXOEDU-39" branch="feat/39-create-student-form" pr-title="feat(web): add create student form [NEXOEDU-39]" due="2026-12-23">
       <steps>
         <step>/admin/students/new con react-hook-form + zod tipado con CreateStudentRequest; localidad → barrio con useCatalogs; casilla "Por graduarse" solo si grado 11.</step>
         <step>Éxito: toast "Estudiante creado. Se envió la invitación a &lt;correo&gt;" y navega al detalle. 409 con mensaje del backend en el campo correspondiente.</step>
       </steps>
     </task>
-    <task id="T2.8f" order="3" story="HU-28" jira="NEXOEDU-40" points="3" branch="feat/40-student-list" pr-title="feat(web): add student list with filters [NEXOEDU-40]" due="2026-12-25">
+    <task order="3" id="T2.8f" story="HU-28" jira="NEXOEDU-40" points="3" branch="feat/40-student-list" pr-title="feat(web): add student list with filters [NEXOEDU-40]" due="2026-12-25">
       <steps>
         <step>/admin/students: búsqueda (300 ms), filtros grado, estado y semáforo, paginación del servidor, FreshnessChip, sección Egresados al final.</step>
         <step>Acciones por fila: Ver, Editar, Reenviar invitación (si no ha activado). Registrar en nav-items.ts.</step>
       </steps>
       <acceptance source="Jira HU-28">Búsqueda y filtros en el servidor; egresados agrupados al final.</acceptance>
     </task>
-    <task id="T2.9f" order="4" story="HU-29 (front)" jira="NEXOEDU-41" branch="feat/41-student-detail-edit" pr-title="feat(web): add student detail and academic edit [NEXOEDU-41]" due="2026-12-26">
+    <task order="4" id="T2.9f" story="HU-29 (front)" jira="NEXOEDU-41" branch="feat/41-student-detail-edit" pr-title="feat(web): add student detail and academic edit [NEXOEDU-41]" due="2026-12-26">
       <steps>
         <step>/admin/students/[id]: datos del estudiante y botón "Editar datos académicos" que abre un Dialog (grado, estado, grupo, por graduarse).</step>
       </steps>
     </task>
-    <task id="T2.15" order="5" story="HU-40" jira="NEXOEDU-52" points="3" branch="feat/52-bulk-import-screen" pr-title="feat(web): add bulk import screen [NEXOEDU-52]" due="2026-12-27">
+    <task order="5" id="T2.15" story="HU-40" jira="NEXOEDU-52" points="3" branch="feat/52-bulk-import-screen" pr-title="feat(web): add bulk import screen [NEXOEDU-52]" due="2026-12-27">
       <steps>
         <step>/admin/imports con pasos 1 Descarga la plantilla · 2 Sube tu archivo · 3 Revisa · 4 Confirma.</step>
         <step>Zona para soltar archivo (valida tamaño y extensión en el navegador), tabla de errores (fila, columna, mensaje), "Descargar errores" (errors.csv), "Confirmar importación" solo si VALID con Dialog de confirmación, aviso de invitaciones pendientes, historial de cargas.</step>
@@ -40,5 +40,5 @@
       <acceptance source="Jira HU-40">Todo el flujo en una pantalla; historial visible.</acceptance>
     </task>
   </tasks>
-  <do-not-touch>apps/api; /consent y /student/profile (Oscar).</do-not-touch>
+  <do-not-touch>apps/api; /consent, /student/profile y la sección de admins (Oscar).</do-not-touch>
 </assignment>

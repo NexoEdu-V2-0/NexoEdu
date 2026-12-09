@@ -8,14 +8,14 @@
 
 Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los días necesarios. El plan deja el jueves 24 por la tarde y el viernes 25 por la mañana sin entregas obligatorias.
 
-## Reparto (con las reasignaciones propuestas)
+## Reparto (aprobado por Habith: equilibrado y respetando el rol de cada uno)
 
 | Persona | Trabajo | Historias |
 |---|---|---|
-| Daniel | Redis/BullMQ, back de activación, crear/editar/listar estudiantes, inserción todo o nada + ADR 0008 | HU-04, HU-14 (back), HU-27 (back), HU-28 (back), HU-29 (back), HU-38 |
+| Daniel | Redis/BullMQ, back de activación, crear/editar/listar estudiantes, perfil y admins (back), inserción todo o nada + ADR 0008 | HU-04, HU-14 (back), HU-27 (back), HU-28 (back), HU-29 (back), HU-30 (back), HU-24 (back), HU-38 |
 | Jorge | Correo, consentimiento (back), validación de la carga | HU-49, HU-31 (back), HU-37 |
-| Habith | Semáforo, plantilla, ADR de campañas, roles de BD | HU-33, HU-36, HU-41, HU-73 |
-| Oscar | Admins de colegio, perfil del estudiante, pantalla de consentimiento, historial (base) | HU-24, HU-30, HU-31 (front), HU-32 (back, adelantado) |
+| Habith | Semáforo, plantilla, historial (base: tabla y diff), ADR de campañas, roles de BD | HU-33, HU-36, HU-32 (base, adelantada), HU-41, HU-73 |
+| Oscar | Pantallas de consentimiento, perfil del estudiante y admins del colegio; prueba de punta a punta | HU-31 (front), HU-30 (front), HU-24 (front) |
 | José | Pantallas de activación, formulario y lista de estudiantes, edición, carga masiva | HU-14 (front), HU-27 (front), HU-28 (front), HU-29 (front), HU-40 |
 
 ## Tareas
@@ -43,7 +43,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
   6. Habith crea la cuenta de Brevo, verifica el remitente y carga `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_PROVIDER=brevo` en Render.
 - **Hecho cuando:** los 5 criterios de HU-49 se cumplen y un correo real llega desde Render.
 
-### T2.4 — Historial de cambios (base) (Oscar) · subtareas de HU-32 adelantadas · NEXOEDU-44
+### T2.4 — Historial de cambios (base) (Habith) · subtareas de HU-32 adelantadas · NEXOEDU-44
 
 - **Lunes 21 a martes 22.** Bloquea T2.9 (edición).
 - **Cómo:** migración tenant `0002_data_change_history` (`contratos.md §3.3`). Función pura `diffStudent(before, after, fields)` en `src/modules/students/student-history.rules.ts` que devuelve `[{ field, oldValue, newValue }]` solo para campos que cambiaron (normaliza fechas a `YYYY-MM-DD` y `null` vs vacío). `StudentHistoryService.recordChanges(tx, studentId, before, after, source)` inserta las filas y actualiza `students.data_updated_at`. Pruebas unitarias de `diffStudent` (sin cambios, un cambio, fechas, nulos).
@@ -81,7 +81,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 - **Depende de:** T2.4. **Back:** `PATCH /students/:id` con `UpdateStudentAcademicDto` (`gradeCode`, `status`, `groupName`, `readyToGraduate`). El DTO **no** tiene campo de colegio; si alguien lo manda, `forbidNonWhitelisted` responde 400. En una transacción: actualiza y llama `recordChanges(…, 'ADMIN_EDIT')`. Auditoría `STUDENT_UPDATED`. **Front:** `/admin/students/[id]` (detalle con datos y botón "Editar datos académicos" en un `Dialog`).
 
-### T2.10 — HU-30 Perfil del estudiante (Oscar) · NEXOEDU-42 · 3 pts
+### T2.10 — HU-30 Perfil del estudiante (Daniel back, Oscar front) · NEXOEDU-42 · 3 pts
 
 - **Back:** `GET /me/student` (ST, `@TenantScoped`): busca por `user_id` del contexto; si no existe → 404. Egresados también entran (el login de S1 permite `ALUMNI`; verificarlo con prueba). **Front:** `/student/profile` con datos personales, de contacto y académicos, y el semáforo con explicación ("Tus datos se actualizaron hace 120 días"). La edición de datos por el estudiante llega con las campañas (S3).
 
@@ -115,9 +115,9 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 - **Cómo:** `/admin/imports`: pasos "1. Descarga la plantilla · 2. Sube tu archivo · 3. Revisa · 4. Confirma". Zona para soltar el archivo (valida tamaño en el navegador también), tabla de errores (fila, columna, mensaje) con paginación en cliente, botón "Descargar errores" (`errors.csv`), botón "Confirmar importación" solo si `VALID` con un `Dialog` de confirmación, aviso de invitaciones pendientes, historial de cargas debajo.
 
-### T2.16 — HU-24 Gestión de admins del colegio (Oscar) · NEXOEDU-36 · 3 pts
+### T2.16 — HU-24 Gestión de admins del colegio (Daniel back, Oscar front) · NEXOEDU-36 · 3 pts
 
-- **Back:** en el módulo `tenants` de Daniel (coordinar para no chocar): `POST /tenants/:id/admins` (crea usuario + membresía + invitación), `PATCH /tenants/:id/admins/:userId { status }` (al desactivar revoca todos sus refresh tokens), `POST …/resend-invitation`. **Front:** sección "Administradores" en `/superadmin/schools/[id]` con tabla, alta en `Dialog`, activar/desactivar con confirmación. Pruebas: admin desactivado no puede entrar ni refrescar.
+- **Back (Daniel, en su módulo `tenants`):** `POST /tenants/:id/admins` (crea usuario + membresía + invitación), `PATCH /tenants/:id/admins/:userId { status }` (al desactivar revoca todos sus refresh tokens), `POST …/resend-invitation`. **Front:** sección "Administradores" en `/superadmin/schools/[id]` con tabla, alta en `Dialog`, activar/desactivar con confirmación. Pruebas: admin desactivado no puede entrar ni refrescar.
 
 ### T2.17 — HU-41 Modelo de campañas distritales e institucionales (Habith) · NEXOEDU-53 · 3 pts
 
@@ -132,12 +132,12 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 21 | HU-33 (PR) · HU-36 · HU-41 | HU-49 | Historial base | HU-14 front (con datos falsos) | **ADR 0008 (mañana)** · HU-04 (PR) |
-| Mar 22 | HU-36 (PR) · revisión ADR 0007 | HU-49 (PR) · HU-31 back | Historial (PR) · HU-31 front | HU-14 front · HU-27 form | HU-14 back (PR) |
-| Mié 23 | HU-41 (PR) · HU-73 | HU-31 back (PR) · HU-37 | HU-31 front (PR) · HU-30 | HU-27 form (PR) | HU-27 back (PR) |
-| Jue 24 (mañana) | HU-73 | HU-37 | HU-30 (PR) | HU-28 front | HU-28 back (PR) · HU-29 back |
-| Vie 25 (tarde) | Revisión | HU-37 | HU-24 | HU-28 (PR) · HU-29 front | HU-29 (PR) |
-| Sáb 26 | HU-73 (PR) | HU-37 (PR) | HU-24 (PR) | HU-40 | HU-38 |
+| Lun 21 | HU-33 (PR) · historial base · HU-36 | HU-49 | HU-31 front (con datos falsos) | HU-14 front (con datos falsos) | **ADR 0008 (mañana)** · HU-04 (PR) |
+| Mar 22 | Historial (PR) · HU-36 (PR) · revisión ADR 0007 | HU-49 (PR) · HU-31 back | HU-31 front · HU-30 front | HU-14 front · HU-27 form | HU-14 back (PR) · HU-30 back (PR) |
+| Mié 23 | HU-41 (PR) · HU-73 | HU-31 back (PR) · HU-37 | HU-31 front (PR) · HU-30 front | HU-27 form (PR) | HU-27 back (PR) |
+| Jue 24 (mañana) | HU-73 | HU-37 | HU-30 front (PR) | HU-28 front | HU-28 back (PR) · HU-24 back |
+| Vie 25 (tarde) | Revisión | HU-37 | HU-24 front | HU-28 (PR) · HU-29 front | HU-24 back (PR) · HU-29 back (PR) |
+| Sáb 26 | HU-73 (PR) | HU-37 (PR) | HU-24 front (PR) | HU-40 | HU-38 |
 | Dom 27 | Review + retro + release | Correcciones | Prueba de punta a punta | HU-40 (PR) | HU-38 (PR) |
 
 Orden de merge: **T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.6 → T2.7 → T2.8 → T2.9 → T2.10 → T2.17 → T2.13 → T2.16 → T2.14 → T2.15 → T2.18.**

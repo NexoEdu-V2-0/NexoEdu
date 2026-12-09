@@ -1,36 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Sprint 2 · Oscar. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md -->
-<assignment sprint="2" name="Estudiantes + carga masiva" person="Oscar" role="Datos, apoyo frontend" start="2026-12-21" end="2026-12-27">
+<assignment sprint="2" name="Estudiantes + carga masiva" person="Oscar" role="Datos y analítica, apoyo frontend" start="2026-12-21" end="2026-12-27">
   <tasks>
-    <task id="T2.4" order="1" story="HU-32 (base adelantada)" jira="NEXOEDU-44" branch="feat/44-change-history-base" pr-title="feat(api): add data change history base [NEXOEDU-44]" due="2026-12-22">
-      <steps>
-        <step>Migración tenant data_change_history (contratos.md §3.3).</step>
-        <step>src/modules/students/student-history.rules.ts: diffStudent(before, after, fields) → [{field, oldValue, newValue}] solo con cambios reales (fechas a AAAA-MM-DD; null y "" equivalentes).</step>
-        <step>StudentHistoryService.recordChanges(tx, studentId, before, after, source): inserta filas y actualiza students.data_updated_at.</step>
-      </steps>
-      <tests>diffStudent: sin cambios, un cambio, fechas, nulos.</tests>
-      <handoff>Avisar a Daniel (HU-29).</handoff>
-    </task>
-    <task id="T2.6f" order="2" story="HU-31 (front)" jira="NEXOEDU-43" branch="feat/43-consent-screen" pr-title="feat(web): add data consent screen [NEXOEDU-43]" due="2026-12-23">
+    <task order="1" id="T2.6f" story="HU-31 (front)" jira="NEXOEDU-43" branch="feat/43-consent-screen" pr-title="feat(web): add data consent screen [NEXOEDU-43]" due="2026-12-23">
       <steps>
         <step>app/(app)/consent/page.tsx: política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
         <step>El layout redirige a /consent a todo estudiante con mustConsent.</step>
       </steps>
     </task>
-    <task id="T2.10" order="3" story="HU-30" jira="NEXOEDU-42" points="3" branch="feat/42-student-profile" pr-title="feat(api,web): add student profile [NEXOEDU-42]" due="2026-12-24">
+    <task order="2" id="T2.10f" story="HU-30 (front)" jira="NEXOEDU-42" branch="feat/42-student-profile-page" pr-title="feat(web): add student profile page [NEXOEDU-42]" due="2026-12-24">
+      <depends-on>GET /me/student de Daniel (T2.10b); antes, datos simulados con TODO(T2.10b).</depends-on>
       <steps>
-        <step>GET /me/student (STUDENT, TenantScoped) por user_id del contexto; 404 si no existe. Prueba: un egresado también entra.</step>
-        <step>/student/profile: datos personales, de contacto y académicos con FreshnessChip y texto "Tus datos se actualizaron hace N días".</step>
+        <step>/student/profile: datos personales, de contacto y académicos con FreshnessChip y el texto "Tus datos se actualizaron hace N días".</step>
+        <step>Hook useMyStudent en features/students/api.ts. Skeleton, EmptyState y toastApiError. Funciona en 360 px.</step>
       </steps>
-      <acceptance source="Jira HU-30">Ve sus datos y semáforo; egresado sigue entrando.</acceptance>
+      <acceptance source="Jira HU-30">El estudiante ve sus datos y su semáforo; un egresado sigue entrando.</acceptance>
     </task>
-    <task id="T2.16" order="4" story="HU-24" jira="NEXOEDU-36" points="3" branch="feat/36-school-admin-management" pr-title="feat(api,web): add school admin management [NEXOEDU-36]" due="2026-12-26">
+    <task order="3" id="T2.16f" story="HU-24 (front)" jira="NEXOEDU-36" branch="feat/36-school-admins-ui" pr-title="feat(web): add school admin management section [NEXOEDU-36]" due="2026-12-26">
+      <depends-on>Endpoints de Daniel (T2.16b).</depends-on>
       <steps>
-        <step>En el módulo tenants (coordinar con Daniel): POST /tenants/:id/admins, PATCH /tenants/:id/admins/:userId {status} (al desactivar revoca todos sus refresh tokens), POST …/resend-invitation.</step>
-        <step>Sección Administradores en /superadmin/schools/[id]: tabla, alta en Dialog, activar/desactivar con confirmación.</step>
+        <step>Sección Administradores en /superadmin/schools/[id]: tabla, alta en Dialog (correo), activar/desactivar con confirmación, reenviar invitación.</step>
       </steps>
-      <tests>Admin desactivado no entra ni refresca; reenviar invalida el enlace anterior; varios admins por colegio.</tests>
-      <acceptance source="Jira HU-24">Los 3 criterios.</acceptance>
+    </task>
+    <task order="4" id="T2.e2e" due="2026-12-27">
+      <goal>Ejecutar la prueba de punta a punta de sprint-2.md en Vercel + Render + Brevo y reportar los fallos.</goal>
     </task>
   </tasks>
 </assignment>

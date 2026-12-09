@@ -78,22 +78,21 @@ Para que no haya huecos entre sprints, el plan **adelanta** piezas pequeñas que
 | Paquete `packages/shared` | S1 (HU-60) | S0 (esqueleto, Oscar) | Todos los PR desde S1 importan tipos de ahí. |
 | ESLint + Prettier + Jest base | sin historia | S0 (HU-03) | El CI corre `lint` y `test`; hoy no hay nada configurado. |
 
-### Reasignaciones propuestas (Habith decide)
+### Reasignaciones (aprobadas por Habith el 9 dic)
 
 Con la asignación de Jira, Daniel y Jorge quedan con ~20 puntos por sprint y José y Oscar con 3 a 9. El plan reparte así (el detalle está en la tabla "Reparto" de cada sprint):
 
 | Sprint | Cambio | Motivo |
 |---|---|---|
-| S1 | HU-18 (contexto de colegio) pasa de Daniel a **Jorge** | Toda la capa multitenant (HU-08, 18, 19, 20) en una sola persona. |
-| S1 | HU-12 (protecciones) y HU-72 (modelo de amenazas) pasan de Jorge a **Habith** | Equilibrar a Jorge; son temas de seguridad que Habith ya lidera. |
-| S1 | Front de HU-22 (formulario de alta) a **Oscar**; back de HU-23 (lista de colegios) a **Daniel** | Cada quien en su capa. |
-| S2 | Fronts de HU-14, HU-27, HU-29 a **José**; front de HU-31 a **Oscar** | José y Oscar tenían poca carga. |
-| S2 | Base de HU-32 (tabla e historial) se adelanta y la hace **Oscar**; HU-73 pasa a **Habith** | HU-29 necesita historial en S2; roles de BD es SQL puro. |
-| S3 | HU-09 (datos demo) pasa de Oscar a **Habith**; back de HU-44 a **Habith** (junto a la elegibilidad) | Equilibrar a Oscar; datos y elegibilidad son del equipo de datos. |
-| S3 | Back de HU-50 y endpoint de HU-32 a **Oscar**; fronts de HU-16, 25, 32, 34, 39, 43, 46, 50 a **José** | Cada quien en su capa. |
-| S4 | HU-21 pasa de Daniel a **Jorge**; HU-75 queda con **Daniel** | Equilibrar el último sprint. |
+| S1 | HU-72 (modelo de amenazas, documento) pasa de Jorge a **Habith**; front de HU-22 a **Oscar**; back de HU-23 a **Daniel** | Cada quien en su capa; Habith lidera seguridad. |
+| S2 | Fronts de HU-14, HU-27, HU-29 a **José**; front de HU-31 a **Oscar**; back de HU-24 y HU-30 a **Daniel** (front a Oscar) | Oscar es apoyo de frontend, no de backend. |
+| S2 | Base de HU-32 (tabla de historial y función pura de diff) se adelanta y la hace **Habith**; HU-73 (roles de BD, SQL) pasa a **Habith** | Modelado de datos y SQL: trabajo de ingeniería de datos. |
+| S3 | Back de HU-44 (inscripción) y de HU-47 (conteos de seguimiento) a **Habith**, junto a la elegibilidad | Son consultas de datos sobre la misma lógica. |
+| S3 | Back de HU-15 y HU-35 a **Daniel**/**Jorge**; HU-50 (back), HU-74 y el endpoint de HU-32 a **Jorge**; fronts de HU-15, 35, 47, 50 (campana) a **Oscar** | Oscar queda en datos (HU-09) y frontend. |
+| S3 | Fronts de HU-16, 25, 32, 34, 39, 43, 44, 46 a **José** | Cada quien en su capa. |
+| S4 | HU-21 (back) pasa de Daniel a **Jorge**; HU-75 queda con **Daniel** | Equilibrar el último sprint. |
 
-Si Habith no aprueba alguna, se mueve la tarea al XML de la persona original; el contenido de la tarea no cambia.
+**Aprobado por Habith (9 dic):** reparto equilibrado respetando el rol de cada uno. Backend lo hacen Daniel y Jorge; Habith toma lo que es SQL, datos y seguridad documental; Oscar, datos y frontend; José, frontend.
 
 ## Reglas que aplican a todo (resumen; el detalle está en `agents/_common.xml`)
 

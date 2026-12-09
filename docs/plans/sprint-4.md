@@ -8,7 +8,7 @@
 
 **Deja (entrega final):** `main` con el release `v2.0.0`, entorno de pruebas estable para la demo, `deploy/alcaldia/` listo para instalar, runbook, revisión OWASP documentada, backup y restauración probados, demo y pitch.
 
-## Reparto (con las reasignaciones propuestas)
+## Reparto (aprobado por Habith: equilibrado y respetando el rol de cada uno)
 
 | Persona | Trabajo | Historias |
 |---|---|---|

@@ -7,7 +7,7 @@
     <file>docs/plans/contratos.md (§3.3, §5.1 ConsentGuard, §7 MailService)</file>
   </read-first>
   <tasks>
-    <task id="T2.3" order="1" story="HU-49" jira="NEXOEDU-61" points="5" branch="feat/61-mail-service" pr-title="feat(api): add swappable mail service with brevo and smtp [NEXOEDU-61]" due="2026-12-22">
+    <task order="1" id="T2.3" story="HU-49" jira="NEXOEDU-61" points="5" branch="feat/61-mail-service" pr-title="feat(api): add swappable mail service with brevo and smtp [NEXOEDU-61]" due="2026-12-22">
       <depends-on>T2.2 de Daniel (QueueModule).</depends-on>
       <steps>
         <step>Adaptadores en src/infrastructure/mail/adapters: SmtpMailAdapter (nodemailer → Mailpit) y BrevoMailAdapter (fetch a https://api.brevo.com/v3/smtp/email, cabecera api-key, AbortSignal.timeout(10000), sin SDK). Selección por MAIL_PROVIDER. Mailpit en docker-compose (UI 8025).</step>
@@ -20,7 +20,7 @@
       <acceptance source="Jira HU-49">Los 5 criterios; un correo real llega desde Render.</acceptance>
       <handoff>Avisar a Daniel (activación) y Habith (cuenta Brevo, remitente, variables en Render).</handoff>
     </task>
-    <task id="T2.6b" order="2" story="HU-31 (back)" jira="NEXOEDU-43" points="5" branch="feat/43-data-consent-api" pr-title="feat(api): add digital data consent with guardian data [NEXOEDU-43]" due="2026-12-23">
+    <task order="2" id="T2.6b" story="HU-31 (back)" jira="NEXOEDU-43" points="5" branch="feat/43-data-consent-api" pr-title="feat(api): add digital data consent with guardian data [NEXOEDU-43]" due="2026-12-23">
       <steps>
         <step>Migración Core consent_policies + semilla versión 2026-12-v1 con texto de Habith marcado "Pendiente de revisión jurídica de la Alcaldía". Migración tenant consent_records (contratos.md §3.3).</step>
         <step>GET /consents/current-policy, POST /consents (ConsentRequest: menor → givenBy GUARDIAN con nombre, tipo y número de documento y parentesco obligatorios; mayor → STUDENT sin datos de acudiente), GET /consents/me. Guarda versión, fecha, IP, user agent.</step>
@@ -31,7 +31,7 @@
       <acceptance source="Jira HU-31">Los 5 criterios.</acceptance>
       <handoff>Avisar a Oscar (pantalla).</handoff>
     </task>
-    <task id="T2.13" order="3" story="HU-37" jira="NEXOEDU-49" points="8" branch="feat/49-import-upload-validation" pr-title="feat(api): add bulk import upload and pre-validation [NEXOEDU-49]" due="2026-12-26">
+    <task order="3" id="T2.13" story="HU-37" jira="NEXOEDU-49" points="8" branch="feat/49-import-upload-validation" pr-title="feat(api): add bulk import upload and pre-validation [NEXOEDU-49]" due="2026-12-26">
       <depends-on>T2.12 de Habith (IMPORT_COLUMNS), StudentIdentityService de Daniel (T2.7b).</depends-on>
       <steps>
         <step>Migración tenant import_batches, import_errors, import_rows.</step>

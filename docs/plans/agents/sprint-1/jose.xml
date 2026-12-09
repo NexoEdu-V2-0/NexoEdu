@@ -8,7 +8,7 @@
     <file>apps/web/AGENTS.md y node_modules/next/dist/docs/ (proxy.ts, rewrites, headers en Next 16)</file>
   </read-first>
   <tasks>
-    <task id="T1.11" order="1" story="HU-59" jira="NEXOEDU-71" points="3" branch="feat/71-role-layout" pr-title="feat(web): add role-based layout and navigation [NEXOEDU-71]" due="2026-12-15">
+    <task order="1" id="T1.11" story="HU-59" jira="NEXOEDU-71" points="3" branch="feat/71-role-layout" pr-title="feat(web): add role-based layout and navigation [NEXOEDU-71]" due="2026-12-15">
       <steps>
         <step>app/(app)/layout.tsx: sidebar en escritorio, menú desplegable en móvil, cabecera con nombre del colegio y menú de usuario, BrandStripe.</step>
         <step>components/layout/nav-items.ts: un arreglo por rol (SUPER_ADMIN, INSTITUTION_ADMIN, STUDENT) con label en español, href e ícono lucide. Las pantallas futuras solo agregan entradas aquí.</step>
@@ -17,7 +17,7 @@
       </steps>
       <acceptance source="Jira HU-59">Menú e inicio propios por rol; navegación usable en móvil.</acceptance>
     </task>
-    <task id="T1.10" order="2" story="HU-13" jira="NEXOEDU-25" points="3" branch="feat/25-login-session" pr-title="feat(web): add login screen and session handling [NEXOEDU-25]" due="2026-12-17">
+    <task order="2" id="T1.10" story="HU-13" jira="NEXOEDU-25" points="3" branch="feat/25-login-session" pr-title="feat(web): add login screen and session handling [NEXOEDU-25]" due="2026-12-17">
       <depends-on>T1.12 de Oscar (apiFetch, token-store). Contra la API real desde que T1.3 esté en develop.</depends-on>
       <steps>
         <step>next.config.ts: rewrites /api/:path* → ${API_URL}/:path*; headers con CSP (default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'), X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin. Si Next 16 necesita scripts inline, usar nonce según su guía; no agregar 'unsafe-inline' a script-src.</step>
@@ -29,7 +29,7 @@
       <tests>Vitest del formulario (validaciones) y de la función de redirección por rol. Prueba manual en el preview de Vercel contra Render descrita en el PR.</tests>
       <acceptance source="Jira HU-13">Los 5 criterios.</acceptance>
     </task>
-    <task id="T1.13f" order="3" story="HU-23 (front)" jira="NEXOEDU-35" points="2" branch="feat/35-school-list-ui" pr-title="feat(web): add school list and detail pages [NEXOEDU-35]" due="2026-12-19">
+    <task order="3" id="T1.13f" story="HU-23 (front)" jira="NEXOEDU-35" points="2" branch="feat/35-school-list-ui" pr-title="feat(web): add school list and detail pages [NEXOEDU-35]" due="2026-12-19">
       <steps>
         <step>features/tenants/api.ts: useTenants(params), useTenant(id), useRetryProvisioning.</step>
         <step>/superadmin/schools: tabla con búsqueda (debounce 300 ms), filtros de estado y localidad, paginación del servidor, chip de estado, botón "Registrar colegio".</step>

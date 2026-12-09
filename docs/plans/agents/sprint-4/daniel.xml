@@ -8,7 +8,7 @@
     <file>docs/decisions/0002, 0009 y docs/security/threat-model.md</file>
   </read-first>
   <tasks>
-    <task id="T4.4" order="1" story="HU-17" jira="NEXOEDU-29" points="5" priority="Should" branch="feat/29-superadmin-mfa" pr-title="feat(api,web): add totp mfa for superadmin [NEXOEDU-29]" due="2027-01-05">
+    <task order="1" id="T4.4" story="HU-17" jira="NEXOEDU-29" points="5" priority="Should" branch="feat/29-superadmin-mfa" pr-title="feat(api,web): add totp mfa for superadmin [NEXOEDU-29]" due="2027-01-05">
       <steps>
         <step>otplib. POST /auth/mfa/setup (SA): otpauth:// para QR; secreto cifrado (AES-256-GCM) con MFA_ENCRYPTION_KEY. POST /auth/mfa/verify activa.</step>
         <step>Login de SA con MFA: /auth/login responde {mfaRequired: true, mfaToken} (JWT 5 min, aud propio); POST /auth/login/mfa {mfaToken, code} emite la sesión. Código errado → 401, cuenta para throttling y alertas.</step>
@@ -18,7 +18,7 @@
       <acceptance source="Jira HU-17">TOTP requerido tras la contraseña; código errado deniega.</acceptance>
       <cut-rule>Si el martes 5 no está mergeado, se corta y queda como deuda en DEBT.md.</cut-rule>
     </task>
-    <task id="T4.14" order="2" story="HU-75" jira="NEXOEDU-314" points="5" branch="feat/314-alcaldia-hardening" pr-title="feat(ci): add alcaldia deployment hardening [NEXOEDU-314]" due="2027-01-07">
+    <task order="2" id="T4.14" story="HU-75" jira="NEXOEDU-314" points="5" branch="feat/314-alcaldia-hardening" pr-title="feat(ci): add alcaldia deployment hardening [NEXOEDU-314]" due="2027-01-07">
       <steps>
         <step>deploy/alcaldia/docker-compose.prod.yml: proxy (nginx), web, api, migrate (perfil de una vez: core → seed → tenants), db (postgres 17 sin puerto publicado), redis (sin puerto, con contraseña). Imágenes con versión fija, read_only donde se pueda, security_opt no-new-privileges, cap_drop ALL, usuario no root, límites de memoria, restart unless-stopped, red interna para db y redis.</step>
         <step>deploy/alcaldia/nginx/nexoedu.conf: solo HTTPS TLS 1.2+, 80 → 443, HSTS, cabeceras de seguridad, client_max_body_size = IMPORT_MAX_FILE_MB, / y /api/ → web:3000 (el rewrite de Next manda /api a la API, igual que en Vercel). Certificados de la Alcaldía o Let's Encrypt (documentar ambos).</step>
@@ -29,7 +29,7 @@
       </steps>
       <acceptance source="Jira HU-75">Los 9 criterios; los que dependen de la Alcaldía quedan como pasos del runbook.</acceptance>
     </task>
-    <task id="T4.13" order="3" story="HU-66" jira="NEXOEDU-78" points="3" branch="docs/78-alcaldia-runbook" pr-title="docs(ci): add deployment runbook for alcaldia servers [NEXOEDU-78]" due="2027-01-08">
+    <task order="3" id="T4.13" story="HU-66" jira="NEXOEDU-78" points="3" branch="docs/78-alcaldia-runbook" pr-title="docs(ci): add deployment runbook for alcaldia servers [NEXOEDU-78]" due="2027-01-08">
       <steps>
         <step>docs/runbook-alcaldia.md: requisitos, usuario de servicio, copiar deploy/alcaldia, .env con permisos 600 y secretos nuevos, roles.sql, docker compose run --rm migrate, up -d, verificación (/health, login, crear colegio), cron de backup.sh, actualizar versión, reversa, rotación de secretos, logs, alertas, firewall (solo 443/80), SSH por llave desde IPs de admin, parches mensuales, retención de logs.</step>
         <step>Ensayo en una máquina limpia (VM) el viernes 8; anotar tiempos y problemas en el PR.</step>

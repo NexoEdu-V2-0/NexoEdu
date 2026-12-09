@@ -2,30 +2,30 @@
 <!-- Sprint 4 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md -->
 <assignment sprint="4" name="Tableros + release" person="Habith" role="Scrum Master, datos, demo" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <tasks>
-    <task id="T4.3" order="1" story="HU-56" jira="NEXOEDU-68" points="5" priority="Could" branch="feat/68-neighborhood-map" pr-title="feat(web): add locality and neighborhood map [NEXOEDU-68]" due="2027-01-06">
+    <task order="1" id="T4.3" story="HU-56" jira="NEXOEDU-68" points="5" priority="Could" branch="feat/68-neighborhood-map" pr-title="feat(web): add locality and neighborhood map [NEXOEDU-68]" due="2027-01-06">
       <steps>
         <step>Lunes 4: conseguir GeoJSON de barrios de Barranquilla de fuente abierta; si no hay uno utilizable ese día, reemplazar por mapa de calor en tabla.</step>
         <step>Simplificar con mapshaper (&lt; 1 MB) → apps/web/public/geo/barranquilla-barrios.geojson con README de fuente y licencia; correspondencia polígono ↔ neighborhoods.id.</step>
         <step>NeighborhoodMap con react-leaflet (dynamic, ssr false), color por indicador de GET /indicators/district, leyenda y tooltip.</step>
       </steps>
     </task>
-    <task id="T4.15" order="2" story="HU-69" jira="NEXOEDU-81" points="1" due="2027-01-04">
+    <task order="2" id="T4.15" story="HU-69" jira="NEXOEDU-81" points="1" due="2027-01-04">
       <steps><step>Cambiar las contraseñas expuestas en el repo público de la v1, confirmar que las viejas fallan, listar los archivos v1 que aún las contienen.</step></steps>
     </task>
-    <task id="T4.12" order="3" story="HU-65" jira="NEXOEDU-77" points="2" branch="feat/77-backup-restore" pr-title="feat(ci): add tested backup and restore scripts [NEXOEDU-77]" due="2027-01-07">
+    <task order="3" id="T4.12" story="HU-65" jira="NEXOEDU-77" points="2" branch="feat/77-backup-restore" pr-title="feat(ci): add tested backup and restore scripts [NEXOEDU-77]" due="2027-01-07">
       <steps>
         <step>deploy/scripts/backup.sh: pg_dump --format=custom de toda la base con nexoedu_backup, cifrado con age, nombre con fecha, copia fuera del servidor.</step>
         <step>deploy/scripts/restore.sh: descifra y pg_restore en base limpia. Probar: backup de pruebas → restore en Postgres local → API arriba → login de usuario demo. docs/backup.md.</step>
       </steps>
       <acceptance source="Jira HU-65">Los 4 criterios.</acceptance>
     </task>
-    <task id="T4.16" order="4" story="HU-68" jira="NEXOEDU-80" points="5" due="2027-01-08">
+    <task order="4" id="T4.16" story="HU-68" jira="NEXOEDU-80" points="5" due="2027-01-08">
       <steps>
         <step>docs/demo-script.md (10 min, tres roles, dos colegios). db:seed:demo la noche anterior; despertar Render antes.</step>
         <step>Ensayos jueves 7 y viernes 8 cronometrados; video de respaldo el viernes 8; presentación comercial.</step>
       </steps>
     </task>
-    <task id="T4.17" order="5" story="Release" due="2027-01-09">
+    <task order="5" id="T4.17" story="Release" due="2027-01-09">
       <steps><step>PR chore(release): v2.0.0 develop → main, etiqueta v2.0.0, CHANGELOG.md y notas por sprint.</step></steps>
     </task>
   </tasks>

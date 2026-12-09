@@ -75,7 +75,7 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 - **Hecho cuando:** `prisma migrate deploy` crea las tablas en local, en CI y en Supabase; el SQL no usa nada propio del proveedor; `/health` sigue en verde en Render.
 - **No tocar:** modelos tenant (S1), auth (S1).
 
-### T0.6 — HU-07 Catálogos, geografía y endpoint de catálogos (Oscar) · NEXOEDU-19 · 3 pts
+### T0.6 — HU-07 Catálogos, geografía y endpoint de catálogos (Oscar datos y seed, Daniel endpoint) · NEXOEDU-19 · 3 pts
 
 - **Depende de:** T0.5 para correr el seed (puede preparar los datos desde el miércoles). **Bloquea:** formularios de S1/S2 (selector localidad → barrio), validaciones de la carga masiva.
 - **Cómo:**
@@ -83,8 +83,8 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
   2. Limpiar: nombres con mayúscula inicial y tildes correctas, sin espacios dobles, barrios sin duplicados, cada barrio con su localidad. Guardar como JSON en `apps/api/prisma/seed/data/` (`localities.json`, `neighborhoods.json`, `document-types.json`, `genders.json`, `grades.json`). Agregar un `README.md` en esa carpeta con la fuente y la fecha.
   3. `apps/api/prisma/seed/seed.ts`: usa `CorePrismaService` (o el cliente Core generado con el adaptador pg) y `upsert` por clave natural, así correrlo dos veces no duplica nada. Imprime los conteos al final. Script `db:seed` (`tsx prisma/seed/seed.ts`).
   4. Verificar conteos: 5 localidades, 187 barrios. Si los datos de la v1 no dan 187, reportarlo en el daily con la diferencia.
-  5. `src/core/catalogs/`: `CatalogsModule`, `CatalogsRepository`, `CatalogService` (`getAll()` con caché en memoria y `assertValid()`, ver `contratos.md §7`) y `CatalogsController` con `GET /catalogs` (`@Public()` cuando exista; en S0 todo es público). Tipos de respuesta en `@nexoedu/shared/catalogs.ts`.
-  6. Prueba unitaria de `assertValid` (barrio que no pertenece a la localidad → error).
+  5. **(Daniel, después de T0.5)** `src/core/catalogs/`: `CatalogsModule`, `CatalogsRepository`, `CatalogService` (`getAll()` con caché en memoria y `assertValid()`, ver `contratos.md §7`) y `CatalogsController` con `GET /catalogs` (`@Public()` cuando exista; en S0 todo es público). Tipos de respuesta en `@nexoedu/shared/catalogs.ts`.
+  6. (Daniel) Prueba unitaria de `assertValid` (barrio que no pertenece a la localidad → error).
   7. Agregar `pnpm --filter api db:seed` al workflow "Deploy API" después de migrar.
 - **Hecho cuando:** criterios de HU-07 cumplidos, `GET /catalogs` responde en Render.
 
@@ -135,7 +135,7 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 | Mié 9 | Aprueba plan, reasignaciones, Jira | Inventario v1 + ERD public | T0.7 shared (PR) | Dos paletas | T0.3 lint/test (PR, **primero**) · T0.2 |
 | Jue 10 | Elige paleta; revisa PR | ERD public (PR borrador 6 p. m.) | Limpia catálogos | Tokens + Tailwind | T0.2 (PR) · T0.5 arranca · onboarding |
 | Vie 11 | Revisa ERD con el equipo | ERD tenant + ADR 0005 (PR) · spike arranca | Seed (espera T0.5) | Componentes base | T0.5 (PR) |
-| Sáb 12 | Revisa PR | Spike pruebas 2 y 3 | Seed + `/catalogs` (PR) | Componentes + vitrina | Ajustes, despliegue verde, apoyo |
+| Sáb 12 | Revisa PR | Spike pruebas 2 y 3 | Seed (PR) | Componentes + vitrina | `/catalogs` · despliegue verde |
 | Dom 13 | Review del sprint + planning S1 | ADR 0006 (PR) | Verifica conteos en Supabase | Vitrina (PR) | Apoyo a Oscar con el seed |
 
 Orden de merge obligatorio: **T0.3 → T0.7 → T0.2 → T0.4 (public) → T0.5 → T0.6 → T0.4 (final) → T0.9 → T0.8.**

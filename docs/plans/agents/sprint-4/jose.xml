@@ -2,20 +2,20 @@
 <!-- Sprint 4 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md -->
 <assignment sprint="4" name="Tableros + release" person="José" role="Frontend" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <tasks>
-    <task id="T4.1" order="1" story="HU-54" jira="NEXOEDU-66" points="5" branch="feat/66-school-admin-dashboard" pr-title="feat(web): add school admin dashboard [NEXOEDU-66]" due="2027-01-05">
+    <task order="1" id="T4.1" story="HU-54" jira="NEXOEDU-66" points="5" branch="feat/66-school-admin-dashboard" pr-title="feat(web): add school admin dashboard [NEXOEDU-66]" due="2027-01-05">
       <steps>
         <step>/admin/dashboard (nueva página de inicio del admin) con GET /indicators/school.</step>
         <step>Tarjetas (estudiantes, egresados, % al día, campañas activas); Recharts: participación por campaña, avance de Graduados, semáforo (dona con colores Y texto), ocupación de egresados. Filtro de periodo 30/90/365 días. Botón Exportar (T4.6).</step>
       </steps>
       <acceptance source="Jira HU-54">Los 3 criterios.</acceptance>
     </task>
-    <task id="T4.5f" order="2" story="HU-21 (front)" jira="NEXOEDU-33" branch="feat/33-contextual-access-banner" pr-title="feat(web): add contextual access banner [NEXOEDU-33]" due="2027-01-06">
+    <task order="2" id="T4.5f" story="HU-21 (front)" jira="NEXOEDU-33" branch="feat/33-contextual-access-banner" pr-title="feat(web): add contextual access banner [NEXOEDU-33]" due="2027-01-06">
       <steps>
         <step>Botón "Ver como colegio" en el detalle del colegio con Dialog para el motivo.</step>
         <step>Banner fijo "Estás viendo &lt;colegio&gt; en modo soporte · vence en mm:ss · Salir"; apiFetch agrega X-Tenant-Id mientras dure.</step>
       </steps>
     </task>
-    <task id="T4.10" order="3" story="HU-62" jira="NEXOEDU-74" points="2" branch="feat/74-landing-page" pr-title="feat(web): add public landing page [NEXOEDU-74]" due="2027-01-06">
+    <task order="3" id="T4.10" story="HU-62" jira="NEXOEDU-74" points="2" branch="feat/74-landing-page" pr-title="feat(web): add public landing page [NEXOEDU-74]" due="2027-01-06">
       <steps><step>app/(public)/page.tsx estática: qué es NexoEdu, para quién, tres beneficios, botón Ingresar, pie con logos y franja tricolor.</step></steps>
     </task>
   </tasks>

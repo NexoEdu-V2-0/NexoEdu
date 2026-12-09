@@ -8,27 +8,27 @@
 
 Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
-## Reparto (con las reasignaciones propuestas)
+## Reparto (aprobado por Habith: equilibrado y respetando el rol de cada uno)
 
 | Persona | Historias | Puntos |
 |---|---|---|
-| Daniel | HU-10, HU-11, HU-22 (back), HU-23 (back) | 5+3+8+1 |
-| Jorge | HU-08, HU-18, HU-19, HU-20 | 8+5+5+5 |
-| Habith | HU-12, HU-52, HU-71, HU-72 | 3+3+2+2 |
-| Oscar | HU-60, HU-22 (front) | 3+2 |
-| José | HU-13, HU-59, HU-23 (front) | 3+3+2 |
+| Daniel (backend) | HU-10, HU-11, HU-18, HU-22 (back), HU-23 (back) | 5+3+5+6+1 |
+| Jorge (datos + apoyo backend) | HU-08, HU-12, HU-19, HU-20 | 8+3+5+5 |
+| Habith (SM + datos) | HU-52, HU-71, HU-72 | 3+2+2 |
+| Oscar (datos + apoyo frontend) | HU-60, HU-22 (front) | 3+2 |
+| José (frontend) | HU-13, HU-59, HU-23 (front) | 3+3+2 |
 
-> HU-18 pasa de Daniel a Jorge (toda la capa multitenant queda en una persona), HU-12 y HU-72 pasan de Jorge a Habith. Si Habith no lo aprueba, se vuelve a lo que dice Jira y se reparten los XML igual.
+> S1 es el sprint más cargado de backend y solo Daniel y Jorge hacen backend. Por eso el front de HU-22 pasa a Oscar, HU-72 (documento de amenazas) a Habith, y José y Oscar adelantan pantallas con datos simulados contra los contratos.
 
 ## Tareas
 
-### T1.1 — `RequestContext` y correlationId (Jorge) · primera parte de HU-18 · NEXOEDU-30
+### T1.1 — `RequestContext` y correlationId (Daniel) · primera parte de HU-18 · NEXOEDU-30
 
-- **Va el lunes 14 por la mañana; es un PR pequeño.** Lo necesitan Habith (filtro de errores, auditoría) y Daniel (auth).
+- **Va el lunes 14 por la mañana; es un PR pequeño.** Lo necesitan Jorge (filtro de errores, auditoría) y el propio Daniel (auth).
 - **Cómo:** `src/common/context/request-context.ts` con `AsyncLocalStorage` según `contratos.md §5.2`. Middleware global `RequestContextMiddleware` que crea el contexto por petición: `correlationId` = cabecera `x-correlation-id` si es un UUID válido, si no `randomUUID()`; lo devuelve en la cabecera de respuesta; guarda `ip` (`req.ip`, ya con `trust proxy`). Prueba unitaria: dos peticiones simultáneas no comparten contexto.
 - **Contrato:** `RequestContext.get()`, `getUserOrThrow()`, `getTenantOrThrow()`.
 
-### T1.2 — HU-12 Protecciones base + `AuditService` mínimo (Habith) · NEXOEDU-24 · 3 pts
+### T1.2 — HU-12 Protecciones base + `AuditService` mínimo (Jorge) · NEXOEDU-24 · 3 pts
 
 - **Depende de:** T1.1. **Bloquea:** nada directo, pero todo PR posterior hereda estas protecciones.
 - **Cómo:**
@@ -77,7 +77,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
   7. `db:generate` genera ambos clientes (core y tenant).
 - **Hecho cuando:** los 4 criterios de HU-08 se cumplen y el workflow de despliegue está en verde.
 
-### T1.6 — HU-18 Contexto de colegio por petición (Jorge) · NEXOEDU-30 · 5 pts
+### T1.6 — HU-18 Contexto de colegio por petición (Daniel) · NEXOEDU-30 · 5 pts
 
 - **Depende de:** T1.1, T1.4. **Bloquea:** todo endpoint `@TenantScoped`.
 - **Cómo:** decorador `@TenantScoped()` y `TenantGuard` (`src/tenant-platform/tenant-resolver.guard.ts`, `contratos.md §5.1`): con el `user` del contexto busca su membresía `ACTIVE` (única) y el colegio en Core (con caché corta de 30 s por usuario), exige ambos `ACTIVE`, llena `RequestContext.tenant`. Superadmin en ruta `@TenantScoped` sin acceso contextual → 403 (el acceso contextual llega en S4). Cualquier excepción → 403 `FORBIDDEN` (fail closed), audita `CROSS_TENANT_DENIED` cuando aplique. Prueba de concurrencia: 100 peticiones intercaladas de dos colegios, cada una lee su propio `schemaName`.
@@ -157,12 +157,12 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 14 | HU-12 | **T1.1 (PR mañana)** · HU-08 | HU-60 client + token-store | HU-59 layout | HU-10 |
-| Mar 15 | HU-12 (PR) + Audit | HU-08 | HU-60 (PR) | HU-13 login UI + rewrite | HU-10 (PR) |
-| Mié 16 | HU-52 | HU-08 (PR) · HU-18 | HU-22 formulario | HU-13 contra API real | HU-11 (PR) |
-| Jue 17 | HU-52 · HU-71 | HU-18 (PR) · HU-19 | HU-22 formulario | HU-13 (PR) · HU-23 UI | HU-22 back |
-| Vie 18 | HU-71 (PR) | HU-19 (PR) · HU-20 base | HU-22 front (PR) | HU-23 UI | HU-22 back (PR) · HU-23 back |
-| Sáb 19 | HU-72 sesión | HU-20 suite (PR) | Prueba de punta a punta | HU-23 (PR) | Correcciones e2e |
+| Lun 14 | HU-52 | HU-12 · HU-08 | HU-60 client + token-store | HU-59 layout | **T1.1 (PR mañana)** · HU-10 |
+| Mar 15 | HU-52 · HU-71 | HU-12 (PR) + Audit · HU-08 | HU-60 (PR) | HU-13 login UI + rewrite | HU-10 (PR) · HU-11 |
+| Mié 16 | HU-71 (PR) · prueba de cookie | HU-08 (PR) · HU-19 | HU-22 formulario | HU-13 contra API real | HU-11 (PR) · HU-18 |
+| Jue 17 | HU-52 (PR) · revisión | HU-19 | HU-22 formulario | HU-13 (PR) · HU-23 UI | HU-18 (PR) · HU-22 back |
+| Vie 18 | Revisión | HU-19 (PR) · HU-20 base | HU-22 front (PR) | HU-23 UI | HU-22 back (PR) · HU-23 back |
+| Sáb 19 | HU-72 sesión (PR) | HU-20 suite (PR) | Prueba de punta a punta | HU-23 (PR) | Correcciones e2e |
 | Dom 20 | Review + retro + PR release `develop → main` | Correcciones | Verificación en Render | Correcciones | Correcciones |
 
 Orden de merge: **T1.1 → T1.12 → T1.2 → T1.3 → T1.5 → T1.4 → T1.6 → T1.7 → T1.10 → T1.8 → T1.13 → T1.9 → T1.15 → T1.11 en cualquier momento.**

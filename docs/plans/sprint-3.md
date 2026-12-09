@@ -8,17 +8,17 @@
 
 Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jueves 1.
 
-## Reparto (con las reasignaciones propuestas)
+## Reparto (aprobado por Habith: equilibrado y respetando el rol de cada uno)
 
 | Persona | Trabajo | Historias |
 |---|---|---|
-| Daniel | Campañas (CRUD), Graduados, correo de confirmación, graduar, editar/desactivar colegio (back) | HU-43, HU-46, HU-45, HU-34, HU-25 (back) |
-| Jorge | Auditoría completa, colas para la carga masiva, métricas + endpoints de lectura | HU-16, HU-39, HU-53 |
-| Habith | Elegibilidad, back de "Mis campañas" e inscripción, datos demo | HU-42, HU-44 (back), HU-09 |
-| Oscar | Recuperación de contraseña, ocupación de egresados, seguimiento de campañas, alertas, back de notificaciones, endpoint de historial | HU-15, HU-35, HU-47, HU-74, HU-50 (back), HU-32 (endpoint) |
-| José | Pantallas: campañas (admin y superadmin), Mis campañas, campana de notificaciones, historial, auditoría, editar colegio, graduar, barra de progreso | HU-43/44/46/50/32/16/25/34/39 (front) |
+| Daniel | Campañas (CRUD), Graduados, correo de confirmación, graduar, editar/desactivar colegio, recuperación de contraseña (back) | HU-43, HU-46, HU-45, HU-34, HU-25 (back), HU-15 (back) |
+| Jorge | Auditoría completa, colas para la carga masiva, métricas + endpoints de lectura, notificaciones (back), alertas, ocupación (back), endpoint de historial | HU-16, HU-39, HU-53, HU-50 (back), HU-74, HU-35 (back), HU-32 (endpoint) |
+| Habith | Elegibilidad, back de "Mis campañas" e inscripción, conteos de seguimiento (back) | HU-42, HU-44 (back), HU-47 (back) |
+| Oscar | Datos demo; pantallas de recuperación de contraseña, ocupación, seguimiento de campañas y campana de notificaciones | HU-09, HU-15 (front), HU-35 (front), HU-47 (front), HU-50 (front) |
+| José | Pantallas: campañas (admin y superadmin), Mis campañas, Graduados, historial, auditoría, editar colegio, graduar, barra de progreso | HU-43/44/46/32/16/25/34/39 (front) |
 
-> HU-09 pasa de Oscar a Habith (generar datos es trabajo de datos y alivia a Oscar). La parte de front de varias historias de Daniel y Jorge la hace José.
+> Oscar queda en datos (HU-09, como en Jira) y frontend; el backend lo hacen Daniel y Jorge, y Habith toma las consultas de datos (elegibilidad, inscripción, conteos de seguimiento).
 
 ## Tareas
 
@@ -59,13 +59,13 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 
 - **Back:** `POST /students/graduate { studentIds }` (IA): solo pasan los de grado 11 con `ready_to_graduate`; los demás se devuelven en `skipped` con el motivo. Cambia `status=ALUMNI`, `graduated_at`, historial `ADMIN_EDIT`, auditoría `STUDENTS_GRADUATED`. La cuenta y los datos se conservan. **Front:** selección múltiple en `/admin/students` con la acción "Graduar seleccionados" y confirmación.
 
-### T3.8 — HU-35 Ocupación de egresados (Oscar) · NEXOEDU-47 · 3 pts
+### T3.8 — HU-35 Ocupación de egresados (Jorge back, Oscar front) · NEXOEDU-47 · 3 pts
 
-- **Cómo:** las columnas ya existen desde S1. `PUT /me/student/occupation` (solo `ALUMNI`; si no, 403) con `OccupationRequest { status, place?, since? }` (si `NEITHER`, sin lugar). Historial `STUDENT_PROFILE`. Formulario en `/student/profile` visible solo para egresados. El indicador `alumni_occupation` lo calcula T3.13.
+- **Back (Jorge):** las columnas ya existen desde S1. `PUT /me/student/occupation` (solo `ALUMNI`; si no, 403) con `OccupationRequest { status, place?, since? }` (si `NEITHER`, sin lugar). Historial `STUDENT_PROFILE`. **Front (Oscar):** formulario en `/student/profile` visible solo para egresados. El indicador `alumni_occupation` lo calcula T3.13.
 
-### T3.9 — HU-47 Seguimiento de campañas (Oscar) · NEXOEDU-59 · 3 pts
+### T3.9 — HU-47 Seguimiento de campañas (Habith back, Oscar front) · NEXOEDU-59 · 3 pts
 
-- **Back:** `GET /campaigns/:origin/:id/follow-up` → `{ eligible, enrolled, updated, missing, percentUpdated, students: PageResult<…> }` con filtro `state=missing|enrolled|updated`. Institucional: del colegio del admin. Distrital (SA): recorre los colegios del alcance con `forSchema` y suma (aceptable para una campaña; los tableros usan métricas). `GET …/follow-up.csv` con `csvEscape` y `@SensitiveThrottle`. **Front:** vista de detalle de campaña con tarjetas de conteo, barra de avance y tabla con filtro y "Exportar CSV".
+- **Back (Habith):** `GET /campaigns/:origin/:id/follow-up` → `{ eligible, enrolled, updated, missing, percentUpdated, students: PageResult<…> }` con filtro `state=missing|enrolled|updated`. Institucional: del colegio del admin. Distrital (SA): recorre los colegios del alcance con `forSchema` y suma (aceptable para una campaña; los tableros usan métricas). `GET …/follow-up.csv` con `csvEscape` y `@SensitiveThrottle`. **Front:** vista de detalle de campaña con tarjetas de conteo, barra de avance y tabla con filtro y "Exportar CSV".
 
 ### T3.10 — HU-16 Auditoría de acciones sensibles (Jorge) · NEXOEDU-28 · 3 pts
 
@@ -75,9 +75,9 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 
 - **Cómo:** columna `progress` (0–100) y `file_data bytea` (se borra al terminar la validación) en `import_batches`. `POST /imports` guarda el archivo y encola `imports:validate` → responde 202 con el lote en `VALIDATING`. `POST /imports/:id/confirm` encola `imports:confirm`. El worker reusa exactamente las funciones de S2 y actualiza `progress`. Si el worker cae, el lote queda `FAILED` y `POST /imports/:id/retry` lo reencola. Sin Redis, se procesa en línea como en S2 (mismo código). Al terminar, notificación al admin (T3.12). **Front (José):** barra de progreso con consulta cada 2 s a `GET /imports/:id` mientras esté en proceso.
 
-### T3.12 — HU-50 Notificaciones in-app (Oscar back, José front) · NEXOEDU-62 · 3 pts
+### T3.12 — HU-50 Notificaciones in-app (Jorge back, Oscar front) · NEXOEDU-62 · 3 pts
 
-- **Back (Oscar):** migración Core `notifications` (`id`, `user_id`, `tenant_id`, `type`, `title`, `body`, `link`, `read_at`, `created_at`, índice `(user_id, read_at)`). `NotificationsService.notify` y `notifyMany` (inserción en bloque). Endpoints de `contratos.md §6.2`; cada usuario solo ve las suyas. Eventos: campaña nueva para elegibles (T3.3, usa `listEligibleStudentIds`), recordatorio de Graduados (T3.5), importación terminada (T3.11). **Front (José):** `NotificationBell` en la cabecera, contador con consulta cada 60 s, lista desplegable, marcar como leída.
+- **Back (Jorge):** migración Core `notifications` (`id`, `user_id`, `tenant_id`, `type`, `title`, `body`, `link`, `read_at`, `created_at`, índice `(user_id, read_at)`). `NotificationsService.notify` y `notifyMany` (inserción en bloque). Endpoints de `contratos.md §6.2`; cada usuario solo ve las suyas. Eventos: campaña nueva para elegibles (T3.3, usa `listEligibleStudentIds`), recordatorio de Graduados (T3.5), importación terminada (T3.11). **Front (Oscar):** `NotificationBell` en la cabecera, contador con consulta cada 60 s, lista desplegable, marcar como leída.
 
 ### T3.13 — HU-53 Agregación de métricas + endpoints de lectura (Jorge) · NEXOEDU-65 · 8 pts
 
@@ -89,19 +89,19 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
   4. Endpoints de lectura que S4 solo pinta: `GET /indicators/school` (IA, su colegio) y `GET /indicators/district` (SA, con filtros de localidad y campaña), ambos leyendo **solo** las tablas de métricas. Tipos `SchoolIndicators`, `DistrictIndicators` en shared, con la forma que necesitan las gráficas (series por fecha y desgloses).
   5. Validación: con los datos demo, una hoja de cálculo manual (Habith) contra el resultado; adjuntar la comparación al PR. Prueba de aislamiento: `GET /indicators/school` del admin A no incluye nada de B.
 
-### T3.14 — HU-15 Recuperación y cambio de contraseña (Oscar) · NEXOEDU-27 · 3 pts
+### T3.14 — HU-15 Recuperación y cambio de contraseña (Daniel back, Oscar front) · NEXOEDU-27 · 3 pts
 
-- **Back:** `POST /auth/forgot-password` (respuesta 202 idéntica exista o no el correo; `@SensitiveThrottle`), token `PASSWORD_RESET` de 1 h, `POST /auth/reset-password`, `POST /auth/change-password` (pide la actual). Tras cambiar, revoca todas las demás sesiones. Validador de contraseña común en `src/core/auth/password-policy.ts`: mínimo 10 y no estar en `assets/common-passwords.txt` (lista pública de 10.000, con su licencia en el encabezado); aplicarlo también a la activación (S2). **Front:** `/forgot-password`, `/reset-password/[token]`, "Cambiar contraseña" en el menú de usuario.
+- **Back (Daniel):** `POST /auth/forgot-password` (respuesta 202 idéntica exista o no el correo; `@SensitiveThrottle`), token `PASSWORD_RESET` de 1 h, `POST /auth/reset-password`, `POST /auth/change-password` (pide la actual). Tras cambiar, revoca todas las demás sesiones. Validador de contraseña común en `src/core/auth/password-policy.ts`: mínimo 10 y no estar en `assets/common-passwords.txt` (lista pública de 10.000, con su licencia en el encabezado); aplicarlo también a la activación (S2). **Front (Oscar):** `/forgot-password`, `/reset-password/[token]`, "Cambiar contraseña" en el menú de usuario.
 
-### T3.15 — HU-09 Datos demo (Habith) · NEXOEDU-21 · 3 pts
+### T3.15 — HU-09 Datos demo (Oscar) · NEXOEDU-21 · 3 pts
 
 - **Lunes 28 a martes 29 (lo usan T3.2, T3.13 y S4).** `prisma/seed/demo/` con `@faker-js/faker` (locale `es`) y semilla fija (`faker.seed(2027)`): 2 colegios (`demo-colegio-a`, `demo-colegio-b`) en localidades distintas, ~200 estudiantes cada uno repartidos por grados, ~20% egresados con ocupación, fechas de actualización variadas para que haya verdes, amarillos y rojos, consentimientos, campañas activas y cerradas (institucionales y una distrital) con inscripciones. Documentos en un rango claramente falso (empiezan por `999`), correos `@demo.nexoedu.test`. `pnpm --filter api db:seed:demo` borra y recrea solo los colegios `demo-*`. Se niega a correr si `NODE_ENV=production` salvo `ALLOW_DEMO_SEED=true`. Al final corre `metrics:run`.
 
-### T3.16 — HU-74 Alertas de eventos de seguridad (Oscar) · NEXOEDU-313 · 2 pts
+### T3.16 — HU-74 Alertas de eventos de seguridad (Jorge) · NEXOEDU-313 · 2 pts
 
 - **Cómo:** `AlertService.recordSecurityEvent(type)` con ventana deslizante (Redis; en memoria si no hay Redis) para `LOGIN_FAILED`, `CROSS_TENANT_DENIED`, `SERVER_ERROR` (el filtro de errores lo llama en 5xx). Al pasar `ALERT_*_THRESHOLD` en `ALERT_WINDOW_MINUTES`, envía `SECURITY_ALERT` a `ALERT_EMAIL_TO` (como máximo una por tipo cada 30 min). Habith crea un monitor externo gratis (UptimeRobot o similar) sobre `/health`. Documentar todo en `.env.example` y `render.yaml`.
 
-### T3.17 — HU-32 Historial de cambios (Oscar endpoint, José pantalla) · NEXOEDU-44
+### T3.17 — HU-32 Historial de cambios (Jorge endpoint, José pantalla) · NEXOEDU-44
 
 - `GET /students/:id/history` (IA) paginado, más reciente primero, con nombre del autor (desde `public.users`). Pestaña "Historial" en `/admin/students/[id]`.
 
@@ -113,13 +113,13 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 28 | HU-09 | HU-16 | HU-15 | Formulario de campañas (con datos falsos) | **T3.1 (PR mañana)** · HU-43 back |
-| Mar 29 | HU-09 (PR) · HU-42 | HU-16 (PR) · HU-39 | HU-15 (PR) · HU-50 back | Campañas admin/SA | HU-43 back (PR) |
-| Mié 30 | HU-42 | HU-39 | HU-50 back (PR) · HU-35 | HU-43 front (PR) · campana | HU-46 · HU-45 |
-| Jue 31 | HU-42 (PR) | HU-39 (PR) · HU-53 | HU-35 (PR) · HU-47 | Mis campañas | HU-46 (PR) · HU-45 (PR) |
+| Lun 28 | HU-42 | HU-16 · HU-50 back | HU-09 | Formulario de campañas (con datos falsos) | **T3.1 (PR mañana)** · HU-43 back |
+| Mar 29 | HU-42 | HU-16 (PR) · HU-50 back (PR) | HU-09 (PR) · HU-15 front | Campañas admin/SA | HU-43 back (PR) · HU-15 back |
+| Mié 30 | HU-42 (PR) | HU-39 · HU-35 back | HU-15 front (PR) · campana | HU-43 front (PR) | HU-15 back (PR) · HU-46 · HU-45 |
+| Jue 31 | HU-44 back | HU-39 (PR) · HU-35 back (PR) · HU-53 | Ocupación · campana (PR) | Mis campañas | HU-46 (PR) · HU-45 (PR) |
 | Vie 1 | — | — | — | — | — |
-| Sáb 2 | HU-44 back (PR) | HU-53 | HU-47 (PR) · HU-74 · historial | HU-44 front (PR) · historial, auditoría | HU-34 (PR) · HU-25 back |
-| Dom 3 | Valida métricas · review + release | HU-53 (PR) | HU-74 (PR) | Graduar, editar colegio, progreso | HU-25 (PR) · correcciones |
+| Sáb 2 | HU-44 back (PR) · HU-47 back | HU-53 · HU-74 · historial | Ocupación (PR) · seguimiento | HU-44 front (PR) · historial, auditoría | HU-34 (PR) · HU-25 back |
+| Dom 3 | HU-47 back (PR) · valida métricas · review + release | HU-53 (PR) · HU-74 (PR) | Seguimiento (PR) | Graduar, editar colegio, progreso | HU-25 (PR) · correcciones |
 
 Orden de merge: **T3.1 → T3.15 → T3.10 → T3.14 → T3.3 → T3.12 → T3.2 → T3.6 → T3.5 → T3.8 → T3.11 → T3.4 → T3.9 → T3.17 → T3.7 → T3.18 → T3.16 → T3.13.**
 

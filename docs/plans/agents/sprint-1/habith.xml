@@ -1,35 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Sprint 1 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-1.md -->
-<assignment sprint="1" name="Auth + Multitenancy" person="Habith" role="Scrum Master, datos, seguridad" start="2026-12-14" end="2026-12-20">
+<assignment sprint="1" name="Auth + Multitenancy" person="Habith" role="Scrum Master, datos y seguridad (documental y CI)" start="2026-12-14" end="2026-12-20">
   <tasks>
-    <task id="T1.2" order="1" story="HU-12" jira="NEXOEDU-24" points="3" branch="feat/24-api-base-protections" pr-title="feat(api): add base security protections [NEXOEDU-24]" due="2026-12-15">
-      <depends-on>T1.1 de Jorge (RequestContext).</depends-on>
-      <steps>
-        <step>helmet() en main.ts; app.set('trust proxy', TRUST_PROXY).</step>
-        <step>CORS: en isOriginAllowed el * se convierte en [a-z0-9-]+ (no .*); credentials true. Pruebas con preview válido, dominio con sufijo malicioso y preview de otro equipo de Vercel.</step>
-        <step>ValidationPipe global (whitelist, forbidNonWhitelisted, transform) con exceptionFactory → VALIDATION_FAILED con details[].</step>
-        <step>HttpExceptionFilter global → ApiErrorBody con correlationId; desconocidos → 500 INTERNAL_ERROR genérico (detalle solo al log); Prisma P2002 → 409 CONFLICT, P2025 → 404 sin nombres de tabla o columna.</step>
-        <step>@nestjs/throttler: global 100/min por IP; login THROTTLE_LOGIN_PER_MINUTE (5). Decorador @SensitiveThrottle() listo para S2/S3.</step>
-        <step>src/core/audit: AuditModule @Global, AuditRepository, AuditService.log() (contratos.md §7) y el tipo AuditAction con los valores de S1.</step>
-        <step>Documentar TRUST_PROXY y THROTTLE_* (.env.example, render.yaml, contratos.md §9). Revisar CORS_ORIGINS en Render.</step>
-      </steps>
-      <tests>Cabeceras de helmet; 429 en el sexto login; 400 con campo extra; 500 sin stack; CORS permitido y rechazado.</tests>
-      <acceptance source="Jira HU-12">Los 8 criterios (fail closed lo prueba T1.6).</acceptance>
-    </task>
-    <task id="T1.14" order="2" story="HU-52" jira="NEXOEDU-64" points="3" due="2026-12-17">
+    <task order="1" id="T1.14" story="HU-52" jira="NEXOEDU-64" points="3" due="2026-12-17">
       <steps>
         <step>docs/indicators/README.md (plantilla) y una ficha por indicador: nombre, metric_key, fórmula (palabras + pseudo-SQL), fuente, dimensiones, frecuencia, quién lo ve, cómo se pinta.</step>
         <step>Mínimos: students_total, students_by_status, freshness_by_light, campaign_participation, graduates_progress, alumni_occupation.</step>
         <step>Boceto de tablero admin y distrital. Revisar con Jorge, José y Oscar. Copiar la lista de metric_key a contratos.md §3.5.</step>
       </steps>
     </task>
-    <task id="T1.15" order="3" story="HU-71" jira="NEXOEDU-310" points="2" branch="ci/310-supply-chain-checks" pr-title="ci: add codeql, dependency review and audit checks [NEXOEDU-310]" due="2026-12-18">
+    <task order="2" id="T1.15" story="HU-71" jira="NEXOEDU-310" points="2" branch="ci/310-supply-chain-checks" pr-title="ci: add codeql, dependency review and audit checks [NEXOEDU-310]" due="2026-12-18">
       <steps>
         <step>Revisar el borrador de Claude: CodeQL, dependency-review (fail-on-severity high), pnpm audit --audit-level high, minimumReleaseAge 4320 en pnpm-workspace.yaml, imágenes Docker con versión exacta, checklist de seguridad en la plantilla de PR.</step>
         <step>Marcar CodeQL, dependency review y e2e como checks obligatorios del ruleset.</step>
       </steps>
     </task>
-    <task id="T1.16" order="4" story="HU-72" jira="NEXOEDU-311" points="2" due="2026-12-19">
+    <task order="3" id="T1.16" story="HU-72" jira="NEXOEDU-311" points="2" due="2026-12-19">
       <steps>
         <step>Sesión de 30 min con el equipo (sábado 19). docs/security/threat-model.md de una página: STRIDE simple sobre aislamiento, datos de menores, carga masiva, autenticación y despliegue (pruebas y Alcaldía).</step>
         <step>Cada amenaza enlaza su historia o criterio, o queda como riesgo aceptado con motivo. Retención de datos de menores: pregunta abierta para la Alcaldía.</step>

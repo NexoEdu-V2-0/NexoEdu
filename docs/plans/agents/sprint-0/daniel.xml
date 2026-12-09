@@ -3,13 +3,13 @@
 <assignment sprint="0" name="Fundaciones" person="Daniel" role="Backend" start="2026-12-09" end="2026-12-13">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-0.md (T0.2, T0.3, T0.5)</file>
+    <file>docs/plans/sprint-0.md (T0.2, T0.3, T0.5, T0.6 endpoint)</file>
     <file>docs/plans/contratos.md (§2.1, §3.1, §3.2, §4.2, §9, §10)</file>
     <file>apps/api/src/config/env.ts, apps/api/src/swagger.ts, apps/api/prisma*, apps/api/Dockerfile, docker-compose.yml, .github/workflows/*.yml</file>
   </read-first>
 
   <tasks>
-    <task id="T0.3" order="1" story="HU-03" jira="NEXOEDU-15" points="3" branch="chore/15-lint-test-local-setup" pr-title="chore(repo): add eslint, prettier, jest and local setup guide [NEXOEDU-15]" due="2026-12-09">
+    <task order="1" id="T0.3" story="HU-03" jira="NEXOEDU-15" points="3" branch="chore/15-lint-test-local-setup" pr-title="chore(repo): add eslint, prettier, jest and local setup guide [NEXOEDU-15]" due="2026-12-09">
       <goal>Que pnpm lint, pnpm test y pnpm format funcionen de verdad y el CI los ejecute. Es el PRIMER PR del sprint: todos los demás dependen de él.</goal>
       <steps>
         <step>ESLint flat config en la raíz (eslint.config.mjs) con typescript-eslint recomendado + eslint-config-prettier; eslint-config-next para apps/web.</step>
@@ -29,7 +29,7 @@
       <handoff>Avisar a todo el equipo cuando se mergee: desde ese momento todos hacen rebase.</handoff>
     </task>
 
-    <task id="T0.2" order="2" story="HU-02" jira="NEXOEDU-14" points="5" branch="feat/14-swagger-basic-auth" pr-title="feat(api): protect swagger docs with basic auth [NEXOEDU-14]" due="2026-12-10">
+    <task order="2" id="T0.2" story="HU-02" jira="NEXOEDU-14" points="5" branch="feat/14-swagger-basic-auth" pr-title="feat(api): protect swagger docs with basic auth [NEXOEDU-14]" due="2026-12-10">
       <goal>Que /docs no sea público en pruebas y que esté apagado en producción.</goal>
       <steps>
         <step>env.ts: swaggerUser y swaggerPassword desde SWAGGER_USER y SWAGGER_PASSWORD. Si swaggerEnabled y NODE_ENV=production y falta alguna: lanzar Error con mensaje claro en español.</step>
@@ -46,7 +46,7 @@
       <do-not-touch>CORS (es HU-12 en S1).</do-not-touch>
     </task>
 
-    <task id="T0.5" order="3" story="HU-06" jira="NEXOEDU-18" points="5" branch="feat/18-core-prisma-schema" pr-title="feat(api): add core prisma schema and first migration [NEXOEDU-18]" due="2026-12-11">
+    <task order="3" id="T0.5" story="HU-06" jira="NEXOEDU-18" points="5" branch="feat/18-core-prisma-schema" pr-title="feat(api): add core prisma schema and first migration [NEXOEDU-18]" due="2026-12-11">
       <goal>Crear las tablas Core de S0 con migraciones versionadas y dejar CorePrismaService.</goal>
       <depends-on>T0.3 mergeado. Diagrama public de Jorge (PR borrador del jueves 10). Si no llega, usar contratos.md §3.2 tal cual.</depends-on>
       <steps>
@@ -65,6 +65,14 @@
       </acceptance>
       <handoff>Avisar a Oscar en cuanto se mergee (su seed depende de esto).</handoff>
       <do-not-touch>Modelos tenant (S1), autenticación (S1), datos de catálogos (Oscar).</do-not-touch>
+    </task>
+    <task order="4" id="T0.6b" story="HU-07 (endpoint)" jira="NEXOEDU-19" branch="feat/19-catalogs-endpoint" pr-title="feat(api): add catalogs endpoint and validation service [NEXOEDU-19]" due="2026-12-13">
+      <depends-on>T0.5 (tuya) y el seed de Oscar (T0.6).</depends-on>
+      <steps>
+        <step>src/core/catalogs/: CatalogsModule, CatalogsRepository (CorePrismaService), CatalogService (getAll con caché en memoria; assertValid que lanza BadRequest si un código no existe o el barrio no es de la localidad), CatalogsController GET /catalogs. Tipos desde @nexoedu/shared/catalogs.</step>
+        <step>Pruebas unitarias de assertValid (barrio de otra localidad → error).</step>
+      </steps>
+      <acceptance>GET /catalogs responde en Render con los catálogos de Oscar.</acceptance>
     </task>
   </tasks>
 </assignment>

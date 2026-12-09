@@ -2,7 +2,7 @@
 <!-- Sprint 4 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md -->
 <assignment sprint="4" name="Tableros + release" person="Jorge" role="Datos, apoyo backend, seguridad" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <tasks>
-    <task id="T4.5b" order="1" story="HU-21" jira="NEXOEDU-33" points="3" priority="Should" branch="feat/33-contextual-access" pr-title="feat(api): add superadmin contextual access [NEXOEDU-33]" due="2027-01-05">
+    <task order="1" id="T4.5b" story="HU-21" jira="NEXOEDU-33" points="3" priority="Should" branch="feat/33-contextual-access" pr-title="feat(api): add superadmin contextual access [NEXOEDU-33]" due="2027-01-05">
       <steps>
         <step>Migración Core tenant_access_sessions (id, super_admin_id, tenant_id, reason, expires_at, closed_at, created_at).</step>
         <step>POST /tenants/:id/contextual-access {reason 10–300} (30 min) y DELETE /contextual-access.</step>
@@ -11,22 +11,22 @@
       <tests>Sin sesión → 403; vencida → 403; admin de colegio con X-Tenant-Id → ignorado; método distinto de GET → 403.</tests>
       <acceptance source="Jira HU-21">Los 3 criterios (el banner lo hace José).</acceptance>
     </task>
-    <task id="T4.7" order="2" story="HU-67" jira="NEXOEDU-79" points="2" branch="feat/79-structured-logs" pr-title="feat(api): add structured logs with correlation id [NEXOEDU-79]" due="2027-01-06">
+    <task order="2" id="T4.7" story="HU-67" jira="NEXOEDU-79" points="2" branch="feat/79-structured-logs" pr-title="feat(api): add structured logs with correlation id [NEXOEDU-79]" due="2027-01-06">
       <steps>
         <step>nestjs-pino: JSON en producción, legible en local (LOG_LEVEL). correlationId, tenantId y userId desde RequestContext en cada línea.</step>
         <step>Redacción: authorization, cookie, password, token, email, documentNumber, guardian* → [REDACTED]. Cambiar console.log restantes por el logger.</step>
       </steps>
       <tests>Un login no deja contraseña ni correo en el log.</tests>
     </task>
-    <task id="T4.6" order="3" story="HU-57" jira="NEXOEDU-69" points="2" branch="feat/69-export-indicators" pr-title="feat(api): add indicators csv export [NEXOEDU-69]" due="2027-01-06">
+    <task order="3" id="T4.6" story="HU-57" jira="NEXOEDU-69" points="2" branch="feat/69-export-indicators" pr-title="feat(api): add indicators csv export [NEXOEDU-69]" due="2027-01-06">
       <steps><step>GET /indicators/school.csv y /indicators/district.csv con los mismos filtros, csvEscape, BOM UTF-8, @SensitiveThrottle. Avisar a José y Oscar para el botón.</step></steps>
       <acceptance source="Jira HU-57">Mismos filtros; celdas escapadas.</acceptance>
     </task>
-    <task id="T4.8" order="4" story="HU-51" jira="NEXOEDU-63" points="3" priority="Could" branch="feat/63-weekly-reminders" pr-title="feat(api): add weekly reminders [NEXOEDU-63]" due="2027-01-06">
+    <task order="4" id="T4.8" story="HU-51" jira="NEXOEDU-63" points="3" priority="Could" branch="feat/63-weekly-reminders" pr-title="feat(api): add weekly reminders [NEXOEDU-63]" due="2027-01-06">
       <steps><step>scripts/run-reminders.ts + cron REMINDERS_CRON + workflow semanal en pruebas. Un correo por estudiante por semana con campañas pendientes o semáforo rojo; respeta el límite diario.</step></steps>
       <cut-rule>Primera historia que se corta si hay atraso.</cut-rule>
     </task>
-    <task id="T4.11" order="5" story="HU-64" jira="NEXOEDU-76" points="3" branch="docs/76-owasp-review" pr-title="docs(api): add owasp top 10 security review [NEXOEDU-76]" due="2027-01-08">
+    <task order="5" id="T4.11" story="HU-64" jira="NEXOEDU-76" points="3" branch="docs/76-owasp-review" pr-title="docs(api): add owasp top 10 security review [NEXOEDU-76]" due="2027-01-08">
       <steps>
         <step>docs/security/owasp-review.md: tabla A01–A10 (OWASP Top 10:2025) con cada criterio de seguridad de HU-02, 10, 11, 12, 13, 15, 16, 22, 25, 37, 48, 49, 53, 57, 64, 65, 66, 71–75: cómo se verificó y resultado.</step>
         <step>pnpm audit --audit-level high limpio; CodeQL sin altos; búsqueda de secretos en el historial; grep de dangerouslySetInnerHTML/innerHTML; checklist de HU-75 marcado como hecho o pendiente de la Alcaldía.</step>

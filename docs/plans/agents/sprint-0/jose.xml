@@ -9,7 +9,7 @@
   </read-first>
 
   <tasks>
-    <task id="T0.9" story="HU-58" jira="NEXOEDU-70" points="5" branch="feat/70-design-system" pr-title="feat(web): add design tokens and base components [NEXOEDU-70]" due="paletas: 2026-12-09 · PR: 2026-12-13">
+    <task order="1" id="T0.9" story="HU-58" jira="NEXOEDU-70" points="5" branch="feat/70-design-system" pr-title="feat(web): add design tokens and base components [NEXOEDU-70]" due="paletas: 2026-12-09 · PR: 2026-12-13">
       <goal>Identidad visual propia y componentes base reutilizables. Desde S1 nadie crea botones, inputs ni colores fuera de esto.</goal>
       <steps>
         <step>Miércoles 9: DOS propuestas de paleta a partir de la identidad v1 (navy-600 #142334, green-500 #279b48, yellow-400 #ffea00, surface #f8f9fa) con mejores tonalidades; escala 50–950 por color; contraste AA verificado (texto ≥ 4.5:1). Entregar como imagen o página simple. Habith elige el jueves 10.</step>

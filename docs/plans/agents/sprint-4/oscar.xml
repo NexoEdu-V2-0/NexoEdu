@@ -2,14 +2,14 @@
 <!-- Sprint 4 · Oscar. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md -->
 <assignment sprint="4" name="Tableros + release" person="Oscar" role="Datos, apoyo frontend" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <tasks>
-    <task id="T4.2" order="1" story="HU-55" jira="NEXOEDU-67" points="5" branch="feat/67-district-dashboard" pr-title="feat(web): add district superadmin dashboard [NEXOEDU-67]" due="2027-01-06">
+    <task order="1" id="T4.2" story="HU-55" jira="NEXOEDU-67" points="5" branch="feat/67-district-dashboard" pr-title="feat(web): add district superadmin dashboard [NEXOEDU-67]" due="2027-01-06">
       <steps>
         <step>/superadmin/dashboard (nueva página de inicio del SA) con GET /indicators/district: totales, tabla comparativa por colegio ordenable, barras por localidad y barrio, filtros de campaña y periodo, botón Exportar (T4.6).</step>
         <step>Recharts; Skeleton y EmptyState; espacio para el mapa de Habith.</step>
       </steps>
       <acceptance source="Jira HU-55">Totales y desgloses; los filtros actualizan.</acceptance>
     </task>
-    <task id="T4.9" order="2" story="HU-61" jira="NEXOEDU-73" points="3" branch="fix/73-responsive-accessibility" pr-title="fix(web): improve responsive layout and accessibility [NEXOEDU-73]" due="2027-01-06">
+    <task order="2" id="T4.9" story="HU-61" jira="NEXOEDU-73" points="3" branch="fix/73-responsive-accessibility" pr-title="fix(web): improve responsive layout and accessibility [NEXOEDU-73]" due="2027-01-06">
       <steps>
         <step>Recorrer TODAS las pantallas en 360 px, 768 px y escritorio; tablas con scroll horizontal; menú móvil.</step>
         <step>Contraste AA, foco visible, teclado en formularios, Dialog y menú; aria-label en botones de ícono; lang="es".</step>
