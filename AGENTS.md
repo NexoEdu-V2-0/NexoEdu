@@ -34,7 +34,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 
 Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N.md` > `docs/context/` > el PDF de arquitectura > este archivo.** Si encuentras una contradicción entre ellos o con el código, **detente y repórtala**; no decidas tú. Ejemplo conocido: `docs/context/STACK.md` menciona la cabecera `X-Tenant-Id` como selector, pero `contratos.md §5.1` dice que el colegio sale de la membresía y que `X-Tenant-Id` solo se acepta en S4 para el superadmin con acceso contextual. Vale lo de `contratos.md`.
 
-> **Cambio en curso (9 dic):** Habith decidió quitar Next.js. El frontend pasa a ser una app **React (SPA) desplegada en Vercel**. La decisión queda en el ADR 0011. Mientras se migra, `contratos.md`, `docs/context/` y los planes de sprint pueden seguir mencionando Next.js (`next.config.ts`, `proxy.ts`, App Router). Ignora esas partes, no escribas código de Next y usa lo que dice este archivo; si una tarea depende de ellas, pregunta a Habith.
+> **Cambio en curso (9 dic):** Habith decidió quitar Next.js. El frontend pasa a ser una app **React (SPA) desplegada en Vercel**. La decisión queda en el ADR 0011. `contratos.md` ya describe la estructura de la web en React (§2.2 y §8). Algunos planes de sprint, XML o `docs/context/` pueden seguir mencionando Next.js (`next.config.ts`, `proxy.ts`, App Router). Ignora esas partes, no escribas código de Next y usa lo que dice este archivo; si una tarea depende de ellas, pregunta a Habith.
 
 ## 3. Forma de trabajar
 
@@ -50,7 +50,7 @@ Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N
 |---|---|
 | Monorepo | pnpm 10 (workspaces) + Turborepo, Node 22, TypeScript 5.9 strict. **Nunca `npm` ni `yarn`.** |
 | API (`apps/api`) | NestJS 12, Prisma 7 con `@prisma/adapter-pg`, PostgreSQL 17, class-validator, `@nestjs/swagger`, Jest + supertest. JWT con `@nestjs/jwt` y guards propios, Argon2id. |
-| Web (`apps/web`) | SPA con Vite + React 19 + TypeScript, React Router (`createBrowserRouter`), desplegada en Vercel (ADR 0011; no agregues Next.js). Tailwind v4 con `@tailwindcss/vite`, componentes shadcn/ui en `components/ui`, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4. |
+| Web (`apps/web`) | SPA con Vite + React 19 + TypeScript, React Router (`createBrowserRouter`), desplegada en Vercel (ADR 0011; no agregues Next.js). Tailwind v4 con `@tailwindcss/vite`, componentes shadcn/ui en `src/components/ui`, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4. |
 | Compartido (`packages/shared`, `@nexoedu/shared`) | Solo tipos, enums, constantes y funciones puras. **Sin dependencias** (ni Nest, ni React, ni Prisma). |
 | Colas | BullMQ + Redis, **opcional**: la API debe arrancar sin Redis. |
 | Correo | `MailService` con adaptadores `console` · `smtp` (Mailpit en local) · `brevo` (API HTTP, porque Render Free bloquea SMTP). |
@@ -117,12 +117,12 @@ El repo arrancó como un esqueleto (8 dic). Hoy `apps/api` tiene `prisma/schema.
 ## 8. Reglas de la web
 
 - La web es una **SPA de React**, no Next.js: no hay código de servidor ni Server Components. Todo lo que llega al navegador es público, así que ahí no van secretos.
-- Rutas con React Router en `src/routes/`. Las privadas van dentro de `RequireAuth`, que al cargar intenta `POST /api/auth/refresh` y si no hay sesión manda a `/login`. Es solo experiencia de usuario: la seguridad real la pone la API.
-- El navegador llama a la API **solo con `apiFetch`** (`lib/api/client.ts`) en rutas `/api/...`. Nunca `fetch` directo ni la URL de Render.
-- Datos con TanStack Query desde `features/<dominio>/api.ts`. Formularios con react-hook-form + zod, tipados con el tipo de `@nexoedu/shared` (`z.ZodType<CreateStudentRequest>`).
-- Solo componentes de `components/ui` y tokens de `app/globals.css`. No crees botones, inputs ni colores propios.
+- Todas las rutas se declaran en un solo lugar, `src/router.tsx` (`createBrowserRouter`). Cada página es un componente `XxxPage.tsx` en `src/pages/`. Las privadas van como hijas de `RequireAuth` → `AppLayout` (`src/routes/`, `src/layouts/`); `RequireAuth` al cargar intenta `POST /api/auth/refresh` y si no hay sesión manda a `/login?redirectTo=<ruta>`. Es solo experiencia de usuario: la seguridad real la pone la API.
+- El navegador llama a la API **solo con `apiFetch`** (`src/lib/api/client.ts`) en rutas `/api/...`. Nunca `fetch` directo ni la URL de Render.
+- Datos con TanStack Query desde `src/features/<dominio>/api.ts`. Formularios con react-hook-form + zod, tipados con el tipo de `@nexoedu/shared` (`z.ZodType<CreateStudentRequest>`).
+- Solo componentes de `src/components/ui` y tokens de `src/index.css` (`@theme`). No crees botones, inputs ni colores propios.
 - **Prohibido `dangerouslySetInnerHTML` e `innerHTML`.** El texto de usuarios se muestra como texto.
-- Cada pantalla nueva se registra en `components/layout/nav-items.ts` y funciona en **360 px** de ancho.
+- Cada pantalla nueva se registra en `src/router.tsx` (y en el menú del layout si aplica) y funciona en **360 px** de ancho.
 - Toda pantalla con datos tiene estado de carga (`Skeleton`), vacío (`EmptyState`) y error (`toastApiError`).
 - Textos de la interfaz en español.
 
@@ -225,7 +225,7 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 - `.github/rulesets/`, `.github/CODEOWNERS` y la configuración de ramas protegidas.
 - Migraciones ya mergeadas.
 - ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (los números 0005 a 0010 ya están reservados en `contratos.md §11`).
-- Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `nav-items.ts`, el `index.ts` de shared o `contratos.md`.
+- Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `src/router.tsx` de la web, el `index.ts` de shared o `contratos.md`.
 - Versiones de dependencias existentes, salvo que la tarea lo pida.
 
 ## 16. Checklist antes de pedir revisión
