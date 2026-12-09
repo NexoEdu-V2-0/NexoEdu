@@ -73,7 +73,7 @@ Para que no haya huecos entre sprints, el plan **adelanta** piezas pequeñas que
 | `AuditService.log()` mínimo (base de HU-16) | S3 | S1 (HU-12) | El login y el alta de colegio ya son acciones sensibles en S1. |
 | Interfaz `MailService` con adaptador de consola (base de HU-49) | S2 | S1 (HU-22) | El alta de colegio invita al admin en S1. |
 | Tabla `data_change_history` y función de diff (base de HU-32) | S3 | S2 (HU-29) | Editar datos en S2 ya debe dejar historial. |
-| Paso "crear campaña Graduados" en el provisioning | S1 (HU-22) | S1 como paso vacío, S3 lo implementa (HU-46) | Las tablas de campañas nacen en S3. |
+| Paso "crear campaña Graduados" en el provisioning | S1 (HU-22) | S1 como paso vacío; en S3 la crea la migración tenant (`INSERT … ON CONFLICT`) y se quita el paso (HU-46) | Las tablas de campañas nacen en S3. |
 | Endpoints de lectura de indicadores | S4 (HU-54/55) | S3 (HU-53) | En S4 el front solo pinta; el backend ya está listo y probado. |
 | Paquete `packages/shared` | S1 (HU-60) | S0 (esqueleto, Oscar) | Todos los PR desde S1 importan tipos de ahí. |
 | ESLint + Prettier + Jest base | sin historia | S0 (HU-03) | El CI corre `lint` y `test`; hoy no hay nada configurado. |

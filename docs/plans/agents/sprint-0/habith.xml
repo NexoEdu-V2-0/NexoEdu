@@ -5,12 +5,12 @@
     <task order="1" id="T0.1" story="HU-01" jira="NEXOEDU-13" points="2" due="2026-12-10">
       <goal>Cerrar las reglas del repo y dejar listo el terreno para el equipo.</goal>
       <steps>
-        <step>Revisar y aprobar el PR de docs/plans (este plan) y decidir las reasignaciones de docs/plans/README.md.</step>
+        <step>HECHO (9 dic): plan aprobado y mergeado (PR #13), reasignaciones decididas.</step>
         <step>Settings → General: rama por defecto = develop.</step>
         <step>Settings → Code security: activar Dependabot alerts, Dependabot security updates y Secret scanning con push protection (adelanto de HU-71).</step>
         <step>Verificar con el primer PR real (T0.3 de Daniel) que un lint roto y un título inválido bloquean el merge.</step>
-        <step>Jira: crear subtareas de los "adelantos" (README §Adelantos), asignar a Daniel y José cuando entren, reflejar reasignaciones.</step>
-        <step>Cargar en Render SWAGGER_USER y SWAGGER_PASSWORD (para T0.2).</step>
+        <step>HECHO (9 dic): subtareas de los adelantos en Jira, Daniel y José asignados, reasignaciones reflejadas y Sprint 0 iniciado.</step>
+        <step>HECHO (9 dic): SWAGGER_USER y SWAGGER_PASSWORD cargados en Render.</step>
         <step>Jueves 10: elegir paleta de José. Viernes 11: revisión del ERD con el equipo. Domingo 13: review del sprint, decidir plan B si el spike falla, planning de S1.</step>
       </steps>
       <acceptance>

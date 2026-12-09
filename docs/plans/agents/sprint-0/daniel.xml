@@ -32,7 +32,7 @@
     <task order="2" id="T0.2" story="HU-02" jira="NEXOEDU-14" points="5" due="2026-12-10">
       <goal>YA IMPLEMENTADO en el PR #6 (basic auth en /docs y /docs-json, apagado en producción sin credenciales, pruebas). Solo verificar y cerrar.</goal>
       <steps>
-        <step>Confirmar con Habith que SWAGGER_USER y SWAGGER_PASSWORD están en Render.</step>
+        <step>SWAGGER_USER y SWAGGER_PASSWORD ya están en Render (Habith, 9 dic); no hay que pedirlos.</step>
         <step>Verificar en Render: /docs sin credenciales → 401, con credenciales → Swagger; /health ok.</step>
         <step>Mover HU-02 a Hecho en Jira si los 4 criterios se cumplen.</step>
       </steps>
