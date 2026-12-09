@@ -192,6 +192,7 @@ Real values never go into the repository. Each app documents its variables in it
 | `DIRECT_URL` | For migrations | Connection used by `prisma migrate`. On Supabase, the *session pooler* (port 5432). Locally, same as `DATABASE_URL`. |
 | `CORS_ORIGINS` | Yes | Comma-separated list of web origins allowed to call the API. |
 | `SWAGGER_ENABLED` | No | `true` or `false`. If unset, Swagger is on in development and off when `NODE_ENV=production`. |
+| `SWAGGER_USER` / `SWAGGER_PASSWORD` | In production-like environments | Basic auth credentials for `/docs`. With `NODE_ENV=production` and no credentials, Swagger stays off. |
 | `NODE_ENV` | No | `development` or `production`. |
 
 **Web (`apps/web/.env.local`)**
@@ -224,7 +225,7 @@ The API publishes its OpenAPI documentation when `SWAGGER_ENABLED` allows it:
 - `/docs`: interactive Swagger UI.
 - `/docs-json`: raw OpenAPI specification.
 
-It is enabled in development and in the test environment, and disabled in production.
+It is open in development, protected with a username and password (`SWAGGER_USER` / `SWAGGER_PASSWORD`) in the test environment, and disabled in production.
 
 ## Environments and deployment
 
