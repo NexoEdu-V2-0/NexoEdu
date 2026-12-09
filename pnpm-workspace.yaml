@@ -7,3 +7,17 @@ packages:
 onlyBuiltDependencies:
   - "@prisma/engines"
   - prisma
+
+# Seguridad de la cadena de suministro (OWASP A03): no instalar versiones de
+# paquetes publicadas hace menos de 3 días (4320 minutos). Así, si alguien
+# secuestra un paquete y publica una versión maliciosa, normalmente se detecta
+# y se retira antes de que llegue a nuestro proyecto.
+minimumReleaseAge: 4320
+
+# Versiones forzadas de dependencias indirectas para cerrar vulnerabilidades
+# conocidas mientras el paquete que las trae publica su propia actualización.
+# Revisar y quitar cuando ya no hagan falta.
+overrides:
+  # Prisma 7.10.1 trae effect 3.20.0, con un ReDoS de severidad alta
+  # (GHSA-7589-6fvf-x4pw). La versión corregida es 3.22.1 o superior.
+  effect: ^3.22.1

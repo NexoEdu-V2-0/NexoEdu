@@ -1,0 +1,43 @@
+name: CodeQL
+
+# Análisis estático de seguridad de GitHub (OWASP A03 y A05).
+# Busca en el código patrones peligrosos: inyección SQL, XSS, secretos en el
+# código, validaciones que faltan, etc. Los hallazgos aparecen en la pestaña
+# Security > Code scanning y como comentarios en el PR.
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+  # Una vez por semana, para detectar fallas nuevas en código que no cambió.
+  schedule:
+    - cron: "0 11 * * 1"
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # Necesario para publicar los resultados en la pestaña Security.
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze (JavaScript/TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # TypeScript no necesita compilarse para CodeQL ("build-mode: none").
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          # Reglas de seguridad más completas que las de por defecto.
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:javascript-typescript"

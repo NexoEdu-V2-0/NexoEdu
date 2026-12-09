@@ -1,0 +1,26 @@
+name: Dependency review
+
+# Revisa las dependencias que un PR agrega o actualiza (OWASP A03).
+# Si una de ellas tiene una vulnerabilidad conocida de severidad alta o
+# crítica, el PR falla y no se puede mergear hasta cambiar de versión.
+on:
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+  # Permite dejar un comentario en el PR con el resumen.
+  pull-requests: write
+
+jobs:
+  dependency-review:
+    name: Review new dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/dependency-review-action@v4.9.0
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
