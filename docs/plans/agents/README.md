@@ -1,6 +1,8 @@
 # Instrucciones para las IA del equipo
 
-Cada persona le da a su asistente de IA (Claude, Copilot, Cursor, ChatGPT…) **dos archivos** antes de empezar el sprint:
+Las reglas generales ya las carga sola cualquier IA que abra el repo: están en [`AGENTS.md`](../../../AGENTS.md) (y `CLAUDE.md` lo importa para Claude Code). Si tu herramienta no lee `AGENTS.md` (por ejemplo, ChatGPT en el navegador), pásale `_common.xml`.
+
+Para trabajar una tarea del sprint, cada persona le da a su asistente de IA (Claude, Copilot, Cursor, ChatGPT…) **dos archivos**:
 
 1. [`_common.xml`](_common.xml): reglas que aplican a todo el proyecto (arquitectura, estilo, seguridad, git, qué no tocar).
 2. `sprint-N/<tu-nombre>.xml`: tus tareas del sprint, en orden, con pasos, archivos, contratos, criterios de aceptación y qué no tocar.
