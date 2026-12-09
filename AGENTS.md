@@ -1,0 +1,244 @@
+# AGENTS.md: reglas para cualquier IA que trabaje en NexoEdu v2
+
+Este archivo lo leen solas las herramientas de IA que abren el repo (Claude Code lo carga desde `CLAUDE.md`; Copilot, Cursor, Codex y otras lo leen directamente). Resume las reglas del proyecto para que no haya que pegar el XML en cada conversación.
+
+- Si algo de aquí choca con [`docs/plans/contratos.md`](docs/plans/contratos.md), **manda `contratos.md`** y hay que avisar a Habith para corregir este archivo.
+- Para hacer una tarea concreta del sprint, además de este archivo se usa el XML de la persona: `docs/plans/agents/sprint-N/<nombre>.xml` (pasos, archivos, criterios y qué no tocar de esa tarea).
+- Responde en **español**. Identificadores y mensajes de commit en **inglés**.
+
+---
+
+## 1. Qué es el proyecto
+
+NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranquilla** (Secretaría de Educación) mantenga actualizados los datos de estudiantes y egresados mediante **campañas**, con indicadores por colegio y distritales. Es la reescritura de NexoEdu v1, portando su lógica (ADR 0001). También es el proyecto integrador del equipo.
+
+- **Equipo junior de 5 personas.** Todo el código debe poder explicarlo cualquiera del equipo en la sustentación.
+  - Habith: Scrum Master, datos y analítica, revisa y aprueba los PR.
+  - Jorge: datos y analítica, apoyo backend. Oscar: datos y analítica, apoyo frontend.
+  - José: frontend. Daniel: backend.
+- **Calendario:** sprints de una semana (S0 9-13 dic, S1 14-20, S2 21-27, S3 28 dic-3 ene, S4 4-9 ene). Code freeze el 6 de enero de 2027; sustentaciones desde el 10 de enero.
+- **Jira:** proyecto `NEXOEDU`. Las historias se llaman HU-NN y sus claves son `NEXOEDU-n`.
+- **Alcance (ADR 0004):** solo colegios. Roles: `SUPER_ADMIN` (global), `INSTITUTION_ADMIN` y `STUDENT` (por colegio). Egresado es un **estado** del estudiante, no un rol. No hay docentes ni padres como usuarios.
+
+## 2. Qué leer antes de escribir código
+
+| Archivo | Para qué |
+|---|---|
+| [`docs/plans/contratos.md`](docs/plans/contratos.md) | **Fuente única de verdad**: carpetas, tablas, enums, endpoints, tipos compartidos, errores, variables de entorno, scripts, ADR reservados. Si algo no está ahí, **no lo inventes: pregunta.** |
+| `docs/plans/sprint-N.md` | Tareas del sprint (T<sprint>.<n>), dependencias, día a día, **orden de merge** y criterio de salida. |
+| [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
+| [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
+| [`docs/decisions/`](docs/decisions/) | ADR aceptados (0001 a 0004 hoy). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, PR y definición de terminado. |
+| [`docs/deploy.md`](docs/deploy.md) | Cómo se despliega (Vercel, Render, Supabase) y por qué hay dos URLs de base de datos. |
+| [`apps/web/AGENTS.md`](apps/web/AGENTS.md) | Si tocas `apps/web`: Next.js 16 cambió APIs. Lee `node_modules/next/dist/docs/` antes de escribir código de Next. |
+
+Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N.md` > `docs/context/` > el PDF de arquitectura > este archivo.** Si encuentras una contradicción entre ellos o con el código, **detente y repórtala**; no decidas tú. Ejemplo conocido: `docs/context/STACK.md` menciona la cabecera `X-Tenant-Id` como selector, pero `contratos.md §5.1` dice que el colegio sale de la membresía y que `X-Tenant-Id` solo se acepta en S4 para el superadmin con acceso contextual. Vale lo de `contratos.md`.
+
+## 3. Forma de trabajar
+
+1. **Primero un plan corto**: pasos, archivos que vas a crear o tocar y cómo lo vas a probar. Espera la aprobación de la persona antes de escribir código.
+2. **Haz solo la tarea pedida.** No refactorices, no renombres, no "mejores" código ajeno, no actualices dependencias que la tarea no pide. Si quieres proponer otra librería, estructura o contrato, se pregunta a Habith antes.
+3. Si la tarea depende de algo que aún no está en `develop`, construye contra el contrato de `contratos.md` con datos simulados y deja un TODO con la tarea que lo completa: `// TODO(T1.3): usar AuthService real`.
+4. **Un PR por tarea.** Si pasa de ~400 líneas (sin contar el lockfile ni migraciones generadas), divídelo.
+5. Antes de abrir el PR deben pasar en local: `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`.
+
+## 4. Stack
+
+| Capa | Tecnología |
+|---|---|
+| Monorepo | pnpm 10 (workspaces) + Turborepo, Node 22, TypeScript 5.9 strict. **Nunca `npm` ni `yarn`.** |
+| API (`apps/api`) | NestJS 12, Prisma 7 con `@prisma/adapter-pg`, PostgreSQL 17, class-validator, `@nestjs/swagger`, Jest + supertest. JWT con `@nestjs/jwt` y guards propios, Argon2id. |
+| Web (`apps/web`) | Next.js 16 (App Router, output standalone) + React 19, Tailwind v4, componentes shadcn/ui en `components/ui`, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4. |
+| Compartido (`packages/shared`, `@nexoedu/shared`) | Solo tipos, enums, constantes y funciones puras. **Sin dependencias** (ni Nest, ni React, ni Prisma). |
+| Colas | BullMQ + Redis, **opcional**: la API debe arrancar sin Redis. |
+| Correo | `MailService` con adaptadores `console` · `smtp` (Mailpit en local) · `brevo` (API HTTP, porque Render Free bloquea SMTP). |
+
+**Prohibido:** el paquete npm `xlsx` (usar `exceljs`), Passport, Supabase JS y cualquier servicio de Supabase que no sea Postgres (Auth, Storage, RLS de Supabase, Data API, Edge Functions), APIs exclusivas de Vercel o Render, otro ORM o query builder distinto de Prisma, otra librería de UI distinta de shadcn/ui.
+
+Para agregar una dependencia: `pnpm --filter <app> add <paquete>`. Que esté mantenida y sin alertas de seguridad.
+
+## 5. Estructura del monorepo
+
+```
+apps/api/        API NestJS (Dockerfile propio)
+apps/web/        Web Next.js (Dockerfile propio)
+packages/shared/ Tipos compartidos front/back (llega en S0, tarea T0.7)
+docs/            plans/ (contratos, sprints, XML por persona), context/, decisions/ (ADR), deploy.md
+.github/         CI, plantillas de PR e issues, rulesets, CODEOWNERS
+docker-compose.yml  db + migrate + api + web, igual que en un servidor propio
+render.yaml      Servicio de la API en Render
+```
+
+El repo arrancó como un esqueleto (8 dic). Hoy `apps/api` tiene `prisma/schema.prisma` y `src/prisma/PrismaService`; la tarea T0.5 (HU-06) los reemplaza por `prisma/core/` y `CorePrismaService`. La estructura **objetivo** completa, carpeta por carpeta y con el sprint en que nace cada una, está en `contratos.md §2`. Crea los archivos donde dice ahí, no en otro lugar.
+
+## 6. Arquitectura (ADR 0003)
+
+**Monolito modular en capas, multitenant por schema.** Una sola aplicación NestJS; nada de microservicios, ni arquitectura hexagonal o clean completa.
+
+- **Capas:** `Controller` (HTTP, DTO, Swagger, **sin lógica**) → `Service` (reglas de negocio, **sin Prisma**) → `Repository` (Prisma, **sin reglas**). Cada capa solo llama a la de abajo.
+- **Módulos por dominio** en `src/core/` (lo que vive en `public`), `src/tenant-platform/` (la maquinaria multitenant), `src/modules/` (estudiantes, campañas, cargas, indicadores…) y `src/infrastructure/` (correo, colas, alertas, observabilidad). Un módulo usa otro **solo** por los servicios que ese módulo exporta. Nunca importes el repositorio de otro módulo.
+- **Lógica compleja** (elegibilidad de campañas, semáforo de vigencia, validación de la carga masiva, diff del historial) va en **funciones puras** en archivos `*.rules.ts`, con pruebas unitarias.
+- **Prisma solo a través de `CorePrismaService`** (schema `public`) **o `TenantPrismaFactory`** (schema del colegio). Prohibido `new PrismaClient()` fuera de `src/core/prisma` y `src/tenant-platform`.
+
+### Multitenancy
+
+- Un schema `public` (Core: usuarios, colegios, membresías, perfiles de estudiante, auditoría, catálogos, métricas) y un schema `tenant_<hex>` **por colegio**, todos con la misma estructura y hermanos entre sí (no anidados). El nombre se valida con `^tenant_[0-9a-f]{12}$`.
+- **El colegio siempre sale de la membresía del usuario** (`RequestContext`), **nunca** de un parámetro, body o cabecera que mande el cliente. El frontend jamás envía el `schemaName`.
+- **Nunca `SET search_path`** en una conexión compartida. Estrategia por defecto: un `PrismaClient` por schema con `PrismaPg({ connectionString, max }, { schema })`, cacheado con límite. La confirma o cambia el spike HU-70 (ADR 0006).
+- Sin contexto de colegio se **falla cerrado** (se deniega). Nada de estado global tipo `currentTenant`.
+- No hay FK entre schemas: el vínculo con `public.users` es por UUID y se valida en el servicio.
+- Las métricas distritales no consultan todos los schemas en vivo: un proceso programado publica agregados en tablas de `public`.
+
+### Reglas de datos que no se negocian
+
+- **Una sola membresía activa por usuario** (`contratos.md §3.2.1`). `tenant_memberships` guarda historial, con índice único parcial `WHERE status = 'ACTIVE'`. Un traslado de colegio = cerrar la membresía actual (`ended_at`, `end_reason = TRANSFER`) y abrir otra. No hay selector de colegio. El superadmin se marca con `users.is_super_admin`.
+- **Documento del estudiante único en todo el sistema**: `UNIQUE` en `public.student_profiles.document_number`, y además se valida dentro del archivo de carga y contra la base. Solo dígitos y letras, sin puntos ni espacios.
+- **Correo** en minúsculas y sin espacios, único en `public.users`.
+- **Carga masiva todo o nada** (ADR 0004): plantilla fija Excel/CSV, validación previa; si una fila falla no se guarda nada y se devuelven los errores por fila.
+- **Consentimiento** (Ley 1581): el menor lo da su acudiente desde la cuenta del estudiante; el mayor de edad consiente solo. Los registros de consentimiento y la auditoría solo se agregan; nunca se editan ni se borran.
+- **Graduados**: campaña del sistema que nace con cada colegio (por migración tenant con `INSERT … ON CONFLICT`), visible solo para grado 11 marcado "por graduarse".
+- Estados = enums de Prisma (espejados en `@nexoedu/shared`); catálogos = tablas en `public`.
+
+## 7. Reglas de la API
+
+- Rutas **sin prefijo** (`/auth/login`). El navegador siempre llama a `/api/...` en el dominio del front y Next reescribe a `API_URL`.
+- **Todo endpoint es privado por defecto.** Se abre con `@Public()`, se restringe con `@Roles()` y, si usa datos del colegio, lleva `@TenantScoped()`. Orden de guards: Throttler → JwtAuth → Roles → Tenant → Consent.
+- **DTO con class-validator que implementa el tipo compartido**: `class CreateStudentDto implements CreateStudentRequest`. `ValidationPipe` global con `whitelist` y `forbidNonWhitelisted` (rechaza campos extra).
+- **Errores** siempre con el cuerpo `ApiErrorBody`: `{ statusCode, code, message (en español), correlationId, details }`. Nunca stack traces ni nombres de tablas. Los `ErrorCode` nuevos se agregan en `packages/shared/src/errors.ts` en el mismo PR.
+- Listas **paginadas en el servidor**: `page`, `pageSize` (máximo 100), `search`, `sort` → `PageResult<T>`.
+- Si un estudiante pide datos que no son suyos: **404, no 403** (así no puede adivinar qué ids existen).
+- **Swagger** en cada endpoint: `@ApiTags`, `@ApiOperation` en español y tipos de respuesta.
+- Las acciones sensibles llaman `AuditService.log()`. Nunca guardes contraseñas, tokens ni datos personales en `metadata` ni en logs.
+- JSON en `camelCase`; fechas ISO 8601 en UTC; fechas sin hora como `YYYY-MM-DD`. Edad y "días desde la última actualización" se calculan con la fecha de `America/Bogota`.
+- Sesión: access token JWT corto (solo en memoria en el front) + refresh token rotatorio en la cookie `nx_refresh` (`HttpOnly`, `Secure`, `SameSite=Strict`). Detalle en `contratos.md §5`.
+
+## 8. Reglas de la web
+
+- Next.js 16: **`proxy.ts` reemplaza a `middleware.ts`**. Antes de usar una API de Next, revisa la doc de la versión instalada.
+- El navegador llama a la API **solo con `apiFetch`** (`lib/api/client.ts`) en rutas `/api/...`. Nunca `fetch` directo ni la URL de Render.
+- Datos con TanStack Query desde `features/<dominio>/api.ts`. Formularios con react-hook-form + zod, tipados con el tipo de `@nexoedu/shared` (`z.ZodType<CreateStudentRequest>`).
+- Solo componentes de `components/ui` y tokens de `app/globals.css`. No crees botones, inputs ni colores propios.
+- **Prohibido `dangerouslySetInnerHTML` e `innerHTML`.** El texto de usuarios se muestra como texto.
+- Cada pantalla nueva se registra en `components/layout/nav-items.ts` y funciona en **360 px** de ancho.
+- Toda pantalla con datos tiene estado de carga (`Skeleton`), vacío (`EmptyState`) y error (`toastApiError`).
+- Textos de la interfaz en español.
+
+## 9. Portabilidad (ADR 0002)
+
+Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supabase** (usado **solo como PostgreSQL**). Producción será el servidor de la Alcaldía. Todo tiene que poder mudarse sin reescribir nada:
+
+- Web y API en **Docker** (un `Dockerfile` por app). Tiene que funcionar igual en `docker compose up`, en Vercel + Render + Supabase y en los servidores de la Alcaldía.
+- **Configuración solo por variables de entorno.** En la API se leen **únicamente** en `apps/api/src/config/env.ts`; en la web, en `next.config.ts` o código de servidor. Toda variable nueva va, en el mismo PR, en el `.env.example` de la app, en `render.yaml` (si aplica) y en la tabla de `contratos.md §9`.
+- **PostgreSQL estándar.** Permitido: `plpgsql` para triggers, `gen_random_uuid()`, arreglos, `jsonb`. Prohibido: extensiones que no traiga Postgres y cualquier función o API de un proveedor.
+- **Migraciones con el CLI de Prisma**, como paso aparte del despliegue. **La API nunca migra al arrancar.** Orden en cada despliegue: migrar Core → seed → migrar tenants → desplegar la API.
+- Dos URLs de base de datos: `DATABASE_URL` (pooler de transacciones, la usa la API) y `DIRECT_URL` (pooler de sesión, la usan migraciones y provisioning). En un Postgres propio pueden ser la misma.
+- Todo PR que agregue infraestructura (Redis, cron, colas, archivos) debe funcionar en `docker compose up` **y** explicar en el PR cómo se configura en Render.
+
+## 10. Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `pnpm install` | Instala todo el workspace (Node 22, pnpm 10). |
+| `pnpm dev` | Levanta API (puerto 3001) y web (puerto 3000) con Turborepo. |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build` | Lo mismo que corre el CI. Deben pasar antes del PR. |
+| `pnpm format` | Prettier (llega con T0.3 / HU-03). |
+| `docker compose up --build` | Todo en local como en un servidor: Postgres 17, migraciones, API y web. |
+| `pnpm --filter api db:generate` | Genera los clientes de Prisma. |
+| `pnpm --filter api db:migrate:core` | Migraciones del schema `public` (reemplaza a `db:migrate:deploy` desde HU-06). |
+| `pnpm --filter api db:migrate:tenant:dev` | Crea una migración tenant contra `tenant_000000000000` en local (S1). |
+| `pnpm --filter api db:migrate:tenants` | Runner: aplica migraciones tenant a todos los colegios registrados (S1). |
+| `pnpm --filter api db:seed` | Catálogos y superadmin, idempotente (S0). `db:seed:demo` llega en S3. |
+| `pnpm --filter api test:e2e` | Pruebas e2e con Postgres real, incluida la suite de aislamiento (S1). |
+
+Algunos scripts aún no existen: nacen en la tarea que indica `contratos.md §10`. Si un script no está en el `package.json`, no lo reemplaces con otro comando sin preguntar.
+
+### Migraciones
+
+- Nunca edites una migración ya mergeada.
+- Cambios destructivos en dos pasos (expand-contract): agregar, migrar datos y quitar en otro PR.
+- Los SQL de tenant **no** llevan nombre de schema (nada de `"tenant_x".`); el schema lo pone el runner. Revisa el SQL generado antes de subirlo.
+- Si dos PR generan migraciones a la vez, el segundo en mergear regenera la suya sobre `develop` actualizado.
+- `prisma migrate dev` solo en local, nunca contra Supabase ni la Alcaldía.
+
+## 11. Estilo de código
+
+- **Sencillo y legible para un equipo junior**: funciones cortas con un solo propósito, nombres claros, sin abstracciones genéricas ni patrones avanzados innecesarios. Prefiere lo obvio a lo ingenioso.
+- Identificadores (variables, funciones, clases, tablas, rutas) en **inglés**. Comentarios, JSDoc, mensajes de error al usuario y textos de la interfaz en **español**.
+- **JSDoc en español** en toda función, clase o método exportado: qué hace, parámetros, qué devuelve y qué errores lanza.
+- **Comentarios humanos**, como los escribiría alguien del equipo explicándole a un compañero. Explican el **porqué** de lo que no es obvio, no repiten el código. Si un comentario no aporta, no lo pongas.
+
+  ```ts
+  // Mal: robótico y obvio
+  // Esta función se encarga de realizar la validación del documento del estudiante.
+
+  // Bien: explica el porqué
+  // Ojo: el mismo documento no puede existir en otro colegio. Por eso
+  // consultamos public y no solo el schema de este colegio.
+  const taken = await this.identity.findTakenDocuments(numbers);
+  ```
+
+- Sin `any` (usa `unknown` y valida).
+- Base de datos en `snake_case` con `@@map`/`@map`; modelos Prisma en `PascalCase`, campos en `camelCase`; IDs `uuid`.
+- Respeta Prettier y ESLint del repo sin desactivar reglas.
+
+## 12. Seguridad (OWASP Top 10:2025)
+
+- Cada criterio de seguridad de la historia de Jira es parte de la definición de terminado, no un extra.
+- **Nunca** subas `.env`, secretos, tokens, contraseñas, dumps ni datos reales de personas (la v1 lo hizo). Datos de prueba siempre ficticios.
+- SQL crudo solo con `$queryRaw` / `$executeRaw` y plantilla etiquetada. **Prohibido `$queryRawUnsafe`** y concatenar texto en SQL. El nombre de schema solo entra por el helper validado de `tenant-platform`.
+- Un id no es autorización: verifica que el registro pertenece al colegio y al usuario.
+- Tokens aleatorios de 32 bytes con `crypto.randomBytes`; en la base solo su hash SHA-256. Contraseñas con Argon2id.
+- CSV exportados con `csvEscape` (las celdas que empiezan por `=`, `+`, `-` o `@` se escapan).
+- Todo PR que toque datos de un colegio agrega su caso en `apps/api/test/isolation.e2e-spec.ts` (HU-20).
+- Errores sin detalles internos; ante una falla, se deniega el acceso.
+- Datos de menores (Ley 1581 de 2012): mínimos campos necesarios, auditoría de accesos y cambios, claves de caché siempre con el id del colegio.
+
+Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de la plantilla de PR.
+
+## 13. Pruebas
+
+- Funciones puras: unitarias con casos borde. Servicios: unitarias con el repositorio simulado. Endpoints: e2e con supertest contra Postgres real (`apps/api/test`).
+- Cada criterio de aceptación de la historia tiene al menos una prueba automática o un paso manual descrito en el PR.
+- **Nunca** desactives, saltes ni borres una prueba para que el CI pase.
+
+## 14. Git, commits y PR
+
+- **Ramas** desde `develop` actualizado: `feat/<número-jira>-<slug>` (ej. `feat/22-login-jwt`), `fix/<número>-<slug>`, `chore/<slug>`, `docs/<slug>`, `ci/<slug>`. `hotfix/<slug>` sale de `main`. Nadie hace push directo a `main` ni a `develop`.
+- **Commits en inglés**, Conventional Commits:
+
+  ```
+  type(scope): short summary in lowercase [NEXOEDU-12]
+  ```
+
+  Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Scopes: `api`, `web`, `shared`, `data`, `ci`, `docs`.
+- **Título del PR** con el mismo formato (el CI lo valida); al mergear se convierte en el commit final. Solo **squash merge**; la rama se borra sola.
+- **Cuerpo del PR**: llena la plantilla del repo (qué cambia, ticket, cómo probarlo, capturas si es front, checklist y *Security checklist*).
+- Para mergear: 1 aprobación (no vale la propia), CI en verde, conversaciones resueltas y rama al día con `develop`. Respeta el **orden de merge** del `sprint-N.md`.
+- **Sin marcas de IA**: prohibido `Co-Authored-By` de una IA, "Generated with …", enlaces de sesión o firmas de herramientas en commits, PR, comentarios o código.
+- Al terminar: PR contra `develop`, aviso en el canal del equipo con el enlace, aviso directo a quien desbloquea tu tarea, y mover la historia o subtarea en Jira.
+
+## 15. Lo que nunca se toca
+
+- `.github/rulesets/`, `.github/CODEOWNERS` y la configuración de ramas protegidas.
+- Migraciones ya mergeadas.
+- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (los números 0005 a 0010 ya están reservados en `contratos.md §11`).
+- Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `nav-items.ts`, el `index.ts` de shared o `contratos.md`.
+- Versiones de dependencias existentes, salvo que la tarea lo pida.
+
+## 16. Checklist antes de pedir revisión
+
+- [ ] Rama, título y commits con el formato y en inglés, sin marcas de IA.
+- [ ] Hace solo lo que pide la tarea y cumple todos sus criterios de aceptación.
+- [ ] Respeta `contratos.md` o lo actualiza en el mismo PR (con aprobación de Habith).
+- [ ] Capas respetadas: nada de Prisma en servicios, nada de lógica en controladores.
+- [ ] JSDoc y comentarios en español, humanos y explicando el porqué; identificadores en inglés; sin `any`.
+- [ ] Variables de entorno nuevas documentadas (`.env.example`, `render.yaml`, `contratos.md §9`).
+- [ ] Pruebas nuevas y CI en verde (lint, typecheck, test, e2e, build).
+- [ ] Caso nuevo en la suite de aislamiento si toca datos de colegio.
+- [ ] Sin secretos, sin datos reales, sin `dangerouslySetInnerHTML`, sin `$queryRawUnsafe`.
+- [ ] Funciona en `docker compose up` y, si agrega infraestructura, explica cómo configurarla en Render.
+
+## 17. Mantener este archivo
+
+Cuando un PR cambie una regla de las que aparecen aquí (un ADR nuevo, un contrato, un script, una herramienta), actualiza este archivo en el mismo PR. `CLAUDE.md` solo importa este archivo, así que no hay que tocarlo.
