@@ -1,30 +1,299 @@
 # NexoEdu
-Plataforma educativa multi-institución. Monorepo con pnpm y Turborepo:
 
-- `apps/api`: API en NestJS + Prisma (PostgreSQL).
-- `apps/web`: frontend en Next.js.
+**A multi-school platform that keeps student and graduate records up to date, runs data-collection campaigns and turns that data into indicators for the city's education office.**
 
-## Correr en local
+[![CI](https://github.com/NexoEdu-V2-0/NexoEdu/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/NexoEdu-V2-0/NexoEdu/actions/workflows/ci.yml)
+![Node](https://img.shields.io/badge/node-22-339933?logo=node.js&logoColor=white)
+![NestJS](https://img.shields.io/badge/API-NestJS-E0234E?logo=nestjs&logoColor=white)
+![Next.js](https://img.shields.io/badge/web-Next.js-000000?logo=next.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/db-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 
-Requisitos: Node 22, pnpm (vía `corepack enable`) y Docker.
+> **Status:** early development (v2.0). The repository holds the app skeleton and the test environment; features land sprint by sprint until January 2027.
 
-```bash
-# Todo con Docker (base, migraciones, API y web)
-docker compose up --build
-# Web: http://localhost:3000 · API: http://localhost:3001/health
+---
+
+## Table of contents
+
+- [About](#about)
+- [Who it is for](#who-it-is-for)
+- [Key features](#key-features)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Repository structure](#repository-structure)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Available scripts](#available-scripts)
+- [API documentation](#api-documentation)
+- [Environments and deployment](#environments-and-deployment)
+- [Contributing](#contributing)
+- [Documentation](#documentation)
+- [Security and data protection](#security-and-data-protection)
+- [Team](#team)
+- [License](#license)
+
+---
+
+## About
+
+NexoEdu connects schools with the city's education office (*Alcaldía*). Each school keeps the records of its students and graduates current, students update their own data through campaigns, and the office gets reliable, aggregated indicators across all schools.
+
+Version 2.0 is a full rewrite of the first prototype. It keeps what worked in v1 and replaces the rest with a multi-tenant architecture, proper authentication, auditing, automated tests and a reproducible deployment. It is both the final delivery for the *Alcaldía* and the team's capstone project.
+
+## Who it is for
+
+| Role | What they do in NexoEdu |
+|---|---|
+| **Super admin** (education office) | Registers schools, runs city-wide campaigns and sees district-level indicators. |
+| **School admin** | Preloads students, runs school campaigns, tracks graduates and sees the school's indicators. |
+| **Student / graduate** | Activates the account, updates personal data, joins campaigns and gives consent. A parent or guardian gives consent from the account of a student under 18. |
+
+There are no teacher or parent accounts. "Graduate" is a state of a student, not a separate role.
+
+## Key features
+
+- **One isolated space per school:** each school's data lives in its own PostgreSQL schema.
+- **Account activation:** the school preloads its students and each one activates the account by email.
+- **Bulk import:** individual form or a fixed Excel/CSV template, validated before saving, *all or nothing*: if any row has an error nothing is saved and the errors are shown per row.
+- **Campaigns:** students see open campaigns, sign up and update their data; they get a confirmation email and campaign-specific information.
+- **Graduates campaign:** a system campaign created for every school, visible only to 11th graders who are about to graduate, so the school can see who is still missing.
+- **Digital consent** recorded and auditable, as required by Colombian data protection law (Ley 1581 de 2012).
+- **Indicators:** by school, locality and neighborhood (with a map), campaign participation, graduate progress, graduate occupation and a data freshness traffic light.
+- **Notifications** in the app and by email.
+- **Audit log** of every relevant action.
+
+## Architecture
+
+NexoEdu is a **modular monolith with layers** and **schema-per-tenant multi-tenancy**:
+
+- **One NestJS application** split into one module per domain (auth, tenants, students, campaigns, indicators, imports…).
+- **Three layers inside each module:** `Controller` (HTTP, DTOs, validation) → `Service` (business rules) → `Repository` (data access with Prisma).
+- **One PostgreSQL database** with a central `public` schema (users, roles, schools, memberships, audit) and one `tenant_<hex>` schema per school with the same structure.
+
+```mermaid
+flowchart LR
+    U[Browser] --> W[Web<br/>Next.js]
+    W -->|/api| A[API<br/>NestJS]
+    A --> C[(public<br/>users, roles,<br/>schools, audit)]
+    A --> T1[(tenant_a1b2<br/>School A)]
+    A --> T2[(tenant_c3d4<br/>School B)]
+    subgraph PostgreSQL
+        C
+        T1
+        T2
+    end
 ```
 
-O en modo desarrollo, con la base de Docker:
+On every request the API checks the token, resolves which school the user is working on from the central schema (the browser never sends a schema name) and uses a database client bound to that school's schema. Aggregated indicators are computed by a scheduled job and stored in `public`, so the office never queries every school live.
+
+Read more in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) and the [architecture decision records](docs/decisions/).
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Web | [Next.js](https://nextjs.org/) 16 + React 19 |
+| API | [NestJS](https://nestjs.com/) 12, REST + OpenAPI (Swagger) |
+| ORM and migrations | [Prisma](https://www.prisma.io/) 7 with `@prisma/adapter-pg` |
+| Database | PostgreSQL 17 (standard, no vendor-specific features) |
+| Auth | Short-lived JWT + rotating refresh token in an httpOnly cookie, Argon2id |
+| Email | [Brevo](https://www.brevo.com/) HTTP API in the test environment, Mailpit locally |
+| Monorepo | pnpm 10 workspaces + [Turborepo](https://turbo.build/) |
+| Language | TypeScript 5.9 on Node.js 22 |
+| Containers | Docker and Docker Compose |
+| CI/CD | GitHub Actions |
+
+## Repository structure
+
+```text
+.
+├── apps/
+│   ├── api/                 # NestJS API
+│   │   ├── prisma/          # Prisma schema and migrations
+│   │   ├── src/             # Modules, config, health check, Swagger
+│   │   ├── Dockerfile       # Runtime image + "migrator" target
+│   │   └── .env.example
+│   └── web/                 # Next.js frontend
+│       ├── app/             # App Router pages and layouts
+│       ├── Dockerfile
+│       └── .env.example
+├── docs/
+│   ├── context/             # Architecture, stack and technical debt
+│   ├── decisions/           # Architecture decision records (ADRs)
+│   └── deploy.md            # Test environment and portability guide
+├── .github/                 # CI workflows, PR and issue templates, rulesets
+├── docker-compose.yml       # Full stack locally (db, migrations, api, web)
+├── render.yaml              # Render blueprint for the test API
+├── turbo.json               # Turborepo pipeline
+└── pnpm-workspace.yaml
+```
+
+A shared `packages/shared` package (types and DTOs used by both apps) will be added when the first feature needs it.
+
+## Getting started
+
+### Prerequisites
+
+- [Node.js 22](https://nodejs.org/) (see `.nvmrc`)
+- [pnpm](https://pnpm.io/) through Corepack: `corepack enable`
+- [Docker](https://www.docker.com/) with Docker Compose
+
+### Option A: everything in Docker
+
+The quickest way to see the whole stack running, exactly as it would run on a server:
 
 ```bash
+git clone https://github.com/NexoEdu-V2-0/NexoEdu.git
+cd NexoEdu
+docker compose up --build
+```
+
+| Service | URL |
+|---|---|
+| Web | http://localhost:3000 |
+| API health check | http://localhost:3001/health |
+| API docs (Swagger) | http://localhost:3001/docs |
+
+### Option B: development mode (hot reload)
+
+Run only the database in Docker and the apps on your machine:
+
+```bash
+# 1. Start PostgreSQL
 docker compose up -d db
+
+# 2. Create your local env files
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
+
+# 3. Install dependencies and apply migrations
 pnpm install
 pnpm --filter api db:migrate:deploy
+
+# 4. Start API and web together
 pnpm dev
 ```
 
-## Despliegue
+### Troubleshooting
 
-Ver [docs/deploy.md](docs/deploy.md).
+- **Port 5432 already in use:** another PostgreSQL is running. Stop it or change the port mapping in `docker-compose.yml`.
+- **The API exits on start with a config error:** a required variable is missing. Compare your `.env` with `.env.example`.
+- **Prisma client errors after pulling:** run `pnpm --filter api db:generate`.
+
+## Environment variables
+
+Real values never go into the repository. Each app documents its variables in its `.env.example`.
+
+**API (`apps/api/.env`)**
+
+| Variable | Required | Description |
+|---|---|---|
+| `PORT` | No | HTTP port. Default `3001`. |
+| `DATABASE_URL` | Yes | Connection used by the running API. On Supabase, the *transaction pooler* (port 6543). |
+| `DIRECT_URL` | For migrations | Connection used by `prisma migrate`. On Supabase, the *session pooler* (port 5432). Locally, same as `DATABASE_URL`. |
+| `CORS_ORIGINS` | Yes | Comma-separated list of web origins allowed to call the API. |
+| `SWAGGER_ENABLED` | No | `true` or `false`. If unset, Swagger is on in development and off when `NODE_ENV=production`. |
+| `NODE_ENV` | No | `development` or `production`. |
+
+**Web (`apps/web/.env.local`)**
+
+| Variable | Required | Description |
+|---|---|---|
+| `API_URL` | Yes | Base URL of the API. Read at request time, so changing it does not require rebuilding the image. |
+
+New variables (JWT secrets, email provider, Redis) will be added here as the features that need them are merged.
+
+## Available scripts
+
+Run them from the repository root. Turborepo runs each one in every app that defines it.
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Starts API and web in watch mode. |
+| `pnpm build` | Builds every app. |
+| `pnpm lint` | Runs the linters. |
+| `pnpm typecheck` | Checks TypeScript types. |
+| `pnpm test` | Runs the test suites. |
+| `pnpm --filter api db:migrate:dev` | Creates a new migration from changes in `schema.prisma` (local only). |
+| `pnpm --filter api db:migrate:deploy` | Applies pending migrations. |
+| `pnpm --filter api db:generate` | Regenerates the Prisma client. |
+
+## API documentation
+
+The API publishes its OpenAPI documentation when `SWAGGER_ENABLED` allows it:
+
+- `/docs`: interactive Swagger UI.
+- `/docs-json`: raw OpenAPI specification.
+
+It is enabled in development and in the test environment, and disabled in production.
+
+## Environments and deployment
+
+| Environment | Web | API | Database | Branch |
+|---|---|---|---|---|
+| Local | `localhost:3000` | `localhost:3001` | PostgreSQL in Docker | any |
+| Test | Vercel | Render (Docker) | Supabase (used only as PostgreSQL) | `develop` |
+| Production | *Alcaldía* servers | *Alcaldía* servers | *Alcaldía* PostgreSQL | `main` |
+
+How the test environment deploys:
+
+1. A push to `develop` deploys the web on Vercel, plus a preview URL for each pull request.
+2. For API changes, GitHub Actions first runs `prisma migrate deploy` and then calls Render's deploy hook. The API never migrates on startup.
+
+### Portability
+
+Everything is built so it can move to the *Alcaldía* servers without code changes:
+
+- Web and API ship as **Docker images** built from their own `Dockerfile`.
+- All configuration comes from **environment variables**.
+- The database is **standard PostgreSQL**: no Supabase Auth, Storage or Data API, no Vercel-only APIs.
+- Data moves with `pg_dump` / `pg_restore`, and migrations run with the Prisma CLI from the `migrator` image.
+
+Step-by-step setup for each service is in [docs/deploy.md](docs/deploy.md). The reasoning is in [ADR 0002](docs/decisions/0002-entorno-de-pruebas-portable.md).
+
+## Contributing
+
+We work in one-week sprints planned in Jira (project key `NEXOEDU`). In short:
+
+1. Branch from an up-to-date `develop`: `feat/NNN-short-slug`, `fix/NNN-short-slug`, `docs/slug`, `chore/slug`.
+2. Commit with [Conventional Commits](https://www.conventionalcommits.org/), in English:
+   ```
+   feat(api): add school provisioning endpoint [NEXOEDU-31]
+   ```
+3. Open a pull request against `develop` and fill in the template. The PR title follows the same format and CI checks it.
+4. Merge needs one approval, green CI and resolved conversations. Only squash merges are allowed.
+
+Code identifiers are in English; comments inside the code are in Spanish so the whole team can follow them.
+
+Read the full guide in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Documentation
+
+| Document | What you will find |
+|---|---|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, pull requests, reviews and definition of done. |
+| [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) | Architecture overview, request flow, modules and multi-tenancy. |
+| [docs/context/STACK.md](docs/context/STACK.md) | Technologies and pinned versions. |
+| [docs/context/DEBT.md](docs/context/DEBT.md) | Open decisions, risks and technical debt. |
+| [docs/decisions/](docs/decisions/) | Architecture decision records (ADRs). |
+| [docs/deploy.md](docs/deploy.md) | Test environment setup and migration to other servers. |
+
+## Security and data protection
+
+NexoEdu stores personal data of minors, so security is part of the definition of done. The project follows the OWASP Top 10:2025 and Colombia's Ley 1581 de 2012.
+
+- Never commit secrets, `.env` files or real personal data. Use synthetic data in tests and fixtures.
+- Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in public issues.
+
+## Team
+
+| Name | Role |
+|---|---|
+| Habith | Scrum Master, data engineering and analytics |
+| Jorge | Data engineering and analytics, backend support |
+| Oscar | Data engineering and analytics, frontend support |
+| José | Frontend |
+| Daniel | Backend |
+
+## License
+
+To be defined with the *Alcaldía*. Until a license is added, all rights are reserved by the authors.
