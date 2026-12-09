@@ -19,7 +19,7 @@
     </task>
   </tasks>
   <review-focus>
-    <item>T0.5: el SQL de la migración no usa nada de Supabase y tiene el CHECK de schema_name.</item>
+    <item>T0.5: el SQL de la migración no usa nada de Supabase y tiene el CHECK de schema_name y el índice único parcial de membresías activas.</item>
     <item>T0.6: ningún dato personal ni credencial de la v1 en el repo.</item>
     <item>T0.8: el ADR 0006 tiene números (respuestas mezcladas = 0) y no solo opiniones.</item>
   </review-focus>

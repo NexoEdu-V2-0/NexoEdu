@@ -55,7 +55,7 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
   2. Revisar las 45 reglas de negocio RN-001…RN-045 de la v1 y marcar cuáles siguen vigentes y en qué tabla o servicio se cumplen.
   3. Dibujar el ERD en **Mermaid** (`erDiagram`) dentro de `docs/data-model.md`, separado en dos diagramas: `public` y `tenant_<hex>`. Cada tabla con PK, FK, UNIQUE y tipos. Mermaid se ve en GitHub y se versiona como texto.
   4. Diccionario de datos en el mismo archivo: por tabla, para qué sirve y qué datos personales contiene (sirve para HU-72 y la Ley 1581).
-  5. ADR `docs/decisions/0005-modelo-de-datos.md` con la plantilla `_TEMPLATE.md`: qué va en Core, qué va en tenant, por qué catálogos en `public`, UUID, documento único global, un colegio por usuario.
+  5. ADR `docs/decisions/0005-modelo-de-datos.md` con la plantilla `_TEMPLATE.md`: qué va en Core, qué va en tenant, por qué catálogos en `public`, UUID, documento único global, y una sola membresía activa por usuario con historial (diferencia con el PDF: sin selector de colegio; ver `contratos.md §3.2.1`).
   6. Revisión con todo el equipo (15 min después del daily del viernes 11).
 - **Entregas por fecha:** **jueves 10, 6 p. m.:** PR borrador con el diagrama `public` para que Daniel arranque. **viernes 11:** PR completo (tenant + inventario + ADR) listo para revisión.
 - **Hecho cuando:** las cuatro casillas de criterios de HU-05 se cumplen y el ADR 0005 está en `develop`.
@@ -65,7 +65,7 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 - **Depende de:** T0.3 (lint/test), diagrama `public` de T0.4 (jueves 10). Puede empezar el miércoles con `contratos.md §3.2` como borrador. **Bloquea:** T0.6 (semillas), todo S1.
 - **Cómo:**
   1. Reorganizar Prisma: mover `prisma/schema.prisma` a `prisma/core/schema.prisma` con `output = "../../src/generated/core"`. Renombrar `prisma.config.ts` a `prisma.core.config.ts` (schema `prisma/core/schema.prisma`, migraciones `prisma/core/migrations`, `url: DIRECT_URL`).
-  2. Escribir los modelos de `contratos.md §3.2` marcados **[S0]** y sus enums, con `@@map`/`@map` a `snake_case`, `@db.Uuid`, `@db.Timestamptz(3)`, índices y UNIQUE. El `CHECK` de `schema_name` va editando el SQL de la migración generada (Prisma no lo genera solo) y se comenta por qué.
+  2. Escribir los modelos de `contratos.md §3.2` marcados **[S0]** y sus enums, con `@@map`/`@map` a `snake_case`, `@db.Uuid`, `@db.Timestamptz(3)`, índices y UNIQUE. El `CHECK` de `schema_name` y el índice único parcial `UNIQUE (user_id) WHERE status = 'ACTIVE'` de `tenant_memberships` van editando el SQL de la migración generada (Prisma no los genera solos) y se comenta por qué.
   3. Generar la migración `0001_core_init` con `prisma migrate dev --config prisma.core.config.ts --name core_init` y revisar el SQL: nada de extensiones ni funciones de Supabase.
   4. Renombrar `PrismaService` a `CorePrismaService` en `src/core/prisma/` (mover `PrismaModule` también, como `@Global()`), con JSDoc en español. Actualizar `HealthController`.
   5. Scripts en `apps/api/package.json`: `db:generate` (`prisma generate --config prisma.core.config.ts`), `db:migrate:core` (`prisma migrate deploy --config prisma.core.config.ts`), `db:migrate:core:dev`. Quitar `db:migrate:deploy` y actualizar quien lo use: `.github/workflows/deploy-api.yml`, la etapa `migrator` del `Dockerfile`, `docker-compose.yml`, `docs/deploy.md`, README.

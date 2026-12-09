@@ -46,7 +46,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 - **Depende de:** tablas `users`, `tenant_memberships`, `refresh_tokens` (S0), T1.1. **Bloquea:** T1.4, T1.6, T1.10 (front), todo lo autenticado.
 - **Cómo:**
-  1. `src/core/users/` (`UsersRepository`: `findByEmail`, `findById`, `findMembership`). `src/core/auth/`: `AuthModule`, `AuthController`, `AuthService`, `TokenService` (firma/verificación JWT con `@nestjs/jwt`), `RefreshTokenRepository`, `PasswordHasher` (`argon2`, Argon2id, parámetros por defecto de la librería).
+  1. `src/core/users/` (`UsersRepository`: `findByEmail`, `findById`, `findActiveMembershipWithTenant`). `src/core/auth/`: `AuthModule`, `AuthController`, `AuthService`, `TokenService` (firma/verificación JWT con `@nestjs/jwt`), `RefreshTokenRepository`, `PasswordHasher` (`argon2`, Argon2id, parámetros por defecto de la librería).
   2. Variables nuevas en `env.ts`: `JWT_ACCESS_SECRET` (falla si < 32 caracteres o si en `production` es igual al del `.env.example`), `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_ACCESS_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS`, `COOKIE_SECURE`.
   3. `POST /auth/login`: normaliza el correo, busca usuario, verifica con Argon2 (si el usuario no existe, igual corre un `verify` contra un hash falso para no revelar por tiempo), exige `status=ACTIVE`, membresía `ACTIVE` y colegio `ACTIVE` (salvo superadmin). Respuesta `LoginResponse` y cookie `nx_refresh` (`contratos.md §5`). Error único: 401 `INVALID_CREDENTIALS` "Correo o contraseña incorrectos." Audita `AUTH_LOGIN` y `AUTH_LOGIN_FAILED` (sin la contraseña).
   4. `POST /auth/refresh`: lee la cookie, busca por SHA-256; si está revocada → revoca todas las sesiones del usuario, audita `AUTH_REFRESH_REUSE`, 401. Si es válida → marca revocada, crea una nueva con el mismo `session_id` y `replaced_by_id`, devuelve nuevo access token y cookie.
@@ -80,7 +80,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 ### T1.6 — HU-18 Contexto de colegio por petición (Jorge) · NEXOEDU-30 · 5 pts
 
 - **Depende de:** T1.1, T1.4. **Bloquea:** todo endpoint `@TenantScoped`.
-- **Cómo:** decorador `@TenantScoped()` y `TenantGuard` (`src/tenant-platform/tenant-resolver.guard.ts`, `contratos.md §5.1`): con el `user` del contexto busca la membresía y el colegio en Core (con caché corta de 30 s por usuario), exige ambos `ACTIVE`, llena `RequestContext.tenant`. Superadmin en ruta `@TenantScoped` sin acceso contextual → 403 (el acceso contextual llega en S4). Cualquier excepción → 403 `FORBIDDEN` (fail closed), audita `CROSS_TENANT_DENIED` cuando aplique. Prueba de concurrencia: 100 peticiones intercaladas de dos colegios, cada una lee su propio `schemaName`.
+- **Cómo:** decorador `@TenantScoped()` y `TenantGuard` (`src/tenant-platform/tenant-resolver.guard.ts`, `contratos.md §5.1`): con el `user` del contexto busca su membresía `ACTIVE` (única) y el colegio en Core (con caché corta de 30 s por usuario), exige ambos `ACTIVE`, llena `RequestContext.tenant`. Superadmin en ruta `@TenantScoped` sin acceso contextual → 403 (el acceso contextual llega en S4). Cualquier excepción → 403 `FORBIDDEN` (fail closed), audita `CROSS_TENANT_DENIED` cuando aplique. Prueba de concurrencia: 100 peticiones intercaladas de dos colegios, cada una lee su propio `schemaName`.
 - **Contrato:** dentro de un endpoint `@TenantScoped`, `RequestContext.getTenantOrThrow()` siempre devuelve el colegio del usuario.
 
 ### T1.7 — HU-19 Cliente Prisma por colegio (Jorge) · NEXOEDU-31 · 5 pts

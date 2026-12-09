@@ -17,7 +17,7 @@
         <step>Revisar las reglas RN-001…RN-045 de la v1: marcar vigente/no vigente y dónde se cumple en v2 (tabla, restricción o servicio).</step>
         <step>docs/data-model.md: dos diagramas Mermaid erDiagram (public y tenant_&lt;hex&gt;) con PK, FK, UNIQUE y tipos; diccionario de datos por tabla indicando qué datos personales guarda (insumo para HU-72 y Ley 1581).</step>
         <step>PR BORRADOR el jueves 10 a las 6 p. m. con el diagrama public para que Daniel migre. Avisarle.</step>
-        <step>ADR docs/decisions/0005-modelo-de-datos.md (número reservado) con _TEMPLATE.md: Core vs tenant, catálogos en public, UUID, documento único global, un colegio por usuario.</step>
+        <step>ADR docs/decisions/0005-modelo-de-datos.md (número reservado) con _TEMPLATE.md: Core vs tenant, catálogos en public, UUID, documento único global, una sola membresía activa por usuario con historial y traslado = cerrar una y abrir otra (diferencia con el PDF: sin selector de colegio; contratos.md §3.2.1).</step>
         <step>Si propones cambiar algo de contratos.md §3, edítalo en el mismo PR y márcalo en la descripción para que Habith decida.</step>
         <step>Revisión con el equipo (15 min) después del daily del viernes 11.</step>
       </steps>

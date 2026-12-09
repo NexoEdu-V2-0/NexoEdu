@@ -13,7 +13,7 @@
       <goal>Login seguro con access token corto en memoria del front y refresh rotatorio y revocable en cookie.</goal>
       <depends-on>T1.1 de Jorge (RequestContext) para auditar con IP y correlationId.</depends-on>
       <steps>
-        <step>src/core/users: UsersRepository (findByEmail, findById, findMembershipWithTenant).</step>
+        <step>src/core/users: UsersRepository (findByEmail, findById, findActiveMembershipWithTenant: solo status ACTIVE; nunca hay más de una).</step>
         <step>src/core/auth: AuthModule, AuthController, AuthService, TokenService (@nestjs/jwt, HS256), RefreshTokenRepository, PasswordHasher (argon2, Argon2id).</step>
         <step>env.ts: JWT_ACCESS_SECRET (error si &lt; 32 caracteres o si en production es igual al de .env.example), JWT_ISSUER, JWT_AUDIENCE, JWT_ACCESS_TTL_SECONDS, REFRESH_TOKEN_TTL_DAYS, COOKIE_SECURE. Documentar en .env.example, render.yaml y contratos.md §9.</step>
         <step>POST /auth/login: normaliza correo; si el usuario no existe corre igual un argon2.verify contra un hash fijo (tiempo constante); exige user ACTIVE y, si no es superadmin, membresía y colegio ACTIVE. 401 INVALID_CREDENTIALS "Correo o contraseña incorrectos." para todos los fallos. Respuesta LoginResponse + cookie nx_refresh (HttpOnly, Secure según COOKIE_SECURE, SameSite=Strict, Path=/, Max-Age).</step>

@@ -182,7 +182,7 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 |---|---|---|
 | `users` | `id`, `email`, `password_hash` (null hasta activar), `status` UserStatus, `is_super_admin` bool, `password_changed_at`, `last_login_at`, `mfa_secret` (null, S4), `created_at`, `updated_at` | `UNIQUE(email)` |
 | `tenants` | `id`, `name`, `dane_code`, `slug`, `schema_name`, `locality_id`, `neighborhood_id`, `status` TenantStatus, `schema_version` (nombre de la última migración tenant), `provisioning_error` text null, `created_at`, `updated_at` | `UNIQUE(dane_code)`, `UNIQUE(slug)`, `UNIQUE(schema_name)`, `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')` |
-| `tenant_memberships` | `id`, `user_id`, `tenant_id`, `role` MembershipRole, `status` MembershipStatus, `created_at`, `updated_at` | `UNIQUE(user_id)` → **un usuario pertenece a un solo colegio** |
+| `tenant_memberships` | `id`, `user_id`, `tenant_id`, `role` MembershipRole, `status` MembershipStatus, `started_at`, `ended_at` null, `end_reason` null (`TRANSFER`, `DEACTIVATED`), `created_at`, `updated_at` | Índice único **parcial** `UNIQUE (user_id) WHERE status = 'ACTIVE'` → **una sola membresía activa por usuario**; las anteriores quedan como historial (ver §3.2.1) |
 | `student_profiles` | `id`, `document_type_code`, `document_number`, `tenant_id`, `user_id`, `student_id` (id en el schema del colegio), `created_at` | `UNIQUE(document_number)`, `UNIQUE(user_id)` — es el **registro global de documentos** |
 | `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id`, `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, índice `(user_id)`, `(session_id)` |
 | `one_time_tokens` | `id`, `user_id`, `purpose` OneTimeTokenPurpose, `token_hash` char(64), `expires_at`, `used_at`, `created_at` | `UNIQUE(token_hash)` |
@@ -193,6 +193,13 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 | `grades` | `code` PK (`"0"`…`"11"`), `name`, `sort_order` | catálogo |
 | `localities` | `id` smallint PK, `code`, `name` | catálogo (5 localidades de Barranquilla) |
 | `neighborhoods` | `id` smallint PK, `locality_id`, `name`, `code` | catálogo (187 barrios), `UNIQUE(locality_id, name)` |
+
+#### 3.2.1 Membresías: un colegio activo a la vez (decidido por Habith, 9 dic)
+
+- Se conserva la tabla `tenant_memberships` del PDF **con historial**, pero un usuario solo puede tener **una membresía `ACTIVE` a la vez**. Lo garantiza la base con un índice único parcial (Prisma no lo genera: se agrega a mano en el SQL de la migración, con un comentario que explique por qué). Es PostgreSQL estándar.
+- **Diferencia con el PDF:** el PDF permite varias membresías activas y un selector de colegio en el login. En NexoEdu v2 no hay selector: el colegio sale de la única membresía activa. Se registra en el ADR 0005.
+- **Traslado de colegio:** en una transacción se cierra la membresía actual (`status=DISABLED`, `ended_at=now()`, `end_reason='TRANSFER'`) y se abre otra `ACTIVE` en el nuevo colegio. Para estudiantes también se actualiza `student_profiles` (`tenant_id`, `student_id`) y el registro del colegio anterior queda `INACTIVE` (sus datos se conservan). El flujo completo de traslado no está en el backlog (DEBT #4); el modelo ya lo soporta.
+- Las consultas de login y del `TenantGuard` buscan siempre la membresía con `status = 'ACTIVE'`.
 
 **[S2]** `consent_policies` (`version` PK varchar, `content` text, `published_at`, `is_current` bool) · **[S3]** `district_campaigns`, `notifications`, `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
 
@@ -270,7 +277,7 @@ Reglas de migraciones: nunca editar una migración ya mergeada; cambios destruct
 - **Refresh token**: 32 bytes aleatorios en base64url; en BD solo su SHA-256. Vida `REFRESH_TOKEN_TTL_DAYS` (7). Rotación en cada uso. Reuso de un token revocado → se revocan **todas** las sesiones del usuario.
 - **Cookie**: `nx_refresh`, `HttpOnly`, `Secure` (salvo `COOKIE_SECURE=false` en local), `SameSite=Strict`, `Path=/`. La pone la API; el navegador la ve en el dominio del front porque todo pasa por el proxy `/api`.
 - **Contraseñas**: Argon2id (paquete `argon2`). Mínimo 10 caracteres y fuera de la lista de contraseñas comunes (S3 · HU-15).
-- **Rol efectivo**: `is_super_admin` → `SUPER_ADMIN`; si no, `tenant_memberships.role`. Si la membresía o el colegio no están activos, no hay login (mensaje genérico).
+- **Rol efectivo**: `is_super_admin` → `SUPER_ADMIN`; si no, el `role` de su única membresía `ACTIVE`. Si no tiene membresía activa o el colegio no está activo, no hay login (mensaje genérico).
 - **Front**: el access token vive **solo en memoria** (React context). Al cargar la app se llama `POST /api/auth/refresh` para recuperar la sesión. `proxy.ts` solo revisa si existe la cookie `nx_refresh` para redirigir a `/login`; la seguridad real la pone la API.
 - **Páginas de inicio por rol**: `SUPER_ADMIN` → `/superadmin/schools`, `INSTITUTION_ADMIN` → `/admin/students`, `STUDENT` → `/student/profile` (o `/consent` si falta consentimiento). En S4 los admin aterrizan en su tablero.
 

@@ -37,7 +37,7 @@
     <task id="T1.6" order="3" story="HU-18" jira="NEXOEDU-30" points="5" branch="feat/30-tenant-guard" pr-title="feat(api): resolve tenant per request from membership [NEXOEDU-30]" due="2026-12-17">
       <depends-on>T1.4 de Daniel (JwtAuthGuard llena RequestContext.user).</depends-on>
       <steps>
-        <step>Decorador @TenantScoped() y TenantGuard en src/tenant-platform/tenant-resolver.guard.ts: con RequestContext.user busca membresía y colegio en Core (caché 30 s por usuario), exige ambos ACTIVE, llena RequestContext.tenant {id, schemaName, accessMode:'NORMAL'}.</step>
+        <step>Decorador @TenantScoped() y TenantGuard en src/tenant-platform/tenant-resolver.guard.ts: con RequestContext.user busca su membresía ACTIVE (única) y el colegio en Core (caché 30 s por usuario), exige ambos ACTIVE, llena RequestContext.tenant {id, schemaName, accessMode:'NORMAL'}.</step>
         <step>Superadmin en ruta @TenantScoped → 403 (el acceso contextual es S4). Cualquier excepción → 403 FORBIDDEN (fail closed). Auditar CROSS_TENANT_DENIED cuando aplique.</step>
         <step>Ignorar por completo cualquier X-Tenant-Id o tenantId enviado por el cliente.</step>
       </steps>
