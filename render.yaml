@@ -22,6 +22,11 @@ services:
       # En producción (Alcaldía) va en "false" para no exponer las rutas internas.
       - key: SWAGGER_ENABLED
         value: "true"
+      # Usuario y contraseña de Swagger. Sin ellos, Swagger queda apagado en Render.
+      - key: SWAGGER_USER
+        sync: false
+      - key: SWAGGER_PASSWORD
+        sync: false
       # Valores secretos: Render los pide al crear el servicio y no se guardan en el repo.
       - key: DATABASE_URL
         sync: false

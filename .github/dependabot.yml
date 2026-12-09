@@ -12,6 +12,10 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    # Espera 3 días antes de proponer una versión nueva, igual que
+    # minimumReleaseAge en pnpm-workspace.yaml (OWASP A03).
+    cooldown:
+      default-days: 3
     open-pull-requests-limit: 5
     commit-message:
       prefix: build

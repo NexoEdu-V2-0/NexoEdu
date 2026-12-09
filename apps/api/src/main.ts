@@ -24,9 +24,10 @@ async function bootstrap(): Promise<void> {
     },
   });
 
-  // Documentación Swagger en /docs, solo si SWAGGER_ENABLED lo permite.
+  // Documentación Swagger en /docs, solo si SWAGGER_ENABLED lo permite
+  // (protegida con usuario y contraseña si se definen SWAGGER_USER y SWAGGER_PASSWORD).
   if (config.swaggerEnabled) {
-    setupSwagger(app);
+    setupSwagger(app, config.swaggerAuth);
   }
 
   // Cierra conexiones ordenadamente cuando Docker o Render detienen el contenedor.
