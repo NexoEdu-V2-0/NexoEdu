@@ -33,7 +33,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 - **Depende de:** T1.1. **Bloquea:** nada directo, pero todo PR posterior hereda estas protecciones.
 - **Cómo:**
   1. `helmet()` en `main.ts`. `app.set('trust proxy', config.trustProxy)` con `TRUST_PROXY`.
-  2. **CORS corregido:** en `isOriginAllowed`, el `*` se convierte en `[a-z0-9-]+` (no `.*`). Pruebas: acepta `https://nexoedu-git-feat-x-nexo-edu.vercel.app`, rechaza `https://nexoedu-evil.attacker.vercel.app.evil.com` y un preview de otro equipo de Vercel. `credentials: true`.
+  2. **CORS:** el comodín ya quedó limitado a `[a-z0-9-]+` con pruebas en el PR #6. Aquí solo: `credentials: true` y verificar que las pruebas siguen pasando tras pasarlas a Jest.
   3. `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`) y `exceptionFactory` que produzca el cuerpo `VALIDATION_FAILED` con `details[]`.
   4. `HttpExceptionFilter` global (`src/common/filters/`): siempre responde `ApiErrorBody` (`contratos.md §6.1`) con `correlationId`; errores desconocidos → 500 `INTERNAL_ERROR` con mensaje genérico (el detalle solo al log). Mapear Prisma `P2002` → 409 `CONFLICT`, `P2025` → 404 `NOT_FOUND`, sin nombres de tablas ni columnas.
   5. `@nestjs/throttler`: límite global suave (100/min por IP) y `@Throttle` en login (`THROTTLE_LOGIN_PER_MINUTE`, 5). Dejar un decorador `@SensitiveThrottle()` listo para recuperación, activación, inscripción, importación y exportación (S2/S3).
@@ -147,7 +147,8 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 ### T1.15 — HU-71 Controles de cadena de suministro en CI (Habith) · NEXOEDU-310 · 2 pts
 
-- **Cómo:** workflow CodeQL (`javascript-typescript`, en PR y semanal), `actions/dependency-review-action` con `fail-on-severity: high`, paso `pnpm audit --audit-level high` en CI, `minimumReleaseAge: 4320` (3 días) en `pnpm-workspace.yaml`, imágenes base fijas (`node:22.x.y-alpine` exacta, `postgres:17.x-alpine`), checklist de seguridad en la plantilla de PR. Claude tiene un borrador listo; Habith revisa y aprueba antes de abrir el PR.
+- **Ya hecho (PR #6 y #12):** CodeQL, dependency review (`high`), `pnpm audit --audit-level high`, `minimumReleaseAge` de 3 días, checklist de seguridad en la plantilla de PR, `SECURITY.md`.
+- **Falta:** fijar versiones exactas de las imágenes base (`node:22.x.y-alpine`, `postgres:17.x-alpine`, `redis:7.x-alpine`) en Dockerfiles y `docker-compose.yml`; marcar CodeQL, dependency review y e2e como checks obligatorios del ruleset; confirmar que secret scanning con push protection y las alertas de Dependabot están activos.
 
 ### T1.16 — HU-72 Modelo de amenazas (Habith, sesión con todo el equipo) · NEXOEDU-311 · 2 pts
 

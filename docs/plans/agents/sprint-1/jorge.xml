@@ -14,7 +14,7 @@
       <depends-on>T1.1 de Daniel (RequestContext, lunes 14 al mediodía).</depends-on>
       <steps>
         <step>helmet() en main.ts; app.set('trust proxy', TRUST_PROXY).</step>
-        <step>CORS: en isOriginAllowed el * se convierte en [a-z0-9-]+ (no .*); credentials true. Pruebas con preview válido, dominio con sufijo malicioso y preview de otro equipo de Vercel.</step>
+        <step>CORS: el comodín ya está limitado a [a-z0-9-]+ (PR #6). Solo agregar credentials: true y confirmar que sus pruebas siguen pasando.</step>
         <step>ValidationPipe global (whitelist, forbidNonWhitelisted, transform) con exceptionFactory → VALIDATION_FAILED con details[].</step>
         <step>HttpExceptionFilter global → ApiErrorBody con correlationId; desconocidos → 500 INTERNAL_ERROR genérico (detalle solo al log); Prisma P2002 → 409 CONFLICT, P2025 → 404 sin nombres de tabla o columna.</step>
         <step>@nestjs/throttler: global 100/min por IP; login THROTTLE_LOGIN_PER_MINUTE (5). Decorador @SensitiveThrottle() listo para S2/S3.</step>

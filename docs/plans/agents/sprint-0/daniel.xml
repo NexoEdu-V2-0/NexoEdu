@@ -16,9 +16,9 @@
         <step>Reglas: no-console=warn (excepto main.ts y scripts/), @typescript-eslint/no-explicit-any=error, no-restricted-imports que prohíba importar PrismaClient desde "**/generated/**" fuera de src/core/prisma y src/tenant-platform.</step>
         <step>.prettierrc: singleQuote true, printWidth 100, trailingComma all. Scripts raíz format y format:check.</step>
         <step>Script lint en apps/api y apps/web. Formatear el código existente en un commit aparte ("style: format codebase").</step>
-        <step>Jest en apps/api (ts-jest, testRegex .spec.ts, rootDir src). Primera prueba real: src/config/env.spec.ts (loadConfig e isOriginAllowed).</step>
+        <step>Jest en apps/api (ts-jest, testRegex .spec.ts, rootDir src). Pasar TODOS los casos de test/env.test.ts (node:test) a src/config/env.spec.ts y borrar el viejo. Motivo: el TypeScript nativo de Node no soporta decoradores de NestJS. Explicarlo en el PR.</step>
         <step>Vitest en apps/web (jsdom + @testing-library/react), script test, una prueba simple.</step>
-        <step>README: sección "Empezar en 10 minutos" (Node 22, corepack enable, pnpm install, copiar .env.example, docker compose up db, pnpm --filter api db:migrate:core, pnpm dev) y "Problemas comunes en Windows".</step>
+        <step>README (en inglés, regla de Habith): sección "Getting started in 10 minutes" (Node 22, corepack enable, pnpm install, copiar .env.example, docker compose up db, pnpm --filter api db:migrate:core, pnpm dev) y "Problemas comunes en Windows".</step>
         <step>Comentar cada variable de apps/api/.env.example y apps/web/.env.example.</step>
       </steps>
       <acceptance>
@@ -29,19 +29,13 @@
       <handoff>Avisar a todo el equipo cuando se mergee: desde ese momento todos hacen rebase.</handoff>
     </task>
 
-    <task order="2" id="T0.2" story="HU-02" jira="NEXOEDU-14" points="5" branch="feat/14-swagger-basic-auth" pr-title="feat(api): protect swagger docs with basic auth [NEXOEDU-14]" due="2026-12-10">
-      <goal>Que /docs no sea público en pruebas y que esté apagado en producción.</goal>
+    <task order="2" id="T0.2" story="HU-02" jira="NEXOEDU-14" points="5" due="2026-12-10">
+      <goal>YA IMPLEMENTADO en el PR #6 (basic auth en /docs y /docs-json, apagado en producción sin credenciales, pruebas). Solo verificar y cerrar.</goal>
       <steps>
-        <step>env.ts: swaggerUser y swaggerPassword desde SWAGGER_USER y SWAGGER_PASSWORD. Si swaggerEnabled y NODE_ENV=production y falta alguna: lanzar Error con mensaje claro en español.</step>
-        <step>src/common/middleware/basic-auth.middleware.ts: middleware Express escrito a mano (sin dependencias) que compara usuario y contraseña con crypto.timingSafeEqual; responde 401 con WWW-Authenticate.</step>
-        <step>En swagger.ts: app.use(['/docs', '/docs-json'], basicAuth) ANTES de SwaggerModule.setup.</step>
-        <step>Documentar las dos variables en .env.example y render.yaml (sync: false).</step>
-        <step>Prueba unitaria de loadConfig para el caso de error y del middleware (sin credenciales → 401, correctas → next()).</step>
+        <step>Confirmar con Habith que SWAGGER_USER y SWAGGER_PASSWORD están en Render.</step>
+        <step>Verificar en Render: /docs sin credenciales → 401, con credenciales → Swagger; /health ok.</step>
+        <step>Mover HU-02 a Hecho en Jira si los 4 criterios se cumplen.</step>
       </steps>
-      <acceptance>
-        <criterion>GET /docs sin credenciales → 401; con credenciales → Swagger.</criterion>
-        <criterion>/health sigue respondiendo en Render tras el despliegue.</criterion>
-      </acceptance>
       <handoff>Pedir a Habith que cargue SWAGGER_USER y SWAGGER_PASSWORD en Render ANTES de mergear.</handoff>
       <do-not-touch>CORS (es HU-12 en S1).</do-not-touch>
     </task>

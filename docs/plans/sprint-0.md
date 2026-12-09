@@ -9,7 +9,8 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 ## Estado al iniciar (9 dic)
 
 - Ya hecho: rama `develop`, ruleset de `main` y `develop`, CI (lint, typecheck, test, build y título del PR), esqueleto NestJS + Next.js, Dockerfiles, `docker-compose.yml`, despliegue funcionando (Vercel `nexoedu-ashen.vercel.app` + Render `nexoedu-api.onrender.com` + Supabase), workflow que migra y despliega.
-- Falta: ESLint y Jest no existen (el CI corre `lint` y `test` pero no hay scripts), Swagger público en pruebas, no hay modelos Prisma, no hay `packages/shared`.
+- Ya hecho también (8–9 dic, PR #5, #6 y #12): README en inglés; Swagger con usuario y contraseña (se apaga en producción sin credenciales); comodín de CORS limitado a `[a-z0-9-]` con pruebas; CodeQL, dependency review, `pnpm audit` en CI, `minimumReleaseAge` de 3 días, `SECURITY.md` y checklist de seguridad en la plantilla de PR.
+- Falta: ESLint no existe (el CI corre `lint` sin scripts); las pruebas de la API usan `node:test` con TypeScript nativo de Node, que **no soporta decoradores** de NestJS (no sirve para probar servicios ni e2e); no hay modelos Prisma ni `packages/shared`.
 
 ## Tareas
 
@@ -20,6 +21,8 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 - **Hecho cuando:** un PR con lint roto queda bloqueado; un PR con título inválido falla; `develop` es la rama por defecto.
 
 ### T0.2 — HU-02 Swagger protegido y cierre del despliegue (Daniel) · NEXOEDU-14 · 5 pts
+
+> **Ya implementado en el PR #6** (basic auth en `/docs` y `/docs-json`, apagado en producción sin credenciales, pruebas). Lo que queda: confirmar que `SWAGGER_USER` y `SWAGGER_PASSWORD` están en Render, verificar `/docs` (401 sin credenciales) y `/health` en Render, y cerrar la historia en Jira. Los pasos de abajo quedan como referencia de lo que se hizo.
 
 - **Depende de:** nada. **Bloquea:** nada (cierra la historia).
 - **Cómo:**
@@ -37,10 +40,10 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 - **Cómo:**
   1. **ESLint (flat config) + Prettier en la raíz:** `eslint.config.mjs` con `typescript-eslint` (recomendado), `eslint-config-prettier`; para `apps/web` agregar `eslint-config-next`. Reglas mínimas: `no-console` en `warn` (excepto `main.ts` y scripts), `@typescript-eslint/no-explicit-any` en `error`, `no-restricted-imports` que prohíba importar `PrismaClient` desde `generated/` fuera de `src/core/prisma` y `src/tenant-platform` (regla de HU-19 adelantada). `.prettierrc` con `singleQuote: true`, `printWidth: 100`, `trailingComma: 'all'`.
   2. Scripts `lint` en `apps/api`, `apps/web` y (cuando exista) `packages/shared`; `pnpm format` y `pnpm format:check` en la raíz.
-  3. **Jest en la API:** `jest.config.ts` con `ts-jest`, `testRegex: '.*\\.spec\\.ts$'`, raíz `src`. Script `test`. Una prueba real: `src/config/env.spec.ts` que cubra `loadConfig` e `isOriginAllowed`.
+  3. **Jest en la API:** `jest.config.ts` con `ts-jest`, `testRegex: '.*\\.spec\\.ts$'`, raíz `src`. Script `test`. Pasar las pruebas existentes de `test/env.test.ts` (`node:test`) a `src/config/env.spec.ts` sin perder ningún caso. Motivo: el TypeScript nativo de Node no soporta los decoradores de NestJS, así que `node:test` no sirve para servicios ni e2e; un solo runner es más simple para el equipo.
   4. **Vitest en la web:** `vitest.config.ts` con `environment: 'jsdom'` y `@testing-library/react`; script `test`; una prueba de ejemplo de un componente simple.
   5. `docker-compose.yml`: dejar claro en comentarios que para desarrollar basta `docker compose up db` (y luego `pnpm dev`), y que `docker compose up --build` levanta todo como en un servidor.
-  6. **README:** sección "Empezar en 10 minutos": requisitos (Node 22, pnpm 10 con `corepack enable`, Docker), clonar, `pnpm install`, copiar `.env.example`, `docker compose up db`, `pnpm --filter api db:migrate:core`, `pnpm dev`. Sección "Problemas comunes en Windows" (finales de línea, WSL2, puertos ocupados).
+  6. **README (en inglés):** sección "Getting started in 10 minutes": requisitos (Node 22, pnpm 10 con `corepack enable`, Docker), clonar, `pnpm install`, copiar `.env.example`, `docker compose up db`, `pnpm --filter api db:migrate:core`, `pnpm dev`. Sección "Common Windows issues" (finales de línea, WSL2, puertos ocupados).
   7. Comentar cada variable de los `.env.example`.
   8. Sesión de onboarding de 30 minutos (después del daily del jueves 10): las cinco personas corren el proyecto en su máquina.
 - **Contrato que deja:** `pnpm lint`, `pnpm test`, `pnpm format` funcionan en la raíz; patrón de pruebas `*.spec.ts` (API) y `*.test.tsx` (web).
@@ -138,7 +141,7 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 | Sáb 12 | Revisa PR | Spike pruebas 2 y 3 | Seed (PR) | Componentes + vitrina | `/catalogs` · despliegue verde |
 | Dom 13 | Review del sprint + planning S1 | ADR 0006 (PR) | Verifica conteos en Supabase | Vitrina (PR) | Apoyo a Oscar con el seed |
 
-Orden de merge obligatorio: **T0.3 → T0.7 → T0.2 → T0.4 (public) → T0.5 → T0.6 → T0.4 (final) → T0.9 → T0.8.**
+Orden de merge obligatorio: **T0.3 → T0.7 → T0.4 (public) → T0.5 → T0.6 → T0.4 (final) → T0.9 → T0.8.**
 
 ## Entregables que consume el Sprint 1 (criterio de salida)
 
