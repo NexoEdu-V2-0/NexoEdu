@@ -1,11 +1,11 @@
 # Paquetes del monorepo: cada carpeta dentro de apps/ y packages/ es un proyecto.
 packages:
-  - "apps/*"
-  - "packages/*"
+  - 'apps/*'
+  - 'packages/*'
 
 # Prisma y sus motores necesitan ejecutar scripts al instalarse.
 onlyBuiltDependencies:
-  - "@prisma/engines"
+  - '@prisma/engines'
   - prisma
 
 # Seguridad de la cadena de suministro (OWASP A03): no instalar versiones de
