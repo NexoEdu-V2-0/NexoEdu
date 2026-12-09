@@ -268,6 +268,8 @@ Read the full guide in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
+The internal guides below are written in Spanish, since they are working documents for the team.
+
 | Document | What you will find |
 |---|---|
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, pull requests, reviews and definition of done. |
