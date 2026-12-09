@@ -52,6 +52,17 @@
     <rule>Identificadores (variables, funciones, clases, tablas, rutas) en inglés. Comentarios, JSDoc, mensajes de error al usuario y textos de la interfaz en ESPAÑOL.</rule>
     <rule>JSDoc en español en toda función, clase o método exportado: qué hace, parámetros, qué devuelve y qué errores lanza.</rule>
     <rule>Comenta el POR QUÉ de cada decisión no obvia (por ejemplo, por qué una transacción, por qué un 404 y no un 403).</rule>
+    <rule>Comentarios HUMANOS: que suenen como los escribiría una persona del equipo explicándole a un compañero. Frases naturales y directas, en primera persona del plural si ayuda ("aquí validamos…", "ojo:"). Nada de tono robótico, genérico o de manual, ni comentarios obvios que repiten lo que ya dice el código. Si un comentario no aporta, no lo pongas.</rule>
+    <comment-examples>
+      <bad><![CDATA[// Esta función se encarga de realizar la validación del documento del estudiante.
+// Se itera sobre la lista de documentos.
+for (const doc of documents) { ... }]]></bad>
+      <good><![CDATA[// Ojo: el mismo documento no puede existir en otro colegio. Por eso
+// consultamos public y no solo el schema de este colegio.
+const taken = await this.identity.findTakenDocuments(numbers);]]></good>
+      <good><![CDATA[// Respondemos 404 y no 403 a propósito: así un estudiante no puede
+// adivinar qué ids existen preguntando por los de otros.]]></good>
+    </comment-examples>
     <rule>Código simple: funciones cortas, nombres claros, sin abstracciones genéricas, sin patrones avanzados innecesarios, sin any (usa unknown y valida).</rule>
     <rule>Base de datos: snake_case con @@map/@map; modelos Prisma en PascalCase; JSON de la API en camelCase; fechas ISO 8601 en UTC; IDs uuid.</rule>
     <rule>Prettier y ESLint del repo sin desactivar reglas. pnpm lint, pnpm typecheck, pnpm test y pnpm build deben pasar en local antes del PR.</rule>
@@ -120,6 +131,7 @@
     <check>Respeta los contratos de contratos.md o los actualiza en el mismo PR con aprobación de Habith.</check>
     <check>Capas respetadas: nada de Prisma en servicios, nada de lógica en controladores.</check>
     <check>Comentarios y JSDoc en español; identificadores en inglés; sin any.</check>
+    <check>Los comentarios suenan humanos y explican el porqué; nada de comentarios robóticos u obvios que repiten el código.</check>
     <check>Variables de entorno nuevas documentadas (.env.example, render.yaml, contratos.md §9).</check>
     <check>Pruebas nuevas y CI en verde (lint, typecheck, test, e2e, build).</check>
     <check>Caso nuevo en la suite de aislamiento si toca datos de colegio.</check>

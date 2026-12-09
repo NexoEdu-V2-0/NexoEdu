@@ -96,7 +96,7 @@ Con la asignación de Jira, Daniel y Jorge quedan con ~20 puntos por sprint y Jo
 
 ## Reglas que aplican a todo (resumen; el detalle está en `agents/_common.xml`)
 
-- Código sencillo para un equipo junior, identificadores en inglés, **comentarios y documentación en español**, JSDoc en funciones públicas.
+- Código sencillo para un equipo junior, identificadores en inglés, **comentarios y documentación en español**, JSDoc en funciones públicas. Los comentarios deben sonar humanos (como los escribiría un compañero) y explicar el porqué, no repetir el código.
 - Commits y títulos de PR **en inglés**, Conventional Commits. Sin marcas de IA (sin `Co-Authored-By`, sin "Generated with").
 - Arquitectura (ADR 0003): Controller → Service → Repository; Prisma solo vía `CorePrismaService` o `TenantPrismaFactory`.
 - Portabilidad (ADR 0002): todo por variables de entorno, PostgreSQL estándar, nada exclusivo de Supabase, Vercel o Render. Debe correr igual en `docker compose` y en los servidores de la Alcaldía.
