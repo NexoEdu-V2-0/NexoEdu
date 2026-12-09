@@ -51,7 +51,7 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     environment:
-      # Dentro de la red de Docker la API se llama "api".
+      # nginx reenvía /api a esta URL. Dentro de la red de Docker la API se llama "api".
       API_URL: http://api:3001
     ports:
       - "3000:3000"
