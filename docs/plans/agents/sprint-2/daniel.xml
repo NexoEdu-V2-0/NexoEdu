@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 2 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md -->
+<assignment sprint="2" name="Estudiantes + carga masiva" person="Daniel" role="Backend" start="2026-12-21" end="2026-12-27">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-2.md (T2.1, T2.2, T2.5, T2.7, T2.8, T2.9, T2.14)</file>
+    <file>docs/plans/contratos.md (§3.3, §6.2 filas S2, §7 StudentIdentityService/PublicIdentityWriter/StudentHistoryService)</file>
+    <file>docs/context/DEBT.md punto 5</file>
+  </read-first>
+  <tasks>
+    <task id="T2.1" order="1" story="HU-38 (ADR)" jira="NEXOEDU-50" branch="docs/50-adr-public-tenant-transaction" pr-title="docs(api): add adr for public and tenant transaction [NEXOEDU-50]" due="2026-12-21 mediodía">
+      <goal>Decidir y documentar cómo se crean a la vez identidad en public y estudiante en el colegio sin quedar a medias.</goal>
+      <steps>
+        <step>ADR docs/decisions/0008-transaccion-public-tenant.md. Recomendación: una transacción con forCurrentTenant().$transaction escribiendo users, tenant_memberships y student_profiles con $executeRaw etiquetado a public.* (misma conexión = atómico). Alternativa descartada: compensación.</step>
+        <step>src/modules/students/public-identity.writer.ts: PublicIdentityWriter.createStudentIdentity(tx, input) y createManyStudentIdentities(tx, inputs) con JSDoc que explique por qué hay SQL a mano. Pruebas e2e: si falla el insert del colegio, no queda nada en public.</step>
+      </steps>
+      <handoff>Avisar a Jorge (HU-37 usa StudentIdentityService) y a Habith.</handoff>
+    </task>
+    <task id="T2.2" order="2" story="HU-04" jira="NEXOEDU-16" points="2" branch="feat/16-redis-bullmq" pr-title="feat(api): add redis and bullmq base module [NEXOEDU-16]" due="2026-12-21">
+      <steps>
+        <step>redis:7-alpine en docker-compose.yml.</step>
+        <step>src/infrastructure/queue: QueueModule con @nestjs/bullmq desde REDIS_URL; sin REDIS_URL o sin conexión al arrancar → modo sin cola con aviso claro en el log; QueueService.isEnabled(); constantes QUEUES.MAIL, IMPORTS, METRICS, REMINDERS.</step>
+        <step>REDIS_URL en .env.example, render.yaml y contratos.md §9. Pedir a Habith la instancia Key Value en Render (Virginia).</step>
+      </steps>
+      <acceptance source="Jira HU-04">Redis local; Render conecta por REDIS_URL; sin Redis la API arranca y avisa.</acceptance>
+      <handoff>Avisar a Jorge (cola de correo).</handoff>
+    </task>
+    <task id="T2.5b" order="3" story="HU-14 (back)" jira="NEXOEDU-26" points="5" branch="feat/26-account-activation-api" pr-title="feat(api): add account activation by email [NEXOEDU-26]" due="2026-12-22">
+      <steps>
+        <step>GET /auth/activation/:token (@Public, @SensitiveThrottle) → {email, requiresGuardianConsent} (menor de 18 por birth_date con fecha de Bogotá; admins false) o 410 TOKEN_EXPIRED_OR_USED.</step>
+        <step>POST /auth/activate {token, password}: contraseña mínimo 10 (la lista común llega en S3, T3.14), hash Argon2id, status ACTIVE, consume token, responde como login con cookie.</step>
+        <step>POST /students/:id/resend-invitation (IA, TenantScoped): token nuevo, el anterior deja de servir; correo STUDENT_INVITATION.</step>
+        <step>El provisioning usa ya MailService real (misma interfaz).</step>
+      </steps>
+      <acceptance source="Jira HU-14">Token de un uso y 72 h enviado al crear; con token válido define contraseña y sigue al consentimiento; al reenviar, el enlace viejo no sirve.</acceptance>
+      <handoff>Avisar a José (pantalla) y Jorge (consentimiento sigue a la activación).</handoff>
+    </task>
+    <task id="T2.7b" order="4" story="HU-27 (back)" jira="NEXOEDU-39" points="5" branch="feat/39-create-student-api" pr-title="feat(api): add create student endpoint [NEXOEDU-39]" due="2026-12-23">
+      <steps>
+        <step>StudentIdentityService: isDocumentTaken, findTakenDocuments, isEmailTaken, findTakenEmails (una consulta cada uno contra public).</step>
+        <step>CreateStudentDto implements CreateStudentRequest: documento normalizado (sin puntos ni espacios, mayúsculas), nombres, apellidos, birthDate (no futura, edad 4–25), género, correo obligatorio, teléfono, dirección, localidad, barrio, grado, grupo opcional, readyToGraduate solo si grado 11. Tipos en packages/shared/src/students.ts.</step>
+        <step>StudentsService.create: CatalogService.assertValid; documento/correo libres o 409 STUDENT_DOCUMENT_TAKEN / EMAIL_TAKEN; transacción ADR 0008 (identidad + students con data_updated_at=now()); después del commit, token de activación + STUDENT_INVITATION. UNIQUE por carrera → 409 igual.</step>
+        <step>Auditar STUDENT_CREATED. Caso en isolation.e2e-spec.ts.</step>
+      </steps>
+      <acceptance source="Jira HU-27">Campos v1 + por graduarse; documento repetido en todo el sistema rechazado con respaldo UNIQUE; invitación enviada.</acceptance>
+    </task>
+    <task id="T2.8b" order="5" story="HU-28 (back)" jira="NEXOEDU-40" branch="feat/40-student-list-filters-api" pr-title="feat(api): add student list filters [NEXOEDU-40]" due="2026-12-24">
+      <steps>
+        <step>Ampliar GET /students: search (nombres, apellidos o documento, ILIKE), grade, status, freshness (GREEN/YELLOW/RED → rangos de data_updated_at en SQL), orden egresados al final y luego apellidos. Cada ítem con freshness de getFreshnessLight.</step>
+        <step>Índices necesarios en una migración tenant nueva.</step>
+      </steps>
+    </task>
+    <task id="T2.9b" order="6" story="HU-29 (back)" jira="NEXOEDU-41" points="2" branch="feat/41-edit-academic-data-api" pr-title="feat(api): add edit academic data endpoint [NEXOEDU-41]" due="2026-12-25">
+      <depends-on>T2.4 de Oscar (StudentHistoryService).</depends-on>
+      <steps>
+        <step>PATCH /students/:id con UpdateStudentAcademicDto (gradeCode, status, groupName, readyToGraduate). Sin campo de colegio: forbidNonWhitelisted lo rechaza; prueba que lo demuestre.</step>
+        <step>En una transacción: update + StudentHistoryService.recordChanges(..., 'ADMIN_EDIT'). Auditar STUDENT_UPDATED.</step>
+      </steps>
+    </task>
+    <task id="T2.14" order="7" story="HU-38" jira="NEXOEDU-50" points="5" branch="feat/50-import-all-or-nothing" pr-title="feat(api): add all-or-nothing import confirmation [NEXOEDU-50]" due="2026-12-27">
+      <depends-on>T2.13 de Jorge (lotes VALID con import_rows).</depends-on>
+      <steps>
+        <step>POST /imports/:id/confirm (IA): lote VALID del mismo colegio → IMPORTING; una transacción (ADR 0008): re-verifica documentos y correos, createManyStudentIdentities, students.createMany en bloques de 500.</step>
+        <step>Si algo falla: rollback total, lote FAILED con mensaje claro. Si sale bien: IMPORTED, imported_count, borra import_rows, tokens y STUDENT_INVITATION encolados (respetan límite diario), invitationsPending en el resumen, auditar IMPORT_CONFIRMED.</step>
+      </steps>
+      <tests>Confirmar dos veces no duplica; documento que aparece entre validar y confirmar revierte todo; medir 5.000 filas en Supabase y anotarlo en el PR.</tests>
+      <acceptance source="Jira HU-38">Una sola transacción; si falla no queda nada; invitaciones encoladas y resumen guardado.</acceptance>
+    </task>
+  </tasks>
+  <do-not-touch>src/infrastructure/mail (Jorge), src/modules/imports/readers y rules (Jorge), consentimientos (Jorge), apps/web.</do-not-touch>
+</assignment>

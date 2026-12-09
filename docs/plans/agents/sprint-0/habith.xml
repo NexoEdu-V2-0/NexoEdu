@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 0 · Habith (Scrum Master, datos). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-0.md -->
+<assignment sprint="0" name="Fundaciones" person="Habith" role="Scrum Master, datos y analítica" start="2026-12-09" end="2026-12-13">
+  <tasks>
+    <task id="T0.1" story="HU-01" jira="NEXOEDU-13" points="2" due="2026-12-10">
+      <goal>Cerrar las reglas del repo y dejar listo el terreno para el equipo.</goal>
+      <steps>
+        <step>Revisar y aprobar el PR de docs/plans (este plan) y decidir las reasignaciones de docs/plans/README.md.</step>
+        <step>Settings → General: rama por defecto = develop.</step>
+        <step>Settings → Code security: activar Dependabot alerts, Dependabot security updates y Secret scanning con push protection (adelanto de HU-71).</step>
+        <step>Verificar con el primer PR real (T0.3 de Daniel) que un lint roto y un título inválido bloquean el merge.</step>
+        <step>Jira: crear subtareas de los "adelantos" (README §Adelantos), asignar a Daniel y José cuando entren, reflejar reasignaciones.</step>
+        <step>Cargar en Render SWAGGER_USER y SWAGGER_PASSWORD (para T0.2).</step>
+        <step>Jueves 10: elegir paleta de José. Viernes 11: revisión del ERD con el equipo. Domingo 13: review del sprint, decidir plan B si el spike falla, planning de S1.</step>
+      </steps>
+      <acceptance>
+        <criterion>develop protegida igual que main; CI bloquea con lint, test, build o título inválidos.</criterion>
+      </acceptance>
+    </task>
+  </tasks>
+  <review-focus>
+    <item>T0.5: el SQL de la migración no usa nada de Supabase y tiene el CHECK de schema_name.</item>
+    <item>T0.6: ningún dato personal ni credencial de la v1 en el repo.</item>
+    <item>T0.8: el ADR 0006 tiene números (respuestas mezcladas = 0) y no solo opiniones.</item>
+  </review-focus>
+</assignment>

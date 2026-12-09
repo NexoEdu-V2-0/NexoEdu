@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 1 · Jorge (Datos, apoyo backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-1.md -->
+<assignment sprint="1" name="Auth + Multitenancy" person="Jorge" role="Capa multitenant" start="2026-12-14" end="2026-12-20">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-1.md (T1.1, T1.5, T1.6, T1.7, T1.9)</file>
+    <file>docs/plans/contratos.md (§3.3, §4, §5.1, §5.2, §7 TenantMigrator)</file>
+    <file>docs/decisions/0005-modelo-de-datos.md y 0006-estrategia-prisma-tenants.md (los tuyos)</file>
+  </read-first>
+
+  <tasks>
+    <task id="T1.1" order="1" story="HU-18 (parte 1)" jira="NEXOEDU-30" branch="feat/30-request-context" pr-title="feat(api): add request context with correlation id [NEXOEDU-30]" due="2026-12-14 mediodía">
+      <goal>PR pequeño y rápido: Habith y Daniel lo necesitan el mismo lunes.</goal>
+      <steps>
+        <step>src/common/context/request-context.ts con AsyncLocalStorage y la interfaz exacta de contratos.md §5.2 (get, getUserOrThrow, getTenantOrThrow).</step>
+        <step>RequestContextMiddleware global: correlationId = cabecera x-correlation-id si es UUID válido, si no randomUUID(); lo devuelve en la cabecera de respuesta; guarda ip (req.ip).</step>
+      </steps>
+      <tests>Dos peticiones simultáneas no comparten contexto; cabecera inválida genera un UUID nuevo.</tests>
+      <handoff>Avisar a Habith y Daniel en cuanto se mergee.</handoff>
+    </task>
+
+    <task id="T1.5" order="2" story="HU-08" jira="NEXOEDU-20" points="8" branch="feat/20-tenant-schema-runner" pr-title="feat(api): add tenant schema and migration runner [NEXOEDU-20]" due="2026-12-16">
+      <goal>Esquema de colegio versionado y un comando que migra todos los colegios con reporte y lock.</goal>
+      <steps>
+        <step>prisma/tenant/schema.prisma (salida src/generated/tenant) con Student completo de contratos.md §3.3 y sus enums; prisma.tenant.config.ts (migraciones en prisma/tenant/migrations).</step>
+        <step>db:migrate:tenant:dev: crea tenant_000000000000 si no existe y corre migrate dev contra él. Migración 0001_tenant_init SIN nombre de schema en el SQL.</step>
+        <step>src/tenant-platform/migrations/tenant-migrator.ts (TenantMigrator.migrateSchema / migrateAll) según el ADR 0006: valida regex, usa DIRECT_URL (nunca el pooler de transacciones), registra en public.tenant_migration_runs y actualiza tenants.schema_version.</step>
+        <step>scripts/migrate-tenants.ts (db:migrate:tenants): pg_advisory_lock con una constante documentada (espera máx. 10 s, si no "ya hay otra ejecución"); recorre ACTIVE, PROVISIONING y ERROR; sigue si uno falla; imprime tabla schema | resultado | aplicadas | error; exit 1 si alguno falló.</step>
+        <step>Despliegue: .github/workflows/deploy-api.yml en orden migrate core → seed → migrate tenants → Deploy Hook. Etapa migrator del Dockerfile con un script migrate-all.sh en el mismo orden. docker-compose.yml igual.</step>
+        <step>db:generate genera core y tenant.</step>
+      </steps>
+      <tests>e2e con dos schemas: aplica a ambos; segunda ejecución no hace nada; schema roto → FAILED sin detener al otro; dos ejecuciones simultáneas → la segunda sale por el lock.</tests>
+      <acceptance source="Jira HU-08">Los 4 criterios.</acceptance>
+      <handoff>Avisar a Daniel (provisioning usa migrateSchema).</handoff>
+    </task>
+
+    <task id="T1.6" order="3" story="HU-18" jira="NEXOEDU-30" points="5" branch="feat/30-tenant-guard" pr-title="feat(api): resolve tenant per request from membership [NEXOEDU-30]" due="2026-12-17">
+      <depends-on>T1.4 de Daniel (JwtAuthGuard llena RequestContext.user).</depends-on>
+      <steps>
+        <step>Decorador @TenantScoped() y TenantGuard en src/tenant-platform/tenant-resolver.guard.ts: con RequestContext.user busca membresía y colegio en Core (caché 30 s por usuario), exige ambos ACTIVE, llena RequestContext.tenant {id, schemaName, accessMode:'NORMAL'}.</step>
+        <step>Superadmin en ruta @TenantScoped → 403 (el acceso contextual es S4). Cualquier excepción → 403 FORBIDDEN (fail closed). Auditar CROSS_TENANT_DENIED cuando aplique.</step>
+        <step>Ignorar por completo cualquier X-Tenant-Id o tenantId enviado por el cliente.</step>
+      </steps>
+      <tests>100 peticiones intercaladas de dos colegios leen cada una su schemaName; membresía DISABLED → 403; error de BD simulado → 403.</tests>
+      <acceptance source="Jira HU-18 y HU-12 (fail closed)">Tenant desde la membresía; contexto por AsyncLocalStorage; sin mezcla bajo concurrencia; deniega si no se puede resolver.</acceptance>
+    </task>
+
+    <task id="T1.7" order="4" story="HU-19" jira="NEXOEDU-31" points="5" branch="feat/31-tenant-prisma-factory" pr-title="feat(api): add per-school prisma client factory [NEXOEDU-31]" due="2026-12-18">
+      <steps>
+        <step>TenantPrismaFactory @Global con la interfaz EXACTA de contratos.md §4.1 (forCurrentTenant, forSchema) y la estrategia del ADR 0006.</step>
+        <step>Caché LRU con Map (TENANT_CLIENT_CACHE_SIZE), pool por cliente TENANT_DB_POOL_MAX, $disconnect al expulsar y en onModuleDestroy.</step>
+        <step>Helper tenantSql(schemaName) que valida la regex y devuelve el identificador citado para $queryRaw (lo usan S3 y S4).</step>
+        <step>CONTRIBUTING.md: regla de revisión "nunca PrismaClient suelto".</step>
+      </steps>
+      <tests>Mismo schema → misma instancia; nombre inválido → error; con caché de 2 y 3 colegios se expulsa el más viejo y se desconecta.</tests>
+      <acceptance source="Jira HU-19">Los 4 criterios.</acceptance>
+      <handoff>Avisar a Daniel.</handoff>
+    </task>
+
+    <task id="T1.9" order="5" story="HU-20" jira="NEXOEDU-32" points="5" branch="feat/32-isolation-suite" pr-title="test(api): add cross-school isolation suite [NEXOEDU-32]" due="2026-12-19">
+      <depends-on>T1.3, T1.4, T1.6, T1.7, T1.8.</depends-on>
+      <steps>
+        <step>apps/api/test/helpers: app.ts, db.ts (limpia y migra la base de prueba, crea schemas de prueba), fixtures.ts (createSchoolWithAdmin, createStudent, loginAs). Script test:e2e (jest --config test/jest-e2e.config.ts --runInBand).</step>
+        <step>Módulo students mínimo en src/modules/students con la plantilla de contratos.md §2.1: StudentsRepository (forCurrentTenant), StudentsService, StudentsController con GET /students (paginado simple) y GET /students/:id, ambos @Roles INSTITUTION_ADMIN y @TenantScoped. Tipos mínimos StudentListItem y StudentDetail en shared (S2 los amplía).</step>
+        <step>test/isolation.e2e-spec.ts: admin A solo ve estudiantes de A; GET /students/&lt;id de B&gt; → 404; mandar X-Tenant-Id o tenantId no cambia de colegio; peticiones paralelas A/B no se mezclan.</step>
+        <step>ci.yml: job e2e con postgres:17-alpine, db:migrate:core, db:seed, test:e2e. Pedir a Habith que lo marque como check obligatorio.</step>
+        <step>CONTRIBUTING.md: "todo PR que toque datos de colegio agrega su caso en isolation.e2e-spec.ts".</step>
+      </steps>
+      <acceptance source="Jira HU-20">Los 3 criterios.</acceptance>
+    </task>
+  </tasks>
+  <do-not-touch>src/core/auth, src/core/tenants (Daniel); filtros y throttling (Habith); apps/web.</do-not-touch>
+</assignment>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 3 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md -->
+<assignment sprint="3" name="Campañas + graduados" person="Habith" role="Scrum Master, datos" start="2026-12-28" end="2027-01-03">
+  <tasks>
+    <task id="T3.15" order="1" story="HU-09" jira="NEXOEDU-21" points="3" branch="feat/21-demo-data" pr-title="feat(data): add reproducible demo data seed [NEXOEDU-21]" due="2026-12-29">
+      <steps>
+        <step>prisma/seed/demo/ con @faker-js/faker (locale es), faker.seed(2027): colegios demo-colegio-a y demo-colegio-b en localidades distintas, ~200 estudiantes c/u por grados, ~20% egresados con ocupación, fechas de actualización variadas (verdes, amarillos, rojos), consentimientos, campañas activas y cerradas (institucionales y una distrital) con inscripciones.</step>
+        <step>Documentos que empiezan por 999, correos @demo.nexoedu.test. db:seed:demo borra y recrea solo colegios demo-*; se niega con NODE_ENV=production salvo ALLOW_DEMO_SEED=true. Al final corre metrics:run (cuando exista).</step>
+      </steps>
+      <acceptance source="Jira HU-09">Los 3 criterios.</acceptance>
+      <handoff>Avisar a Jorge (validación de métricas) y a todos (datos para probar).</handoff>
+    </task>
+    <task id="T3.2" order="2" story="HU-42" jira="NEXOEDU-54" points="8" branch="feat/54-campaign-eligibility" pr-title="feat(api): add campaign eligibility [NEXOEDU-54]" due="2026-12-31">
+      <steps>
+        <step>eligibility.rules.ts: isEligible(student, criteria, today) con edad en fecha de Bogotá; arreglos vacíos no filtran. Pruebas en tabla (sí/no por criterio).</step>
+        <step>EligibilityRepository.listEligibleCampaigns(studentId): UNA consulta que une institucionales del colegio y distritales de public cuyo alcance incluye al colegio, activas por fechas, que cumplen criterios, con estado de inscripción. $queryRaw etiquetado; schema solo vía tenantSql(). Portar la lógica del CTE de la v1.</step>
+        <step>countEligible(campaign) y listEligibleStudentIds(campaign) para un colegio.</step>
+        <step>e2e con datos fijos en dos colegios y una distrital por localidad. Medir con datos demo (objetivo &lt; 200 ms) y anotarlo en el PR.</step>
+      </steps>
+      <acceptance source="Jira HU-42">Reglas de v1 adaptadas; una consulta para la lista; clasificación correcta en pruebas.</acceptance>
+    </task>
+    <task id="T3.4b" order="3" story="HU-44 (back)" jira="NEXOEDU-56" branch="feat/56-my-campaigns-api" pr-title="feat(api): add student campaigns and enrollment [NEXOEDU-56]" due="2027-01-02">
+      <steps>
+        <step>GET /me/campaigns (ST) con listEligibleCampaigns. POST /me/campaigns/:origin/:id/enroll (re-verifica elegibilidad, idempotente, @SensitiveThrottle).</step>
+        <step>PUT /me/campaigns/:origin/:id/data: acepta SOLO fieldsToUpdate (documento, nacimiento y colegio jamás); transacción: update + recordChanges(..., 'STUDENT_CAMPAIGN') + data_updated_at = now() aunque no cambie nada + inscripción UPDATED; luego CampaignNotifier.onEnrollmentCompleted (Daniel).</step>
+        <step>Aislamiento: campaña institucional de otro colegio o distrital fuera de alcance → 404.</step>
+      </steps>
+      <acceptance source="Jira HU-44">Los 3 criterios.</acceptance>
+    </task>
+  </tasks>
+  <scrum-master>
+    <item>Domingo 3: hoja de cálculo manual de los indicadores con los datos demo para validar el PR de Jorge (T3.13).</item>
+    <item>Crear el monitor externo de /health (UptimeRobot o similar) y el correo de alertas (T3.16).</item>
+    <item>Si el miércoles 30 hay atraso, cortar en este orden: HU-39, HU-35, HU-34, HU-15.</item>
+  </scrum-master>
+</assignment>

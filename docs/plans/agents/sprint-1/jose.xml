@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 1 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-1.md -->
+<assignment sprint="1" name="Auth + Multitenancy" person="José" role="Frontend" start="2026-12-14" end="2026-12-20">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-1.md (T1.10, T1.11, T1.13)</file>
+    <file>docs/plans/contratos.md (§2.2, §5 sesión y páginas por rol, §6.2, §8)</file>
+    <file>apps/web/AGENTS.md y node_modules/next/dist/docs/ (proxy.ts, rewrites, headers en Next 16)</file>
+  </read-first>
+  <tasks>
+    <task id="T1.11" order="1" story="HU-59" jira="NEXOEDU-71" points="3" branch="feat/71-role-layout" pr-title="feat(web): add role-based layout and navigation [NEXOEDU-71]" due="2026-12-15">
+      <steps>
+        <step>app/(app)/layout.tsx: sidebar en escritorio, menú desplegable en móvil, cabecera con nombre del colegio y menú de usuario, BrandStripe.</step>
+        <step>components/layout/nav-items.ts: un arreglo por rol (SUPER_ADMIN, INSTITUTION_ADMIN, STUDENT) con label en español, href e ícono lucide. Las pantallas futuras solo agregan entradas aquí.</step>
+        <step>Página de inicio por rol con EmptyState provisional. Si el rol no corresponde a la sección (/admin/* siendo estudiante), redirige a su inicio.</step>
+        <step>Mientras no exista la sesión real, usar un usuario falso con TODO(T1.10).</step>
+      </steps>
+      <acceptance source="Jira HU-59">Menú e inicio propios por rol; navegación usable en móvil.</acceptance>
+    </task>
+    <task id="T1.10" order="2" story="HU-13" jira="NEXOEDU-25" points="3" branch="feat/25-login-session" pr-title="feat(web): add login screen and session handling [NEXOEDU-25]" due="2026-12-17">
+      <depends-on>T1.12 de Oscar (apiFetch, token-store). Contra la API real desde que T1.3 esté en develop.</depends-on>
+      <steps>
+        <step>next.config.ts: rewrites /api/:path* → ${API_URL}/:path*; headers con CSP (default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'), X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin. Si Next 16 necesita scripts inline, usar nonce según su guía; no agregar 'unsafe-inline' a script-src.</step>
+        <step>lib/auth/session.tsx: SessionProvider + useSession (contratos.md §8). Al montar llama POST /api/auth/refresh; guarda token en token-store; renueva 60 s antes de expiresIn.</step>
+        <step>app/(public)/login/page.tsx: react-hook-form + zod (LoginRequest), error genérico del backend, botón con carga, redirección por rol (contratos.md §5) o al parámetro next si es una ruta interna.</step>
+        <step>proxy.ts (Next 16): ruta privada sin cookie nx_refresh → /login?next=&lt;ruta&gt;.</step>
+        <step>Logout en el menú de usuario: POST /api/auth/logout, limpiar sesión, ir a /login.</step>
+      </steps>
+      <tests>Vitest del formulario (validaciones) y de la función de redirección por rol. Prueba manual en el preview de Vercel contra Render descrita en el PR.</tests>
+      <acceptance source="Jira HU-13">Los 5 criterios.</acceptance>
+    </task>
+    <task id="T1.13f" order="3" story="HU-23 (front)" jira="NEXOEDU-35" points="2" branch="feat/35-school-list-ui" pr-title="feat(web): add school list and detail pages [NEXOEDU-35]" due="2026-12-19">
+      <steps>
+        <step>features/tenants/api.ts: useTenants(params), useTenant(id), useRetryProvisioning.</step>
+        <step>/superadmin/schools: tabla con búsqueda (debounce 300 ms), filtros de estado y localidad, paginación del servidor, chip de estado, botón "Registrar colegio".</step>
+        <step>/superadmin/schools/[id]: datos, admins, número de estudiantes, versión del schema; "Reintentar" si ERROR; refresco cada 3 s mientras PROVISIONING.</step>
+      </steps>
+    </task>
+  </tasks>
+  <do-not-touch>apps/api; lib/api (Oscar) salvo usarlo.</do-not-touch>
+</assignment>

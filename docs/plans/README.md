@@ -1,0 +1,104 @@
+# Plan de acción de NexoEdu v2 (Sprints 0 a 4)
+
+Este es el plan de trabajo que orquestan **Habith (Scrum Master)** y **Claude**. Dice qué se construye en cada sprint, en qué orden, quién lo hace, qué deja listo para el siguiente sprint y cómo se revisa cada PR.
+
+> Regla de oro: **nadie improvisa contratos.** Si una tabla, un endpoint, un tipo compartido o una variable de entorno no está en [`contratos.md`](contratos.md), se pregunta a Habith antes de crearla. Si hay que cambiar un contrato, se cambia primero en `contratos.md` (en el mismo PR) y Habith lo aprueba.
+
+## Documentos
+
+| Archivo | Para qué sirve |
+|---|---|
+| [`contratos.md`](contratos.md) | La fuente única de verdad que une los sprints: estructura de carpetas, tablas, endpoints, tipos compartidos, formato de errores, variables de entorno, ADR reservados. |
+| [`sprint-0.md`](sprint-0.md) | Fundaciones (9 a 13 dic): reglas del repo, entorno local, ERD, esquema Core, catálogos, spike de Prisma, sistema de diseño. |
+| [`sprint-1.md`](sprint-1.md) | Auth + multitenancy (14 a 20 dic): login, roles, contexto por petición, cliente Prisma por colegio, alta de colegios, pruebas de aislamiento. |
+| [`sprint-2.md`](sprint-2.md) | Estudiantes + carga masiva (21 a 27 dic): activación, consentimiento, CRUD de estudiantes, plantilla, validación, inserción todo o nada, correo. |
+| [`sprint-3.md`](sprint-3.md) | Campañas + graduados (28 dic a 3 ene): campañas, elegibilidad, inscripción, Graduados, historial, auditoría, métricas, notificaciones. |
+| [`sprint-4.md`](sprint-4.md) | Tableros + release (4 a 9 ene, code freeze 6 ene): tableros, mapa, MFA, seguridad, backups, runbook Alcaldía, demo. |
+| [`agents/`](agents/) | Instrucciones en XML para la IA de cada persona, una por sprint. Es lo que cada quien le pasa a su asistente antes de empezar. |
+
+## Cómo se usa
+
+1. **Al iniciar el sprint**, cada persona abre su XML (`agents/sprint-N/<nombre>.xml`) junto con `agents/_common.xml` y se los da a su IA como contexto. Ahí está exactamente qué entregar, en qué orden, con qué contrato y qué no tocar.
+2. **Cada tarea es un PR** contra `develop`, con rama `feat/<número-jira>-<slug>` y título `type(scope): summary [NEXOEDU-<n>]` (ver `CONTRIBUTING.md`).
+3. **Revisión**: Habith (y Claude como apoyo) revisa cada PR contra la sección *Criterios de revisión* de la tarea en el XML y en el `sprint-N.md`. Si no cumple el contrato, no entra.
+4. **Al cerrar el sprint**, se verifica la sección *Entregables que consume el siguiente sprint* del `sprint-N.md`. Si algo falta, se decide en la retro si pasa al siguiente sprint o se recorta.
+5. **Seguimiento**: el estado real vive en Jira (`NEXOEDU`). Claude compara Jira contra este plan y lo anota en la memoria del proyecto.
+
+## Equipo y foco
+
+| Persona | Rol | Foco en el plan |
+|---|---|---|
+| Habith | Scrum Master, datos y analítica | Revisión de PRs, decisiones, indicadores, elegibilidad, seguridad de CI, backups, demo |
+| Jorge | Datos y analítica, apoyo backend | ERD, spike Prisma, capa multitenant, carga masiva, métricas, pruebas |
+| Oscar | Datos y analítica, apoyo frontend | Semillas y datos demo, cliente de API, pantallas de perfil y seguimiento, tablero distrital |
+| José | Frontend | Sistema de diseño, layout, login y todas las pantallas de administración |
+| Daniel | Backend | Esquema Core, autenticación, contexto de tenant, alta de colegios, estudiantes, campañas, runbook |
+
+## Cómo encajan los sprints (cadena de entregables)
+
+```
+S0  ERD + esquema Core + catálogos + estrategia Prisma (ADR) + design system + paquete shared
+ │
+ ▼
+S1  Auth (JWT + refresh) ─► Guards de rol ─► RequestContext (usuario, colegio, correlationId)
+    Esquema tenant + runner ─► TenantPrismaFactory ─► Alta de colegio (provisioning)
+    Cliente de API + login + layout por rol ─► Lista/detalle de colegios
+    Pruebas de aislamiento A/B en CI  ══ "prueba vertical con dos colegios" (PDF)
+ │
+ ▼
+S2  Correo (Brevo/Mailpit) + Redis ─► Activación de cuenta ─► Consentimiento
+    Estudiantes (crear, listar, editar, perfil) + historial de cambios + semáforo
+    Plantilla ─► Validación previa ─► Inserción todo o nada ─► Pantalla de carga
+    ADR de campañas distritales/institucionales + roles mínimos de BD
+ │
+ ▼
+S3  Campañas (CRUD) + elegibilidad SQL ─► Mis campañas + inscripción ─► correo de confirmación
+    Campaña Graduados + graduar estudiantes + ocupación de egresados
+    Auditoría completa, colas BullMQ, notificaciones, alertas, métricas agregadas + endpoints de lectura
+    Datos demo (2 colegios, ~200 estudiantes c/u)
+ │
+ ▼
+S4  Tableros admin y distrital + mapa + exportar  (solo leen tablas de métricas de S3)
+    MFA superadmin, acceso contextual, logs estructurados, revisión OWASP
+    Backups probados, runbook + hardening Alcaldía, landing, demo y pitch
+```
+
+## Adelantos y ajustes que hace este plan frente a Jira
+
+Para que no haya huecos entre sprints, el plan **adelanta** piezas pequeñas que otras historias necesitan antes. Ninguna cambia el alcance; solo el orden. Se reflejan como subtareas en Jira.
+
+| Pieza | En Jira estaba en | Se hace en | Por qué |
+|---|---|---|---|
+| `RequestContext` con `correlationId` (base de HU-67) | S4 | S1 (HU-18) | La auditoría (S1/S3) y las alertas (S3) necesitan el `correlationId`. |
+| `AuditService.log()` mínimo (base de HU-16) | S3 | S1 (HU-12) | El login y el alta de colegio ya son acciones sensibles en S1. |
+| Interfaz `MailService` con adaptador de consola (base de HU-49) | S2 | S1 (HU-22) | El alta de colegio invita al admin en S1. |
+| Tabla `data_change_history` y función de diff (base de HU-32) | S3 | S2 (HU-29) | Editar datos en S2 ya debe dejar historial. |
+| Paso "crear campaña Graduados" en el provisioning | S1 (HU-22) | S1 como paso vacío, S3 lo implementa (HU-46) | Las tablas de campañas nacen en S3. |
+| Endpoints de lectura de indicadores | S4 (HU-54/55) | S3 (HU-53) | En S4 el front solo pinta; el backend ya está listo y probado. |
+| Paquete `packages/shared` | S1 (HU-60) | S0 (esqueleto, Oscar) | Todos los PR desde S1 importan tipos de ahí. |
+| ESLint + Prettier + Jest base | sin historia | S0 (HU-03) | El CI corre `lint` y `test`; hoy no hay nada configurado. |
+
+### Reasignaciones propuestas (Habith decide)
+
+Con la asignación de Jira, Daniel y Jorge quedan con ~20 puntos por sprint y José y Oscar con 3 a 9. El plan reparte así (el detalle está en la tabla "Reparto" de cada sprint):
+
+| Sprint | Cambio | Motivo |
+|---|---|---|
+| S1 | HU-18 (contexto de colegio) pasa de Daniel a **Jorge** | Toda la capa multitenant (HU-08, 18, 19, 20) en una sola persona. |
+| S1 | HU-12 (protecciones) y HU-72 (modelo de amenazas) pasan de Jorge a **Habith** | Equilibrar a Jorge; son temas de seguridad que Habith ya lidera. |
+| S1 | Front de HU-22 (formulario de alta) a **Oscar**; back de HU-23 (lista de colegios) a **Daniel** | Cada quien en su capa. |
+| S2 | Fronts de HU-14, HU-27, HU-29 a **José**; front de HU-31 a **Oscar** | José y Oscar tenían poca carga. |
+| S2 | Base de HU-32 (tabla e historial) se adelanta y la hace **Oscar**; HU-73 pasa a **Habith** | HU-29 necesita historial en S2; roles de BD es SQL puro. |
+| S3 | HU-09 (datos demo) pasa de Oscar a **Habith**; back de HU-44 a **Habith** (junto a la elegibilidad) | Equilibrar a Oscar; datos y elegibilidad son del equipo de datos. |
+| S3 | Back de HU-50 y endpoint de HU-32 a **Oscar**; fronts de HU-16, 25, 32, 34, 39, 43, 46, 50 a **José** | Cada quien en su capa. |
+| S4 | HU-21 pasa de Daniel a **Jorge**; HU-75 queda con **Daniel** | Equilibrar el último sprint. |
+
+Si Habith no aprueba alguna, se mueve la tarea al XML de la persona original; el contenido de la tarea no cambia.
+
+## Reglas que aplican a todo (resumen; el detalle está en `agents/_common.xml`)
+
+- Código sencillo para un equipo junior, identificadores en inglés, **comentarios y documentación en español**, JSDoc en funciones públicas.
+- Commits y títulos de PR **en inglés**, Conventional Commits. Sin marcas de IA (sin `Co-Authored-By`, sin "Generated with").
+- Arquitectura (ADR 0003): Controller → Service → Repository; Prisma solo vía `CorePrismaService` o `TenantPrismaFactory`.
+- Portabilidad (ADR 0002): todo por variables de entorno, PostgreSQL estándar, nada exclusivo de Supabase, Vercel o Render. Debe correr igual en `docker compose` y en los servidores de la Alcaldía.
+- Seguridad: cada criterio OWASP de la historia es parte del DoD, no un extra.

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 3 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md -->
+<assignment sprint="3" name="Campañas + graduados" person="José" role="Frontend" start="2026-12-28" end="2027-01-03">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-3.md</file>
+    <file>packages/shared/src/campaigns.ts, notifications.ts</file>
+  </read-first>
+  <tasks>
+    <task id="T3.3f" order="1" story="HU-43 (front)" jira="NEXOEDU-55" branch="feat/55-campaign-forms" pr-title="feat(web): add campaign management screens [NEXOEDU-55]" due="2026-12-30">
+      <steps>
+        <step>/admin/campaigns y /superadmin/campaigns: lista con chip "Distrital · Alcaldía" o "Institucional"; Graduados fija arriba en la del admin.</step>
+        <step>Formulario con vista previa de la tarjeta; selector de criterios (grados, estados, localidad → barrio, edades, por graduarse) y de campos a actualizar; en distritales, selector de alcance. Entradas en nav-items.ts.</step>
+      </steps>
+    </task>
+    <task id="T3.12f" order="2" story="HU-50 (front)" jira="NEXOEDU-62" branch="feat/62-notification-bell" pr-title="feat(web): add notification bell [NEXOEDU-62]" due="2026-12-31">
+      <steps><step>NotificationBell en la cabecera: contador (consulta cada 60 s), lista desplegable, marcar como leída.</step></steps>
+      <acceptance source="Jira HU-50">Campana con no leídas; contador baja al leer.</acceptance>
+    </task>
+    <task id="T3.4f" order="3" story="HU-44 (front)" jira="NEXOEDU-56" points="5" branch="feat/56-my-campaigns" pr-title="feat(web): add my campaigns and enrollment [NEXOEDU-56]" due="2027-01-02">
+      <steps>
+        <step>/student/campaigns: tarjetas con origen, fechas y estado (Nueva, Inscrito, Actualizado).</step>
+        <step>Inscribirse abre el formulario SOLO con los campos pedidos, precargado; al guardar la tarjeta pasa a Actualizado.</step>
+      </steps>
+    </task>
+    <task id="T3.misc" order="4" due="2027-01-03">
+      <goal>Fronts pequeños de otras historias (un PR por historia):</goal>
+      <steps>
+        <step>HU-32: pestaña Historial en /admin/students/[id] (feat(web): add student change history tab [NEXOEDU-44]).</step>
+        <step>HU-16: /superadmin/audit con fecha en hora de Bogotá, actor, rol, colegio, acción, IP, correlationId [NEXOEDU-28].</step>
+        <step>HU-34: selección múltiple en /admin/students y acción "Graduar seleccionados" con confirmación [NEXOEDU-46].</step>
+        <step>HU-25: edición de colegio y "Desactivar" con Dialog que pide escribir el nombre del colegio [NEXOEDU-37].</step>
+        <step>HU-39: barra de progreso en /admin/imports consultando cada 2 s mientras VALIDATING o IMPORTING [NEXOEDU-51].</step>
+        <step>HU-46: en Graduados, avance y botón "Enviar recordatorio" [NEXOEDU-58].</step>
+      </steps>
+    </task>
+  </tasks>
+  <do-not-touch>apps/api; vista de seguimiento de campaña y formulario de ocupación (Oscar).</do-not-touch>
+</assignment>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 2 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md -->
+<assignment sprint="2" name="Estudiantes + carga masiva" person="Habith" role="Scrum Master, datos" start="2026-12-21" end="2026-12-27">
+  <tasks>
+    <task id="T2.11" order="1" story="HU-33" jira="NEXOEDU-45" points="2" branch="feat/45-freshness-light" pr-title="feat(shared): add data freshness light function [NEXOEDU-45]" due="2026-12-21">
+      <steps>
+        <step>packages/shared/src/freshness.ts: FreshnessLight = 'GREEN' | 'YELLOW' | 'RED'; getFreshnessLight(lastUpdate: Date | null, today: Date) con días en fecha de Bogotá; constantes FRESHNESS_GREEN_MAX_DAYS=90, FRESHNESS_YELLOW_MAX_DAYS=180.</step>
+        <step>Pruebas en 90, 91, 180, 181 días y null. Quitar el tipo local del FreshnessChip (TODO(T2.11)).</step>
+      </steps>
+      <acceptance source="Jira HU-33">Rangos exactos; función pura con pruebas usada por API e indicadores.</acceptance>
+    </task>
+    <task id="T2.12" order="2" story="HU-36" jira="NEXOEDU-48" points="2" branch="feat/48-import-template" pr-title="feat(api): add official import template [NEXOEDU-48]" due="2026-12-22">
+      <steps>
+        <step>packages/shared/src/imports.ts: IMPORT_COLUMNS (key, header, required, example) con tipo_documento, numero_documento, nombres, apellidos, fecha_nacimiento (AAAA-MM-DD), genero, correo, telefono, direccion, localidad, barrio, grado, grupo, por_graduarse (SI/NO).</step>
+        <step>src/modules/imports/template.builder.ts con exceljs: hoja Estudiantes con encabezados fijos y validaciones de lista desde una hoja oculta Listas (catálogos), hoja Instrucciones. GET /imports/template?format=xlsx|csv.</step>
+        <step>docs/imports.md con la descripción de cada columna.</step>
+      </steps>
+    </task>
+    <task id="T2.17" order="3" story="HU-41" jira="NEXOEDU-53" points="3" branch="docs/53-adr-campaigns" pr-title="docs(api): add adr for district and institutional campaigns [NEXOEDU-53]" due="2026-12-23">
+      <steps>
+        <step>ADR 0007-campanas.md desde contratos.md §3.4: institucionales en el colegio, distritales en public con scope, inscripciones siempre en el colegio (campaign_enrollments con campaign_origin), criterios estructurados, Graduados is_system con system_key GRADUATES, consolidación distrital por métricas.</step>
+        <step>Revisar con Daniel y Jorge el martes 22. Actualizar contratos.md si cambia algo.</step>
+      </steps>
+    </task>
+    <task id="T2.18" order="4" story="HU-73" jira="NEXOEDU-312" points="3" branch="feat/312-least-privilege-db-roles" pr-title="feat(data): add least-privilege database roles [NEXOEDU-312]" due="2026-12-26">
+      <steps>
+        <step>apps/api/prisma/sql/roles.sql con variables de psql (:runtime_password, :migrator_role), solo SQL estándar: nexoedu_runtime (CRUD en public y tenant_*, sin DDL; solo INSERT/SELECT en audit_logs y consent_records), nexoedu_backup (solo lectura). Migrador: postgres en Supabase, nexoedu_migrator en la Alcaldía. ALTER DEFAULT PRIVILEGES FOR ROLE &lt;migrador&gt;.</step>
+        <step>Paso grantRuntimeAccess en el provisioning (GRANT USAGE ON SCHEMA) y bloque del script para colegios existentes.</step>
+        <step>e2e conectando como runtime: CREATE TABLE, DROP SCHEMA y UPDATE audit_logs fallan.</step>
+        <step>ADR 0009. Cambiar DATABASE_URL de Render al rol runtime (usuario nexoedu_runtime.&lt;project-ref&gt;) y verificar /health.</step>
+      </steps>
+      <acceptance source="Jira HU-73">Los 4 criterios.</acceptance>
+    </task>
+  </tasks>
+  <scrum-master>
+    <item>Crear cuenta de Brevo, verificar remitente, cargar BREVO_API_KEY, MAIL_FROM, MAIL_PROVIDER=brevo, REDIS_URL (Key Value de Render).</item>
+    <item>Entregar a Jorge el texto base de la política de datos (versión 2026-12-v1).</item>
+    <item>Domingo 27: prueba de punta a punta de sprint-2.md, review, retro, release.</item>
+  </scrum-master>
+</assignment>

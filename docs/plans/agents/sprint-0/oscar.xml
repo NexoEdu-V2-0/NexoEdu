@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 0 · Oscar (Datos, apoyo frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-0.md -->
+<assignment sprint="0" name="Fundaciones" person="Oscar" role="Datos y analítica, apoyo frontend" start="2026-12-09" end="2026-12-13">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-0.md (T0.6, T0.7)</file>
+    <file>docs/plans/contratos.md (§2.3, §3.2 catálogos, §6.2 GET /catalogs, §7 CatalogService)</file>
+  </read-first>
+
+  <tasks>
+    <task id="T0.7" order="1" story="HU-60 (adelantada)" jira="NEXOEDU-72" points="-" branch="chore/72-shared-package" pr-title="chore(shared): create shared types package [NEXOEDU-72]" due="2026-12-09">
+      <goal>Crear @nexoedu/shared, el paquete de tipos que usan la API y la web desde S1.</goal>
+      <depends-on>T0.3 de Daniel (lint) idealmente; si no está, rebase después.</depends-on>
+      <steps>
+        <step>packages/shared/package.json: name "@nexoedu/shared", private, main dist/index.js, types dist/index.d.ts, scripts build (tsc -p tsconfig.json), lint, typecheck, test.</step>
+        <step>tsconfig.json: module CommonJS, declaration true, strict true, outDir dist, rootDir src.</step>
+        <step>src/roles.ts (Role como objeto "as const" + tipo), src/errors.ts (ErrorCode con VALIDATION_FAILED, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT, RATE_LIMITED, INTERNAL_ERROR; interfaz ApiErrorBody), src/pagination.ts (PageQuery, PageResult&lt;T&gt;), src/catalogs.ts (CatalogItem, Locality, Neighborhood, CatalogsResponse), src/index.ts. JSDoc en español en todo.</step>
+        <step>Dependencia "@nexoedu/shared": "workspace:*" en apps/api y apps/web; usar Role en algún lugar real para probar (por ejemplo un tipo en la API).</step>
+        <step>Dockerfiles de api y web: copiar packages/shared/package.json en la etapa de dependencias y packages/shared antes de compilar. Probar docker compose up --build.</step>
+      </steps>
+      <acceptance>
+        <criterion>turbo run build compila shared antes que api y web; CI verde.</criterion>
+        <criterion>Las imágenes Docker de api y web construyen.</criterion>
+      </acceptance>
+      <handoff>Avisar a todos: desde aquí los tipos compartidos van en packages/shared.</handoff>
+    </task>
+
+    <task id="T0.6" order="2" story="HU-07" jira="NEXOEDU-19" points="3" branch="feat/19-catalog-geography-seed" pr-title="feat(data): add catalog and geography seed [NEXOEDU-19]" due="datos: 2026-12-10 · seed: 2026-12-12">
+      <goal>Catálogos y geografía de Barranquilla cargados de forma idempotente, y GET /catalogs para los formularios.</goal>
+      <depends-on>Puedes preparar los datos desde el miércoles. El seed necesita T0.5 (Daniel) mergeado.</depends-on>
+      <steps>
+        <step>Extraer de Database_Structure/CSV para insercion de datos/ SOLO localidades, barrios, tipos de documento, géneros y grados. PROHIBIDO abrir o copiar credentials.csv o archivos con personas.</step>
+        <step>Limpiar: mayúscula inicial, tildes correctas, sin espacios dobles, sin duplicados, cada barrio con su localidad. Guardar en apps/api/prisma/seed/data/*.json + README.md con fuente y fecha.</step>
+        <step>apps/api/prisma/seed/seed.ts: cliente Core con el adaptador pg, upsert por clave natural (correr dos veces no duplica), imprime conteos. Script db:seed (tsx).</step>
+        <step>Verificar 5 localidades y 187 barrios. Si no da, reportar la diferencia en el daily.</step>
+        <step>src/core/catalogs/: CatalogsModule, CatalogsRepository (CorePrismaService), CatalogService (getAll con caché en memoria; assertValid que lanza BadRequest si un código no existe o el barrio no es de la localidad), CatalogsController GET /catalogs. Tipos de respuesta desde @nexoedu/shared/catalogs.</step>
+        <step>Pruebas unitarias de assertValid.</step>
+        <step>Agregar pnpm --filter api db:seed al workflow Deploy API después de migrar.</step>
+      </steps>
+      <acceptance>
+        <criterion>Localidades y 187 barrios de Barranquilla cargados.</criterion>
+        <criterion>Tipos de documento, géneros y grados cargados (los estados son enums, no catálogo: ver contratos.md §3.1).</criterion>
+        <criterion>Correr el seed dos veces no duplica nada.</criterion>
+        <criterion>GET /catalogs responde en Render.</criterion>
+      </acceptance>
+      <do-not-touch>Modelos Prisma (los crea Daniel). Si falta una columna, pídesela.</do-not-touch>
+    </task>
+  </tasks>
+</assignment>

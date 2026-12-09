@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 1 · Oscar. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-1.md -->
+<assignment sprint="1" name="Auth + Multitenancy" person="Oscar" role="Apoyo frontend" start="2026-12-14" end="2026-12-20">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-1.md (T1.12, T1.8 front)</file>
+    <file>docs/plans/contratos.md (§6.1 errores, §8 front)</file>
+  </read-first>
+  <tasks>
+    <task id="T1.12" order="1" story="HU-60" jira="NEXOEDU-72" points="3" branch="feat/72-typed-api-client" pr-title="feat(web): add typed api client with token refresh [NEXOEDU-72]" due="2026-12-15">
+      <goal>Una sola forma de llamar a la API desde el navegador, tipada y con renovación de sesión.</goal>
+      <steps>
+        <step>lib/api/token-store.ts: getAccessToken, setAccessToken, clear (variable en memoria; nunca localStorage ni sessionStorage).</step>
+        <step>lib/api/client.ts: apiFetch&lt;T&gt;(path, init?: RequestInit &amp; { json?: unknown }) que antepone /api, agrega Authorization Bearer, credentials 'same-origin', serializa json; ante 401 hace UNA petición POST /api/auth/refresh compartida (promesa única aunque fallen varias a la vez), guarda el nuevo token y repite; si falla, clear() y window.location a /login. Errores como clase ApiError {status, code, message, details, correlationId} con ApiErrorBody de @nexoedu/shared.</step>
+        <step>lib/api/errors.ts: toastApiError(error) con sonner (mensaje en español del backend; genérico si no hay).</step>
+        <step>lib/api/query-client.tsx: QueryClientProvider con retry desactivado para 4xx.</step>
+      </steps>
+      <tests>Vitest con fetch simulado: agrega bearer; renueva y repite; un solo refresh para tres 401 simultáneos; redirige si el refresh falla; convierte el cuerpo de error en ApiError.</tests>
+      <acceptance source="Jira HU-60">Tipos desde packages/shared; manejo común de errores con mensajes claros y redirección al login.</acceptance>
+      <handoff>Avisar a José (su SessionProvider usa token-store).</handoff>
+    </task>
+    <task id="T1.8f" order="2" story="HU-22 (front)" jira="NEXOEDU-34" branch="feat/34-school-registration-form" pr-title="feat(web): add school registration form [NEXOEDU-34]" due="2026-12-18">
+      <steps>
+        <step>app/(app)/superadmin/schools/new/page.tsx con react-hook-form + zod tipado con CreateTenantRequest.</step>
+        <step>Selector localidad → barrio con GET /catalogs (hook useCatalogs en features/catalogs/api.ts, staleTime largo). Validar DANE de 12 dígitos y correo.</step>
+        <step>Al guardar (202) redirigir a /superadmin/schools/[id] con toast "Colegio registrado; preparando su espacio…". Errores con toastApiError (409 DANE repetido).</step>
+        <step>Solo componentes de components/ui. Funciona en 360 px.</step>
+      </steps>
+    </task>
+    <task id="T1.e2e" order="3" due="2026-12-19">
+      <goal>Ejecutar la prueba de punta a punta de sprint-1.md en Vercel + Render y reportar fallos como issues o en el canal.</goal>
+    </task>
+  </tasks>
+  <do-not-touch>apps/api salvo lo pedido; lib/auth (José).</do-not-touch>
+</assignment>

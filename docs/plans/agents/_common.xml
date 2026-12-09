@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Reglas comunes para cualquier IA que escriba código en NexoEdu v2.
+  Las definen Habith (Scrum Master) y Claude (orquestador). No son sugerencias: un PR que no las cumpla se devuelve.
+  Úsalo SIEMPRE junto con el archivo de tu sprint: docs/plans/agents/sprint-N/<persona>.xml
+-->
+<project-rules version="1.0" updated="2026-12-09">
+
+  <identity>
+    <product>NexoEdu v2.0: plataforma multi-colegio para que la Alcaldía de Barranquilla mantenga actualizados los datos de estudiantes y egresados mediante campañas, con indicadores distritales.</product>
+    <team-level>Equipo junior de 5 personas. El código debe poder explicarlo cualquiera del equipo en la sustentación.</team-level>
+    <deadline>Sustentaciones desde el 10 de enero de 2027. Code freeze el 6 de enero.</deadline>
+  </identity>
+
+  <read-before-coding>
+    <file path="docs/plans/contratos.md">Fuente única de verdad: tablas, endpoints, tipos, errores, variables de entorno, ADR reservados. Si algo no está ahí, NO lo inventes: pregunta.</file>
+    <file path="docs/plans/sprint-N.md">Detalle de tu tarea, dependencias y orden de merge del sprint.</file>
+    <file path="docs/context/ARCHITECTURE.md">Arquitectura resumida.</file>
+    <file path="docs/decisions/">ADR vigentes (0001 a 0004 y los que se vayan agregando). Un ADR aceptado manda sobre tu opinión.</file>
+    <file path="CONTRIBUTING.md">Ramas, commits, PR, definición de terminado.</file>
+    <file path="apps/web/AGENTS.md">Si tocas apps/web: Next.js 16 cambió APIs (por ejemplo, proxy.ts reemplaza a middleware.ts). Lee node_modules/next/dist/docs/ antes de escribir código de Next.</file>
+  </read-before-coding>
+
+  <working-method>
+    <rule>Antes de escribir código, presenta a la persona un plan corto: pasos, archivos que vas a crear o tocar, y cómo lo vas a probar. Espera su aprobación.</rule>
+    <rule>Haz SOLO la tarea pedida. No refactorices, no renombres, no "mejores" código ajeno, no actualices dependencias que la tarea no pide.</rule>
+    <rule>Si la tarea depende de algo que aún no está en develop, construye contra el contrato de contratos.md con datos simulados y deja un TODO con el id de la tarea que lo completa, por ejemplo: // TODO(T1.3): usar AuthService real.</rule>
+    <rule>Si encuentras una contradicción entre el plan, el contrato y el código existente, detente y repórtala a la persona; no decidas tú.</rule>
+    <rule>Un PR por tarea. Si pasa de ~400 líneas (sin contar lockfile ni migraciones generadas), divídelo.</rule>
+  </working-method>
+
+  <stack>
+    <item>Monorepo pnpm 10 (workspaces) + Turborepo. Node 22. Nunca npm ni yarn. Agregar dependencias con: pnpm --filter &lt;app&gt; add &lt;paquete&gt;.</item>
+    <item>API: NestJS 12, TypeScript 5.9 strict, Prisma 7 con @prisma/adapter-pg, PostgreSQL 17, class-validator, @nestjs/swagger, Jest + supertest.</item>
+    <item>Web: Next.js 16 (App Router) + React 19, Tailwind v4, componentes de shadcn/ui en components/ui, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4.</item>
+    <item>Compartido: packages/shared (@nexoedu/shared): solo tipos, enums, constantes y funciones puras. Sin dependencias.</item>
+    <item>Colas: BullMQ + Redis (opcional: la API debe arrancar sin Redis). Correo: MailService (console | smtp/Mailpit | brevo).</item>
+    <forbidden>Paquete npm "xlsx" (usar exceljs). Passport (usamos guards propios con @nestjs/jwt). Supabase JS, Supabase Auth/Storage/Data API. APIs exclusivas de Vercel o Render. ORM o query builder distinto de Prisma. Librerías de UI distintas de shadcn/ui.</forbidden>
+  </stack>
+
+  <architecture>
+    <rule>Monolito modular en capas (ADR 0003): Controller (HTTP, DTO, Swagger, sin lógica) → Service (reglas de negocio, sin Prisma) → Repository (Prisma, sin reglas).</rule>
+    <rule>Prisma SOLO a través de CorePrismaService (schema public) o TenantPrismaFactory (schema del colegio). Prohibido new PrismaClient() fuera de src/core/prisma y src/tenant-platform. ESLint lo bloquea.</rule>
+    <rule>Lógica compleja (elegibilidad, semáforo, validación de la carga, diff de historial) en funciones puras en archivos *.rules.ts con pruebas unitarias.</rule>
+    <rule>Un módulo usa otro solo por los servicios que este exporta. Nunca importes el repositorio de otro módulo.</rule>
+    <rule>Multitenant: el colegio SIEMPRE sale de la membresía del usuario (RequestContext), nunca de un parámetro, body o cabecera enviada por el cliente. Nunca SET search_path en una conexión compartida.</rule>
+    <rule>Las variables de entorno se leen SOLO en apps/api/src/config/env.ts (API) o en next.config.ts / código de servidor (web). Toda variable nueva va en .env.example, render.yaml (si aplica) y en contratos.md §9 en el mismo PR.</rule>
+    <rule>Portabilidad (ADR 0002): debe funcionar igual en docker compose, en Vercel + Render + Supabase y en los servidores de la Alcaldía. PostgreSQL estándar, sin extensiones ni funciones de proveedor.</rule>
+  </architecture>
+
+  <code-style>
+    <rule>Identificadores (variables, funciones, clases, tablas, rutas) en inglés. Comentarios, JSDoc, mensajes de error al usuario y textos de la interfaz en ESPAÑOL.</rule>
+    <rule>JSDoc en español en toda función, clase o método exportado: qué hace, parámetros, qué devuelve y qué errores lanza.</rule>
+    <rule>Comenta el POR QUÉ de cada decisión no obvia (por ejemplo, por qué una transacción, por qué un 404 y no un 403).</rule>
+    <rule>Código simple: funciones cortas, nombres claros, sin abstracciones genéricas, sin patrones avanzados innecesarios, sin any (usa unknown y valida).</rule>
+    <rule>Base de datos: snake_case con @@map/@map; modelos Prisma en PascalCase; JSON de la API en camelCase; fechas ISO 8601 en UTC; IDs uuid.</rule>
+    <rule>Prettier y ESLint del repo sin desactivar reglas. pnpm lint, pnpm typecheck, pnpm test y pnpm build deben pasar en local antes del PR.</rule>
+  </code-style>
+
+  <api-rules>
+    <rule>Todo endpoint es privado por defecto. Se abre con @Public() y se restringe con @Roles(). Los que usan datos del colegio llevan @TenantScoped().</rule>
+    <rule>DTO con class-validator que implementa el tipo de @nexoedu/shared (class XDto implements XRequest). ValidationPipe global rechaza campos extra.</rule>
+    <rule>Errores con el cuerpo estándar ApiErrorBody (statusCode, code, message en español, correlationId, details). Agrega los ErrorCode nuevos en packages/shared/src/errors.ts.</rule>
+    <rule>Listas paginadas en el servidor: page, pageSize (máx. 100), search, sort → PageResult&lt;T&gt;.</rule>
+    <rule>Si un estudiante pide datos que no son suyos: 404, no 403.</rule>
+    <rule>Swagger: @ApiTags, @ApiOperation (en español) y tipos de respuesta en cada endpoint.</rule>
+    <rule>Acciones sensibles llaman AuditService.log(). Nunca guardes contraseñas, tokens ni datos personales en metadata o en logs.</rule>
+  </api-rules>
+
+  <web-rules>
+    <rule>El navegador llama a la API SOLO con apiFetch (lib/api/client.ts) en rutas /api/...; nunca fetch directo ni la URL de Render.</rule>
+    <rule>Datos con TanStack Query desde features/&lt;dominio&gt;/api.ts. Formularios con react-hook-form + zod tipado con el tipo de @nexoedu/shared.</rule>
+    <rule>Solo componentes de components/ui y tokens de app/globals.css. No crees botones, inputs ni colores propios.</rule>
+    <rule>Prohibido dangerouslySetInnerHTML e innerHTML. El texto de usuarios se muestra como texto.</rule>
+    <rule>Cada pantalla nueva se registra en components/layout/nav-items.ts y funciona en 360 px de ancho.</rule>
+    <rule>Estados de carga (Skeleton), vacío (EmptyState) y error (toastApiError) en toda pantalla con datos.</rule>
+  </web-rules>
+
+  <security>
+    <rule>Cada criterio de seguridad (OWASP) de la historia de Jira es parte de la definición de terminado.</rule>
+    <rule>Nunca subas .env, secretos, tokens, contraseñas ni datos reales de personas. Datos de prueba siempre ficticios.</rule>
+    <rule>SQL crudo solo con $queryRaw / $executeRaw con plantilla etiquetada. Prohibido $queryRawUnsafe y concatenar texto en SQL. El nombre de schema solo entra por el helper validado de tenant-platform.</rule>
+    <rule>Tokens aleatorios de 32 bytes con crypto.randomBytes; en la BD solo su hash SHA-256.</rule>
+    <rule>CSV exportados con csvEscape (celdas que empiezan por = + - @ se escapan).</rule>
+    <rule>Todo PR que toque datos de colegio agrega su caso en apps/api/test/isolation.e2e-spec.ts.</rule>
+  </security>
+
+  <git>
+    <branch>Desde develop actualizado: feat/&lt;número-jira&gt;-&lt;slug&gt; (ej. feat/22-login-jwt), fix/&lt;número&gt;-&lt;slug&gt;, chore/&lt;slug&gt;, docs/&lt;slug&gt;.</branch>
+    <commit>En INGLÉS, Conventional Commits: type(scope): summary in lowercase [NEXOEDU-n]. Scopes: api, web, shared, data, ci, docs.</commit>
+    <pr-title>Igual que el commit. El CI lo valida. Se hace squash merge.</pr-title>
+    <no-ai-marks>Prohibido agregar Co-Authored-By de IA, "Generated with …", enlaces de sesión o firmas de herramientas en commits, PR o comentarios.</no-ai-marks>
+    <pr-body>Llena la plantilla del repo: qué cambia, ticket, cómo probarlo, capturas (si es front), checklist.</pr-body>
+  </git>
+
+  <migrations>
+    <rule>Core: prisma migrate dev --config prisma.core.config.ts. Tenant: pnpm --filter api db:migrate:tenant:dev.</rule>
+    <rule>Nunca edites una migración ya mergeada. Cambios destructivos en dos pasos (agregar, migrar datos, quitar en otro PR).</rule>
+    <rule>Los SQL de tenant no llevan nombre de schema. Revisa el SQL generado antes de subirlo.</rule>
+    <rule>Si dos PR generan migraciones al mismo tiempo, el segundo en mergear regenera la suya sobre develop actualizado.</rule>
+  </migrations>
+
+  <testing>
+    <rule>Funciones puras: pruebas unitarias con casos borde. Servicios: unitarias con repositorio simulado. Endpoints: e2e con supertest contra Postgres real (apps/api/test).</rule>
+    <rule>Cada criterio de aceptación de la historia tiene al menos una prueba automática o un paso manual descrito en el PR.</rule>
+    <rule>Nunca desactives, saltes ni borres una prueba para que el CI pase.</rule>
+  </testing>
+
+  <do-not-touch-ever>
+    <item>.github/rulesets/, .github/CODEOWNERS, la configuración de ramas protegidas.</item>
+    <item>Migraciones ya mergeadas.</item>
+    <item>Archivos de otra tarea en curso (mira el sprint-N.md) salvo agregar tu línea en app.module.ts, nav-items.ts, index.ts de shared o contratos.md.</item>
+    <item>docs/decisions/ de ADR aceptados (un cambio de decisión es un ADR nuevo).</item>
+    <item>Versiones de dependencias existentes, salvo que la tarea lo pida.</item>
+  </do-not-touch-ever>
+
+  <review-checklist>
+    <check>La rama, el título y los commits siguen el formato y están en inglés, sin marcas de IA.</check>
+    <check>Hace solo lo que pide la tarea y cumple todos sus criterios de aceptación.</check>
+    <check>Respeta los contratos de contratos.md o los actualiza en el mismo PR con aprobación de Habith.</check>
+    <check>Capas respetadas: nada de Prisma en servicios, nada de lógica en controladores.</check>
+    <check>Comentarios y JSDoc en español; identificadores en inglés; sin any.</check>
+    <check>Variables de entorno nuevas documentadas (.env.example, render.yaml, contratos.md §9).</check>
+    <check>Pruebas nuevas y CI en verde (lint, typecheck, test, e2e, build).</check>
+    <check>Caso nuevo en la suite de aislamiento si toca datos de colegio.</check>
+    <check>Sin secretos, sin datos reales, sin dangerouslySetInnerHTML, sin $queryRawUnsafe.</check>
+    <check>Funciona en docker compose y se explicó cómo configurarlo en Render si agrega infraestructura.</check>
+  </review-checklist>
+
+  <when-done>
+    <step>Abre el PR contra develop y avisa en el canal del equipo con el enlace.</step>
+    <step>Si tu tarea desbloquea a otra persona (bloque handoff del XML), avísale directamente cuando se mergee.</step>
+    <step>Mueve la historia o subtarea en Jira (NEXOEDU) al estado correspondiente.</step>
+  </when-done>
+</project-rules>

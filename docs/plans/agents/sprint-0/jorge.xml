@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 0 · Jorge (Datos, apoyo backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-0.md -->
+<assignment sprint="0" name="Fundaciones" person="Jorge" role="Datos y analítica, apoyo backend" start="2026-12-09" end="2026-12-13">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-0.md (T0.4, T0.8)</file>
+    <file>docs/plans/contratos.md (§3 completo y §4)</file>
+    <file>docs/context/ARCHITECTURE.md, docs/decisions/0004-roles-consentimiento-e-identidad.md, docs/decisions/_TEMPLATE.md</file>
+    <file>Repo v1 NexoEDU-Capstone-Project/Database_Structure (solo lectura) y project-files/contexto/nexoedu-v1-estado-actual.md</file>
+  </read-first>
+
+  <tasks>
+    <task id="T0.4" order="1" story="HU-05" jira="NEXOEDU-17" points="5" branch="docs/17-data-model-erd" pr-title="docs(data): add erd for core and tenant schemas [NEXOEDU-17]" due="public: 2026-12-10 18:00 · completo: 2026-12-11">
+      <goal>ERD aprobado que valida y completa contratos.md §3. No se parte de cero: se revisa el contrato, se corrige lo que haga falta y se justifica.</goal>
+      <steps>
+        <step>Inventario de las 17 tablas de la v1: tabla Markdown con columnas Tabla v1 | Destino v2 (migrada/rediseñada/descartada) | Schema | Motivo. No copiar datos; credentials, people y personal_contacts solo como estructura.</step>
+        <step>Revisar las reglas RN-001…RN-045 de la v1: marcar vigente/no vigente y dónde se cumple en v2 (tabla, restricción o servicio).</step>
+        <step>docs/data-model.md: dos diagramas Mermaid erDiagram (public y tenant_&lt;hex&gt;) con PK, FK, UNIQUE y tipos; diccionario de datos por tabla indicando qué datos personales guarda (insumo para HU-72 y Ley 1581).</step>
+        <step>PR BORRADOR el jueves 10 a las 6 p. m. con el diagrama public para que Daniel migre. Avisarle.</step>
+        <step>ADR docs/decisions/0005-modelo-de-datos.md (número reservado) con _TEMPLATE.md: Core vs tenant, catálogos en public, UUID, documento único global, un colegio por usuario.</step>
+        <step>Si propones cambiar algo de contratos.md §3, edítalo en el mismo PR y márcalo en la descripción para que Habith decida.</step>
+        <step>Revisión con el equipo (15 min) después del daily del viernes 11.</step>
+      </steps>
+      <acceptance>
+        <criterion>Cada tabla muestra su schema; public: catálogos, geografía, usuarios, colegios, membresías, registro global de documentos, auditoría; tenant: estudiantes, campañas institucionales, inscripciones, historial.</criterion>
+        <criterion>PK UUID y documento del estudiante con UNIQUE global en public.</criterion>
+        <criterion>Las 17 tablas v1 marcadas migrada/rediseñada/descartada.</criterion>
+        <criterion>ADR 0005 en develop.</criterion>
+      </acceptance>
+    </task>
+
+    <task id="T0.8" order="2" story="HU-70" jira="NEXOEDU-305" points="3" branch="chore/305-prisma-tenant-spike" pr-title="docs(api): add prisma dynamic schema spike and adr [NEXOEDU-305]" due="2026-12-13">
+      <goal>Probar ANTES de S1 que Prisma 7 sirve con un schema por colegio. El resultado decide cómo se construyen HU-08 y HU-19.</goal>
+      <hypothesis>Un cliente generado desde un schema.prisma de tenant, instanciado una vez por schema con new PrismaPg({ connectionString }, { schema: 'tenant_x' }), consulta solo ese schema, también a través del pooler de transacciones de Supabase (6543).</hypothesis>
+      <steps>
+        <step>Carpeta apps/api/spikes/prisma-dynamic-schema/ con su schema.prisma mínimo (students: id, name), README.md y scripts tsx. Nada de esto se importa desde src/.</step>
+        <step>Probar en Postgres local (docker) y en Supabase de pruebas con schemas tenant_spike_alpha y tenant_spike_beta. AVISA a Habith antes de crearlos y BÓRRALOS al terminar.</step>
+        <step>Prueba 1 (aislamiento): insertar en alpha y beta con el mismo cliente generado; cada cliente lee solo lo suyo; el cliente Core no ve nada.</step>
+        <step>Prueba 2 (concurrencia): 500 consultas alternadas y en paralelo (Promise.all) por el pooler de transacciones (6543) y por el de sesión (5432). Contar respuestas mezcladas (esperado 0). Con log: ['query'], confirmar que el SQL sale calificado ("tenant_spike_alpha"."students").</step>
+        <step>Prueba 3 (migraciones): aplicar una migración a ambos schemas con prisma migrate deploy y URL ?schema=&lt;schema&gt;; confirmar _prisma_migrations por schema. Si no funciona con prisma.config.ts en Prisma 7, probar plan B: leer migration.sql y ejecutarlo en una transacción con SET LOCAL search_path en una conexión DEDICADA, registrando en tabla propia.</step>
+        <step>Medir memoria y conexiones con 20 clientes abiertos y max=2 por cliente.</step>
+        <step>ADR docs/decisions/0006-estrategia-prisma-tenants.md (número reservado) con resultados en tabla, estrategia elegida, límites y qué cambia en HU-08/HU-19. Actualizar contratos.md §4 si algo cambia.</step>
+        <step>Actualizar la descripción de HU-08 (NEXOEDU-20) y HU-19 (NEXOEDU-31) en Jira.</step>
+      </steps>
+      <acceptance>
+        <criterion>Con public, tenant_alpha y tenant_beta, el mismo cliente generado lee solo el schema de cada colegio y el Core siempre public.</criterion>
+        <criterion>Cero respuestas mezcladas por pooler de transacciones y por conexión de sesión.</criterion>
+        <criterion>Cada schema registra su migración en su propia tabla de control.</criterion>
+        <criterion>ADR 0006 en develop y HU-08/HU-19 actualizadas.</criterion>
+      </acceptance>
+      <if-it-fails>Avisar a Habith el mismo día. Plan C: SQL con nombres calificados vía helper; requiere replanear S1.</if-it-fails>
+      <do-not-touch>src/ de la API (no integrar el spike al código de producción).</do-not-touch>
+    </task>
+  </tasks>
+</assignment>
