@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 3 · Oscar (datos + apoyo frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md -->
+<assignment sprint="3" name="Campañas + graduados" person="Oscar" role="Datos y analítica, apoyo frontend" start="2026-12-28" end="2027-01-03">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-3.md (T3.15, T3.14, T3.8, T3.9, T3.12)</file>
+    <file>packages/shared/src/campaigns.ts, notifications.ts, students.ts</file>
+  </read-first>
+  <tasks>
+    <task order="1" id="T3.15" story="HU-09" jira="NEXOEDU-21" points="3" branch="feat/21-demo-data" pr-title="feat(data): add reproducible demo data seed [NEXOEDU-21]" due="2026-12-29">
+      <steps>
+        <step>prisma/seed/demo/ con @faker-js/faker (locale es), faker.seed(2027): colegios demo-colegio-a y demo-colegio-b en localidades distintas, ~200 estudiantes c/u por grados, ~20% egresados con ocupación, fechas de actualización variadas (verdes, amarillos, rojos), consentimientos, campañas activas y cerradas (institucionales y una distrital) con inscripciones.</step>
+        <step>Documentos que empiezan por 999, correos @demo.nexoedu.test. db:seed:demo borra y recrea solo colegios demo-*; se niega con NODE_ENV=production salvo ALLOW_DEMO_SEED=true. Al final corre metrics:run (cuando exista).</step>
+      </steps>
+      <acceptance source="Jira HU-09">Los 3 criterios.</acceptance>
+      <handoff>Avisar a Jorge (validación de métricas) y a todos (datos para probar).</handoff>
+    </task>
+    <task order="2" id="T3.14f" story="HU-15 (front)" jira="NEXOEDU-27" branch="feat/27-password-recovery-pages" pr-title="feat(web): add password recovery and change pages [NEXOEDU-27]" due="2026-12-30">
+      <steps>
+        <step>/forgot-password (mismo mensaje siempre: "Si el correo existe, te enviamos un enlace"), /reset-password/[token] (contraseña dos veces, mínimo 10) y "Cambiar contraseña" en el menú de usuario (pide la actual).</step>
+      </steps>
+    </task>
+    <task order="3" id="T3.12f" story="HU-50 (front)" jira="NEXOEDU-62" branch="feat/62-notification-bell" pr-title="feat(web): add notification bell [NEXOEDU-62]" due="2026-12-31">
+      <steps><step>NotificationBell en la cabecera: contador (consulta cada 60 s), lista desplegable, marcar como leída.</step></steps>
+      <acceptance source="Jira HU-50">Campana con no leídas; contador baja al leer.</acceptance>
+    </task>
+    <task order="4" id="T3.8f" story="HU-35 (front)" jira="NEXOEDU-47" branch="feat/47-alumni-occupation-form" pr-title="feat(web): add alumni occupation form [NEXOEDU-47]" due="2027-01-02">
+      <steps><step>Formulario en /student/profile visible solo para egresados: estado (estudia, trabaja, ambas, ninguna), dónde y desde cuándo (ocultos si "ninguna").</step></steps>
+    </task>
+    <task order="5" id="T3.9f" story="HU-47 (front)" jira="NEXOEDU-59" branch="feat/59-campaign-follow-up-view" pr-title="feat(web): add campaign follow-up view [NEXOEDU-59]" due="2027-01-03">
+      <steps><step>Vista de detalle de campaña (admin y superadmin): tarjetas de conteo, barra de avance, tabla filtrable por estado, botón "Exportar CSV".</step></steps>
+    </task>
+  </tasks>
+  <do-not-touch>apps/api salvo el seed demo (prisma/seed/demo).</do-not-touch>
+</assignment>

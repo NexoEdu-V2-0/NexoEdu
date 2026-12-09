@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 1 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-1.md -->
+<assignment sprint="1" name="Auth + Multitenancy" person="Habith" role="Scrum Master, datos y seguridad (documental y CI)" start="2026-12-14" end="2026-12-20">
+  <tasks>
+    <task order="1" id="T1.14" story="HU-52" jira="NEXOEDU-64" points="3" due="2026-12-17">
+      <steps>
+        <step>docs/indicators/README.md (plantilla) y una ficha por indicador: nombre, metric_key, fórmula (palabras + pseudo-SQL), fuente, dimensiones, frecuencia, quién lo ve, cómo se pinta.</step>
+        <step>Mínimos: students_total, students_by_status, freshness_by_light, campaign_participation, graduates_progress, alumni_occupation.</step>
+        <step>Boceto de tablero admin y distrital. Revisar con Jorge, José y Oscar. Copiar la lista de metric_key a contratos.md §3.5.</step>
+      </steps>
+    </task>
+    <task order="2" id="T1.15" story="HU-71" jira="NEXOEDU-310" points="2" branch="ci/310-supply-chain-checks" pr-title="ci: add codeql, dependency review and audit checks [NEXOEDU-310]" due="2026-12-18">
+      <steps>
+        <step>Ya hecho en PR #6 y #12: CodeQL, dependency review, pnpm audit, minimumReleaseAge, checklist de PR, SECURITY.md. Falta: imágenes base con versión exacta (Dockerfiles y docker-compose) y confirmar secret scanning y Dependabot activos.</step>
+        <step>Marcar CodeQL, dependency review y e2e como checks obligatorios del ruleset.</step>
+      </steps>
+    </task>
+    <task order="3" id="T1.16" story="HU-72" jira="NEXOEDU-311" points="2" due="2026-12-19">
+      <steps>
+        <step>Sesión de 30 min con el equipo (sábado 19). docs/security/threat-model.md de una página: STRIDE simple sobre aislamiento, datos de menores, carga masiva, autenticación y despliegue (pruebas y Alcaldía).</step>
+        <step>Cada amenaza enlaza su historia o criterio, o queda como riesgo aceptado con motivo. Retención de datos de menores: pregunta abierta para la Alcaldía.</step>
+      </steps>
+    </task>
+  </tasks>
+  <scrum-master>
+    <item>Lunes 14: confirmar en el daily el orden de merge del sprint-1.md.</item>
+    <item>Miércoles 16: comprobar con un login real en Vercel que la cookie pasa por el rewrite (riesgo principal del sprint).</item>
+    <item>Cargar en Render y en el environment pruebas: JWT_ACCESS_SECRET, JWT_ISSUER, JWT_AUDIENCE, SEED_SUPERADMIN_*, TRUST_PROXY, WEB_BASE_URL, MAIL_PROVIDER=console.</item>
+    <item>Domingo 20: prueba de punta a punta del sprint-1.md, review, retro y PR chore(release): sprint 1 a main.</item>
+  </scrum-master>
+</assignment>

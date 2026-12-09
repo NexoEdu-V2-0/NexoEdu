@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 3 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md -->
+<assignment sprint="3" name="Campañas + graduados" person="Daniel" role="Backend" start="2026-12-28" end="2027-01-03">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-3.md (T3.1, T3.3, T3.5, T3.6, T3.7, T3.14, T3.18)</file>
+    <file>docs/decisions/0007-campanas.md</file>
+    <file>docs/plans/contratos.md (§3.3, §3.4, §6.2 filas S3)</file>
+  </read-first>
+  <tasks>
+    <task order="1" id="T3.1" story="HU-43 (tablas)" jira="NEXOEDU-55" branch="feat/55-campaign-tables" pr-title="feat(api): add campaign tables and graduates campaign seed [NEXOEDU-55]" due="2026-12-28 mediodía">
+      <goal>Las tablas de campañas existen antes que todo lo demás del sprint.</goal>
+      <steps>
+        <step>Migración Core district_campaigns (scope, scope_locality_ids, scope_tenant_ids y criterios de contratos.md §3.4).</step>
+        <step>Migración tenant campaigns + campaign_enrollments (UNIQUE parcial de system_key; UNIQUE(student_id, campaign_origin, campaign_id)).</step>
+        <step>En la misma migración tenant: INSERT … ON CONFLICT DO NOTHING de Graduados (is_system true, system_key GRADUATES, criteria_grades {'11'}, criteria_ready_to_graduate true, criteria_statuses {'ACTIVE'}, sin fecha fin, fields_to_update correo, teléfono, dirección, localidad, barrio). Así le llega a todos los colegios con el runner.</step>
+        <step>Quitar el paso vacío createGraduatesCampaign del provisioning con un comentario del porqué.</step>
+        <step>Tipos Campaign*, EligibilityCriteria, CampaignOrigin en packages/shared/src/campaigns.ts.</step>
+      </steps>
+      <handoff>Avisar a Habith (elegibilidad) y José (formularios) en cuanto se mergee.</handoff>
+    </task>
+    <task order="2" id="T3.3b" story="HU-43" jira="NEXOEDU-55" points="5" branch="feat/55-campaign-crud-api" pr-title="feat(api): add create and edit campaign endpoints [NEXOEDU-55]" due="2026-12-29">
+      <steps>
+        <step>CampaignsModule. Institucionales POST/GET/PATCH /campaigns (IA, TenantScoped). Distritales POST/GET/PATCH /district-campaigns (SA).</step>
+        <step>DTO: título, descripción (texto plano ≤ 2000), startsAt/endsAt (fin &gt; inicio; inicio no pasado al crear), criterios, fieldsToUpdate (subconjunto de email, phone, address, localityId, neighborhoodId, occupation*), emailMessage (≤ 1000).</step>
+        <step>Campaña iniciada: criterios y alcance no cambian (409 CAMPAIGN_ALREADY_STARTED). Sistema: solo descripción y mensaje. Sin endpoint de borrar.</step>
+        <step>Respuestas con origin para el chip. Auditar CAMPAIGN_CREATED/UPDATED. Al activarse, notificar a elegibles con NotificationsService.notifyMany (T3.12) usando listEligibleStudentIds (T3.2); si aún no existen, TODO con el id.</step>
+      </steps>
+      <acceptance source="Jira HU-43">Los 3 criterios.</acceptance>
+    </task>
+    <task order="3" id="T3.6" story="HU-45" jira="NEXOEDU-57" points="3" branch="feat/57-campaign-confirmation-email" pr-title="feat(api): send campaign confirmation email [NEXOEDU-57]" due="2026-12-31">
+      <steps>
+        <step>Al pasar una inscripción a UPDATED, encolar CAMPAIGN_CONFIRMATION con título y emailMessage escapados. Exponer CampaignNotifier.onEnrollmentCompleted(enrollment) para que lo llame el servicio de Habith (T3.4).</step>
+        <step>Si el envío falla, la inscripción ya está guardada; reintenta la cola. Captura de Mailpit en el PR.</step>
+      </steps>
+      <acceptance source="Jira HU-45">Correo con el mensaje del creador; un fallo de correo no bloquea la inscripción.</acceptance>
+    </task>
+    <task order="4" id="T3.14b" story="HU-15 (back)" jira="NEXOEDU-27" points="3" branch="feat/27-password-recovery-api" pr-title="feat(api): add password recovery and change [NEXOEDU-27]" due="2026-12-30">
+      <steps>
+        <step>POST /auth/forgot-password (202 idéntico exista o no el correo; @SensitiveThrottle), token PASSWORD_RESET de 1 h con OneTimeTokenService, POST /auth/reset-password, POST /auth/change-password (pide la actual). Al cambiar, revoca las demás sesiones.</step>
+        <step>src/core/auth/password-policy.ts: mínimo 10 y no estar en assets/common-passwords.txt (lista pública de 10.000 con su licencia). Aplicarla también en la activación (S2).</step>
+      </steps>
+      <acceptance source="Jira HU-15">Los 4 criterios.</acceptance>
+      <handoff>Avisar a Oscar (pantallas).</handoff>
+    </task>
+    <task order="5" id="T3.5b" story="HU-46" jira="NEXOEDU-58" points="5" branch="feat/58-graduates-campaign" pr-title="feat(api): add graduates campaign follow-up and reminders [NEXOEDU-58]" due="2026-12-31">
+      <steps>
+        <step>Pruebas: Graduados existe al provisionar y no se puede borrar; solo la ven grado 11 + por graduarse + activo.</step>
+        <step>Filtro "faltan" en el seguimiento (coordinar con Habith, T3.9b).</step>
+        <step>POST /campaigns/:origin/:id/remind (IA; SA en distritales): CAMPAIGN_REMINDER + notificación a quienes faltan; máximo una vez cada 24 h por campaña (409 si se repite).</step>
+      </steps>
+      <acceptance source="Jira HU-46">Los 3 criterios.</acceptance>
+    </task>
+    <task order="6" id="T3.7b" story="HU-34" jira="NEXOEDU-46" points="3" branch="feat/46-graduate-students-api" pr-title="feat(api): add graduate students endpoint [NEXOEDU-46]" due="2027-01-02">
+      <steps>
+        <step>POST /students/graduate {studentIds}: solo grado 11 con ready_to_graduate; el resto en skipped con motivo. status ALUMNI, graduated_at, historial ADMIN_EDIT, auditar STUDENTS_GRADUATED. Cuenta y datos se conservan.</step>
+      </steps>
+    </task>
+    <task order="7" id="T3.18b" story="HU-25 (back)" jira="NEXOEDU-37" points="2" branch="feat/37-edit-deactivate-school-api" pr-title="feat(api): add edit and deactivate school [NEXOEDU-37]" due="2027-01-03">
+      <steps>
+        <step>PATCH /tenants/:id (nombre, localidad, barrio; DANE no cambia), POST /tenants/:id/deactivate y /activate. Desactivar: INACTIVE y revoca todas las sesiones de sus usuarios; datos intactos. Auditar.</step>
+      </steps>
+      <acceptance source="Jira HU-25">Los 3 criterios.</acceptance>
+    </task>
+  </tasks>
+  <do-not-touch>Elegibilidad y endpoints /me/campaigns (Habith); métricas (Jorge); apps/web.</do-not-touch>
+</assignment>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 0 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-0.md -->
+<assignment sprint="0" name="Fundaciones" person="Daniel" role="Backend" start="2026-12-09" end="2026-12-13">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-0.md (T0.2, T0.3, T0.5, T0.6 endpoint)</file>
+    <file>docs/plans/contratos.md (§2.1, §3.1, §3.2, §4.2, §9, §10)</file>
+    <file>apps/api/src/config/env.ts, apps/api/src/swagger.ts, apps/api/prisma*, apps/api/Dockerfile, docker-compose.yml, .github/workflows/*.yml</file>
+  </read-first>
+
+  <tasks>
+    <task order="1" id="T0.3" story="HU-03" jira="NEXOEDU-15" points="3" branch="chore/15-lint-test-local-setup" pr-title="chore(repo): add eslint, prettier, jest and local setup guide [NEXOEDU-15]" due="2026-12-09">
+      <goal>Que pnpm lint, pnpm test y pnpm format funcionen de verdad y el CI los ejecute. Es el PRIMER PR del sprint: todos los demás dependen de él.</goal>
+      <steps>
+        <step>ESLint flat config en la raíz (eslint.config.mjs) con typescript-eslint recomendado + eslint-config-prettier; eslint-config-next para apps/web.</step>
+        <step>Reglas: no-console=warn (excepto main.ts y scripts/), @typescript-eslint/no-explicit-any=error, no-restricted-imports que prohíba importar PrismaClient desde "**/generated/**" fuera de src/core/prisma y src/tenant-platform.</step>
+        <step>.prettierrc: singleQuote true, printWidth 100, trailingComma all. Scripts raíz format y format:check.</step>
+        <step>Script lint en apps/api y apps/web. Formatear el código existente en un commit aparte ("style: format codebase").</step>
+        <step>Jest en apps/api (ts-jest, testRegex .spec.ts, rootDir src). Pasar TODOS los casos de test/env.test.ts (node:test) a src/config/env.spec.ts y borrar el viejo. Motivo: el TypeScript nativo de Node no soporta decoradores de NestJS. Explicarlo en el PR.</step>
+        <step>Vitest en apps/web (jsdom + @testing-library/react), script test, una prueba simple.</step>
+        <step>README (en inglés, regla de Habith): sección "Getting started in 10 minutes" (Node 22, corepack enable, pnpm install, copiar .env.example, docker compose up db, pnpm --filter api db:migrate:core, pnpm dev) y "Problemas comunes en Windows".</step>
+        <step>Comentar cada variable de apps/api/.env.example y apps/web/.env.example.</step>
+      </steps>
+      <acceptance>
+        <criterion>CI ejecuta lint y test reales y pasa en verde.</criterion>
+        <criterion>Un PR de prueba con un any explícito falla el lint (verificarlo y contarlo en el PR).</criterion>
+        <criterion>Las cinco personas corren el proyecto en local (onboarding de 30 min el jueves 10).</criterion>
+      </acceptance>
+      <handoff>Avisar a todo el equipo cuando se mergee: desde ese momento todos hacen rebase.</handoff>
+    </task>
+
+    <task order="2" id="T0.2" story="HU-02" jira="NEXOEDU-14" points="5" due="2026-12-10">
+      <goal>YA IMPLEMENTADO en el PR #6 (basic auth en /docs y /docs-json, apagado en producción sin credenciales, pruebas). Solo verificar y cerrar.</goal>
+      <steps>
+        <step>Confirmar con Habith que SWAGGER_USER y SWAGGER_PASSWORD están en Render.</step>
+        <step>Verificar en Render: /docs sin credenciales → 401, con credenciales → Swagger; /health ok.</step>
+        <step>Mover HU-02 a Hecho en Jira si los 4 criterios se cumplen.</step>
+      </steps>
+      <handoff>Pedir a Habith que cargue SWAGGER_USER y SWAGGER_PASSWORD en Render ANTES de mergear.</handoff>
+      <do-not-touch>CORS (es HU-12 en S1).</do-not-touch>
+    </task>
+
+    <task order="3" id="T0.5" story="HU-06" jira="NEXOEDU-18" points="5" branch="feat/18-core-prisma-schema" pr-title="feat(api): add core prisma schema and first migration [NEXOEDU-18]" due="2026-12-11">
+      <goal>Crear las tablas Core de S0 con migraciones versionadas y dejar CorePrismaService.</goal>
+      <depends-on>T0.3 mergeado. Diagrama public de Jorge (PR borrador del jueves 10). Si no llega, usar contratos.md §3.2 tal cual.</depends-on>
+      <steps>
+        <step>Mover prisma/schema.prisma a prisma/core/schema.prisma con output "../../src/generated/core". Renombrar prisma.config.ts a prisma.core.config.ts (schema prisma/core/schema.prisma, migrations prisma/core/migrations, url DIRECT_URL).</step>
+        <step>Modelos y enums de contratos.md §3.2 marcados [S0]: users, tenants, tenant_memberships, student_profiles, refresh_tokens, one_time_tokens, audit_logs, tenant_migration_runs, document_types, genders, grades, localities, neighborhoods. @@map/@map snake_case, @db.Uuid, @db.Timestamptz(3), todos los UNIQUE e índices del contrato.</step>
+        <step>Generar 0001 con prisma migrate dev --config prisma.core.config.ts --name core_init. Agregar a mano en el SQL el CHECK de tenants.schema_name (^tenant_[0-9a-f]{12}$) y el índice único parcial CREATE UNIQUE INDEX ... ON tenant_memberships (user_id) WHERE status = 'ACTIVE' (contratos.md §3.2.1), con comentarios que expliquen por qué se editan. Prueba: una segunda membresía ACTIVE del mismo usuario falla; una DISABLED sí se permite. Revisar que no haya nada propio de Supabase.</step>
+        <step>Mover src/prisma a src/core/prisma: PrismaService → CorePrismaService, PrismaModule global. JSDoc en español. Actualizar HealthController e imports.</step>
+        <step>Scripts: db:generate, db:migrate:core, db:migrate:core:dev. Quitar db:migrate:deploy y actualizar todos sus usos: .github/workflows/deploy-api.yml, etapa migrator del Dockerfile, docker-compose.yml, docs/deploy.md, README.</step>
+        <step>ci.yml: servicio postgres:17-alpine y paso pnpm --filter api db:migrate:core (DIRECT_URL del servicio) antes de los tests.</step>
+      </steps>
+      <contract-provides>Tablas Core S0, CorePrismaService (src/core/prisma), scripts db:generate y db:migrate:core, Postgres disponible en CI.</contract-provides>
+      <acceptance>
+        <criterion>prisma migrate deploy crea las tablas en local, en CI y en Supabase (workflow Deploy API en verde).</criterion>
+        <criterion>El SQL de la migración no usa funciones ni extensiones de proveedor.</criterion>
+        <criterion>Incluye users, roles (enum), tenants, memberships, refresh tokens, audit logs y catálogos.</criterion>
+      </acceptance>
+      <handoff>Avisar a Oscar en cuanto se mergee (su seed depende de esto).</handoff>
+      <do-not-touch>Modelos tenant (S1), autenticación (S1), datos de catálogos (Oscar).</do-not-touch>
+    </task>
+    <task order="4" id="T0.6b" story="HU-07 (endpoint)" jira="NEXOEDU-19" branch="feat/19-catalogs-endpoint" pr-title="feat(api): add catalogs endpoint and validation service [NEXOEDU-19]" due="2026-12-13">
+      <depends-on>T0.5 (tuya) y el seed de Oscar (T0.6).</depends-on>
+      <steps>
+        <step>src/core/catalogs/: CatalogsModule, CatalogsRepository (CorePrismaService), CatalogService (getAll con caché en memoria; assertValid que lanza BadRequest si un código no existe o el barrio no es de la localidad), CatalogsController GET /catalogs. Tipos desde @nexoedu/shared/catalogs.</step>
+        <step>Pruebas unitarias de assertValid (barrio de otra localidad → error).</step>
+      </steps>
+      <acceptance>GET /catalogs responde en Render con los catálogos de Oscar.</acceptance>
+    </task>
+  </tasks>
+</assignment>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 0 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-0.md -->
+<assignment sprint="0" name="Fundaciones" person="José" role="Frontend" start="2026-12-09" end="2026-12-13">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-0.md (T0.9)</file>
+    <file>docs/plans/contratos.md (§2.2, §8)</file>
+    <file>apps/web/AGENTS.md y node_modules/next/dist/docs/ (Next 16)</file>
+  </read-first>
+
+  <tasks>
+    <task order="1" id="T0.9" story="HU-58" jira="NEXOEDU-70" points="5" branch="feat/70-design-system" pr-title="feat(web): add design tokens and base components [NEXOEDU-70]" due="paletas: 2026-12-09 · PR: 2026-12-13">
+      <goal>Identidad visual propia y componentes base reutilizables. Desde S1 nadie crea botones, inputs ni colores fuera de esto.</goal>
+      <steps>
+        <step>Miércoles 9: DOS propuestas de paleta a partir de la identidad v1 (navy-600 #142334, green-500 #279b48, yellow-400 #ffea00, surface #f8f9fa) con mejores tonalidades; escala 50–950 por color; contraste AA verificado (texto ≥ 4.5:1). Entregar como imagen o página simple. Habith elige el jueves 10.</step>
+        <step>Tailwind v4 en apps/web (@tailwindcss/postcss). Tokens en app/globals.css con @theme: colores, tipografías (Fredoka para títulos, Inter para UI, con next/font), radios, sombras.</step>
+        <step>Componente BrandStripe (franja tricolor de Barranquilla).</step>
+        <step>Inicializar shadcn/ui (components/ui) y adaptar a los tokens: Button, Input, Select, Table (con paginación), Dialog, Toaster (sonner), Card, Badge, Skeleton, EmptyState, FormField (label + mensaje de error), FreshnessChip (GREEN/YELLOW/RED con texto, no solo color).</step>
+        <step>Props tipadas y JSDoc en español en cada componente propio.</step>
+        <step>Página /design-system con todos los componentes y variantes (sin enlace en el menú).</step>
+        <step>Prueba Vitest de al menos FreshnessChip (muestra el texto correcto por estado).</step>
+      </steps>
+      <contract-provides>components/ui/* y tokens de globals.css; FreshnessChip recibe 'GREEN' | 'YELLOW' | 'RED' (el tipo FreshnessLight llega a shared en S2; por ahora defínelo local con un TODO(T2.11)).</contract-provides>
+      <acceptance>
+        <criterion>Paleta derivada del logo con mejores tonos, tipografía y espaciado como tokens de Tailwind.</criterion>
+        <criterion>Incluye button, input, select, table, modal, toast, card, freshness chip y empty state.</criterion>
+        <criterion>La vitrina muestra todos los componentes en el preview de Vercel.</criterion>
+      </acceptance>
+      <do-not-touch>apps/api. next.config.ts (en S1 se agregan rewrites y cabeceras).</do-not-touch>
+    </task>
+  </tasks>
+</assignment>

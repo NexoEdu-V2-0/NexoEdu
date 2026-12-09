@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 1 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-1.md -->
+<assignment sprint="1" name="Auth + Multitenancy" person="Daniel" role="Backend" start="2026-12-14" end="2026-12-20">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-1.md (T1.1, T1.3, T1.4, T1.6, T1.8, T1.13)</file>
+    <file>docs/plans/contratos.md (§3.2, §5, §6, §7 MailService/OneTimeTokenService/ProvisioningService, §9)</file>
+    <file>docs/decisions/0006-estrategia-prisma-tenants.md</file>
+  </read-first>
+
+  <tasks>
+    <task order="1" id="T1.1" story="HU-18 (parte 1)" jira="NEXOEDU-30" branch="feat/30-request-context" pr-title="feat(api): add request context with correlation id [NEXOEDU-30]" due="2026-12-14 mediodía">
+      <goal>PR pequeño y rápido: Habith y Daniel lo necesitan el mismo lunes.</goal>
+      <steps>
+        <step>src/common/context/request-context.ts con AsyncLocalStorage y la interfaz exacta de contratos.md §5.2 (get, getUserOrThrow, getTenantOrThrow).</step>
+        <step>RequestContextMiddleware global: correlationId = cabecera x-correlation-id si es UUID válido, si no randomUUID(); lo devuelve en la cabecera de respuesta; guarda ip (req.ip).</step>
+      </steps>
+      <tests>Dos peticiones simultáneas no comparten contexto; cabecera inválida genera un UUID nuevo.</tests>
+      <handoff>Avisar a Jorge en cuanto se mergee (HU-12 lo usa).</handoff>
+    </task>
+    <task order="2" id="T1.3" story="HU-10" jira="NEXOEDU-22" points="5" branch="feat/22-login-jwt-refresh" pr-title="feat(api): add login with jwt and rotating refresh token [NEXOEDU-22]" due="2026-12-15">
+      <goal>Login seguro con access token corto en memoria del front y refresh rotatorio y revocable en cookie.</goal>
+      <depends-on>T1.1 (tuya) para auditar con IP y correlationId.</depends-on>
+      <steps>
+        <step>src/core/users: UsersRepository (findByEmail, findById, findActiveMembershipWithTenant: solo status ACTIVE; nunca hay más de una).</step>
+        <step>src/core/auth: AuthModule, AuthController, AuthService, TokenService (@nestjs/jwt, HS256), RefreshTokenRepository, PasswordHasher (argon2, Argon2id).</step>
+        <step>env.ts: JWT_ACCESS_SECRET (error si &lt; 32 caracteres o si en production es igual al de .env.example), JWT_ISSUER, JWT_AUDIENCE, JWT_ACCESS_TTL_SECONDS, REFRESH_TOKEN_TTL_DAYS, COOKIE_SECURE. Documentar en .env.example, render.yaml y contratos.md §9.</step>
+        <step>POST /auth/login: normaliza correo; si el usuario no existe corre igual un argon2.verify contra un hash fijo (tiempo constante); exige user ACTIVE y, si no es superadmin, membresía y colegio ACTIVE. 401 INVALID_CREDENTIALS "Correo o contraseña incorrectos." para todos los fallos. Respuesta LoginResponse + cookie nx_refresh (HttpOnly, Secure según COOKIE_SECURE, SameSite=Strict, Path=/, Max-Age).</step>
+        <step>Refresh token: randomBytes(32) base64url; BD guarda SHA-256. POST /auth/refresh rota (revoca el actual, crea uno con el mismo session_id y replaced_by_id). Reuso de uno revocado: revoca TODAS las sesiones del usuario, audita AUTH_REFRESH_REUSE, 401.</step>
+        <step>POST /auth/logout revoca la familia y borra la cookie. GET /me devuelve SessionUser (mustConsent=false hasta S2).</step>
+        <step>Seed: superadmin desde SEED_SUPERADMIN_EMAIL/PASSWORD si no existe (no sobrescribe).</step>
+        <step>Tipos LoginRequest, LoginResponse, SessionUser en packages/shared/src/auth.ts. ErrorCode INVALID_CREDENTIALS.</step>
+        <step>Auditar AUTH_LOGIN, AUTH_LOGIN_FAILED, AUTH_LOGOUT con AuditService (si T1.2 aún no está, deja TODO(T1.2)).</step>
+      </steps>
+      <tests>e2e: login ok; credenciales malas (mismo mensaje exista o no el correo); refresh rota y el viejo deja de servir; reuso revoca todo; logout invalida; JWT con aud/iss distinto rechazado; hash empieza por $argon2id$; cookie con HttpOnly y SameSite=Strict.</tests>
+      <acceptance source="Jira HU-10">Los 9 criterios de la historia.</acceptance>
+      <handoff>Avisar a José (login) y a Oscar (cliente) cuando esté en develop. Pedir a Habith JWT_ACCESS_SECRET y SEED_SUPERADMIN_* en Render y en el environment pruebas.</handoff>
+    </task>
+
+    <task order="3" id="T1.4" story="HU-11" jira="NEXOEDU-23" points="3" branch="feat/23-roles-guards" pr-title="feat(api): add global jwt and roles guards [NEXOEDU-23]" due="2026-12-16">
+      <goal>Todo privado por defecto; cada rol accede solo a lo suyo.</goal>
+      <steps>
+        <step>src/common/decorators: @Public(), @Roles(...roles), @CurrentUser().</step>
+        <step>src/common/guards: JwtAuthGuard global (APP_GUARD) que valida firma, iss, aud, exp y llena RequestContext.user; RolesGuard global.</step>
+        <step>Marcar @Public(): /health, /catalogs, /auth/login, /auth/refresh.</step>
+        <step>Rol efectivo: is_super_admin → SUPER_ADMIN; si no, membership.role (Role de @nexoedu/shared).</step>
+      </steps>
+      <tests>Sin token → 401; estudiante en ruta de admin → 403; superadmin en ruta de superadmin → 200. Dejar it.todo para "estudiante pide registro ajeno → 404" (se completa en S2).</tests>
+      <acceptance source="Jira HU-11">Criterios 1 a 3; el 4 queda como it.todo enlazado a S2.</acceptance>
+      <handoff>Sigue T1.6 (TenantGuard) después de estos guards.</handoff>
+    </task>
+
+    <task order="4" id="T1.6" story="HU-18" jira="NEXOEDU-30" points="5" branch="feat/30-tenant-guard" pr-title="feat(api): resolve tenant per request from membership [NEXOEDU-30]" due="2026-12-17">
+      <depends-on>T1.4 (JwtAuthGuard llena RequestContext.user).</depends-on>
+      <steps>
+        <step>Decorador @TenantScoped() y TenantGuard en src/tenant-platform/tenant-resolver.guard.ts: con RequestContext.user busca su membresía ACTIVE (única) y el colegio en Core (caché 30 s por usuario), exige ambos ACTIVE, llena RequestContext.tenant {id, schemaName, accessMode:'NORMAL'}.</step>
+        <step>Superadmin en ruta @TenantScoped → 403 (el acceso contextual es S4). Cualquier excepción → 403 FORBIDDEN (fail closed). Auditar CROSS_TENANT_DENIED cuando aplique.</step>
+        <step>Ignorar por completo cualquier X-Tenant-Id o tenantId enviado por el cliente.</step>
+      </steps>
+      <tests>100 peticiones intercaladas de dos colegios leen cada una su schemaName; membresía DISABLED → 403; error de BD simulado → 403.</tests>
+      <acceptance source="Jira HU-18 y HU-12 (fail closed)">Tenant desde la membresía; contexto por AsyncLocalStorage; sin mezcla bajo concurrencia; deniega si no se puede resolver.</acceptance>
+    </task>
+    <task order="5" id="T1.8" story="HU-22" jira="NEXOEDU-34" points="8" branch="feat/34-school-provisioning" pr-title="feat(api): add school registration with automatic provisioning [NEXOEDU-34]" due="2026-12-18">
+      <goal>El superadmin registra un colegio y queda listo sin pasos manuales.</goal>
+      <depends-on>T1.4, T1.5 (TenantMigrator), T1.7 (TenantPrismaFactory), CatalogService.</depends-on>
+      <steps>
+        <step>src/core/tenants: TenantsModule, Controller, Service, Repository. CreateTenantDto implements CreateTenantRequest (name, daneCode 12 dígitos, localityId, neighborhoodId de esa localidad, adminEmail). Tipos TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest en packages/shared/src/tenants.ts.</step>
+        <step>POST /tenants (@Roles SUPER_ADMIN): tenants PROVISIONING con schema_name = 'tenant_' + randomBytes(6).toString('hex'); usuario admin PENDING_ACTIVATION + membresía INSTITUTION_ADMIN; responde 202 y lanza ProvisioningService.provision(id) sin await (comentar que en S3 pasa a cola). DANE o slug repetido → 409.</step>
+        <step>src/tenant-platform/provisioning/provisioning.service.ts: pasos idempotentes, cada uno comprueba si ya está hecho: createSchema (valida regex ^tenant_[0-9a-f]{12}$ Y cita el identificador; usa la conexión de DIRECT_URL) → TenantMigrator.migrateSchema → createGraduatesCampaign (vacío: // TODO(HU-46, S3)) → inviteAdmin → markActive. Si falla: status ERROR + provisioning_error corto sin datos sensibles. POST /tenants/:id/retry-provisioning.</step>
+        <step>src/infrastructure/mail: interfaz MailService, tipo MailTemplate, ConsoleMailAdapter (imprime destinatario, plantilla y enlace; en production enmascara el correo, ej. a***@dominio). MAIL_PROVIDER=console, WEB_BASE_URL en env.ts.</step>
+        <step>src/core/auth/one-time-token.service.ts: issue(userId, purpose, ttl) invalida los anteriores del mismo propósito y devuelve el token en claro una vez; consume(token, purpose). Enlace ${WEB_BASE_URL}/activate/&lt;token&gt; (72 h).</step>
+        <step>Auditar TENANT_CREATED y ADMIN_INVITED.</step>
+      </steps>
+      <tests>e2e: alta completa crea schema migrado y queda ACTIVE; reintentar tras un fallo simulado no duplica schema, usuario ni membresía; schema_name inválido detiene el proceso; DANE duplicado → 409; solo SA puede crear.</tests>
+      <acceptance source="Jira HU-22">Los 5 criterios (la campaña Graduados queda como paso pendiente documentado hasta S3).</acceptance>
+      <handoff>Avisar a Oscar (formulario) y a Jorge (fixtures de HU-20 pueden usar este servicio).</handoff>
+    </task>
+
+    <task order="6" id="T1.13" story="HU-23 (back)" jira="NEXOEDU-35" points="1" branch="feat/35-school-list-api" pr-title="feat(api): add paginated school list and detail [NEXOEDU-35]" due="2026-12-18">
+      <steps>
+        <step>GET /tenants (SA): PageResult&lt;TenantSummary&gt; con search (nombre o DANE), status, localityId; paginación y orden en el servidor.</step>
+        <step>GET /tenants/:id (SA): TenantDetail con admins, studentCount (count en el schema del colegio con forSchema, solo si ACTIVE) y schemaVersion.</step>
+      </steps>
+      <acceptance source="Jira HU-23">Filtro y paginación en el servidor; el detalle muestra admins, número de estudiantes y estado del schema.</acceptance>
+      <handoff>Avisar a José.</handoff>
+    </task>
+  </tasks>
+  <do-not-touch>src/tenant-platform/tenant-prisma.factory.ts y migrations/ (Jorge); src/common/filters, throttling y audit (Jorge); apps/web.</do-not-touch>
+</assignment>

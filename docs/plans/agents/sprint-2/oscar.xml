@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 2 · Oscar. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md -->
+<assignment sprint="2" name="Estudiantes + carga masiva" person="Oscar" role="Datos y analítica, apoyo frontend" start="2026-12-21" end="2026-12-27">
+  <tasks>
+    <task order="1" id="T2.6f" story="HU-31 (front)" jira="NEXOEDU-43" branch="feat/43-consent-screen" pr-title="feat(web): add data consent screen [NEXOEDU-43]" due="2026-12-23">
+      <steps>
+        <step>app/(app)/consent/page.tsx: política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
+        <step>El layout redirige a /consent a todo estudiante con mustConsent.</step>
+      </steps>
+    </task>
+    <task order="2" id="T2.10f" story="HU-30 (front)" jira="NEXOEDU-42" branch="feat/42-student-profile-page" pr-title="feat(web): add student profile page [NEXOEDU-42]" due="2026-12-24">
+      <depends-on>GET /me/student de Daniel (T2.10b); antes, datos simulados con TODO(T2.10b).</depends-on>
+      <steps>
+        <step>/student/profile: datos personales, de contacto y académicos con FreshnessChip y el texto "Tus datos se actualizaron hace N días".</step>
+        <step>Hook useMyStudent en features/students/api.ts. Skeleton, EmptyState y toastApiError. Funciona en 360 px.</step>
+      </steps>
+      <acceptance source="Jira HU-30">El estudiante ve sus datos y su semáforo; un egresado sigue entrando.</acceptance>
+    </task>
+    <task order="3" id="T2.16f" story="HU-24 (front)" jira="NEXOEDU-36" branch="feat/36-school-admins-ui" pr-title="feat(web): add school admin management section [NEXOEDU-36]" due="2026-12-26">
+      <depends-on>Endpoints de Daniel (T2.16b).</depends-on>
+      <steps>
+        <step>Sección Administradores en /superadmin/schools/[id]: tabla, alta en Dialog (correo), activar/desactivar con confirmación, reenviar invitación.</step>
+      </steps>
+    </task>
+    <task order="4" id="T2.e2e" due="2026-12-27">
+      <goal>Ejecutar la prueba de punta a punta de sprint-2.md en Vercel + Render + Brevo y reportar los fallos.</goal>
+    </task>
+  </tasks>
+</assignment>
