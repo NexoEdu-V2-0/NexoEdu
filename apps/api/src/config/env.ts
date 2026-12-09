@@ -15,6 +15,11 @@ export interface AppConfig {
   corsOrigins: string[];
   /** Si se publica la documentación Swagger en /docs. */
   swaggerEnabled: boolean;
+  /**
+   * Usuario y contraseña para entrar a Swagger (autenticación básica).
+   * Si es `null`, Swagger queda abierto (solo se permite fuera de producción).
+   */
+  swaggerAuth: { user: string; password: string } | null;
 }
 
 /**
@@ -41,23 +46,46 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   // Swagger: se decide con SWAGGER_ENABLED. Si no se define, se publica en
   // desarrollo y se oculta en producción (para no exponer las rutas internas).
-  const swaggerEnabled =
+  let swaggerEnabled =
     env.SWAGGER_ENABLED !== undefined
       ? env.SWAGGER_ENABLED === 'true'
       : env.NODE_ENV !== 'production';
 
-  return { port, databaseUrl, corsOrigins, swaggerEnabled };
+  // Credenciales de Swagger: se usan solo si vienen las dos.
+  const swaggerUser = env.SWAGGER_USER?.trim() ?? '';
+  const swaggerPassword = env.SWAGGER_PASSWORD ?? '';
+  const swaggerAuth =
+    swaggerUser && swaggerPassword ? { user: swaggerUser, password: swaggerPassword } : null;
+
+  // Seguridad (OWASP A02): en producción Swagger nunca queda abierto a cualquiera.
+  // Si está encendido pero sin usuario y contraseña, lo apagamos en vez de exponerlo.
+  if (swaggerEnabled && !swaggerAuth && env.NODE_ENV === 'production') {
+    console.warn(
+      'SWAGGER_ENABLED=true sin SWAGGER_USER y SWAGGER_PASSWORD: Swagger queda apagado en producción.',
+    );
+    swaggerEnabled = false;
+  }
+
+  return { port, databaseUrl, corsOrigins, swaggerEnabled, swaggerAuth };
 }
 
 /**
  * Indica si un origen está permitido por la lista de CORS.
- * Un `*` en la lista equivale a "cualquier texto", por ejemplo
- * `https://nexoedu-*.vercel.app` acepta todos los previews de Vercel.
+ *
+ * Un `*` en la lista acepta SOLO letras, números y guiones (un trozo de un
+ * subdominio). Por ejemplo `https://nexoedu-*-nexo-edu.vercel.app` acepta los
+ * previews de nuestro equipo de Vercel, pero no `https://evil.com/x.vercel.app`
+ * ni subdominios con puntos. Así un comodín no abre la puerta a sitios ajenos
+ * (OWASP A01).
  */
 export function isOriginAllowed(origin: string, allowed: string[]): boolean {
   return allowed.some((pattern) => {
-    // Escapamos los caracteres especiales de regex y convertimos `*` en `.*`.
-    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-    return new RegExp(`^${escaped}$`).test(origin);
+    // 1. Escapamos los caracteres especiales de regex para tomarlos literal.
+    // 2. Cambiamos cada `*` por "una o más letras, números o guiones".
+    const escaped = pattern
+      .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '[a-z0-9-]+');
+    // Comparamos sin distinguir mayúsculas: los dominios no las distinguen.
+    return new RegExp(`^${escaped}$`, 'i').test(origin);
   });
 }

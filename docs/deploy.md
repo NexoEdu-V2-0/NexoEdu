@@ -25,6 +25,7 @@ o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
 | Render | `CORS_ORIGINS` | URL de Vercel y el patrón de sus previews, separados por coma |
 | Render | `NODE_ENV` | `production` (ya viene en `render.yaml`) |
 | Render | `SWAGGER_ENABLED` | `true` en pruebas (ya viene en `render.yaml`); `false` en producción |
+| Render | `SWAGGER_USER` y `SWAGGER_PASSWORD` | Usuario y contraseña para entrar a `/docs`; sin ellos Swagger queda apagado |
 | Vercel | `API_URL` | URL pública de la API en Render |
 | GitHub, environment `pruebas` | `DIRECT_URL` | Supabase, *Session pooler* (puerto 5432) |
 | GitHub, environment `pruebas` | `RENDER_DEPLOY_HOOK_URL` | Deploy Hook del servicio en Render |
@@ -58,9 +59,12 @@ Si la migración falla, la API anterior sigue funcionando.
 La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
 `/docs-json` (especificación en JSON). La controla `SWAGGER_ENABLED`:
 
-- **Pruebas:** `true`, para que el equipo pruebe los endpoints desde el navegador.
+- **Pruebas:** `true`, para que el equipo pruebe los endpoints desde el navegador,
+  protegido con `SWAGGER_USER` y `SWAGGER_PASSWORD` (el navegador pide usuario y contraseña).
 - **Producción (Alcaldía):** `false`, para no exponer las rutas internas.
 - Si no se define, se publica en desarrollo y se oculta cuando `NODE_ENV=production`.
+- Con `NODE_ENV=production`, si está en `true` pero faltan `SWAGGER_USER` o
+  `SWAGGER_PASSWORD`, la API lo apaga y deja un aviso en el log. Nunca queda abierto.
 
 ## Previews por PR
 
