@@ -5,12 +5,12 @@
     <file>docs/plans/agents/_common.xml</file>
     <file>docs/plans/sprint-1.md (T1.10, T1.11, T1.13)</file>
     <file>docs/plans/contratos.md (§2.2, §5 sesión y páginas por rol, §6.2, §8)</file>
-    <file>apps/web/AGENTS.md y node_modules/next/dist/docs/ (proxy.ts, rewrites, headers en Next 16)</file>
+    <file>docs/decisions/0011-frontend-react-vite-spa.md (proxy /api y cabeceras en vercel.json y nginx; rutas con React Router)</file>
   </read-first>
   <tasks>
     <task order="1" id="T1.11" story="HU-59" jira="NEXOEDU-71" points="3" branch="feat/71-role-layout" pr-title="feat(web): add role-based layout and navigation [NEXOEDU-71]" due="2026-12-15">
       <steps>
-        <step>app/(app)/layout.tsx: sidebar en escritorio, menú desplegable en móvil, cabecera con nombre del colegio y menú de usuario, BrandStripe.</step>
+        <step>src/layouts/AppLayout.tsx con &lt;Outlet /&gt;, hijo de RequireAuth en src/router.tsx: sidebar en escritorio, menú desplegable en móvil, cabecera con nombre del colegio y menú de usuario, BrandStripe.</step>
         <step>components/layout/nav-items.ts: un arreglo por rol (SUPER_ADMIN, INSTITUTION_ADMIN, STUDENT) con label en español, href e ícono lucide. Las pantallas futuras solo agregan entradas aquí.</step>
         <step>Página de inicio por rol con EmptyState provisional. Si el rol no corresponde a la sección (/admin/* siendo estudiante), redirige a su inicio.</step>
         <step>Mientras no exista la sesión real, usar un usuario falso con TODO(T1.10).</step>
@@ -20,10 +20,10 @@
     <task order="2" id="T1.10" story="HU-13" jira="NEXOEDU-25" points="3" branch="feat/25-login-session" pr-title="feat(web): add login screen and session handling [NEXOEDU-25]" due="2026-12-17">
       <depends-on>T1.12 de Oscar (apiFetch, token-store). Contra la API real desde que T1.3 esté en develop.</depends-on>
       <steps>
-        <step>next.config.ts: rewrites /api/:path* → ${API_URL}/:path*; headers con CSP (default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'), X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin. Si Next 16 necesita scripts inline, usar nonce según su guía; no agregar 'unsafe-inline' a script-src.</step>
+        <step>Cabeceras de seguridad IGUALES en apps/web/vercel.json (bloque headers, source /(.*)) y en apps/web/nginx/default.conf.template (add_header ... always). El rewrite /api ya existe. CSP (default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'), X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin. El build de Vite no usa scripts en línea: no agregar 'unsafe-inline' a script-src y revisar en el preview que la consola no muestre errores de CSP.</step>
         <step>lib/auth/session.tsx: SessionProvider + useSession (contratos.md §8). Al montar llama POST /api/auth/refresh; guarda token en token-store; renueva 60 s antes de expiresIn.</step>
-        <step>app/(public)/login/page.tsx: react-hook-form + zod (LoginRequest), error genérico del backend, botón con carga, redirección por rol (contratos.md §5) o al parámetro next si es una ruta interna.</step>
-        <step>proxy.ts (Next 16): ruta privada sin cookie nx_refresh → /login?next=&lt;ruta&gt;.</step>
+        <step>src/pages/public/LoginPage.tsx (ruta /login): react-hook-form + zod (LoginRequest), error genérico del backend, botón con carga, redirección por rol (contratos.md §5) o al parámetro redirectTo si es una ruta interna (empieza por / y no por //).</step>
+        <step>src/routes/RequireAuth.tsx: mientras la sesión carga (refresh inicial) muestra un cargando; sin sesión → &lt;Navigate to="/login?redirectTo=&lt;ruta&gt;" replace /&gt;; con sesión → &lt;Outlet /&gt;. La cookie nx_refresh es HttpOnly: el front no la lee, solo mira el resultado del refresh.</step>
         <step>Logout en el menú de usuario: POST /api/auth/logout, limpiar sesión, ir a /login.</step>
       </steps>
       <tests>Vitest del formulario (validaciones) y de la función de redirección por rol. Prueba manual en el preview de Vercel contra Render descrita en el PR.</tests>

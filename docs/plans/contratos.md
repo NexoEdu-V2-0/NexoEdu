@@ -101,28 +101,38 @@ modules/students/
 
 ```
 apps/web/
-├── app/
-│   ├── (public)/login/ · activate/[token]/ · forgot-password/ · reset-password/[token]/ · page.tsx (landing S4)
-│   ├── (app)/layout.tsx              # layout con menú por rol [S1 · HU-59]
-│   ├── (app)/superadmin/schools/…    [S1 · HU-22/23]
-│   ├── (app)/superadmin/campaigns/…  [S3]
-│   ├── (app)/superadmin/dashboard/   [S4 · HU-55]
-│   ├── (app)/admin/students/…        [S2]
-│   ├── (app)/admin/imports/          [S2 · HU-40]
-│   ├── (app)/admin/campaigns/…       [S3]
-│   ├── (app)/admin/dashboard/        [S4 · HU-54]
-│   ├── (app)/student/profile/        [S2 · HU-30]
-│   ├── (app)/student/campaigns/      [S3 · HU-44]
-│   ├── (app)/consent/                [S2 · HU-31]
-│   └── design-system/page.tsx        # vitrina de componentes [S0 · HU-58]
-├── components/ui/                    # componentes base (shadcn/ui adaptados) [S0]
-├── components/layout/                # sidebar, header, campana [S1/S3]
-├── features/<dominio>/               # api.ts (hooks TanStack Query), componentes del dominio
-├── lib/api/client.ts                 # apiFetch [S1 · HU-60]
-├── lib/auth/session.tsx              # SessionProvider (token en memoria) [S1 · HU-13]
-├── proxy.ts                          # protección de rutas (en Next 16 reemplaza a middleware.ts) [S1 · HU-13]
-└── next.config.ts                    # rewrite /api → API_URL + cabeceras de seguridad [S1]
+├── index.html
+├── vite.config.ts                    # proxy /api en local (lee API_URL) + config de Vitest
+├── vercel.json                       # rewrite /api → Render, fallback a index.html y cabeceras de seguridad [S0; cabeceras S1 · HU-13]
+├── nginx/default.conf.template       # lo mismo que vercel.json, para Docker/Alcaldía [S0; cabeceras S1 · HU-13]
+└── src/
+    ├── main.tsx                      # providers: QueryClient, SessionProvider, RouterProvider
+    ├── router.tsx                    # TODAS las rutas en un solo lugar (createBrowserRouter)
+    ├── index.css                     # Tailwind v4 + tokens @theme [S0 · HU-58]
+    ├── config/env.ts                 # única lectura de import.meta.env (solo VITE_*), si algún día hace falta
+    ├── routes/RequireAuth.tsx        # protección de rutas privadas [S1 · HU-13]
+    ├── routes/RequireRole.tsx        # /admin/* solo admin, etc. [S1 · HU-59]
+    ├── layouts/AppLayout.tsx         # layout con menú por rol (<Outlet />) [S1 · HU-59]
+    ├── pages/public/                 # LoginPage · ActivatePage (/activate/:token) · ForgotPasswordPage · ResetPasswordPage (/reset-password/:token) · LandingPage (S4)
+    ├── pages/superadmin/schools/…    [S1 · HU-22/23]
+    ├── pages/superadmin/campaigns/…  [S3]
+    ├── pages/superadmin/DashboardPage.tsx [S4 · HU-55]
+    ├── pages/admin/students/…        [S2]
+    ├── pages/admin/ImportsPage.tsx   [S2 · HU-40]
+    ├── pages/admin/campaigns/…       [S3]
+    ├── pages/admin/DashboardPage.tsx [S4 · HU-54]
+    ├── pages/student/ProfilePage.tsx [S2 · HU-30]
+    ├── pages/student/CampaignsPage.tsx [S3 · HU-44]
+    ├── pages/ConsentPage.tsx         [S2 · HU-31]
+    ├── pages/DesignSystemPage.tsx    # vitrina de componentes, ruta /design-system [S0 · HU-58]
+    ├── components/ui/                # componentes base (shadcn/ui adaptados) [S0]
+    ├── components/layout/            # sidebar, header, campana [S1/S3]
+    ├── features/<dominio>/           # api.ts (hooks TanStack Query), componentes del dominio
+    ├── lib/api/client.ts             # apiFetch [S1 · HU-60]
+    └── lib/auth/session.tsx          # SessionProvider (token en memoria) [S1 · HU-13]
 ```
+
+Convención: una página es un componente `XxxPage.tsx` dentro de `src/pages/` y se registra en `src/router.tsx`. Las rutas privadas van como hijas de `RequireAuth` → `AppLayout`. Las públicas, fuera.
 
 ### 2.3 Paquete compartido (`packages/shared`, nombre `@nexoedu/shared`) [S0 esqueleto · crece cada sprint]
 
@@ -278,7 +288,7 @@ Reglas de migraciones: nunca editar una migración ya mergeada; cambios destruct
 - **Cookie**: `nx_refresh`, `HttpOnly`, `Secure` (salvo `COOKIE_SECURE=false` en local), `SameSite=Strict`, `Path=/`. La pone la API; el navegador la ve en el dominio del front porque todo pasa por el proxy `/api`.
 - **Contraseñas**: Argon2id (paquete `argon2`). Mínimo 10 caracteres y fuera de la lista de contraseñas comunes (S3 · HU-15).
 - **Rol efectivo**: `is_super_admin` → `SUPER_ADMIN`; si no, el `role` de su única membresía `ACTIVE`. Si no tiene membresía activa o el colegio no está activo, no hay login (mensaje genérico).
-- **Front**: el access token vive **solo en memoria** (React context). Al cargar la app se llama `POST /api/auth/refresh` para recuperar la sesión. `proxy.ts` solo revisa si existe la cookie `nx_refresh` para redirigir a `/login`; la seguridad real la pone la API.
+- **Front**: el access token vive **solo en memoria** (React context). Al cargar la app se llama `POST /api/auth/refresh` para recuperar la sesión. Mientras ese refresh responde, `RequireAuth` muestra un cargando. Si termina sin sesión, redirige a `/login?redirectTo=<ruta>`. La cookie es `HttpOnly`, así que el front no la puede leer: solo sabe si hay sesión por la respuesta del refresh. La seguridad real la pone la API.
 - **Páginas de inicio por rol**: `SUPER_ADMIN` → `/superadmin/schools`, `INSTITUTION_ADMIN` → `/admin/students`, `STUDENT` → `/student/profile` (o `/consent` si falta consentimiento). En S4 los admin aterrizan en su tablero.
 
 ### 5.1 Guards globales (orden)
@@ -312,7 +322,7 @@ export const RequestContext = {
 
 ### 6.1 Reglas generales
 
-- **Rutas sin prefijo** en la API (`/auth/login`). El navegador siempre llama a `/api/...` en el dominio del front; Next reescribe `/api/:path*` → `${API_URL}/:path*`. En la Alcaldía el proxy inverso hace lo mismo. **El front nunca llama a la API por su URL directa desde el navegador.**
+- **Rutas sin prefijo** en la API (`/auth/login`). El navegador siempre llama a `/api/...` en el dominio del front; quien reenvía `/api/:path*` → `<API>/:path*` es el proxy de Vite en local, `vercel.json` en pruebas y el nginx de la imagen web en Docker/Alcaldía (ADR 0011). **El front nunca llama a la API por su URL directa desde el navegador.**
 - **Validación**: `ValidationPipe` global con `whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`.
 - **Paginación**: query `page` (≥1, por defecto 1), `pageSize` (1–100, por defecto 20), `search`, `sort` (`campo` o `-campo`). Respuesta `PageResult<T> = { items: T[]; page: number; pageSize: number; total: number }`.
 - **Errores** (siempre este cuerpo, nunca stack traces ni nombres de tablas):
@@ -409,15 +419,16 @@ Transacción todo o nada entre `public` y el schema del colegio (HU-27, HU-38): 
 - `lib/auth/session.tsx` [S1 · HU-13]: `SessionProvider`, `useSession(): { user: SessionUser | null; status: 'loading' | 'authenticated' | 'anonymous'; login(); logout() }`.
 - Datos con **TanStack Query**. Llaves: `['tenants', params]`, `['tenant', id]`, `['students', params]`, `['student', id]`, `['me']`, `['catalogs']`, `['imports']`, `['campaigns', params]`, `['notifications']`, `['indicators', scope, params]`.
 - Formularios: `react-hook-form` + `zod`; los mensajes de error en español.
-- Estilos: Tailwind v4 con tokens en `app/globals.css` (`@theme`), componentes base de shadcn/ui en `components/ui/`. **Nunca** `dangerouslySetInnerHTML` ni `innerHTML`.
-- Seguridad (HU-13): `next.config.ts` envía `Content-Security-Policy` sin `unsafe-inline` para scripts, `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`.
+- Estilos: Tailwind v4 (`@tailwindcss/vite`) con tokens en `src/index.css` (`@theme`), componentes base de shadcn/ui en `components/ui/`. **Nunca** `dangerouslySetInnerHTML` ni `innerHTML`.
+- Seguridad (HU-13): `vercel.json` (pruebas) y `nginx/default.conf.template` (Docker/Alcaldía) envían las **mismas** cabeceras: `Content-Security-Policy` sin `unsafe-inline` para scripts, `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`. El build de Vite no mete scripts en línea, así que no hace falta nonce.
+- Rutas: React Router en modo datos (`createBrowserRouter` en `src/router.tsx`). Navegación con `<Link>`/`useNavigate`, parámetros con `useParams` (por ejemplo `/activate/:token`).
 - Gráficas: Recharts [S4]. Mapa: Leaflet + react-leaflet con GeoJSON local [S4].
 
 ---
 
 ## 9. Variables de entorno (registro acumulado)
 
-Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o `next.config.ts`/servidor (web), se documenta en el `.env.example` correspondiente, en `render.yaml` (si aplica) y en esta tabla, todo en el mismo PR.
+Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, en `vite.config.ts`/plantilla de nginx (las del proxy) o `src/config/env.ts` (las `VITE_*`, que quedan públicas en el bundle), se documenta en el `.env.example` correspondiente, en `render.yaml` (si aplica) y en esta tabla, todo en el mismo PR.
 
 | Variable | App | Desde | Ejemplo / valor por defecto | Nota |
 |---|---|---|---|---|
@@ -428,7 +439,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o `next.config
 | `CORS_ORIGINS` | api | S0 | `https://nexoedu-ashen.vercel.app` | Comodín `*` solo cubre `[a-z0-9-]` (HU-12) |
 | `SWAGGER_ENABLED` | api | S0 | `true` en pruebas, `false` en producción | |
 | `SWAGGER_USER`, `SWAGGER_PASSWORD` | api | S0 · HU-02 | — | Obligatorias si Swagger está encendido en `production` |
-| `API_URL` | web | S0 | `http://localhost:3001` | Lo usa el rewrite `/api` |
+| `API_URL` | web | S0 | `http://localhost:3001` (local), `http://api:3001` (Docker) | Destino del proxy `/api` en Vite y nginx. No llega al navegador. En Vercel no existe: el destino está en `vercel.json` |
 | `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD` | api (seed) | S1 · HU-10 | — | Solo para `db:seed`; nunca valores de ejemplo en producción |
 | `JWT_ACCESS_SECRET` | api | S1 · HU-10 | ≥32 caracteres | La API no arranca si es corto o es el valor de ejemplo en `production` |
 | `JWT_ISSUER`, `JWT_AUDIENCE` | api | S1 | `nexoedu-api`, `nexoedu-web` | |
@@ -484,6 +495,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o `next.config
 | 0008 | Transacción de la carga masiva entre public y tenant | HU-38 | Daniel | S2 |
 | 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Jorge/Habith | S2 |
 | 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
+| 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |
 
 ---
 
@@ -491,9 +503,9 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o `next.config
 
 | Pieza | Pruebas (hoy) | Alcaldía (anticipado) |
 |---|---|---|
-| Web | Vercel (rama `develop`), rewrite `/api` → Render | Contenedor `apps/web/Dockerfile` (standalone) detrás del proxy inverso |
+| Web | Vercel (rama `develop`), build estático + `vercel.json` (rewrite `/api` → Render) | Contenedor `apps/web/Dockerfile` (nginx con el build y proxy `/api` → `API_URL`) detrás del proxy inverso |
 | API | Render, contenedor `apps/api/Dockerfile` | El mismo contenedor |
-| Proxy inverso | Lo hace Next (rewrite) | Nginx o Caddy: TLS, HSTS, `/` → web, `/api/` → web (rewrite) o directo a la API quitando `/api` |
+| Proxy inverso | Lo hace Vercel (`vercel.json`) | Nginx o Caddy: TLS, HSTS, `/` y `/api/` → `web:3000` (el nginx de la web reenvía `/api` a la API) |
 | BD | Supabase (solo Postgres) | PostgreSQL 17 estándar, red interna de Docker |
 | Redis | Render Key Value (S2) | Contenedor `redis` interno |
 | Correo | Brevo por HTTP | Brevo o el SMTP de la Alcaldía (solo cambia `MAIL_PROVIDER`) |

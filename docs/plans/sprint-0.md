@@ -8,7 +8,7 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 
 ## Estado al iniciar (9 dic)
 
-- Ya hecho: rama `develop`, ruleset de `main` y `develop`, CI (lint, typecheck, test, build y título del PR), esqueleto NestJS + Next.js, Dockerfiles, `docker-compose.yml`, despliegue funcionando (Vercel `nexoedu-ashen.vercel.app` + Render `nexoedu-api.onrender.com` + Supabase), workflow que migra y despliega.
+- Ya hecho: rama `develop`, ruleset de `main` y `develop`, CI (lint, typecheck, test, build y título del PR), esqueleto NestJS + web (el 9 dic la web pasó de Next.js a React + Vite, ADR 0011), Dockerfiles, `docker-compose.yml`, despliegue funcionando (Vercel `nexoedu-ashen.vercel.app` + Render `nexoedu-api.onrender.com` + Supabase), workflow que migra y despliega.
 - Ya hecho también (8–9 dic, PR #5, #6 y #12): README en inglés; Swagger con usuario y contraseña (se apaga en producción sin credenciales); comodín de CORS limitado a `[a-z0-9-]` con pruebas; CodeQL, dependency review, `pnpm audit` en CI, `minimumReleaseAge` de 3 días, `SECURITY.md` y checklist de seguridad en la plantilla de PR.
 - Falta: ESLint no existe (el CI corre `lint` sin scripts); las pruebas de la API usan `node:test` con TypeScript nativo de Node, que **no soporta decoradores** de NestJS (no sirve para probar servicios ni e2e); no hay modelos Prisma ni `packages/shared`.
 
@@ -38,10 +38,10 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 
 - **Depende de:** nada. **Bloquea:** todos los PR del sprint (deben pasar lint y test). **Va primero.**
 - **Cómo:**
-  1. **ESLint (flat config) + Prettier en la raíz:** `eslint.config.mjs` con `typescript-eslint` (recomendado), `eslint-config-prettier`; para `apps/web` agregar `eslint-config-next`. Reglas mínimas: `no-console` en `warn` (excepto `main.ts` y scripts), `@typescript-eslint/no-explicit-any` en `error`, `no-restricted-imports` que prohíba importar `PrismaClient` desde `generated/` fuera de `src/core/prisma` y `src/tenant-platform` (regla de HU-19 adelantada). `.prettierrc` con `singleQuote: true`, `printWidth: 100`, `trailingComma: 'all'`.
+  1. **ESLint (flat config) + Prettier en la raíz:** `eslint.config.mjs` con `typescript-eslint` (recomendado), `eslint-config-prettier`; para `apps/web` agregar `eslint-plugin-react-hooks` y `eslint-plugin-react-refresh` (las reglas que trae la plantilla de Vite). Reglas mínimas: `no-console` en `warn` (excepto `main.ts` y scripts), `@typescript-eslint/no-explicit-any` en `error`, `no-restricted-imports` que prohíba importar `PrismaClient` desde `generated/` fuera de `src/core/prisma` y `src/tenant-platform` (regla de HU-19 adelantada). `.prettierrc` con `singleQuote: true`, `printWidth: 100`, `trailingComma: 'all'`.
   2. Scripts `lint` en `apps/api`, `apps/web` y (cuando exista) `packages/shared`; `pnpm format` y `pnpm format:check` en la raíz.
   3. **Jest en la API:** `jest.config.ts` con `ts-jest`, `testRegex: '.*\\.spec\\.ts$'`, raíz `src`. Script `test`. Pasar las pruebas existentes de `test/env.test.ts` (`node:test`) a `src/config/env.spec.ts` sin perder ningún caso. Motivo: el TypeScript nativo de Node no soporta los decoradores de NestJS, así que `node:test` no sirve para servicios ni e2e; un solo runner es más simple para el equipo.
-  4. **Vitest en la web:** `vitest.config.ts` con `environment: 'jsdom'` y `@testing-library/react`; script `test`; una prueba de ejemplo de un componente simple.
+  4. **Vitest en la web:** ya viene con el esqueleto (config en `vite.config.ts`, script `test` y pruebas de `src/lib/health.ts`). Falta agregar `jsdom` y `@testing-library/react`, cambiar `test.environment` a `'jsdom'` y sumar una prueba de ejemplo de un componente simple.
   5. `docker-compose.yml`: dejar claro en comentarios que para desarrollar basta `docker compose up db` (y luego `pnpm dev`), y que `docker compose up --build` levanta todo como en un servidor.
   6. **README (en inglés):** sección "Getting started in 10 minutes": requisitos (Node 22, pnpm 10 con `corepack enable`, Docker), clonar, `pnpm install`, copiar `.env.example`, `docker compose up db`, `pnpm --filter api db:migrate:core`, `pnpm dev`. Sección "Common Windows issues" (finales de línea, WSL2, puertos ocupados).
   7. Comentar cada variable de los `.env.example`.
@@ -97,7 +97,7 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 - **Cómo:**
   1. `packages/shared/package.json` (`name: "@nexoedu/shared"`, `main: dist/index.js`, `types: dist/index.d.ts`, scripts `build: tsc -p tsconfig.json`, `lint`, `typecheck`, `test`), `tsconfig.json` (CommonJS, `declaration: true`, `strict: true`).
   2. Archivos de S0 según `contratos.md §2.3`: `roles.ts` (`Role` como objeto `as const` + tipo), `errors.ts` (`ErrorCode` con los códigos base y `ApiErrorBody`), `pagination.ts` (`PageQuery`, `PageResult<T>`), `catalogs.ts`, `index.ts`. Todo con JSDoc en español.
-  3. Agregar `"@nexoedu/shared": "workspace:*"` a `apps/api` y `apps/web`. En `apps/web/next.config.ts` no hace falta `transpilePackages` porque se consume compilado.
+  3. Agregar `"@nexoedu/shared": "workspace:*"` a `apps/api` y `apps/web`. Vite lo consume compilado (`dist/`), así que en la web no hace falta configuración extra.
   4. Verificar que `turbo run build` compila `shared` antes que `api` y `web` (`dependsOn: ["^build"]` ya está).
   5. Actualizar los Dockerfiles: copiar `packages/shared/package.json` en la etapa de dependencias y `packages/shared` antes de compilar (`--filter api...` ya incluye dependencias del workspace).
 - **Hecho cuando:** la API y la web importan `Role` desde `@nexoedu/shared`, el build de Docker funciona y el CI pasa.
@@ -123,11 +123,10 @@ Documentos de referencia: [`contratos.md`](contratos.md) (secciones 2, 3.1, 3.2,
 - **Depende de:** T0.3 (lint), T0.7 (para importar tipos, opcional). **Bloquea:** todas las pantallas de S1.
 - **Cómo:**
   1. **Miércoles 9:** dos propuestas de paleta derivadas del logo y de la identidad v1 (`navy-600 #142334`, `green-500 #279b48`, `yellow-400 #ffea00`, `surface #f8f9fa`), con mejores tonalidades: escala 50–950 por color, contraste AA verificado (texto normal ≥ 4.5:1). Entregar como imagen o página simple; **Habith elige el jueves 10**.
-  2. Tailwind v4 en `apps/web` (`@tailwindcss/postcss`), tokens en `app/globals.css` con `@theme` (colores, tipografías Fredoka para títulos e Inter para UI vía `next/font`, radios, sombras, espaciado). La franja tricolor de Barranquilla como componente `BrandStripe`.
-  3. Inicializar **shadcn/ui** (copia los componentes a `components/ui/`) y adaptar a los tokens: `Button`, `Input`, `Select`, `Table` (+ paginación), `Dialog` (modal), `Toaster` (sonner), `Card`, `Badge`, `Skeleton`, `EmptyState`, `FormField` (label + error), `FreshnessChip` (verde/amarillo/rojo con texto, no solo color, para accesibilidad).
-  4. Página `/design-system` que muestra todos los componentes con sus variantes. En producción puede quedar (no tiene datos), pero sin enlace en el menú.
-  5. Revisar el `AGENTS.md` de `apps/web`: Next 16 cambia APIs; leer la guía en `node_modules/next/dist/docs/` antes de escribir código.
-- **Contrato que deja:** componentes en `components/ui/` con props tipadas y JSDoc; tokens en `globals.css`. Nadie crea botones o inputs propios en S1 en adelante.
+  2. Tailwind v4 en `apps/web` con el plugin `@tailwindcss/vite`, tokens en `src/index.css` con `@theme` (colores, tipografías Fredoka para títulos e Inter para UI con `@fontsource/fredoka` y `@fontsource/inter`, radios, sombras, espaciado). La franja tricolor de Barranquilla como componente `BrandStripe`.
+  3. Inicializar **shadcn/ui** siguiendo su guía para Vite (pide el alias `@/` → `src/` en `tsconfig.json` y `vite.config.ts`; copia los componentes a `src/components/ui/`) y adaptar a los tokens: `Button`, `Input`, `Select`, `Table` (+ paginación), `Dialog` (modal), `Toaster` (sonner), `Card`, `Badge`, `Skeleton`, `EmptyState`, `FormField` (label + error), `FreshnessChip` (verde/amarillo/rojo con texto, no solo color, para accesibilidad).
+  4. Página `/design-system` (`src/pages/DesignSystemPage.tsx`, registrada en `src/router.tsx`) que muestra todos los componentes con sus variantes. En producción puede quedar (no tiene datos), pero sin enlace en el menú.
+- **Contrato que deja:** componentes en `src/components/ui/` con props tipadas y JSDoc; tokens en `src/index.css`. Nadie crea botones o inputs propios en S1 en adelante.
 - **Hecho cuando:** criterios de HU-58 cumplidos y la vitrina se ve en el preview de Vercel.
 - **No tocar:** `apps/api`.
 

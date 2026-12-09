@@ -4,7 +4,7 @@
   <tasks>
     <task order="1" id="T2.6f" story="HU-31 (front)" jira="NEXOEDU-43" branch="feat/43-consent-screen" pr-title="feat(web): add data consent screen [NEXOEDU-43]" due="2026-12-23">
       <steps>
-        <step>app/(app)/consent/page.tsx: política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
+        <step>src/pages/ConsentPage.tsx (ruta /consent): política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
         <step>El layout redirige a /consent a todo estudiante con mustConsent.</step>
       </steps>
     </task>

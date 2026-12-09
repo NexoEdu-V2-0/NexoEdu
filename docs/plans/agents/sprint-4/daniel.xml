@@ -21,7 +21,7 @@
     <task order="2" id="T4.14" story="HU-75" jira="NEXOEDU-314" points="5" branch="feat/314-alcaldia-hardening" pr-title="feat(ci): add alcaldia deployment hardening [NEXOEDU-314]" due="2027-01-07">
       <steps>
         <step>deploy/alcaldia/docker-compose.prod.yml: proxy (nginx), web, api, migrate (perfil de una vez: core → seed → tenants), db (postgres 17 sin puerto publicado), redis (sin puerto, con contraseña). Imágenes con versión fija, read_only donde se pueda, security_opt no-new-privileges, cap_drop ALL, usuario no root, límites de memoria, restart unless-stopped, red interna para db y redis.</step>
-        <step>deploy/alcaldia/nginx/nexoedu.conf: solo HTTPS TLS 1.2+, 80 → 443, HSTS, cabeceras de seguridad, client_max_body_size = IMPORT_MAX_FILE_MB, / y /api/ → web:3000 (el rewrite de Next manda /api a la API, igual que en Vercel). Certificados de la Alcaldía o Let's Encrypt (documentar ambos).</step>
+        <step>deploy/alcaldia/nginx/nexoedu.conf: solo HTTPS TLS 1.2+, 80 → 443, HSTS, cabeceras de seguridad, client_max_body_size = IMPORT_MAX_FILE_MB, / y /api/ → web:3000 (el nginx de la imagen web manda /api a la API, igual que vercel.json en pruebas). Certificados de la Alcaldía o Let's Encrypt (documentar ambos).</step>
         <step>deploy/alcaldia/.env.example con TODAS las variables de contratos.md §9, SWAGGER_ENABLED=false. env.ts: en production la API se niega a arrancar con secretos de ejemplo.</step>
         <step>Postgres: scram-sha-256, roles de HU-73, TLS si la BD está en otro servidor.</step>
         <step>CI: job Trivy sobre las imágenes api y web; falla con críticas.</step>

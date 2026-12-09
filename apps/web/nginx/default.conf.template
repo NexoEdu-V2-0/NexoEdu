@@ -14,6 +14,10 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # Por defecto nginx corta los envíos de más de 1 MB. La carga masiva acepta
+    # archivos de hasta IMPORT_MAX_FILE_MB (5 MB), así que dejamos margen.
+    client_max_body_size 10m;
+
     location /api/ {
         # La barra final en proxy_pass es la que quita el /api: /api/health -> /health
         proxy_pass ${API_URL}/;

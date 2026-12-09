@@ -10,7 +10,7 @@
   <tasks>
     <task order="1" id="T2.5f" story="HU-14 (front)" jira="NEXOEDU-26" branch="feat/26-activation-page" pr-title="feat(web): add account activation page [NEXOEDU-26]" due="2026-12-22">
       <steps>
-        <step>app/(public)/activate/[token]/page.tsx: muestra el correo (GET /api/auth/activation/:token); contraseña dos veces con indicador de fuerza (mínimo 10); al terminar entra a la app; si mustConsent va a /consent.</step>
+        <step>src/pages/public/ActivatePage.tsx (ruta /activate/:token, token con useParams): muestra el correo (GET /api/auth/activation/:token); contraseña dos veces con indicador de fuerza (mínimo 10); al terminar entra a la app; si mustConsent va a /consent.</step>
         <step>Enlace vencido (410): "Este enlace ya no es válido. Pide a tu colegio que te reenvíe la invitación."</step>
       </steps>
     </task>

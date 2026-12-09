@@ -8,7 +8,7 @@ La decisión de fondo está en el ADR 0002 (entorno de pruebas portable).
 
 | Pieza | Dónde corre en pruebas | Qué se despliega | Cuándo |
 |---|---|---|---|
-| Web (`apps/web`) | Vercel | Next.js | Cada push a `develop`, y un preview por cada PR |
+| Web (`apps/web`) | Vercel | Build estático de React + Vite | Cada push a `develop`, y un preview por cada PR |
 | API (`apps/api`) | Render (plan Free, Docker) | `apps/api/Dockerfile` | Lo dispara GitHub Actions después de migrar |
 | Base de datos | Supabase (solo como PostgreSQL) | Migraciones de Prisma | GitHub Actions, antes de desplegar la API |
 
@@ -26,7 +26,6 @@ o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
 | Render | `NODE_ENV` | `production` (ya viene en `render.yaml`) |
 | Render | `SWAGGER_ENABLED` | `true` en pruebas (ya viene en `render.yaml`); `false` en producción |
 | Render | `SWAGGER_USER` y `SWAGGER_PASSWORD` | Usuario y contraseña para entrar a `/docs`; sin ellos Swagger queda apagado |
-| Vercel | `API_URL` | URL pública de la API en Render |
 | GitHub, environment `pruebas` | `DIRECT_URL` | Supabase, *Session pooler* (puerto 5432) |
 | GitHub, environment `pruebas` | `RENDER_DEPLOY_HOOK_URL` | Deploy Hook del servicio en Render |
 
@@ -100,8 +99,8 @@ La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
 ### 4. Vercel
 
 1. *Add New → Project* e importar el repositorio.
-2. *Root Directory*: `apps/web`. Vercel detecta Next.js y pnpm solo.
-3. Variable `API_URL` con la URL de Render.
+2. *Root Directory*: `apps/web`. *Framework Preset*: Vite (también lo dice `apps/web/vercel.json`). Vercel detecta pnpm solo.
+3. No hace falta ninguna variable. `apps/web/vercel.json` reenvía `/api/*` a la URL de Render y manda el resto de rutas a `index.html`. Si cambia la URL de la API, se cambia ahí con un commit.
 4. *Settings → Environments → Production*: rama `develop`.
 
 ## Llevarlo a otro servidor (Alcaldía)
@@ -112,6 +111,8 @@ Sin cambiar código:
 2. Migraciones: `docker build -f apps/api/Dockerfile --target migrator -t nexoedu-migrate .`
    y correrla con `DIRECT_URL`.
 3. API y web: construir las imágenes con sus Dockerfiles y correrlas con sus variables.
+   La imagen de la web es nginx con el build de Vite: sirve la app en el puerto 3000 y
+   reenvía `/api/` a la URL de `API_URL` (por ejemplo `http://api:3001`, sin barra final).
 4. `docker-compose.yml` en la raíz muestra cómo encajan las piezas y sirve de ensayo local:
    `docker compose up --build`.
 

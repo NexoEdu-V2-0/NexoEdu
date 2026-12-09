@@ -5,7 +5,7 @@
 [![CI](https://github.com/NexoEdu-V2-0/NexoEdu/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/NexoEdu-V2-0/NexoEdu/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/node-22-339933?logo=node.js&logoColor=white)
 ![NestJS](https://img.shields.io/badge/API-NestJS-E0234E?logo=nestjs&logoColor=white)
-![Next.js](https://img.shields.io/badge/web-Next.js-000000?logo=next.js&logoColor=white)
+![React](https://img.shields.io/badge/web-React%20%2B%20Vite-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/db-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 
 > **Status:** early development (v2.0). The repository holds the app skeleton and the test environment; features land sprint by sprint until January 2027.
@@ -71,7 +71,7 @@ NexoEdu is a **modular monolith with layers** and **schema-per-tenant multi-tena
 
 ```mermaid
 flowchart LR
-    U[Browser] --> W[Web<br/>Next.js]
+    U[Browser] --> W[Web<br/>React + Vite]
     W -->|/api| A[API<br/>NestJS]
     A --> C[(public<br/>users, roles,<br/>schools, audit)]
     A --> T1[(tenant_a1b2<br/>School A)]
@@ -91,7 +91,7 @@ Read more in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) and th
 
 | Layer | Technology |
 |---|---|
-| Web | [Next.js](https://nextjs.org/) 16 + React 19 |
+| Web | [React](https://react.dev/) 19 + [Vite](https://vite.dev/) 8 (single-page app), React Router, TanStack Query, Vitest |
 | API | [NestJS](https://nestjs.com/) 12, REST + OpenAPI (Swagger) |
 | ORM and migrations | [Prisma](https://www.prisma.io/) 7 with `@prisma/adapter-pg` |
 | Database | PostgreSQL 17 (standard, no vendor-specific features) |
@@ -112,9 +112,11 @@ Read more in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) and th
 │   │   ├── src/             # Modules, config, health check, Swagger
 │   │   ├── Dockerfile       # Runtime image + "migrator" target
 │   │   └── .env.example
-│   └── web/                 # Next.js frontend
-│       ├── app/             # App Router pages and layouts
-│       ├── Dockerfile
+│   └── web/                 # React + Vite frontend
+│       ├── src/             # Pages, routes and API helpers
+│       ├── nginx/           # nginx config used by the Docker image
+│       ├── vercel.json      # /api rewrite and SPA fallback on Vercel
+│       ├── Dockerfile       # Static build served by nginx
 │       └── .env.example
 ├── docs/
 │   ├── context/             # Architecture, stack and technical debt
@@ -199,7 +201,7 @@ Real values never go into the repository. Each app documents its variables in it
 
 | Variable | Required | Description |
 |---|---|---|
-| `API_URL` | Yes | Base URL of the API. Read at request time, so changing it does not require rebuilding the image. |
+| `API_URL` | No (defaults to `http://localhost:3001`) | Where `/api` is forwarded. Used only by the Vite dev proxy and by nginx in the Docker image, never by the browser. On Vercel the target lives in `vercel.json`. |
 
 New variables (JWT secrets, email provider, Redis) will be added here as the features that need them are merged.
 

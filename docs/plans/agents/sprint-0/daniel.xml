@@ -12,7 +12,7 @@
     <task order="1" id="T0.3" story="HU-03" jira="NEXOEDU-15" points="3" branch="chore/15-lint-test-local-setup" pr-title="chore(repo): add eslint, prettier, jest and local setup guide [NEXOEDU-15]" due="2026-12-09">
       <goal>Que pnpm lint, pnpm test y pnpm format funcionen de verdad y el CI los ejecute. Es el PRIMER PR del sprint: todos los demás dependen de él.</goal>
       <steps>
-        <step>ESLint flat config en la raíz (eslint.config.mjs) con typescript-eslint recomendado + eslint-config-prettier; eslint-config-next para apps/web.</step>
+        <step>ESLint flat config en la raíz (eslint.config.mjs) con typescript-eslint recomendado + eslint-config-prettier; eslint-plugin-react-hooks y eslint-plugin-react-refresh para apps/web.</step>
         <step>Reglas: no-console=warn (excepto main.ts y scripts/), @typescript-eslint/no-explicit-any=error, no-restricted-imports que prohíba importar PrismaClient desde "**/generated/**" fuera de src/core/prisma y src/tenant-platform.</step>
         <step>.prettierrc: singleQuote true, printWidth 100, trailingComma all. Scripts raíz format y format:check.</step>
         <step>Script lint en apps/api y apps/web. Formatear el código existente en un commit aparte ("style: format codebase").</step>

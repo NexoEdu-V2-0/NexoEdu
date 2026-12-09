@@ -117,16 +117,16 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 - **Depende de:** T1.12 (cliente), contrato de T1.3 (puede empezar con datos falsos). **Bloquea:** todas las pantallas privadas.
 - **Cómo:**
-  1. `next.config.ts`: `rewrites()` de `/api/:path*` a `${process.env.API_URL}/:path*`; `headers()` con CSP (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Probar que Next no necesita scripts inline; si los necesita, usar nonce según la guía de Next 16.
+  1. Cabeceras de seguridad, **iguales** en `apps/web/vercel.json` (bloque `headers`, fuente `/(.*)`) y en `apps/web/nginx/default.conf.template` (`add_header ... always`): CSP (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. El rewrite de `/api` ya existe desde el esqueleto (ADR 0011). El build de Vite no usa scripts en línea, así que no hace falta nonce; comprobar en el preview que la consola no muestra errores de CSP.
   2. `lib/auth/session.tsx` (`SessionProvider`, `useSession`, `contratos.md §8`): al montar llama `POST /api/auth/refresh`; guarda el token en el `tokenStore` de Oscar (T1.12); programa una renovación 60 s antes de `expiresIn`.
-  3. `app/(public)/login/page.tsx`: formulario con `react-hook-form` + `zod`, error genérico del backend, botón con estado de carga, redirección por rol (`contratos.md §5`).
-  4. `proxy.ts` (Next 16; antes `middleware.ts`): si la ruta es privada y no hay cookie `nx_refresh` → `/login?next=<ruta>`.
+  3. `src/pages/public/LoginPage.tsx` (ruta `/login` en `src/router.tsx`): formulario con `react-hook-form` + `zod`, error genérico del backend, botón con estado de carga, redirección por rol (`contratos.md §5`).
+  4. `src/routes/RequireAuth.tsx`: envuelve las rutas privadas en `src/router.tsx`. Mientras `useSession().status` es `'loading'` muestra un cargando; si es `'anonymous'` hace `<Navigate to={`/login?redirectTo=${ruta}`} replace />`; si hay sesión pinta `<Outlet />`. Después del login se vuelve a `redirectTo` solo si es una ruta interna (empieza por `/` y no por `//`).
   5. Logout en el menú de usuario: `POST /api/auth/logout`, limpia sesión, va a `/login`.
 - **Hecho cuando:** los 5 criterios de HU-13 se cumplen en el preview de Vercel contra Render.
 
 ### T1.11 — HU-59 Layout y navegación por rol (José) · NEXOEDU-71 · 3 pts
 
-- **Cómo:** `app/(app)/layout.tsx` con sidebar (escritorio) y menú desplegable (móvil), cabecera con nombre del colegio y menú de usuario, `BrandStripe`. Menú por rol en `components/layout/nav-items.ts` (un arreglo por rol, así S2–S4 solo agregan entradas). Página de inicio por rol con un `EmptyState` provisional. Si el rol no coincide con la sección (`/admin/*` siendo estudiante), redirige a su inicio.
+- **Cómo:** `src/layouts/AppLayout.tsx` (con `<Outlet />`, hijo de `RequireAuth` en `src/router.tsx`) con sidebar (escritorio) y menú desplegable (móvil), cabecera con nombre del colegio y menú de usuario, `BrandStripe`. Menú por rol en `components/layout/nav-items.ts` (un arreglo por rol, así S2–S4 solo agregan entradas). Página de inicio por rol con un `EmptyState` provisional. Si el rol no coincide con la sección (`/admin/*` siendo estudiante), `src/routes/RequireRole.tsx` redirige a su inicio.
 - **Contrato:** las nuevas pantallas de S2–S4 se registran en `nav-items.ts`.
 
 ### T1.12 — HU-60 Cliente de API tipado (Oscar) · NEXOEDU-72 · 3 pts
@@ -184,7 +184,7 @@ Orden de merge: **T1.1 → T1.12 → T1.2 → T1.3 → T1.5 → T1.4 → T1.6 �
 - [ ] Provisioning idempotente; `MailService` (consola) y `OneTimeTokenService` (activación de 72 h).
 - [ ] `AuditService.log()`; filtro de errores con `ApiErrorBody`; throttling.
 - [ ] Módulo `students` mínimo + base e2e con fixtures de dos colegios + job e2e obligatorio.
-- [ ] Front: `apiFetch`, sesión, `proxy.ts`, layout por rol con `nav-items.ts`, pantallas de colegios.
+- [ ] Front: `apiFetch`, sesión, `RequireAuth`, layout por rol con `nav-items.ts`, pantallas de colegios.
 - [ ] Fichas de indicadores y lista de `metric_key`.
 
 ## Riesgos
@@ -192,6 +192,6 @@ Orden de merge: **T1.1 → T1.12 → T1.2 → T1.3 → T1.5 → T1.4 → T1.6 �
 | Riesgo | Acción |
 |---|---|
 | Render Free duerme y la primera petición tarda ~1 min | En la demo, despertar la API antes; no es un error del código. |
-| La cookie no llega por el rewrite de Vercel | Verificar que la respuesta pasa `Set-Cookie` sin `Domain` (la cookie queda en el dominio del front). Probarlo el miércoles 16 con un login real, no el sábado. |
+| La cookie no llega por el rewrite de Vercel (`vercel.json`) | Verificar que la respuesta pasa `Set-Cookie` sin `Domain` (la cookie queda en el dominio del front). Probarlo el miércoles 16 con un login real, no el sábado. |
 | El provisioning es lento en Supabase | Responder 202 y refrescar el estado en la UI (ya está en el diseño). |
 | Choques en `app.module.ts` y `main.ts` | Cada PR agrega una línea por módulo; al resolver conflictos se conservan ambas. Rebase diario contra `develop`. |
