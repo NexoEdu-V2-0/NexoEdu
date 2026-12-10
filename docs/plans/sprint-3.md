@@ -107,7 +107,7 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 
 ### T3.18 — HU-25 Editar y desactivar colegio (Daniel back, José front) · NEXOEDU-37 · 2 pts
 
-- **Back:** `PATCH /tenants/:id` (nombre, localidad, barrio; el DANE no cambia), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría. **Front:** formulario de edición y botón "Desactivar" con `Dialog` que pide escribir el nombre del colegio para confirmar.
+- **Back:** `PATCH /tenants/:id` (nombre y barrio; la localidad sale del barrio; el DANE no cambia), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría. **Front:** formulario de edición y botón "Desactivar" con `Dialog` que pide escribir el nombre del colegio para confirmar.
 
 ## Calendario y orden de merge
 
