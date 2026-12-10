@@ -117,8 +117,7 @@ erDiagram
     varchar website
     numeric latitude
     numeric longitude
-    smallint locality_id
-    smallint neighborhood_id
+    smallint neighborhood_id FK
     TenantStatus status
     varchar schema_version
     text provisioning_error
@@ -232,7 +231,7 @@ erDiagram
     timestamptz starts_at
     timestamptz ends_at
     CampaignStatus status
-    boolean is_system
+    boolean is_system_campaign
     varchar system_key
     text_array criteria_grades
     StudentStatus_array criteria_statuses
@@ -274,7 +273,7 @@ erDiagram
   tenants ||--o{ tenant_memberships : contains
   users ||--o{ refresh_tokens : owns
   users ||--o{ one_time_tokens : owns
-  refresh_tokens |o--o| refresh_tokens : replaced_by
+  refresh_tokens o|--o| refresh_tokens : replaced_by_fk_set_null
   tenants ||--o{ tenant_migration_runs : tracks
   tenants ||--o{ student_profiles : current_tenant_fk
   document_types ||--o{ student_profiles : document_type_fk
@@ -282,7 +281,6 @@ erDiagram
   users o|..o{ audit_logs : actor_reference_logical
   tenants o|..o{ audit_logs : tenant_reference_logical
   localities ||--o{ neighborhoods : contains
-  localities ||--o{ tenants : tenant_locality_fk
   neighborhoods ||--o{ tenants : tenant_neighborhood_fk
   tenants ||--o{ school_metrics_daily : aggregates
 ```
@@ -292,6 +290,7 @@ erDiagram
 - `users.mfa_secret` es `text`, admite `NULL` y se utiliza en Sprint 4 (MFA).
 - `student_profiles.document_type_code` tiene FK física a `document_types.code`, porque ambas tablas viven en `public`.
 - `refresh_tokens.session_id` identifica la familia de refresh tokens y tiene un índice para agrupar/consultar sus tokens. No es una FK ni referencia una tabla `sessions` en el contrato actual.
+- `refresh_tokens.replaced_by_id` es una FK autorreferenciada nullable que conserva la cadena de rotación. Su única excepción a la política general es `ON DELETE SET NULL` (con `ON UPDATE RESTRICT`): los tokens vencidos pueden limpiarse sin borrar en cascada los demás registros. La detección de reutilización usa `session_id` y `revoked_at`, no `replaced_by_id`; al detectar un token revocado se revoca toda la familia.
 
 - En ambas tablas de métricas, `category` es `varchar NOT NULL DEFAULT 'all'`. Índices de lectura: `school_metrics_daily(tenant_id, metric_key, metric_date)` y `district_metrics_daily(metric_key, metric_date)`. La llave única de `school_metrics_daily` es una sola combinación: `(metric_date, tenant_id, metric_key, category, dimension_key, dimension_value)`; en `district_metrics_daily` es la misma combinación sin `tenant_id`.
 
@@ -300,7 +299,7 @@ erDiagram
 - `student_profiles.tenant_id` → `tenants.id`, `user_id` → `users.id` y `document_type_code` → `document_types.code` son FK físicas implementadas mediante migración Core. `user_id` es único, por lo que cada usuario puede estar asociado como máximo a un `student_profile`. `student_id` → `tenant.students.id` es la única referencia lógica de esta tabla, porque el estudiante vive en el schema de su colegio.
 - En `audit_logs`, `actor_user_id` y `tenant_id` son referencias lógicas intencionales, no FK. Así el registro de auditoría sobrevive aunque se elimine el usuario o el colegio. `entity_type` + `entity_id` forman una referencia polimórfica: el destino depende del tipo de entidad y no se representa como FK.
 - `tenant_access_sessions` pertenece a Sprint 4 (S4). Su estructura y relaciones quedan por definir en ese sprint; no se dibuja hasta contar con su definición. Esto no bloquea el modelo Core actual.
-- `tenants.locality_id` y `neighborhood_id` son FK físicas a los catálogos de ubicación. `localities.code` y `neighborhoods.code` son únicos.
+- `tenants.neighborhood_id` es FK física a `neighborhoods.id` y no admite NULL. La localidad del colegio se obtiene mediante `neighborhoods.locality_id`; `localities.code` y `neighborhoods.code` son únicos.
 - `tenants.schema_name` tiene `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')`.
 
 ## 4. ERD — schema `tenant_<hex>`
@@ -401,7 +400,7 @@ erDiagram
     timestamptz starts_at
     timestamptz ends_at
     CampaignStatus status
-    boolean is_system
+    boolean is_system_campaign
     varchar system_key
     text_array criteria_grades
     StudentStatus_array criteria_statuses
@@ -507,6 +506,6 @@ erDiagram
 1. Los tipos SQL exactos de columnas no descritos en `contratos.md §3` deben confirmarse al crear/consultar los schemas Prisma y migraciones.
 2. `notifications` y `tenant_access_sessions` siguen pendientes de definición en sus respectivos sprints (S3 y S4); sus columnas y relaciones se documentarán cuando el equipo las especifique. `district_campaigns` se representa con los atributos de campaña distrital indicados en la ficha de indicadores.
 3. RN-042 no aparece en el documento v1 consultado. Se requiere confirmar con el equipo si existe otra versión de las reglas.
-4. La validación de coherencia entre `tenants.locality_id` y `tenants.neighborhood_id` debe quedar garantizada por la restricción/servicio que se defina en implementación.
+4. La ubicación de `tenants` se normaliza: solo almacena `neighborhood_id` (no nulo); la localidad se obtiene a través de `neighborhoods.locality_id`. En `students` se conservan `locality_id` y `neighborhood_id`, porque el barrio de residencia puede ser nulo; la coherencia la valida `CatalogService.assertValid`.
 5. La carga masiva cruza Core y tenant; el diseño transaccional pertenece a HU-38 y no se decide en este ERD.
 6. El grado `0` (Transición) del catálogo `grades` está pendiente de decisión del equipo.
