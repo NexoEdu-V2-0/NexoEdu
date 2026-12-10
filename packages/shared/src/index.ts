@@ -1,0 +1,7 @@
+/**
+ * Punto de entrada de @nexoedu/shared: re-exporta todo lo que vive en src/.
+ */
+export * from './roles';
+export * from './errors';
+export * from './pagination';
+export * from './catalogs';

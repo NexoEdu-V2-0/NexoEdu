@@ -13,11 +13,15 @@ WORKDIR /repo
 # ---------- build ----------
 FROM base AS build
 # Primero solo los manifiestos: Docker reutiliza esta capa si no cambian las dependencias.
+# packages/shared entra aquí porque la API lo usa como dependencia de workspace (@nexoedu/shared).
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
+COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile --filter api...
 COPY apps/api apps/api
-RUN pnpm --filter api build
+COPY packages/shared packages/shared
+RUN pnpm --filter api... build
+
 # Copia la app con solo sus dependencias de producción a /out.
 RUN pnpm --filter api deploy --prod --legacy /out
 
