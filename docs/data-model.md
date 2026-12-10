@@ -268,9 +268,10 @@ erDiagram
   users ||--o{ refresh_tokens : owns
   users ||--o{ one_time_tokens : owns
   tenants ||--o{ tenant_migration_runs : tracks
-  tenants ||--o{ student_profiles : current_tenant_fk_pending_migration
-  users ||--o| student_profiles : linked_user_fk_pending_migration
-  student_profiles |o..|| students : current_student_logical_reference
+  tenants ||--o{ student_profiles : belongs_to_school_fk_pending
+  document_types ||--o{ student_profiles : document_type_catalog_reference
+  users ||--o| student_profiles : linked_account_fk_pending
+  student_profiles |o..|| students : current_school_student_reference
   users o|..o{ audit_logs : actor_reference_logical
   tenants o|..o{ audit_logs : tenant_reference_logical
   users ||--o{ tenant_access_sessions : user_fk_s4
@@ -284,6 +285,8 @@ erDiagram
 **Notas del ERD Core**
 
 - `users.mfa_secret` es `text`, admite `NULL` y se utiliza en Sprint 4 (MFA).
+- `student_profiles.document_type_code` referencia lógicamente a `document_types.code`; el catálogo es compartido y no se representa como FK física.
+- `refresh_tokens.session_id` identifica la familia de refresh tokens y tiene un índice para agrupar/consultar sus tokens. No es una FK ni referencia una tabla `sessions` en el contrato actual.
 
 - En ambas tablas de métricas, `category` es `varchar NOT NULL DEFAULT 'all'`. Índices de lectura: `school_metrics_daily(tenant_id, metric_key, metric_date)` y `district_metrics_daily(metric_key, metric_date)`.
 
@@ -291,7 +294,7 @@ erDiagram
 - `student_profiles` mantiene una sola fila por documento y apunta al estudiante de su colegio actual. En un traslado se actualizan `tenant_id` y `student_id`; no se crea otra fila. El historial del traslado se conserva en `tenant_memberships`.
 - `student_profiles.tenant_id` → `tenants.id` y `student_profiles.user_id` → `users.id` son FK físicas aprobadas, ambas pendientes de migración. `user_id` es único, por lo que cada usuario puede estar asociado como máximo a un `student_profile`. `student_profiles.student_id` → `tenant.students.id` es una referencia lógica entre schemas, sin FK.
 - En `audit_logs`, `actor_user_id` y `tenant_id` son referencias lógicas intencionales, no FK. Así el registro de auditoría sobrevive aunque se elimine el usuario o el colegio. `entity_type` + `entity_id` forman una referencia polimórfica: el destino depende del tipo de entidad y no se representa como FK.
-- `tenant_access_sessions` pertenece a Sprint 4 (S4). Se prevén FK desde `tenant_id` y `user_id` hacia `tenants` y `users`; sus columnas y detalles de cardinalidad quedan por definir. Las relaciones se muestran como diseño previsto, no como estructura ya implementada.
+- `tenant_access_sessions` pertenece a Sprint 4 (S4). Se prevén FK desde `tenant_id` y `user_id` hacia `tenants` y `users`; sus columnas y detalles de cardinalidad quedan por definir. Las relaciones se muestran como diseño previsto, no como estructura ya implementada. En el diagrama se usan etiquetas cortas para reducir el solapamiento visual; Mermaid no ofrece control manual fiable sobre la separación de etiquetas o el enrutamiento de estas conexiones.
 - `tenants.schema_name` tiene `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')`.
 - `district_campaigns`, `notifications`, `tenant_access_sessions` y algunas relaciones de métricas son de sprints posteriores. El contrato no detalla todos sus campos; el ERD muestra únicamente los atributos declarados.
 - El tipo exacto de los arrays enum de criterios y de varios campos no está totalmente especificado en el contrato; verificar contra la migración cuando se implemente.
@@ -300,6 +303,30 @@ erDiagram
 
 ```mermaid
 erDiagram
+  public_users {
+    uuid id PK
+  }
+  public_document_types {
+    varchar code PK
+  }
+  public_genders {
+    varchar code PK
+  }
+  public_grades {
+    varchar code PK
+  }
+  public_localities {
+    smallint id PK
+  }
+  public_neighborhoods {
+    smallint id PK
+  }
+  public_consent_policies {
+    varchar version PK
+  }
+  public_district_campaigns {
+    uuid id PK
+  }
   students {
     uuid id PK
     uuid user_id UK
@@ -424,12 +451,28 @@ erDiagram
   import_batches ||--o{ import_errors : reports
   import_batches ||--o{ import_rows : stages
   students ||--o{ campaign_enrollments : enrolls
+  public_users ||..o{ students : user_account_reference
+  public_users ||..o{ data_change_history : changed_by_user_reference
+  public_users ||..o{ consent_records : consent_user_reference
+  public_users ||..o{ import_batches : uploaded_by_user_reference
+  public_users ||..o{ campaigns : created_by_user_reference
+  public_document_types ||..o{ students : document_type_catalog_reference
+  public_genders ||..o{ students : gender_catalog_reference
+  public_grades ||..o{ students : grade_catalog_reference
+  public_localities ||..o{ students : locality_catalog_reference
+  public_neighborhoods ||..o{ students : neighborhood_catalog_reference
+  public_consent_policies ||..o{ consent_records : policy_version_reference
+  campaigns ||..o{ campaign_enrollments : institutional_campaign_when_origin_institutional
+  public_district_campaigns ||..o{ campaign_enrollments : district_campaign_when_origin_district
 ```
 
 **Notas del ERD tenant**
 
-- `campaign_enrollments.campaign_id` depende de `campaign_origin`: campaña institucional en el schema tenant o campaña distrital en `public`. No se declara FK cross-schema.
-- `students.user_id` referencia lógicamente a `public.users.id`; se valida en servicio.
+- Las entidades con prefijo `public_` son referencias externas al schema Core: se dibujan como nodos de contexto para hacer visibles las asociaciones entre schemas; no son tablas duplicadas dentro del tenant.
+- Los campos `students.user_id`, `data_change_history.changed_by_user_id`, `consent_records.user_id`, `import_batches.uploaded_by_user_id` y `campaigns.created_by_user_id` referencian lógicamente a `public.users.id`; se validan en el servicio y no tienen FK cross-schema.
+- `students.document_type_code`, `gender_code`, `grade_code`, `locality_id` y `neighborhood_id` referencian los catálogos `public.document_types`, `public.genders`, `public.grades`, `public.localities` y `public.neighborhoods`, respectivamente. Son referencias lógicas compartidas, no FK físicas.
+- `consent_records.policy_version` referencia lógicamente a `public.consent_policies.version`; no se declara FK cross-schema.
+- `campaign_enrollments.campaign_id` no identifica por sí solo la tabla destino: `campaign_origin` es un discriminador que indica si el UUID corresponde a `tenant.campaigns` (`INSTITUTIONAL`) o `public.district_campaigns` (`DISTRICT`). Por eso se muestran dos relaciones lógicas condicionales. `campaign_origin` no es redundante y no puede sustituirse por `campaign_id` sin perder la información sobre qué tabla debe consultarse.
 - `import_rows.data` contiene filas normalizadas temporalmente y se elimina al completar la importación.
 - `student_contacts` mantiene una relación 1:N con `students`; contiene `full_name`, `relationship`, `phone`, `email` (nullable), `is_legal_guardian`, `created_at` y `updated_at`. No almacena documento ni credenciales.
 - `consent_records` es append-only. El consentimiento es obligatorio para usar el sistema, pero no para crear ni importar estudiantes. Los datos de acudiente solo se registran cuando `given_by = GUARDIAN`.
@@ -438,7 +481,7 @@ erDiagram
 
 | Tabla | Propósito | Datos personales / sensibles |
 |---|---|---|
-| `public.users` | Identidad y estado de acceso global | Email, hash de contraseña, fechas de actividad y secreto MFA (cuando aplique). |
+| `public.users` | Identidad y estado de acceso global | Email en texto normalizado (no se almacena como hash), hash de contraseña (`password_hash`), fechas de actividad y secreto MFA (cuando aplique). |
 | `public.tenants` | Registro del colegio y configuración de su schema | Datos de contacto institucionales y ubicación del colegio (dirección, teléfono, email, website, latitud y longitud). |
 | `public.tenant_memberships` | Relación histórica usuario-colegio y rol | Identificadores de usuario; no almacenar datos de estudiantes en metadata. |
 | `public.student_profiles` | Índice global para unicidad documental y resolución del estudiante | Tipo/número de documento e identificadores vinculados. |
