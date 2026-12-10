@@ -158,7 +158,7 @@ packages/shared/src/
 
 Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentDto implements CreateStudentRequest`) y el esquema zod del front se tipa con él (`z.ZodType<CreateStudentRequest>`). Así, si el contrato cambia, ambos lados dejan de compilar.
 
-Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest` y `UpdateTenantRequest` no incluyen `localityId`; ambos reciben `neighborhoodId` obligatorio. `TenantDto` expone `locality: { id, name }`, calculada a partir de `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio.
+Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest` no incluye `localityId` y requiere `neighborhoodId`; `UpdateTenantRequest` tampoco incluye `localityId` y acepta `neighborhoodId` opcional. `TenantDto` expone `locality: { id, name }`, calculada a partir de `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio. `TenantDto` expone `locality: { id, name }`, calculada a partir de `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio.
 
 ---
 
@@ -373,6 +373,8 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary` |
 | S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` (filtra mediante `tenants → neighborhoods → localities`) → `PageResult<TenantDto>` |
 | S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail` (incluye `locality: {id, name}` calculada desde `neighborhoods`) |
+| S3 · HU-25 | `PATCH /tenants/:id` | SA | `UpdateTenantRequest {name?, neighborhoodId?, address?, phone?, email?, website?, latitude?, longitude?}` → `TenantDetail`. No se pueden cambiar `daneCode`, `slug`, `schemaName` ni `status`. |
+| S3 · HU-25 | `POST /tenants/:id/deactivate` · `POST /tenants/:id/activate` | SA | → `TenantSummary`. Al desactivar, se revocan las sesiones de sus usuarios y los datos se conservan. |
 | S2 · HU-14 | `GET /auth/activation/:token` | P | → `{ email, requiresGuardianConsent }` o 410 |
 | S2 · HU-14 | `POST /auth/activate` | P | `{token, password}` → `LoginResponse` (entra directo) |
 | S2 · HU-24 | `POST /tenants/:id/admins` · `PATCH /tenants/:id/admins/:userId` · `POST /tenants/:id/admins/:userId/resend-invitation` | SA | alta, activar/desactivar, reenviar |
@@ -708,6 +710,8 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary` |
 | S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` (filtra mediante `tenants → neighborhoods → localities`) → `PageResult<TenantDto>` |
 | S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail` (incluye `locality: {id, name}` calculada desde `neighborhoods`) |
+| S3 · HU-25 | `PATCH /tenants/:id` | SA | `UpdateTenantRequest {name?, neighborhoodId?, address?, phone?, email?, website?, latitude?, longitude?}` → `TenantDetail`. No se pueden cambiar `daneCode`, `slug`, `schemaName` ni `status`. |
+| S3 · HU-25 | `POST /tenants/:id/deactivate` · `POST /tenants/:id/activate` | SA | → `TenantSummary`. Al desactivar, se revocan las sesiones de sus usuarios y los datos se conservan. |
 | S2 · HU-14 | `GET /auth/activation/:token` | P | → `{ email, requiresGuardianConsent }` o 410 |
 | S2 · HU-14 | `POST /auth/activate` | P | `{token, password}` → `LoginResponse` (entra directo) |
 | S2 · HU-24 | `POST /tenants/:id/admins` · `PATCH /tenants/:id/admins/:userId` · `POST /tenants/:id/admins/:userId/resend-invitation` | SA | alta, activar/desactivar, reenviar |
