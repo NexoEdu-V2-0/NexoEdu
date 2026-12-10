@@ -88,7 +88,7 @@ Este diagrama representa tablas de Core definidas en §3.2 y tablas de S2/S3/S4 
 
 - Línea continua: FK física entre tablas del mismo schema.
 - Política general del proyecto: todas las FK usan `ON DELETE RESTRICT` y `ON UPDATE RESTRICT`. No se permite `CASCADE` salvo justificación documentada y aprobada en un ADR.
-- Línea discontinua: referencia lógica entre schemas, validada por el servicio; no existe FK física (ADR 0003).
+- Línea discontinua: referencia lógica entre schemas validada por el servicio, o referencia sin FK a propósito (por ejemplo, auditoría); no existe FK física (ADR 0003).
 - Las tablas de otros schemas se muestran en un diagrama independiente de referencias entre schemas para evitar mezclar límites de almacenamiento.
 
 ```mermaid
@@ -231,8 +231,6 @@ erDiagram
     timestamptz starts_at
     timestamptz ends_at
     CampaignStatus status
-    boolean is_system_campaign
-    varchar system_key
     text_array criteria_grades
     StudentStatus_array criteria_statuses
     smallint_array criteria_locality_ids
@@ -465,7 +463,7 @@ erDiagram
   public_student_profiles |o..|| students : referencia_logica_student_id
 ```
 
-**Convención:** línea discontinua = referencia lógica entre schemas, validada por el servicio. No hay FK cross-schema por diseño (ADR 0003). La relación de campañas distritales aplica cuando `campaign_origin = DISTRICT`; la relación institucional con `tenant.campaigns` está en el ERD tenant.
+**Convención:** línea discontinua = referencia lógica entre schemas, validada por el servicio, o referencia sin FK a propósito (como `audit_logs`). No hay FK cross-schema por diseño (ADR 0003). La relación de campañas distritales aplica cuando `campaign_origin = DISTRICT`; la relación institucional con `tenant.campaigns` está en el ERD tenant.
 
 ## 6. Diccionario de datos y datos personales
 
