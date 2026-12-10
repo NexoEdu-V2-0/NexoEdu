@@ -274,8 +274,8 @@ erDiagram
   student_profiles |o..|| students : current_school_student_reference
   users o|..o{ audit_logs : actor_reference_logical
   tenants o|..o{ audit_logs : tenant_reference_logical
-  users ||--o{ tenant_access_sessions : user_fk_s4
-  tenants ||--o{ tenant_access_sessions : tenant_fk_s4
+  users ||--o{ tenant_access_sessions : user_s4
+  tenants ||--o{ tenant_access_sessions : tenant_s4
   localities ||--o{ neighborhoods : contains
   tenants }o..|| localities : locality_catalog_reference
   tenants }o..|| neighborhoods : neighborhood_catalog_reference
@@ -451,7 +451,7 @@ erDiagram
   import_batches ||--o{ import_errors : reports
   import_batches ||--o{ import_rows : stages
   students ||--o{ campaign_enrollments : enrolls
-  public_users ||..o{ students : user_account_reference
+  public_users ||..o| students : user_account_reference
   public_users ||..o{ data_change_history : changed_by_user_reference
   public_users ||..o{ consent_records : consent_user_reference
   public_users ||..o{ import_batches : uploaded_by_user_reference
