@@ -61,7 +61,7 @@
 
 ### T4.10 — Descartada (era HU-62 Landing pública · NEXOEDU-74)
 
-- **No se construye.** Habith descartó la landing pública el 10 dic; en Jira quedó como Won't Have, fuera del sprint. La ruta `/` solo redirige (sin sesión a `/login`, con sesión al inicio del rol) y eso ya lo deja T1.11 en S1 (`contratos.md §5`). No crees `LandingPage.tsx`. El número T4.10 queda libre para no mover los demás.
+- **No se construye.** Habith descartó la landing pública el 10 dic; la historia y su subtarea se eliminaron de Jira. La ruta `/` solo redirige (sin sesión a `/login`, con sesión al inicio del rol) y eso ya lo deja T1.11 en S1 (`contratos.md §5`). No crees `LandingPage.tsx`. El número T4.10 queda libre para no mover los demás.
 
 ### T4.11 — HU-64 Revisión de seguridad OWASP (Jorge, con Habith) · NEXOEDU-76 · 3 pts
 
