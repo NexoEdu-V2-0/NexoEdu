@@ -13,7 +13,7 @@
       <steps>
         <step>Migración Core district_campaigns (scope, scope_locality_ids, scope_tenant_ids y criterios de contratos.md §3.4).</step>
         <step>Migración tenant campaigns + campaign_enrollments (UNIQUE parcial de system_key; UNIQUE(student_id, campaign_origin, campaign_id)).</step>
-        <step>En la misma migración tenant: INSERT … ON CONFLICT DO NOTHING de Graduados (is_system true, system_key GRADUATES, criteria_grades {'11'}, criteria_ready_to_graduate true, criteria_statuses {'ACTIVE'}, sin fecha fin, fields_to_update correo, teléfono, dirección, localidad, barrio). Así le llega a todos los colegios con el runner.</step>
+        <step>En la misma migración tenant: INSERT … ON CONFLICT DO NOTHING de Graduados (is_system_campaign true, system_key GRADUATES, criteria_grades {'11'}, criteria_ready_to_graduate true, criteria_statuses {'ACTIVE'}, sin fecha fin, fields_to_update correo, teléfono, dirección, localidad, barrio). Así le llega a todos los colegios con el runner.</step>
         <step>Quitar el paso vacío createGraduatesCampaign del provisioning con un comentario del porqué.</step>
         <step>Tipos Campaign*, EligibilityCriteria, CampaignOrigin en packages/shared/src/campaigns.ts.</step>
       </steps>
