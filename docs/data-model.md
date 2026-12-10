@@ -2,7 +2,7 @@
 
 > Estado: documentación de diseño basada en `docs/plans/contratos.md §3`. No sustituye el contrato. Las entidades marcadas como S2/S3/S4 son parte del modelo objetivo, no necesariamente de la primera migración S0.
 >
-> **Convención de lectura:** el contrato general establece UUID para tablas, salvo catálogos con clave natural o `smallint`. Cuando el contrato no declara el tipo SQL exacto de una columna, se indica `tipo por confirmar`; no se infiere un tipo para cerrar el diagrama. Las relaciones entre schemas se validan en servicio y no se dibujan como FK.
+> **Convención de lectura:** el contrato general establece UUID para tablas, salvo catálogos con clave natural o `smallint`. Cuando el contrato no declara el tipo SQL exacto de una columna, se indica `tipo por confirmar`; no se infiere un tipo para cerrar el diagrama. En los ERD, las líneas continuas representan FK físicas; las líneas discontinuas representan referencias lógicas sin FK, validadas en el servicio. Las FK aprobadas pero aún no implementadas se identifican como `pendiente de migración`.
 
 ## 1. Inventario de las 17 tablas de v1
 
@@ -135,8 +135,8 @@ erDiagram
     uuid id PK
     varchar document_type_code
     varchar document_number UK
-    uuid tenant_id
-    uuid user_id UK
+    uuid tenant_id FK
+    uuid user_id FK, UK
     uuid student_id
     timestamptz created_at
   }
@@ -262,6 +262,13 @@ erDiagram
   users ||--o{ refresh_tokens : owns
   users ||--o{ one_time_tokens : owns
   tenants ||--o{ tenant_migration_runs : tracks
+  tenants ||--o{ student_profiles : current_tenant_fk_pending_migration
+  users ||--o| student_profiles : linked_user_fk_pending_migration
+  student_profiles |o..|| students : current_student_logical_reference
+  users o|..o{ audit_logs : actor_reference_logical
+  tenants o|..o{ audit_logs : tenant_reference_logical
+  users ||--o{ tenant_access_sessions : user_fk_s4
+  tenants ||--o{ tenant_access_sessions : tenant_fk_s4
   localities ||--o{ neighborhoods : contains
   tenants }o..|| localities : locality_catalog_reference
   tenants }o..|| neighborhoods : neighborhood_catalog_reference
@@ -275,7 +282,10 @@ erDiagram
 - En ambas tablas de métricas, `category` es `varchar NOT NULL DEFAULT 'all'`. Índices de lectura: `school_metrics_daily(tenant_id, metric_key, metric_date)` y `district_metrics_daily(metric_key, metric_date)`.
 
 - El índice único parcial de membresías es `UNIQUE(user_id) WHERE status = 'ACTIVE'`; la etiqueta `uq_user_active` representa ese índice, no una columna real.
-- `student_profiles.tenant_id`, `user_id`, `student_id` son referencias lógicas al tenant/usuario/estudiante. No hay FK entre schemas.
+- `student_profiles` mantiene una sola fila por documento y apunta al estudiante de su colegio actual. En un traslado se actualizan `tenant_id` y `student_id`; no se crea otra fila. El historial del traslado se conserva en `tenant_memberships`.
+- `student_profiles.tenant_id` → `tenants.id` y `student_profiles.user_id` → `users.id` son FK físicas aprobadas, ambas pendientes de migración. `user_id` es único, por lo que cada usuario puede estar asociado como máximo a un `student_profile`. `student_profiles.student_id` → `tenant.students.id` es una referencia lógica entre schemas, sin FK.
+- En `audit_logs`, `actor_user_id` y `tenant_id` son referencias lógicas intencionales, no FK. Así el registro de auditoría sobrevive aunque se elimine el usuario o el colegio. `entity_type` + `entity_id` forman una referencia polimórfica: el destino depende del tipo de entidad y no se representa como FK.
+- `tenant_access_sessions` pertenece a Sprint 4 (S4). Se prevén FK desde `tenant_id` y `user_id` hacia `tenants` y `users`; sus columnas y detalles de cardinalidad quedan por definir. Las relaciones se muestran como diseño previsto, no como estructura ya implementada.
 - `tenants.schema_name` tiene `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')`.
 - `district_campaigns`, `notifications`, `tenant_access_sessions` y algunas relaciones de métricas son de sprints posteriores. El contrato no detalla todos sus campos; el ERD muestra únicamente los atributos declarados.
 - El tipo exacto de los arrays enum de criterios y de varios campos no está totalmente especificado en el contrato; verificar contra la migración cuando se implemente.
@@ -440,7 +450,7 @@ erDiagram
 | `public.notifications` | Notificaciones globales | El contrato consultado no detalla columnas; revisar al implementar para identificar datos personales. |
 | `public.school_metrics_daily` | Agregados diarios por colegio | Métricas agregadas; pueden derivarse de población estudiantil. |
 | `public.district_metrics_daily` | Agregados diarios distritales | Métricas agregadas; el endpoint oculta conteos de 1 a 4. |
-| `public.tenant_access_sessions` | Acceso contextual temporal | Identificadores de usuario/tenant y motivo/expiración según diseño futuro. |
+| `public.tenant_access_sessions` | Acceso contextual temporal (S4) | Identificadores de usuario/tenant; columnas adicionales por definir. Se prevén FK hacia `users` y `tenants`. |
 | `tenant.student_contacts` | Contactos asociados a un estudiante (relación 1:N) | Nombre, parentesco, teléfono y email (nullable); no almacena documento ni credenciales. Incluye `is_legal_guardian` y marcas de tiempo. |
 | `tenant.students` | Registro personal, académico y de contacto del estudiante | Nombres, documento, nacimiento, género, email, teléfono, dirección y ubicación residencial. |
 | `tenant.data_change_history` | Historial de cambios de campos del estudiante | Valores anteriores/nuevos, actor e identificador de estudiante; puede contener datos personales. |
