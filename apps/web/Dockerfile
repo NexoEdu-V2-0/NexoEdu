@@ -13,7 +13,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile --filter web...
 COPY apps/web apps/web
-RUN pnpm --filter web build
+RUN pnpm --filter web... build
 
 # ---------- runtime ----------
 # nginx sin root: escucha en el puerto 3000 y corre con un usuario sin privilegios.
