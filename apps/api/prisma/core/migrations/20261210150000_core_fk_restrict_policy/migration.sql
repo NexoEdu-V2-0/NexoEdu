@@ -1,8 +1,8 @@
--- Enforce the project-wide FK policy:
--- ON DELETE RESTRICT and ON UPDATE RESTRICT. CASCADE requires an approved ADR.
+-- Aplicar la política general de claves foráneas:
+-- ON DELETE RESTRICT y ON UPDATE RESTRICT. CASCADE requiere un ADR aprobado.
 --
--- Before adding the student_profiles constraints, fail with a clear message if
--- existing data contains orphan references. No rows are deleted or rewritten.
+-- Antes de agregar las restricciones de student_profiles, comprobar si existen
+-- referencias huérfanas. No se eliminan ni modifican filas.
 
 DO $$
 BEGIN
@@ -12,7 +12,7 @@ BEGIN
     LEFT JOIN "users" u ON u."id" = sp."user_id"
     WHERE u."id" IS NULL
   ) THEN
-    RAISE EXCEPTION 'Cannot add student_profiles.user_id FK: orphan user_id values exist';
+    RAISE EXCEPTION 'No se puede agregar la FK student_profiles.user_id: existen valores huérfanos';
   END IF;
 
   IF EXISTS (
@@ -21,7 +21,7 @@ BEGIN
     LEFT JOIN "tenants" t ON t."id" = sp."tenant_id"
     WHERE t."id" IS NULL
   ) THEN
-    RAISE EXCEPTION 'Cannot add student_profiles.tenant_id FK: orphan tenant_id values exist';
+    RAISE EXCEPTION 'No se puede agregar la FK student_profiles.tenant_id: existen valores huérfanos';
   END IF;
 
   IF EXISTS (
@@ -30,12 +30,11 @@ BEGIN
     LEFT JOIN "document_types" dt ON dt."code" = sp."document_type_code"
     WHERE dt."code" IS NULL
   ) THEN
-    RAISE EXCEPTION 'Cannot add student_profiles.document_type_code FK: unknown document type codes exist';
+    RAISE EXCEPTION 'No se puede agregar la FK student_profiles.document_type_code: existen códigos de tipo de documento desconocidos';
   END IF;
 END $$;
 
--- Recreate existing Core foreign keys with RESTRICT on both actions.
-ALTER TABLE "tenants" DROP CONSTRAINT IF EXISTS "tenants_locality_id_fkey";
+-- Recrear las claves foráneas existentes de Core con RESTRICT en ambas acciones.
 ALTER TABLE "tenants" DROP CONSTRAINT IF EXISTS "tenants_neighborhood_id_fkey";
 ALTER TABLE "tenant_memberships" DROP CONSTRAINT IF EXISTS "tenant_memberships_user_id_fkey";
 ALTER TABLE "tenant_memberships" DROP CONSTRAINT IF EXISTS "tenant_memberships_tenant_id_fkey";
@@ -43,11 +42,6 @@ ALTER TABLE "refresh_tokens" DROP CONSTRAINT IF EXISTS "refresh_tokens_user_id_f
 ALTER TABLE "one_time_tokens" DROP CONSTRAINT IF EXISTS "one_time_tokens_user_id_fkey";
 ALTER TABLE "tenant_migration_runs" DROP CONSTRAINT IF EXISTS "tenant_migration_runs_tenant_id_fkey";
 ALTER TABLE "neighborhoods" DROP CONSTRAINT IF EXISTS "neighborhoods_locality_id_fkey";
-
-ALTER TABLE "tenants"
-  ADD CONSTRAINT "tenants_locality_id_fkey"
-  FOREIGN KEY ("locality_id") REFERENCES "localities"("id")
-  ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE "tenants"
   ADD CONSTRAINT "tenants_neighborhood_id_fkey"
@@ -84,8 +78,11 @@ ALTER TABLE "neighborhoods"
   FOREIGN KEY ("locality_id") REFERENCES "localities"("id")
   ON DELETE RESTRICT ON UPDATE RESTRICT;
 
--- student_profiles points to Core tables only. student_id remains a logical
--- cross-schema reference to tenant.students and intentionally has no FK.
+-- Eliminar la localidad redundante del colegio; se obtiene mediante neighborhoods.locality_id.
+ALTER TABLE "tenants" DROP COLUMN "locality_id";
+
+-- student_profiles solo apunta a tablas de Core. student_id sigue siendo una
+-- referencia lógica entre schemas hacia tenant.students y no tiene FK física.
 ALTER TABLE "student_profiles"
   ADD CONSTRAINT "student_profiles_document_type_code_fkey"
   FOREIGN KEY ("document_type_code") REFERENCES "document_types"("code")
@@ -100,3 +97,11 @@ ALTER TABLE "student_profiles"
   ADD CONSTRAINT "student_profiles_user_id_fkey"
   FOREIGN KEY ("user_id") REFERENCES "users"("id")
   ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- Relación autorreferenciada de rotación: un token puede tener como máximo un sucesor.
+CREATE UNIQUE INDEX "refresh_tokens_replaced_by_id_key" ON "refresh_tokens"("replaced_by_id");
+
+ALTER TABLE "refresh_tokens"
+  ADD CONSTRAINT "refresh_tokens_replaced_by_id_fkey"
+  FOREIGN KEY ("replaced_by_id") REFERENCES "refresh_tokens"("id")
+  ON DELETE SET NULL ON UPDATE RESTRICT;
