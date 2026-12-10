@@ -46,7 +46,7 @@ jobs:
         env:
           # Supabase "Session pooler" (puerto 5432): conexión estable para migrar.
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
-        run: pnpm --filter api db:migrate:deploy
+        run: pnpm --filter api db:migrate:core
 
       - name: Trigger Render deploy
         env:

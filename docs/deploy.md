@@ -44,7 +44,7 @@ o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
 
 `.github/workflows/deploy-api.yml` se ejecuta con cada push a `develop` que toque la API:
 
-1. `prisma migrate deploy` aplica las migraciones pendientes con `DIRECT_URL`.
+1. `pnpm --filter api db:migrate:core` (`prisma migrate deploy` del schema `public`) aplica las migraciones pendientes con `DIRECT_URL`.
 2. Si todo salió bien, llama al Deploy Hook de Render, que construye la imagen y la publica.
 
 En Render el auto-deploy está **apagado** a propósito: si Render desplegara solo,

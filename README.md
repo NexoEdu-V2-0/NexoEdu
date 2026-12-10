@@ -108,7 +108,7 @@ Read more in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) and th
 .
 ├── apps/
 │   ├── api/                 # NestJS API
-│   │   ├── prisma/          # Prisma schema and migrations
+│   │   ├── prisma/          # Prisma schemas and migrations (core/ now, tenant/ in Sprint 1)
 │   │   ├── src/             # Modules, config, health check, Swagger
 │   │   ├── Dockerfile       # Runtime image + "migrator" target
 │   │   └── .env.example
@@ -173,7 +173,7 @@ cp apps/web/.env.example apps/web/.env.local
 
 # 3. Install dependencies and apply migrations
 pnpm install
-pnpm --filter api db:migrate:deploy
+pnpm --filter api db:migrate:core
 
 # 4. Start API and web together
 pnpm dev
@@ -205,7 +205,7 @@ If `format:check` fails, `pnpm format` fixes the files for you.
 - **PowerShell 5 does not accept `&&`.** The commands in this README assume a Bash-like shell (Git Bash or WSL). In Windows PowerShell 5, chain commands with `;` or run them one by one. Leave `pnpm dev` for last, because it keeps running.
 - **Docker Hub is blocked on your network.** You can use a PostgreSQL 17 installed on Windows instead of `docker compose up -d db`. Create the user and database from `.env.example` (`nexoedu` / `nexoedu`) or point the URLs to your own. That server already listens on port 5432, so do not start the Docker `db` at the same time.
 - **You forgot the `postgres` password of a local install.** In `C:\Program Files\PostgreSQL\17\data\pg_hba.conf`, change `scram-sha-256` to `trust` on the `127.0.0.1/32` and `::1/128` lines, restart the `postgresql-x64-17` service, run `psql -U postgres -h localhost -c "ALTER USER postgres PASSWORD 'new-password';"`, then put `scram-sha-256` back and restart the service again. Never leave `trust` enabled.
-- **Change both database URLs.** If you use another host, port, user or password, update `DATABASE_URL` **and** `DIRECT_URL` in `apps/api/.env`. The API uses the first one, but migrations use `DIRECT_URL`, so changing only one makes `db:migrate:deploy` fail.
+- **Change both database URLs.** If you use another host, port, user or password, update `DATABASE_URL` **and** `DIRECT_URL` in `apps/api/.env`. The API uses the first one, but migrations use `DIRECT_URL`, so changing only one makes `db:migrate:core` fail.
 
 ## Environment variables
 
@@ -244,8 +244,8 @@ Run them from the repository root. Each one runs `pnpm -r`, which calls the scri
 | `pnpm format:check` | Checks the format without changing files (CI runs this). |
 | `pnpm typecheck` | Checks TypeScript types. |
 | `pnpm test` | Runs the tests: Jest in the API (`*.spec.ts`), Vitest in the web (`*.test.ts(x)`). |
-| `pnpm --filter api db:migrate:dev` | Creates a new migration from changes in `schema.prisma` (local only). |
-| `pnpm --filter api db:migrate:deploy` | Applies pending migrations. |
+| `pnpm --filter api db:migrate:core:dev` | Creates a new Core migration from changes in `prisma/core/schema.prisma` (local only). |
+| `pnpm --filter api db:migrate:core` | Applies pending Core (`public` schema) migrations. |
 | `pnpm --filter api db:generate` | Regenerates the Prisma client. |
 
 ## API documentation

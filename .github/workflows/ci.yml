@@ -18,6 +18,25 @@ jobs:
     name: Lint, typecheck, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Postgres de verdad para el CI: aquí se prueban las migraciones Core y,
+    # desde el Sprint 1, las pruebas e2e. Es solo para este job; se borra al terminar.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: nexoedu
+          POSTGRES_PASSWORD: nexoedu
+          POSTGRES_DB: nexoedu
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexoedu -d nexoedu"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://nexoedu:nexoedu@localhost:5432/nexoedu
+      DIRECT_URL: postgresql://nexoedu:nexoedu@localhost:5432/nexoedu
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,6 +90,12 @@ jobs:
       - name: Typecheck
         if: steps.detect.outputs.has_node == 'true'
         run: pnpm typecheck
+
+      # Si una migración no corre en un Postgres limpio, mejor saberlo aquí
+      # que en el despliegue a Supabase.
+      - name: Apply core migrations
+        if: steps.detect.outputs.has_node == 'true'
+        run: pnpm --filter api db:migrate:core
 
       - name: Test
         if: steps.detect.outputs.has_node == 'true'

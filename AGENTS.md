@@ -75,7 +75,7 @@ docker-compose.yml  db + migrate + api + web, igual que en un servidor propio
 render.yaml      Servicio de la API en Render
 ```
 
-El repo arrancó como un esqueleto (8 dic). Hoy `apps/api` tiene `prisma/schema.prisma` y `src/prisma/PrismaService`; la tarea T0.5 (HU-06) los reemplaza por `prisma/core/` y `CorePrismaService`. La estructura **objetivo** completa, carpeta por carpeta y con el sprint en que nace cada una, está en `contratos.md §2`. Crea los archivos donde dice ahí, no en otro lugar.
+El repo arrancó como un esqueleto (8 dic). Desde la tarea T0.5 (HU-06), el schema `public` vive en `apps/api/prisma/core/` (con `prisma.core.config.ts`) y se usa por `CorePrismaService` en `src/core/prisma/`. La estructura **objetivo** completa, carpeta por carpeta y con el sprint en que nace cada una, está en `contratos.md §2`. Crea los archivos donde dice ahí, no en otro lugar.
 
 ## 6. Arquitectura (ADR 0003)
 
