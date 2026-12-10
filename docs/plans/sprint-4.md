@@ -1,6 +1,6 @@
 # Sprint 4 — Tableros + release (lunes 4 a sábado 9 de enero de 2027)
 
-**Objetivo del sprint:** cerrar el producto para la sustentación (desde el 10 de enero) y el pitch: tableros del admin y del superadmin con mapa y exportación, refuerzos de seguridad (MFA, acceso contextual, logs, revisión OWASP), backups probados, todo listo para instalarse en los servidores de la Alcaldía, landing pública y una demo ensayada con video de respaldo.
+**Objetivo del sprint:** cerrar el producto para la sustentación (desde el 10 de enero) y el pitch: tableros del admin y del superadmin con mapa y exportación, refuerzos de seguridad (MFA, acceso contextual, logs, revisión OWASP), backups probados, todo listo para instalarse en los servidores de la Alcaldía y una demo ensayada con video de respaldo.
 
 **Code freeze: miércoles 6 de enero a las 11:59 p. m. (hora de Bogotá).** Después del freeze solo entran correcciones de errores, hallazgos de seguridad y documentación. Ninguna funcionalidad nueva.
 
@@ -16,7 +16,7 @@
 | Jorge | Acceso contextual, exportar, logs estructurados, recordatorios, revisión de seguridad | HU-21, HU-57, HU-67, HU-51, HU-64 |
 | Habith | Mapa, backups, credenciales v1, demo y pitch, release | HU-56, HU-65, HU-69, HU-68 |
 | Oscar | Tablero distrital, responsive y accesibilidad | HU-55, HU-61 |
-| José | Tablero del colegio, landing, banner del acceso contextual | HU-54, HU-62, HU-21 (front) |
+| José | Tablero del colegio, banner del acceso contextual | HU-54, HU-21 (front) |
 
 > HU-21 pasa de Daniel a Jorge para equilibrar. HU-75 queda con Daniel (ya estaba pensada para él).
 
@@ -59,9 +59,9 @@
 
 - **Cómo:** recorrer **todas** las pantallas en 360 px, 768 px y escritorio; arreglar desbordes (tablas con scroll horizontal, menú móvil). Contraste AA con la herramienta del navegador; foco visible; navegación con teclado en formularios, `Dialog` y menú; `aria-label` en botones de solo ícono; `lang="es"`. Lista de pantallas revisadas en `docs/accessibility.md`. Se hace martes y miércoles para que las correcciones entren antes del freeze.
 
-### T4.10 — HU-62 Landing pública (José) · NEXOEDU-74 · 2 pts
+### T4.10 — Descartada (era HU-62 Landing pública · NEXOEDU-74)
 
-- **Cómo:** `src/pages/public/LandingPage.tsx` (ruta `/`, reemplaza la página de estado del esqueleto): qué es NexoEdu, para quién (colegios, estudiantes y egresados, Alcaldía), tres beneficios, botón "Ingresar", logos (Alcaldía, Riwi) en el pie con la franja tricolor. Estática, sin datos.
+- **No se construye.** Habith descartó la landing pública el 10 dic; en Jira quedó como Won't Have, fuera del sprint. La ruta `/` solo redirige (sin sesión a `/login`, con sesión al inicio del rol) y eso ya lo deja T1.11 en S1 (`contratos.md §5`). No crees `LandingPage.tsx`. El número T4.10 queda libre para no mover los demás.
 
 ### T4.11 — HU-64 Revisión de seguridad OWASP (Jorge, con Habith) · NEXOEDU-76 · 3 pts
 
@@ -104,14 +104,14 @@
 |---|---|---|---|---|---|
 | Lun 4 | GeoJSON (decide mapa o tabla) · HU-69 | HU-21 back · HU-67 | HU-55 | HU-54 | HU-17 |
 | Mar 5 | HU-56 | HU-21 (PR) · HU-57 | HU-55 · HU-61 | HU-54 (PR) · banner contextual | HU-17 (PR) · HU-75 |
-| Mié 6 **freeze** | HU-56 (PR) · HU-65 | HU-57 (PR) · HU-67 (PR) · HU-51 | HU-55 (PR) · HU-61 (PR) | HU-62 (PR) | HU-75 |
+| Mié 6 **freeze** | HU-56 (PR) · HU-65 | HU-57 (PR) · HU-67 (PR) · HU-51 | HU-55 (PR) · HU-61 (PR) | Banner contextual (PR) | HU-75 |
 | Jue 7 | Ensayo 1 · HU-65 (PR) | HU-64 | Correcciones de la revisión | Correcciones | HU-75 (PR) · HU-66 |
 | Vie 8 | Ensayo 2 · video | HU-64 (PR) · fixes | Correcciones | Correcciones | Ensayo del runbook (PR) |
 | Sáb 9 | Release `v2.0.0` · pitch | Verificación final | Verificación final | Verificación final | Verificación final |
 
 ## Orden de corte si hay atraso (de primero a último)
 
-HU-51 → HU-56 (queda la tabla) → HU-17 (queda como deuda documentada) → HU-21 → HU-62 (landing mínima). **Nunca se cortan:** HU-54, HU-55, HU-64, HU-65, HU-66, HU-68, HU-75 (al menos su documentación y `deploy/alcaldia/`).
+HU-51 → HU-56 (queda la tabla) → HU-17 (queda como deuda documentada) → HU-21. **Nunca se cortan:** HU-54, HU-55, HU-64, HU-65, HU-66, HU-68, HU-75 (al menos su documentación y `deploy/alcaldia/`).
 
 ## Criterio de salida (entrega final)
 
