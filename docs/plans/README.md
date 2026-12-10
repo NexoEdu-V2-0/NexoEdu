@@ -60,7 +60,7 @@ S3  Campañas (CRUD) + elegibilidad SQL ─► Mis campañas + inscripción ─�
  ▼
 S4  Tableros admin y distrital + mapa + exportar  (solo leen tablas de métricas de S3)
     MFA superadmin, acceso contextual, logs estructurados, revisión OWASP
-    Backups probados, runbook + hardening Alcaldía, landing, demo y pitch
+    Backups probados, runbook + hardening Alcaldía, demo y pitch
 ```
 
 ## Adelantos y ajustes que hace este plan frente a Jira

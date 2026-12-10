@@ -113,7 +113,7 @@ apps/web/
     ├── routes/RequireAuth.tsx        # protección de rutas privadas [S1 · HU-13]
     ├── routes/RequireRole.tsx        # /admin/* solo admin, etc. [S1 · HU-59]
     ├── layouts/AppLayout.tsx         # layout con menú por rol (<Outlet />) [S1 · HU-59]
-    ├── pages/public/                 # LoginPage · ActivatePage (/activate/:token) · ForgotPasswordPage · ResetPasswordPage (/reset-password/:token) · LandingPage (S4)
+    ├── pages/public/                 # LoginPage · ActivatePage (/activate/:token) · ForgotPasswordPage · ResetPasswordPage (/reset-password/:token). Sin landing: `/` redirige (ver §5)
     ├── pages/superadmin/schools/…    [S1 · HU-22/23]
     ├── pages/superadmin/campaigns/…  [S3]
     ├── pages/superadmin/DashboardPage.tsx [S4 · HU-55]
@@ -302,6 +302,7 @@ Reglas de migraciones: nunca editar una migración ya mergeada; cambios destruct
 - **Rol efectivo**: `is_super_admin` → `SUPER_ADMIN`; si no, el `role` de su única membresía `ACTIVE`. Si no tiene membresía activa o el colegio no está activo, no hay login (mensaje genérico).
 - **Front**: el access token vive **solo en memoria** (React context). Al cargar la app se llama `POST /api/auth/refresh` para recuperar la sesión. Mientras ese refresh responde, `RequireAuth` muestra un cargando. Si termina sin sesión, redirige a `/login?redirectTo=<ruta>`. La cookie es `HttpOnly`, así que el front no la puede leer: solo sabe si hay sesión por la respuesta del refresh. La seguridad real la pone la API.
 - **Páginas de inicio por rol**: `SUPER_ADMIN` → `/superadmin/schools`, `INSTITUTION_ADMIN` → `/admin/students`, `STUDENT` → `/student/profile` (o `/consent` si falta consentimiento). En S4 los admin aterrizan en su tablero.
+- **Ruta `/`**: no hay landing pública (HU-62 descartada por Habith el 10 dic; no se construye). `/` solo redirige: sin sesión a `/login` y con sesión a la página de inicio de su rol. Se arma en T1.11.
 
 ### 5.1 Guards globales (orden)
 
