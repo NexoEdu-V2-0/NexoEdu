@@ -234,9 +234,20 @@ Columnas (todas opcionales; vacío = no filtra): `criteria_grades` text[], `crit
 
 Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
 
-### 3.5 Tablas de métricas (public) [S3 · HU-53]
+### 3.5 Tablas de métricas (public) [S1 · HU-52 define · S3 · HU-53 crea]
 
-`school_metrics_daily(metric_date, tenant_id, metric_key, dimension_key, dimension_value, value numeric)` y `district_metrics_daily(metric_date, metric_key, dimension_key, dimension_value, value numeric)`, con `UNIQUE(metric_date, [tenant_id,] metric_key, dimension_key, dimension_value)`. Los `metric_key` salen de las fichas de HU-52 (S1). Los tableros **solo leen estas tablas**.
+`school_metrics_daily(metric_date, tenant_id, metric_key, category, dimension_key, dimension_value, value numeric)` y `district_metrics_daily(metric_date, metric_key, category, dimension_key, dimension_value, value numeric)`, con `UNIQUE(metric_date, [tenant_id,] metric_key, category, dimension_key, dimension_value)`. Ninguna columna de la llave es nula: `'all'` para "sin división" y `'unknown'` para "sin dato". `metric_date` es fecha de Bogotá. `value` es siempre un **conteo**; los porcentajes se calculan al leer, y el distrito es la suma de los colegios. Los tableros **solo leen estas tablas**. Definición completa de cada indicador: [`docs/indicators/`](../indicators/README.md).
+
+| `metric_key` | `category` | `dimension_key` (colegio y distrito) | Población base |
+|---|---|---|---|
+| `students_total` | `all` | `all`, `grade` (`"0"`…`"11"`, `alumni`), `gender`, `locality`, `neighborhood` | `ACTIVE` + `ALUMNI` |
+| `students_by_status` | `ACTIVE`, `ALUMNI`, `INACTIVE` | `all`, `locality`, `neighborhood` | todos |
+| `freshness_by_light` | `GREEN`, `YELLOW`, `RED` | `all`, `grade`, `locality`, `neighborhood` | `ACTIVE` + `ALUMNI` |
+| `campaign_participation` | `eligible`, `enrolled`, `updated` | `campaign` (uuid; en el distrito solo campañas distritales) | elegibles de cada campaña (sin Graduados) |
+| `graduates_progress` | `eligible`, `enrolled`, `updated` | `all`, `group` (solo colegio), `locality` | promoción del año (`ready_to_graduate`) |
+| `alumni_occupation` | `STUDYING`, `WORKING`, `BOTH`, `NEITHER`, `UNKNOWN` | `all`, `graduation_year`, `locality`, `neighborhood` | `ALUMNI` |
+
+`locality` y `neighborhood` son los de **residencia** del estudiante (`students.locality_id`, `neighborhood_id`). Para comparar colegios, el endpoint del superadmin lee `school_metrics_daily` de todos los colegios y la une con `public.tenants` (localidad del colegio); el distrito no guarda un corte por colegio.
 
 ---
 
