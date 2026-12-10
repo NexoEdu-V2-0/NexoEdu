@@ -182,7 +182,7 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 | `EnrollmentStatus` | `ENROLLED`, `UPDATED` | tenant |
 | `OccupationStatus` | `STUDYING`, `WORKING`, `BOTH`, `NEITHER` | tenant |
 
-> Decisión: los **estados son enums** (el código depende de ellos), no catálogos. Los catálogos son datos de referencia (grados, tipos de documento, géneros, localidades, barrios).
+> Decisión: los **estados son enums** (el código depende de ellos), no catálogos. Los catálogos son datos de referencia (grados, tipos de documento, géneros, localidades, barrios). El grado `0` (Transición) queda pendiente de decisión del equipo.
 
 ### 3.2 Schema `public` (Core)
 
@@ -190,19 +190,19 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 
 | Tabla | Columnas clave | Restricciones |
 |---|---|---|
-| `users` | `id`, `email`, `password_hash` (null hasta activar), `status` UserStatus, `is_super_admin` bool, `password_changed_at`, `last_login_at`, `mfa_secret` (null, S4), `created_at`, `updated_at` | `UNIQUE(email)` |
-| `tenants` | `id`, `name`, `dane_code`, `slug`, `schema_name`, `locality_id`, `neighborhood_id`, `status` TenantStatus, `schema_version` (nombre de la última migración tenant), `provisioning_error` text null, `created_at`, `updated_at` | `UNIQUE(dane_code)`, `UNIQUE(slug)`, `UNIQUE(schema_name)`, `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')` |
+| `users` | `id`, `email`, `password_hash` (null hasta activar), `status` UserStatus, `is_super_admin` bool, `password_changed_at`, `last_login_at`, `mfa_secret` text null (S4), `created_at`, `updated_at` | `UNIQUE(email)` |
+| `tenants` | `id`, `name`, `dane_code`, `slug`, `schema_name`, `address`, `phone`, `email`, `website`, `latitude`, `longitude`, `locality_id`, `neighborhood_id`, `status` TenantStatus, `schema_version` (nombre de la última migración tenant), `provisioning_error` text null, `created_at`, `updated_at` | `UNIQUE(dane_code)`, `UNIQUE(slug)`, `UNIQUE(schema_name)`, `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')` |
 | `tenant_memberships` | `id`, `user_id`, `tenant_id`, `role` MembershipRole, `status` MembershipStatus, `started_at`, `ended_at` null, `end_reason` null (`TRANSFER`, `DEACTIVATED`), `created_at`, `updated_at` | Índice único **parcial** `UNIQUE (user_id) WHERE status = 'ACTIVE'` → **una sola membresía activa por usuario**; las anteriores quedan como historial (ver §3.2.1) |
 | `student_profiles` | `id`, `document_type_code`, `document_number`, `tenant_id`, `user_id`, `student_id` (id en el schema del colegio), `created_at` | `UNIQUE(document_number)`, `UNIQUE(user_id)` — es el **registro global de documentos** |
 | `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id`, `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, índice `(user_id)`, `(session_id)` |
 | `one_time_tokens` | `id`, `user_id`, `purpose` OneTimeTokenPurpose, `token_hash` char(64), `expires_at`, `used_at`, `created_at` | `UNIQUE(token_hash)` |
 | `audit_logs` | `id`, `actor_user_id` null, `actor_role`, `tenant_id` null, `action` varchar(64), `entity_type`, `entity_id`, `access_mode` AccessMode, `ip`, `correlation_id`, `metadata` jsonb, `created_at` | índice `(tenant_id, created_at)`. **Solo INSERT** (trigger en S3 · HU-16, permisos en S2 · HU-73) |
 | `tenant_migration_runs` | `id`, `tenant_id`, `migration_name`, `status` (`APPLIED`/`FAILED`/`SKIPPED`), `error`, `started_at`, `finished_at` | índice `(tenant_id)` |
-| `document_types` | `code` PK (`TI`, `CC`, `RC`, `CE`, `PPT`, `PA`, `NUIP`), `name` | catálogo |
-| `genders` | `code` PK, `name` | catálogo |
-| `grades` | `code` PK (`"0"`…`"11"`), `name`, `sort_order` | catálogo |
-| `localities` | `id` smallint PK, `code`, `name` | catálogo (5 localidades de Barranquilla) |
-| `neighborhoods` | `id` smallint PK, `locality_id`, `name`, `code` | catálogo (187 barrios), `UNIQUE(locality_id, name)` |
+| `document_types` | `code` PK (`TI`, `CC`, `RC`, `CE`, `PPT`, `PA`, `NUIP`), `name` | `code` PK (`TI`, `CC`, `RC`, `CE`, `PPT`, `PA`, `NUIP`), `name`, `is_active` bool |
+| `genders` | `code` PK, `name` | `code` PK, `name`, `is_active` bool |
+| `grades` | `code` PK (`"0"`…`"11"`), `name`, `sort_order` | `code` PK (`"0"`…`"11"`), `name`, `sort_order`, `is_active` bool |
+| `localities` | `id` smallint PK, `code`, `name` | `id` smallint PK, `code`, `name`, `is_active` bool |
+| `neighborhoods` | `id` smallint PK, `locality_id`, `name`, `code` | `id` smallint PK, `locality_id`, `name`, `code`, `is_active` bool |
 
 #### 3.2.1 Membresías: un colegio activo a la vez (decidido por Habith, 9 dic)
 
@@ -219,7 +219,8 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 |---|---|---|
 | `students` | S1 · HU-08 (tabla) / S2 (uso) | `id`, `user_id` (uuid de public.users, sin FK), `document_type_code`, `document_number`, `first_names`, `last_names`, `birth_date` date, `gender_code`, `email`, `phone`, `address`, `locality_id`, `neighborhood_id`, `grade_code`, `group_name` null, `status` StudentStatus, `ready_to_graduate` bool, `graduated_at` null, `occupation_status` null, `occupation_place` null, `occupation_since` null, `data_updated_at` (última actualización de datos, alimenta el semáforo), `created_at`, `updated_at`. `UNIQUE(document_number)`, `UNIQUE(user_id)` |
 | `data_change_history` | S2 · HU-29/32 | `id`, `student_id`, `field`, `old_value` text, `new_value` text, `changed_by_user_id`, `source` ChangeSource, `changed_at` |
-| `consent_records` | S2 · HU-31 | `id`, `student_id`, `user_id`, `policy_version`, `given_by` ConsentGivenBy, `guardian_full_name`, `guardian_document_type`, `guardian_document_number`, `guardian_relationship`, `ip`, `user_agent`, `accepted_at`. **Solo INSERT** |
+| `student_contacts` | S2 · HU-31 | `id`, `student_id`, `is_legal_guardian` bool; relación 1:N con `students`, sin credenciales. Otros atributos de contacto por detallar. |
+| `consent_records` | S2 · HU-31 | `id`, `student_id`, `user_id`, `policy_version`, `given_by` ConsentGivenBy, `guardian_full_name`, `guardian_document_type`, `guardian_document_number`, `guardian_relationship`, `ip`, `user_agent`, `accepted_at`. **Solo INSERT**. Consentimiento obligatorio para usar el sistema, no para crear ni importar estudiantes (ADR 0004). |
 | `import_batches` | S2 · HU-37 | `id`, `file_name`, `file_sha256`, `status` ImportStatus, `total_rows`, `error_count`, `imported_count`, `uploaded_by_user_id`, `created_at`, `finished_at` |
 | `import_errors` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `column`, `code`, `message` |
 | `import_rows` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `data` jsonb (fila normalizada y válida, se borra al importar) |
@@ -236,7 +237,7 @@ Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
 
 ### 3.5 Tablas de métricas (public) [S1 · HU-52 define · S3 · HU-53 crea]
 
-`school_metrics_daily(metric_date, tenant_id, metric_key, category, dimension_key, dimension_value, value numeric)` y `district_metrics_daily(metric_date, metric_key, category, dimension_key, dimension_value, value numeric)`, con `UNIQUE(metric_date, [tenant_id,] metric_key, category, dimension_key, dimension_value)`. Ninguna columna de la llave es nula: `'all'` para "sin división" y `'unknown'` para "sin dato". `metric_date` es fecha de Bogotá. `value` es siempre un **conteo**; los porcentajes se calculan al leer, y el distrito es la suma de los colegios. Los tableros **solo leen estas tablas**. Definición completa de cada indicador: [`docs/indicators/`](../indicators/README.md).
+`school_metrics_daily(metric_date, tenant_id, metric_key, category varchar NOT NULL DEFAULT 'all', dimension_key, dimension_value, value numeric)` y `district_metrics_daily(metric_date, metric_key, category varchar NOT NULL DEFAULT 'all', dimension_key, dimension_value, value numeric)`, con `UNIQUE(metric_date, [tenant_id,] metric_key, category, dimension_key, dimension_value)`. Índices: `(tenant_id, metric_key, metric_date)` en colegio y `(metric_key, metric_date)` en distrito. Ninguna columna de la llave es nula: `'all'` para "sin división" y `'unknown'` para "sin dato". `metric_date` es fecha de Bogotá. `value` es siempre un **conteo**; los porcentajes se calculan al leer, y el distrito es la suma de los colegios. Los tableros **solo leen estas tablas**. Definición completa de cada indicador: [`docs/indicators/`](../indicators/README.md).
 
 | `metric_key` | `category` | `dimension_key` (colegio y distrito) | Población base |
 |---|---|---|---|
