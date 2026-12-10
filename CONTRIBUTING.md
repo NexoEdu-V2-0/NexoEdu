@@ -60,6 +60,15 @@ fix(api): return 404 when school does not exist [NEXOEDU-31]
 chore: bump vite to 8.x
 ```
 
+### Sin marcas de IA
+
+Puedes usar la IA que quieras para trabajar, pero **el commit y el PR los firmas tú**. En ninguna parte del repo puede aparecer una IA como autora o coautora:
+
+- El autor del commit eres tú. Revisa una vez `git config user.name` y `git config user.email`; nunca `Claude` ni `noreply@anthropic.com`.
+- Nada de `Co-Authored-By: Claude …` (ni de otra IA), "Generated with …", enlaces de sesión o firmas de herramientas en commits, títulos o descripciones de PR, comentarios ni código.
+- Claude Code ya viene configurado para no agregarlas (`.claude/settings.json`). Si usas otra herramienta, apaga su opción de atribución.
+- El check **No AI marks** del CI falla si algún commit del PR las trae. Para arreglarlo, corrige tus commits (`git commit --amend --reset-author` y borra la línea del mensaje, o `git rebase -i` si son varios) y sube con `git push --force-with-lease` a **tu** rama.
+
 ## Pull requests
 
 1. Crea tu rama desde `develop` actualizado.
@@ -67,7 +76,7 @@ chore: bump vite to 8.x
 3. El **título del PR** sigue el mismo formato de commit; el CI lo valida. Al hacer merge, el título se convierte en el commit final.
 4. Requisitos para mergear:
    - 1 aprobación como mínimo (no vale la tuya).
-   - CI en verde: lint, typecheck, tests, build y título del PR.
+   - CI en verde: lint, typecheck, tests, build, título del PR y sin marcas de IA.
    - Todas las conversaciones resueltas.
    - La rama al día con `develop`.
 5. Solo se permite **squash merge**; la rama se borra sola después del merge.
