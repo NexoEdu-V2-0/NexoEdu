@@ -25,6 +25,7 @@
 - [ ] Agregué o actualicé tests cuando aplica
 - [ ] Actualicé la documentación si cambia algún comportamiento
 - [ ] No hay secretos, credenciales ni `.env` en el diff
+- [ ] Los commits y este PR no traen marcas de IA (el autor soy yo, sin `Co-Authored-By` ni "Generated with…")
 
 ## Security checklist
 

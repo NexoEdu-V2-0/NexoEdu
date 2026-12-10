@@ -13,7 +13,7 @@ Mensaje sugerido para empezar una tarea:
 
 ## Cómo se revisa
 
-Habith (con apoyo de Claude) revisa cada PR contra:
+Habith revisa cada PR contra:
 
 - el bloque `<acceptance>` de la tarea,
 - el bloque `<review-checklist>` de `_common.xml`,

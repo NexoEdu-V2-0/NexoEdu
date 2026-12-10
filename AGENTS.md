@@ -6,6 +6,8 @@ Este archivo lo leen solas las herramientas de IA que abren el repo (Claude Code
 - Para hacer una tarea concreta del sprint, además de este archivo se usa el XML de la persona: `docs/plans/agents/sprint-N/<nombre>.xml` (pasos, archivos, criterios y qué no tocar de esa tarea).
 - Responde en **español**. Identificadores y mensajes de commit en **inglés**.
 
+> **Sin marcas de IA en ninguna parte del repo.** Ninguna IA (Claude, Copilot, Cursor, Codex, ChatGPT…) puede aparecer como autora o coautora: nada de `Co-Authored-By` de una IA, autor `Claude` o `noreply@anthropic.com`, "Generated with …", enlaces de sesión ni firmas de herramientas en commits, títulos o descripciones de PR, comentarios en GitHub, código ni documentos. El trabajo lo firma la persona que usa la IA. El CI lo revisa en cada PR (workflow `No AI marks`) y un PR con marcas no se mergea. Detalle en la §14.
+
 ---
 
 ## 1. Qué es el proyecto
@@ -221,12 +223,16 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 - **Título del PR** con el mismo formato (el CI lo valida); al mergear se convierte en el commit final. Solo **squash merge**; la rama se borra sola.
 - **Cuerpo del PR**: llena la plantilla del repo (qué cambia, ticket, cómo probarlo, capturas si es front, checklist y *Security checklist*).
 - Para mergear: 1 aprobación (no vale la propia), CI en verde, conversaciones resueltas y rama al día con `develop`. Respeta el **orden de merge** del `sprint-N.md`.
-- **Sin marcas de IA**: prohibido `Co-Authored-By` de una IA, "Generated with …", enlaces de sesión o firmas de herramientas en commits, PR, comentarios o código.
+- **Sin marcas de IA**: prohibido `Co-Authored-By` de una IA, "Generated with …", enlaces de sesión o firmas de herramientas en commits, PR, comentarios, código o documentos.
+  - El autor de cada commit es la persona (`git config user.name` y `user.email` con sus datos), nunca `Claude` ni `noreply@anthropic.com`. Revísalo antes del primer commit.
+  - Claude Code ya viene apagado por `.claude/settings.json` (`attribution`). Si usas otra herramienta, desactiva en ella la opción equivalente.
+  - El workflow `No AI marks` falla si un commit del PR trae una de estas marcas. Para arreglarlo, reescribe **tus** commits de la rama (`git commit --amend` o `git rebase`, cambiando el autor y quitando el trailer) y haz `git push --force-with-lease` solo a tu rama, nunca a `develop` ni a `main`.
 - Al terminar: PR contra `develop`, aviso en el canal del equipo con el enlace, aviso directo a quien desbloquea tu tarea, y mover la historia o subtarea en Jira.
 
 ## 15. Lo que nunca se toca
 
 - `.github/rulesets/`, `.github/CODEOWNERS` y la configuración de ramas protegidas.
+- `.claude/settings.json` (apaga la atribución de Claude Code) y el workflow `.github/workflows/no-ai-marks.yml`.
 - Migraciones ya mergeadas.
 - ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0005 a 0010 están reservados y 0011 ya se usó; mira `contratos.md §11`).
 - Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `src/router.tsx` de la web, el `index.ts` de shared o `contratos.md`.
@@ -234,7 +240,7 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 
 ## 16. Checklist antes de pedir revisión
 
-- [ ] Rama, título y commits con el formato y en inglés, sin marcas de IA.
+- [ ] Rama, título y commits con el formato y en inglés, sin marcas de IA (autor = la persona, sin `Co-Authored-By` de IA).
 - [ ] Hace solo lo que pide la tarea y cumple todos sus criterios de aceptación.
 - [ ] Respeta `contratos.md` o lo actualiza en el mismo PR (con aprobación de Habith).
 - [ ] Capas respetadas: nada de Prisma en servicios, nada de lógica en controladores.
