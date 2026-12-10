@@ -4,7 +4,7 @@
   Las define Habith (Scrum Master). No son sugerencias: un PR que no las cumpla se devuelve.
   Úsalo SIEMPRE junto con el archivo de tu sprint: docs/plans/agents/sprint-N/<persona>.xml
 -->
-<project-rules version="1.0" updated="2026-12-09">
+<project-rules version="1.0" updated="2026-12-10">
 
   <identity>
     <product>NexoEdu v2.0: plataforma multi-colegio para que la Alcaldía de Barranquilla mantenga actualizados los datos de estudiantes y egresados mediante campañas, con indicadores distritales.</product>
@@ -13,6 +13,7 @@
   </identity>
 
   <read-before-coding>
+    <sync-first>Antes de leer estos archivos o tu XML, y antes de empezar cada tarea, actualiza develop: git checkout develop &amp;&amp; git pull (si ya estás en tu rama: git fetch origin &amp;&amp; git rebase origin/develop). El plan y los contratos cambian seguido mientras trabajamos, y lo que vale es lo que está en develop. Si trabajas fuera del repo (por ejemplo ChatGPT en el navegador), pide a la persona que descargue los archivos de develop en GitHub justo antes de la tarea; nunca uses una copia vieja.</sync-first>
     <file path="docs/plans/contratos.md">Fuente única de verdad: tablas, endpoints, tipos, errores, variables de entorno, ADR reservados. Si algo no está ahí, NO lo inventes: pregunta.</file>
     <file path="docs/plans/sprint-N.md">Detalle de tu tarea, dependencias y orden de merge del sprint.</file>
     <file path="docs/context/ARCHITECTURE.md">Arquitectura resumida.</file>
