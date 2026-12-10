@@ -1,7 +1,7 @@
 name: Deploy API (pruebas)
 
 # Despliega la API del entorno de pruebas en dos pasos, en este orden:
-#   1. Aplica las migraciones de Prisma a la base (Supabase).
+#   1. Aplica las migraciones de Prisma a la base (Supabase) y carga los catálogos.
 #   2. Si salieron bien, pide a Render que despliegue la nueva versión.
 # Así la API nueva nunca arranca contra una base sin sus tablas.
 on:
@@ -47,6 +47,15 @@ jobs:
           # Supabase "Session pooler" (puerto 5432): conexión estable para migrar.
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
         run: pnpm --filter api db:migrate:core
+
+      # Catálogos (localidades, barrios, grados…). Es idempotente: si no cambió
+      # nada en prisma/seed/data, solo reescribe los mismos valores.
+      - name: Seed catalogs
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          pnpm --filter api db:generate
+          pnpm --filter api db:seed
 
       - name: Trigger Render deploy
         env:
