@@ -16,7 +16,7 @@ COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile --filter web...
 COPY apps/web apps/web
 COPY packages/shared packages/shared
-RUN pnpm --filter web build
+RUN pnpm --filter web... build
 
 # ---------- runtime ----------
 # nginx sin root: escucha en el puerto 3000 y corre con un usuario sin privilegios.
