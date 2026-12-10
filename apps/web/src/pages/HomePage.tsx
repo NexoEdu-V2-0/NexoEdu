@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getHealth } from '../lib/health';
+import { getHealth } from '@/services/health';
 
 /**
  * Página de inicio provisional: muestra si la API y la base de datos responden.

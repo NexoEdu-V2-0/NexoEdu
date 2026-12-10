@@ -1,0 +1,197 @@
+import { Badge } from './Badge';
+import { Card } from './Card';
+import { cn } from '@/lib/utils';
+
+/** Estado visual de una campaña. */
+export type CampaignCardStatus = 'active' | 'scheduled' | 'finished';
+
+/** Avatar pequeño mostrado en el pie de la card. */
+export interface CampaignCardAvatar {
+  /** Iniciales de la persona. */
+  initials: string;
+  /** Clases de color para el círculo. */
+  colorClassName: string;
+}
+
+/** Propiedades de la card de campaña. */
+export interface CampaignCardProps {
+  /** Nombre de la campaña. */
+  title: string;
+  /** Descripción corta. */
+  description: string;
+  /** Estado de la campaña. */
+  status: CampaignCardStatus;
+  /** URL de imagen de portada (stock/real). Si no se envía, se muestra un ícono. */
+  imageUrl?: string;
+  /** Texto alternativo de la imagen de portada. */
+  imageAlt?: string;
+  /** Texto del pie (por ejemplo fecha o porcentaje). */
+  footerText?: string;
+  /** Color del texto del pie. */
+  footerTextClassName?: string;
+  /** Avatares de participantes. */
+  avatars?: CampaignCardAvatar[];
+  /** Texto extra junto a los avatares (ej. "+42"). */
+  extraCount?: string;
+  /** Acción al hacer clic. */
+  onClick?: () => void;
+}
+
+const statusConfig: Record<
+  CampaignCardStatus,
+  { label: string; badgeVariant: 'green' | 'yellow' | 'blue'; coverClassName: string; iconClassName: string }
+> = {
+  active: {
+    label: 'En curso',
+    badgeVariant: 'green',
+    coverClassName: 'bg-[#E4E7EC] text-[#B0B8C4] group-hover:bg-[#DCE2EA]',
+    iconClassName: '',
+  },
+  scheduled: {
+    label: 'Programada',
+    badgeVariant: 'yellow',
+    coverClassName: 'bg-baq-blue-50 text-baq-blue-300',
+    iconClassName: '',
+  },
+  finished: {
+    label: 'Finalizada',
+    badgeVariant: 'blue',
+    coverClassName: 'bg-[#E4E7EC] text-[#9AA5B4]',
+    iconClassName: '',
+  },
+};
+
+/** Ícono de portada según el estado de la campaña. */
+function CampaignCoverIcon({ status }: { status: CampaignCardStatus }) {
+  if (status === 'scheduled') {
+    return (
+      <svg className="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+      </svg>
+    );
+  }
+
+  if (status === 'finished') {
+    return (
+      <svg className="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      className="h-14 w-14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+      <line x1="16" y1="8" x2="19" y2="8" />
+      <line x1="16" y1="11" x2="19" y2="11" />
+      <line x1="16" y1="14" x2="19" y2="14" />
+    </svg>
+  );
+}
+
+/**
+ * Card de campaña (referencia MIV 2024).
+ * Muestra portada, título, estado, descripción y pie con contexto.
+ */
+export function CampaignCard({
+  title,
+  description,
+  status,
+  imageUrl,
+  imageAlt,
+  footerText,
+  footerTextClassName = 'text-text-muted',
+  avatars,
+  extraCount,
+  onClick,
+}: CampaignCardProps) {
+  const config = statusConfig[status];
+
+  return (
+    <Card
+      interactive
+      className="group flex flex-col overflow-hidden"
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+    >
+      {imageUrl ? (
+        <div className="h-40 w-full overflow-hidden bg-bg-media">
+          <img
+            src={imageUrl}
+            alt={imageAlt ?? title}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+        </div>
+      ) : (
+        <div className={cn('flex h-40 w-full items-center justify-center transition-colors', config.coverClassName)}>
+          <CampaignCoverIcon status={status} />
+        </div>
+      )}
+
+      <div className="flex flex-1 flex-col justify-between p-5">
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="truncate text-lg font-bold text-baq-blue-600" title={title}>
+              {title}
+            </h3>
+            <Badge variant={config.badgeVariant} className="shrink-0">
+              {config.label}
+            </Badge>
+          </div>
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-text-secondary">{description}</p>
+        </div>
+
+        <div className="mt-5 flex items-center justify-between pt-2">
+          {avatars && avatars.length > 0 ? (
+            <div className="flex -space-x-2">
+              {avatars.map((avatar) => (
+                <span
+                  key={avatar.initials}
+                  className={cn(
+                    'flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold ring-2 ring-white',
+                    avatar.colorClassName,
+                  )}
+                >
+                  {avatar.initials}
+                </span>
+              ))}
+              {extraCount ? (
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-baq-blue-100 text-[10px] font-bold text-baq-blue-600 ring-2 ring-white">
+                  {extraCount}
+                </span>
+              ) : null}
+            </div>
+          ) : (
+            <span className={cn('text-xs font-semibold', footerTextClassName)}>{footerText}</span>
+          )}
+
+          <svg
+            className="h-4 w-4 text-baq-blue-600 transition-transform duration-200 group-hover:translate-x-1"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            aria-hidden="true"
+          >
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </div>
+      </div>
+    </Card>
+  );
+}

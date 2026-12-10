@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router';
-import { HomePage } from './pages/HomePage';
-import { NotFoundPage } from './pages/NotFoundPage';
+import { DesignSystemPage } from '@/pages/DesignSystemPage';
+import { HomePage } from '@/pages/HomePage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 
 /**
  * Rutas de la aplicación. Cada página nueva se registra aquí.
@@ -8,5 +9,6 @@ import { NotFoundPage } from './pages/NotFoundPage';
  */
 export const router = createBrowserRouter([
   { path: '/', element: <HomePage /> },
+  { path: '/design-system', element: <DesignSystemPage /> },
   { path: '*', element: <NotFoundPage /> },
 ]);
