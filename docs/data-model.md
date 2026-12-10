@@ -269,11 +269,6 @@ erDiagram
     varchar dimension_value UK
     numeric value
   }
-  tenant_access_sessions {
-    uuid id PK
-    uuid tenant_id
-    uuid user_id
-  }
   users ||--o{ tenant_memberships : has
   tenants ||--o{ tenant_memberships : contains
   users ||--o{ refresh_tokens : owns
@@ -516,6 +511,3 @@ erDiagram
 4. La validación de coherencia entre `tenants.locality_id` y `tenants.neighborhood_id` debe quedar garantizada por la restricción/servicio que se defina en implementación.
 5. La carga masiva cruza Core y tenant; el diseño transaccional pertenece a HU-38 y no se decide en este ERD.
 6. El grado `0` (Transición) del catálogo `grades` está pendiente de decisión del equipo.
-)`.
-- `notifications` está pendiente de definición en S3; no se inventan columnas ni relaciones. `tenant_access_sessions` queda para S4, cuando se definan sus columnas y relaciones.
-- El tipo exacto de los arrays enum de criterios y de varios campos no está totalmente especificado en el contrato; verificar contra la migración cuando se implemente.
