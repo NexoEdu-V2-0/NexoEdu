@@ -158,6 +158,8 @@ packages/shared/src/
 
 Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentDto implements CreateStudentRequest`) y el esquema zod del front se tipa con él (`z.ZodType<CreateStudentRequest>`). Así, si el contrato cambia, ambos lados dejan de compilar.
 
+Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest` y `UpdateTenantRequest` no incluyen `localityId`; ambos reciben `neighborhoodId` obligatorio. `TenantDto` expone `locality: { id, name }`, calculada a partir de `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio.
+
 ---
 
 ## 3. Base de datos
@@ -536,7 +538,7 @@ Todo PR que agregue infraestructura (Redis, cron, colas, archivos) debe funciona
 )` |
 | `tenant_memberships` | `id`, `user_id`, `tenant_id`, `role` MembershipRole, `status` MembershipStatus, `started_at`, `ended_at` null, `end_reason` null (`TRANSFER`, `DEACTIVATED`), `created_at`, `updated_at` | Índice único **parcial** `UNIQUE (user_id) WHERE status = 'ACTIVE'` → **una sola membresía activa por usuario**; las anteriores quedan como historial (ver §3.2.1) |
 | `student_profiles` | `id`, `document_type_code`, `document_number`, `tenant_id`, `user_id`, `student_id` (id en el schema del colegio), `created_at` | `UNIQUE(document_number)`, `UNIQUE(user_id)`, FK `document_type_code → document_types.code`, FK `tenant_id → tenants.id`, FK `user_id → users.id`; `student_id` es referencia lógica al schema tenant — es el **registro global de documentos** |
-| `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id` nullable (FK autorreferenciada), `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, índice `(user_id)`, `(session_id)`; `replaced_by_id` usa `ON DELETE SET NULL` y `ON UPDATE RESTRICT` |
+| `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id` nullable (FK autorreferenciada), `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, `UNIQUE(replaced_by_id)` (admite múltiples NULL), índices `(user_id)`, `(session_id)`; `replaced_by_id` usa `ON DELETE SET NULL` y `ON UPDATE RESTRICT` |
 | `one_time_tokens` | `id`, `user_id`, `purpose` OneTimeTokenPurpose, `token_hash` char(64), `expires_at`, `used_at`, `created_at` | `UNIQUE(token_hash)` |
 | `audit_logs` | `id`, `actor_user_id` null, `actor_role`, `tenant_id` null, `action` varchar(64), `entity_type`, `entity_id`, `access_mode` AccessMode, `ip`, `correlation_id`, `metadata` jsonb, `created_at` | índice `(tenant_id, created_at)`. **Solo INSERT** (trigger en S3 · HU-16, permisos en S2 · HU-73) |
 | `tenant_migration_runs` | `id`, `tenant_id`, `migration_name`, `status` (`APPLIED`/`FAILED`/`SKIPPED`), `error`, `started_at`, `finished_at` | índice `(tenant_id)` |
