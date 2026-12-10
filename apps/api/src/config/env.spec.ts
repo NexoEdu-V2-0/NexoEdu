@@ -1,10 +1,11 @@
 /**
  * Pruebas de la configuración por variables de entorno (env.ts).
  *
- * Antes estaban en test/env.test.ts con `node:test`. Las pasamos a Jest porque
- * el TypeScript nativo de Node no entiende los decoradores de NestJS, y así todo
- * el equipo usa un solo runner. Se corren con: pnpm --filter api test
+ * Antes estaban en test/env.test.ts con `node:test`, que no entiende los
+ * decoradores de NestJS. Pasaron por Jest y hoy corren con Vitest, el mismo
+ * runner de la web (ver vitest.config.ts). Se corren con: pnpm --filter api test
  */
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isOriginAllowed, loadConfig } from './env';
 
 describe('isOriginAllowed (CORS)', () => {
@@ -39,11 +40,11 @@ describe('isOriginAllowed (CORS)', () => {
 describe('loadConfig (Swagger)', () => {
   const base = { DATABASE_URL: 'postgresql://localhost/test' };
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it('en producción, Swagger sin credenciales queda apagado', () => {
     // loadConfig avisa por consola en este caso; lo callamos para no ensuciar la salida.
-    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const config = loadConfig({ ...base, NODE_ENV: 'production', SWAGGER_ENABLED: 'true' });
     expect(config.swaggerEnabled).toBe(false);
     expect(console.warn).toHaveBeenCalled();

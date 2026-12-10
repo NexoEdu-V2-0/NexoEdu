@@ -11,7 +11,7 @@
     "db:migrate:core": "prisma migrate deploy --config prisma.core.config.ts",
     "db:migrate:core:dev": "prisma migrate dev --config prisma.core.config.ts",
     "db:seed": "tsx prisma/seed/seed.ts",
-    "test": "jest",
+    "test": "vitest run",
     "lint": "eslint src"
   },
   "dependencies": {
@@ -28,26 +28,13 @@
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
+    "@swc/core": "^1.16.30",
     "@types/express": "^5.0.0",
-    "@types/jest": "^30.0.0",
     "@types/node": "^22.0.0",
-    "jest": "^30.5.2",
     "prisma": "7.10.1",
-    "ts-jest": "^29.4.15",
     "tsx": "^4.23.15",
-    "typescript": "~5.9.3"
-  },
-  "jest": {
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "src",
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.ts$": "ts-jest"
-    },
-    "testEnvironment": "node"
+    "typescript": "~5.9.3",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
   }
 }

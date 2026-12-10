@@ -243,7 +243,7 @@ Run them from the repository root. Each one runs `pnpm -r`, which calls the scri
 | `pnpm format` | Formats the code with Prettier. |
 | `pnpm format:check` | Checks the format without changing files (CI runs this). |
 | `pnpm typecheck` | Checks TypeScript types. |
-| `pnpm test` | Runs the tests: Jest in the API (`*.spec.ts`), Vitest in the web (`*.test.ts(x)`). |
+| `pnpm test` | Runs the tests with Vitest: `*.spec.ts` in the API and shared, `*.test.ts(x)` in the web. |
 | `pnpm --filter api db:migrate:core:dev` | Creates a new Core migration from changes in `prisma/core/schema.prisma` (local only). |
 | `pnpm --filter api db:migrate:core` | Applies pending Core (`public` schema) migrations. |
 | `pnpm --filter api db:generate` | Regenerates the Prisma client. |

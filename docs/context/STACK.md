@@ -35,7 +35,7 @@ El spike de schemas dinámicos (Anexo B del PDF) confirma si esta versión de Pr
 - Estilos del frontend: la v1 usaba Tailwind v4 con tokens propios; la idea es conservar esa identidad visual.
 
 ## Pruebas
-- Web: Vitest. API: Jest + supertest (el Sprint 0 reemplaza `node:test`, que no soporta los decoradores de NestJS).
+- Web, API y shared: Vitest. En la API, con `unplugin-swc` para la metadata de los decoradores y supertest para las e2e. Se usó Jest al inicio del Sprint 0, pero NestJS 12 se publica solo como ESM y Jest (Node 22) no lo carga (10 dic, aprobado por Habith).
 - Sin Playwright ni otras pruebas e2e en navegador (decidido el 9 dic): las pruebas e2e de la API con supertest cubren los flujos.
 
 ## Entornos

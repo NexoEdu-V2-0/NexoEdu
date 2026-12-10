@@ -55,7 +55,7 @@
     <task order="4" id="T1.9" story="HU-20" jira="NEXOEDU-32" points="5" branch="feat/32-isolation-suite" pr-title="test(api): add cross-school isolation suite [NEXOEDU-32]" due="2026-12-19">
       <depends-on>T1.3, T1.4, T1.6 y T1.8 (Daniel), T1.7 (tuya).</depends-on>
       <steps>
-        <step>apps/api/test/helpers: app.ts, db.ts (limpia y migra la base de prueba, crea schemas de prueba), fixtures.ts (createSchoolWithAdmin, createStudent, loginAs). Script test:e2e (jest --config test/jest-e2e.config.ts --runInBand).</step>
+        <step>apps/api/test/helpers: app.ts, db.ts (limpia y migra la base de prueba, crea schemas de prueba), fixtures.ts (createSchoolWithAdmin, createStudent, loginAs). Script test:e2e (vitest run --config test/vitest.e2e.config.ts, con fileParallelism: false porque todas las suites comparten la base).</step>
         <step>Módulo students mínimo en src/modules/students con la plantilla de contratos.md §2.1: StudentsRepository (forCurrentTenant), StudentsService, StudentsController con GET /students (paginado simple) y GET /students/:id, ambos @Roles INSTITUTION_ADMIN y @TenantScoped. Tipos mínimos StudentListItem y StudentDetail en shared (S2 los amplía).</step>
         <step>test/isolation.e2e-spec.ts: admin A solo ve estudiantes de A; GET /students/&lt;id de B&gt; → 404; mandar X-Tenant-Id o tenantId no cambia de colegio; peticiones paralelas A/B no se mezclan.</step>
         <step>ci.yml: job e2e con postgres:17-alpine, db:migrate:core, db:seed, test:e2e. Pedir a Habith que lo marque como check obligatorio.</step>
