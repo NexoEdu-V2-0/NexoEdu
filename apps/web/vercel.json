@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "buildCommand": "pnpm --filter web... build",
   "rewrites": [
     {
       "source": "/api/:path*",

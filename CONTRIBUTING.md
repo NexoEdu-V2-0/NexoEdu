@@ -37,6 +37,9 @@ Una historia está terminada cuando **todo funciona**. En la práctica:
 
 Nadie hace push directo a `main` ni a `develop`: todo entra por pull request.
 
+> Después de clonar o de cambiar packages/shared, corre una vez pnpm --filter @nexoedu/shared build.
+
+
 ## Commits
 
 Usamos [Conventional Commits](https://www.conventionalcommits.org/), siempre en inglés:

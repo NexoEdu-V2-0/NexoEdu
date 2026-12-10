@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // shared viene en CommonJS y está enlazado en el monorepo; sin esto Vite no lo convierte en dev
+    optimizeDeps: { include: ['@nexoedu/shared'] },
     server: {
       port: 3000,
       proxy: {

@@ -1,0 +1,38 @@
+/**
+ * Códigos de error que puede devolver la API en el cuerpo {@link ApiErrorBody}.
+ *
+ * Cuando se agregue un código nuevo, se hace en este archivo (contratos.md
+ * exige que los `ErrorCode` nuevos vayan en el mismo PR que los usa).
+ */
+export const ErrorCode = {
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  NOT_FOUND: 'NOT_FOUND',
+  CONFLICT: 'CONFLICT',
+  RATE_LIMITED: 'RATE_LIMITED',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+} as const;
+
+/** Tipo de los valores posibles de {@link ErrorCode}. */
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+/**
+ * Forma estándar de cualquier error que devuelve la API.
+ *
+ * El `message` siempre va en español y nunca lleva detalles internos (sin
+ * stack traces ni nombres de tablas); `details` es para errores de validación
+ * campo a campo.
+ */
+export interface ApiErrorBody {
+  /** Código HTTP de la respuesta (401, 404, 409, etc.). */
+  statusCode: number;
+  /** Código estable que el frontend puede usar para decidir qué mostrar. */
+  code: ErrorCode;
+  /** Mensaje en español, listo para mostrarle a la persona. */
+  message: string;
+  /** Id de correlación para rastrear el error en los logs. */
+  correlationId: string;
+  /** Detalle opcional, por ejemplo errores de validación por campo. */
+  details?: unknown;
+}
