@@ -20,7 +20,8 @@ COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile --filter api...
 COPY apps/api apps/api
 COPY packages/shared packages/shared
-RUN pnpm --filter api build
+RUN pnpm --filter api... build
+
 # Copia la app con solo sus dependencias de producción a /out.
 RUN pnpm --filter api deploy --prod --legacy /out
 
