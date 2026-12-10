@@ -452,10 +452,10 @@ Este diagrama reúne las asociaciones lógicas entre el schema de cada colegio (
 ```mermaid
 erDiagram
   public_users ||..o| students : referencia_logica_user_id
-  public_users ||..o{ data_change_history : changed_by_referencia_logica_user_id
+  public_users ||..o{ data_change_history : referencia_logica_changed_by_user_id
   public_users ||..o{ consent_records : referencia_logica_user_id
-  public_users ||..o{ import_batches : uploaded_by_referencia_logica_user_id
-  public_users ||..o{ campaigns : created_by_referencia_logica_user_id
+  public_users ||..o{ import_batches : referencia_logica_uploaded_by_user_id
+  public_users ||..o{ campaigns : referencia_logica_created_by_user_id
   public_document_types ||..o{ students : referencia_logica_document_type_code
   public_genders ||..o{ students : referencia_logica_gender_code
   public_grades ||..o{ students : referencia_logica_grade_code
