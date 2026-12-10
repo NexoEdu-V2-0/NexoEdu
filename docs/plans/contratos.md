@@ -158,7 +158,7 @@ packages/shared/src/
 
 Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentDto implements CreateStudentRequest`) y el esquema zod del front se tipa con él (`z.ZodType<CreateStudentRequest>`). Así, si el contrato cambia, ambos lados dejan de compilar.
 
-Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest` no incluye `localityId` y requiere `neighborhoodId`; `UpdateTenantRequest` tampoco incluye `localityId` y acepta `neighborhoodId` opcional. `TenantDto` expone `locality: { id, name }`, calculada a partir de `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio. `TenantDto` expone `locality: { id, name }`, calculada a partir de `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio.
+Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest` no incluye `localityId` y requiere `neighborhoodId`; `UpdateTenantRequest` tampoco incluye `localityId` y acepta `neighborhoodId` opcional. `TenantDto` expone `locality: { id, name }`, calculada a partir de `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio.
 
 ---
 
