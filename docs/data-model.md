@@ -507,7 +507,7 @@ erDiagram
 | `tenant.campaigns` | Campañas institucionales, criterios y configuración | Mensajes/campos solicitados; no almacenar listados personales dentro de criterios. |
 | `tenant.campaign_enrollments` | Participación de estudiantes en campañas | Relación estudiante-campaña, estado y fechas de participación. |
 
-## 6. Límites y puntos por confirmar
+## 7. Límites y puntos por confirmar
 
 
 1. Los tipos SQL exactos de columnas no descritos en `contratos.md §3` deben confirmarse al crear/consultar los schemas Prisma y migraciones.
