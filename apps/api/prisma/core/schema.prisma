@@ -99,7 +99,6 @@ model Tenant {
   website           String?
   latitude          Decimal?     @db.Decimal(9, 6)
   longitude         Decimal?     @db.Decimal(9, 6)
-  localityId        Int          @map("locality_id") @db.SmallInt
   neighborhoodId    Int          @map("neighborhood_id") @db.SmallInt
   status            TenantStatus @default(PROVISIONING)
   /// Nombre de la última migración tenant aplicada a este colegio.
@@ -108,7 +107,6 @@ model Tenant {
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  locality      Locality             @relation(fields: [localityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   neighborhood  Neighborhood         @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   memberships   TenantMembership[]
   migrationRuns TenantMigrationRun[]
@@ -181,7 +179,10 @@ model RefreshToken {
   userAgent    String?   @map("user_agent")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  replacedById String?        @unique @map("replaced_by_id") @db.Uuid
+  replacedBy   RefreshToken?  @relation("TokenRotation", fields: [replacedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  replaces     RefreshToken?  @relation("TokenRotation")
 
   @@index([userId])
   @@index([sessionId])
@@ -287,7 +288,6 @@ model Locality {
   isActive Boolean @default(true) @map("is_active")
 
   neighborhoods Neighborhood[]
-  tenants       Tenant[]
 
   @@map("localities")
 }
