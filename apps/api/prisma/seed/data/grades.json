@@ -1,0 +1,46 @@
+[
+  {
+    "code": 1,
+    "name": "Primero"
+  },
+  {
+    "code": 2,
+    "name": "Segundo"
+  },
+  {
+    "code": 3,
+    "name": "Tercero"
+  },
+  {
+    "code": 4,
+    "name": "Cuarto"
+  },
+  {
+    "code": 5,
+    "name": "Quinto"
+  },
+  {
+    "code": 6,
+    "name": "Sexto"
+  },
+  {
+    "code": 7,
+    "name": "Séptimo"
+  },
+  {
+    "code": 8,
+    "name": "Octavo"
+  },
+  {
+    "code": 9,
+    "name": "Noveno"
+  },
+  {
+    "code": 10,
+    "name": "Décimo"
+  },
+  {
+    "code": 11,
+    "name": "Undécimo"
+  }
+]

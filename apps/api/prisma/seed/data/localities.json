@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "name": "Norte-Centro Histórico"
+  },
+  {
+    "id": 2,
+    "name": "Metropolitana"
+  },
+  {
+    "id": 3,
+    "name": "Suroccidente"
+  },
+  {
+    "id": 4,
+    "name": "Suroriente"
+  },
+  {
+    "id": 5,
+    "name": "Riomar"
+  }
+]
