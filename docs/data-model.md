@@ -84,6 +84,12 @@ La v1 enumera RN-001 a RN-045, pero **RN-042 no aparece en el documento consulta
 
 Este diagrama representa tablas de Core definidas en §3.2 y tablas de S2/S3/S4 identificadas en el contrato. Las columnas sin tipo SQL explícito en §3.2 se anotan como `tipo_por_confirmar` para evitar inventar detalles. Los atributos de campañas distritales y métricas se documentan en sus secciones contractuales.
 
+**Leyenda de relaciones**
+
+- `──` Línea continua: FK física existente o prevista. Cuando todavía no está implementada, la etiqueta indica `pendiente de migración` o `S4`.
+- `··` Línea discontinua: referencia lógica sin FK física; la integridad se valida en el servicio.
+- En `audit_logs`, las referencias a usuario y tenant son deliberadamente lógicas para que la auditoría sobreviva a la eliminación de esas entidades. `entity_type` + `entity_id` constituyen una referencia polimórfica y se explican en las notas.
+
 ```mermaid
 erDiagram
   users {
