@@ -536,7 +536,7 @@ Todo PR que agregue infraestructura (Redis, cron, colas, archivos) debe funciona
 )` |
 | `tenant_memberships` | `id`, `user_id`, `tenant_id`, `role` MembershipRole, `status` MembershipStatus, `started_at`, `ended_at` null, `end_reason` null (`TRANSFER`, `DEACTIVATED`), `created_at`, `updated_at` | Índice único **parcial** `UNIQUE (user_id) WHERE status = 'ACTIVE'` → **una sola membresía activa por usuario**; las anteriores quedan como historial (ver §3.2.1) |
 | `student_profiles` | `id`, `document_type_code`, `document_number`, `tenant_id`, `user_id`, `student_id` (id en el schema del colegio), `created_at` | `UNIQUE(document_number)`, `UNIQUE(user_id)`, FK `document_type_code → document_types.code`, FK `tenant_id → tenants.id`, FK `user_id → users.id`; `student_id` es referencia lógica al schema tenant — es el **registro global de documentos** |
-| `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id`, `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, índice `(user_id)`, `(session_id)` |
+| `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id` nullable (FK autorreferenciada), `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, índice `(user_id)`, `(session_id)`; `replaced_by_id` usa `ON DELETE SET NULL` y `ON UPDATE RESTRICT` |
 | `one_time_tokens` | `id`, `user_id`, `purpose` OneTimeTokenPurpose, `token_hash` char(64), `expires_at`, `used_at`, `created_at` | `UNIQUE(token_hash)` |
 | `audit_logs` | `id`, `actor_user_id` null, `actor_role`, `tenant_id` null, `action` varchar(64), `entity_type`, `entity_id`, `access_mode` AccessMode, `ip`, `correlation_id`, `metadata` jsonb, `created_at` | índice `(tenant_id, created_at)`. **Solo INSERT** (trigger en S3 · HU-16, permisos en S2 · HU-73) |
 | `tenant_migration_runs` | `id`, `tenant_id`, `migration_name`, `status` (`APPLIED`/`FAILED`/`SKIPPED`), `error`, `started_at`, `finished_at` | índice `(tenant_id)` |
@@ -566,7 +566,7 @@ Todo PR que agregue infraestructura (Redis, cron, colas, archivos) debe funciona
 | `import_batches` | S2 · HU-37 | `id`, `file_name`, `file_sha256`, `status` ImportStatus, `total_rows`, `error_count`, `imported_count`, `uploaded_by_user_id`, `created_at`, `finished_at` |
 | `import_errors` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `column`, `code`, `message` |
 | `import_rows` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `data` jsonb (fila normalizada y válida, se borra al importar) |
-| `campaigns` | S3 · HU-43 | `id`, `title`, `description`, `starts_at`, `ends_at`, `status`, `is_system_campaign` bool (Graduados), `system_key` null (`GRADUATES`), criterios (ver 3.4), `fields_to_update` text[], `email_message`, `created_by_user_id`, `created_at`, `updated_at` |
+| `campaigns` | S3 · HU-43 | `id`, `title`, `description`, `starts_at`, `ends_at`, `status`, `is_system_campaign` bool, `system_key` null (`GRADUATES`), criterios (ver 3.4), `fields_to_update` text[], `email_message`, `created_by_user_id`, `created_at`, `updated_at` |
 | `campaign_enrollments` | S3 · HU-44 | `id`, `student_id`, `campaign_origin` CampaignOrigin, `campaign_id`, `status` EnrollmentStatus, `enrolled_at`, `updated_at`. `UNIQUE(student_id, campaign_origin, campaign_id)` |
 
 Sin tablas de autenticación en los tenants. El vínculo con `public.users` es por UUID, validado en el servicio (no hay FK entre schemas).
