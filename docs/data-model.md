@@ -276,9 +276,9 @@ erDiagram
   users ||--o{ one_time_tokens : owns
   refresh_tokens |o--o| refresh_tokens : replaced_by
   tenants ||--o{ tenant_migration_runs : tracks
-  tenants ||--o{ student_profiles : FK_RESTRICT
-  document_types ||--o{ student_profiles : FK_RESTRICT
-  users ||--o| student_profiles : FK_RESTRICT
+  tenants ||--o{ student_profiles : current_tenant_fk
+  document_types ||--o{ student_profiles : document_type_fk
+  users ||--o| student_profiles : linked_user_fk
   users o|..o{ audit_logs : actor_reference_logical
   tenants o|..o{ audit_logs : tenant_reference_logical
   localities ||--o{ neighborhoods : contains
@@ -301,7 +301,7 @@ erDiagram
 - En `audit_logs`, `actor_user_id` y `tenant_id` son referencias lógicas intencionales, no FK. Así el registro de auditoría sobrevive aunque se elimine el usuario o el colegio. `entity_type` + `entity_id` forman una referencia polimórfica: el destino depende del tipo de entidad y no se representa como FK.
 - `tenant_access_sessions` pertenece a Sprint 4 (S4). Su estructura y relaciones quedan por definir en ese sprint; no se dibuja hasta contar con su definición. Esto no bloquea el modelo Core actual.
 - `tenants.locality_id` y `neighborhood_id` son FK físicas a los catálogos de ubicación. `localities.code` y `neighborhoods.code` son únicos.
-- `tenants.schema_name` tiene `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}
+- `tenants.schema_name` tiene `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')`.
 
 ## 4. ERD — schema `tenant_<hex>`
 
