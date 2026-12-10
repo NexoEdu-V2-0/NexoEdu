@@ -2,7 +2,7 @@
 
 **Objetivo del sprint:** la **prueba vertical con dos colegios** que pide el PDF. Al final, el superadmin entra por la web, registra dos colegios, cada colegio queda con su schema `tenant_<hex>` migrado, su admin invitado, y una suite en CI demuestra que el admin del colegio A no puede leer ni escribir nada del colegio B.
 
-**Viene de S0:** tablas Core, `CorePrismaService`, catálogos y `GET /catalogs`, `@nexoedu/shared`, ESLint/Jest/Vitest, Postgres en CI, ADR 0005 (modelo) y ADR 0006 (estrategia Prisma), componentes base.
+**Viene de S0:** tablas Core, `CorePrismaService`, catálogos y `GET /catalogs`, `@nexoedu/shared`, ESLint/Vitest, Postgres en CI, ADR 0005 (modelo) y ADR 0006 (estrategia Prisma), componentes base.
 
 **Deja para S2:** sesión completa (login, refresh, logout, guards), `RequestContext`, `TenantPrismaFactory`, runner de migraciones tenant en el despliegue, provisioning idempotente, `MailService` (consola) y `OneTimeTokenService`, `AuditService` mínimo, módulo `students` con lista mínima, base de pruebas e2e con dos colegios, cliente de API tipado, layout por rol y pantallas de colegios.
 
@@ -33,7 +33,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 - **Depende de:** T1.1. **Bloquea:** nada directo, pero todo PR posterior hereda estas protecciones.
 - **Cómo:**
   1. `helmet()` en `main.ts`. `app.set('trust proxy', config.trustProxy)` con `TRUST_PROXY`.
-  2. **CORS:** el comodín ya quedó limitado a `[a-z0-9-]+` con pruebas en el PR #6. Aquí solo: `credentials: true` y verificar que las pruebas siguen pasando tras pasarlas a Jest.
+  2. **CORS:** el comodín ya quedó limitado a `[a-z0-9-]+` con pruebas en el PR #6. Aquí solo: `credentials: true` y verificar que las pruebas siguen pasando.
   3. `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`) y `exceptionFactory` que produzca el cuerpo `VALIDATION_FAILED` con `details[]`.
   4. `HttpExceptionFilter` global (`src/common/filters/`): siempre responde `ApiErrorBody` (`contratos.md §6.1`) con `correlationId`; errores desconocidos → 500 `INTERNAL_ERROR` con mensaje genérico (el detalle solo al log). Mapear Prisma `P2002` → 409 `CONFLICT`, `P2025` → 404 `NOT_FOUND`, sin nombres de tablas ni columnas.
   5. `@nestjs/throttler`: límite global suave (100/min por IP) y `@Throttle` en login (`THROTTLE_LOGIN_PER_MINUTE`, 5). Dejar un decorador `@SensitiveThrottle()` listo para recuperación, activación, inscripción, importación y exportación (S2/S3).
@@ -106,7 +106,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 - **Depende de:** T1.3–T1.8. **Bloquea:** el cierre del sprint. **Se hace jueves a sábado.**
 - **Cómo:**
-  1. Base e2e en `apps/api/test/`: `helpers/app.ts` (levanta la app Nest), `helpers/db.ts` (limpia y migra la base de prueba), `helpers/fixtures.ts` (`createSchoolWithAdmin('A')`, `createStudent(school, …)`, `loginAs(user)`). Script `test:e2e` con `jest --config test/jest-e2e.config.ts --runInBand`.
+  1. Base e2e en `apps/api/test/`: `helpers/app.ts` (levanta la app Nest), `helpers/db.ts` (limpia y migra la base de prueba), `helpers/fixtures.ts` (`createSchoolWithAdmin('A')`, `createStudent(school, …)`, `loginAs(user)`). Script `test:e2e` con `vitest run --config test/vitest.e2e.config.ts` (un solo hilo: `fileParallelism: false`, porque todas las suites comparten la base).
   2. **Módulo `students` mínimo** (para tener datos de colegio que probar): `src/modules/students/` con `StudentsRepository` (vía `TenantPrismaFactory.forCurrentTenant()`), `StudentsService` y `GET /students` (lista paginada simple, IA) y `GET /students/:id` (IA). En S2 Daniel y José lo amplían; la estructura de archivos debe seguir `contratos.md §2.1`.
   3. Suite `test/isolation.e2e-spec.ts`: el admin de A lista estudiantes y solo ve los de A; pide `GET /students/<id de B>` → 404; manipular el JWT o mandar cabeceras `X-Tenant-Id` no cambia de colegio; peticiones paralelas de A y B no se mezclan.
   4. CI: job separado `e2e` en `ci.yml` con servicio Postgres 17, `db:migrate:core`, `db:seed`, `test:e2e`.

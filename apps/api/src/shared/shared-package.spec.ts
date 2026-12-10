@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { Role } from '@nexoedu/shared';
 
 // Prueba de humo de T0.7: confirma que la API resuelve @nexoedu/shared como

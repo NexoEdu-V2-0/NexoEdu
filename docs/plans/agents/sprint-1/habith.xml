@@ -12,7 +12,7 @@
     <task order="2" id="T1.15" story="HU-71" jira="NEXOEDU-310" points="2" branch="ci/310-supply-chain-checks" pr-title="ci: add codeql, dependency review and audit checks [NEXOEDU-310]" due="2026-12-18">
       <steps>
         <step>Ya hecho en PR #6 y #12: CodeQL, dependency review, pnpm audit, minimumReleaseAge, checklist de PR, SECURITY.md. Falta: imágenes base con versión exacta (node:22.x.y-alpine, nginxinc/nginx-unprivileged de la web, postgres y redis, en Dockerfiles y docker-compose) y confirmar secret scanning y Dependabot activos.</step>
-        <step>Marcar CodeQL, dependency review y las e2e de la API (Jest + supertest) como checks obligatorios del ruleset.</step>
+        <step>Marcar CodeQL, dependency review y las e2e de la API (Vitest + supertest) como checks obligatorios del ruleset.</step>
       </steps>
     </task>
     <task order="3" id="T1.16" story="HU-72" jira="NEXOEDU-311" points="2" due="2026-12-19">
