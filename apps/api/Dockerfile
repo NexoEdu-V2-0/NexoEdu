@@ -3,7 +3,7 @@
 #   docker build -f apps/api/Dockerfile -t nexoedu-api .
 # Etapas:
 #   build    -> instala dependencias y compila
-#   migrator -> corre `prisma migrate deploy` (paso de despliegue aparte)
+#   migrator -> aplica las migraciones Core (`pnpm db:migrate:core`, paso de despliegue aparte)
 #   runtime  -> imagen final, liviana y sin root (la que corre Render o la Alcaldía)
 
 FROM node:22-alpine AS base
@@ -29,7 +29,7 @@ RUN pnpm --filter api deploy --prod --legacy /out
 # Uso: docker build --target migrator ... y correrla con DIRECT_URL definida.
 FROM build AS migrator
 WORKDIR /repo/apps/api
-CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
+CMD ["./node_modules/.bin/prisma", "migrate", "deploy", "--config", "prisma.core.config.ts"]
 
 # ---------- runtime (por defecto) ----------
 FROM node:22-alpine AS runtime

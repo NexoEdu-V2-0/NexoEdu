@@ -36,12 +36,7 @@ export default tseslint.config(
   // o TenantPrismaFactory, que son los únicos que pueden importarlo.
   {
     files: ['apps/api/src/**/*.ts'],
-    ignores: [
-      'apps/api/src/core/prisma/**',
-      'apps/api/src/tenant-platform/**',
-      // TODO(T0.5): borrar esta línea cuando PrismaService pase a src/core/prisma.
-      'apps/api/src/prisma/**',
-    ],
+    ignores: ['apps/api/src/core/prisma/**', 'apps/api/src/tenant-platform/**'],
     rules: {
       'no-restricted-imports': [
         'error',

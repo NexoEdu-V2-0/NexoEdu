@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { PrismaService } from '../prisma/prisma.service';
+import { CorePrismaService } from '../core/prisma/core-prisma.service';
 
 /** Respuesta del endpoint de salud (es una clase para que Swagger la documente). */
 export class HealthResponse {
@@ -18,7 +18,7 @@ export class HealthResponse {
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: CorePrismaService) {}
 
   /**
    * GET /health
