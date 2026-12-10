@@ -24,6 +24,8 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 
 ## 2. Qué leer antes de escribir código
 
+> **Antes de leer, trae lo último de `develop`.** El plan y los contratos cambian mientras vamos trabajando, así que antes de leer `contratos.md`, `sprint-N.md` o tu XML, y antes de empezar cada tarea, corre `git checkout develop && git pull`. Si ya estás en tu rama, rebásala: `git fetch origin && git rebase origin/develop`. Si tu IA trabaja fuera del repo (por ejemplo ChatGPT en el navegador), descarga los archivos de `develop` en GitHub justo antes de la tarea; nunca le pases una copia vieja que tengas guardada.
+
 | Archivo | Para qué |
 |---|---|
 | [`docs/plans/contratos.md`](docs/plans/contratos.md) | **Fuente única de verdad**: carpetas, tablas, enums, endpoints, tipos compartidos, errores, variables de entorno, scripts, ADR reservados. Si algo no está ahí, **no lo inventes: pregunta.** |
