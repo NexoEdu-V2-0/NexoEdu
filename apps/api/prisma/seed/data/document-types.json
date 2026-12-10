@@ -16,15 +16,15 @@
     "name": "Pasaporte"
   },
   {
-    "code": "LC",
-    "name": "Licencia de conducción"
-  },
-  {
     "code": "RC",
     "name": "Registro civil"
   },
   {
     "code": "PPT",
     "name": "Permiso por protección temporal"
+  },
+  {
+    "code": "NUIP",
+    "name": "Número único de identificación personal"
   }
 ]

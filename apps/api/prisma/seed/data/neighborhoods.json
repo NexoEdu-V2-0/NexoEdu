@@ -1,935 +1,1122 @@
 [
   {
+    "id": 1,
     "code": "alfonso-lopez",
     "name": "Alfonso López",
     "locality_id": 3
   },
   {
+    "id": 2,
     "code": "bernardo-hoyos",
     "name": "Bernardo Hoyos",
     "locality_id": 3
   },
   {
+    "id": 3,
     "code": "buena-esperanza",
     "name": "Buena Esperanza",
     "locality_id": 3
   },
   {
+    "id": 4,
     "code": "california",
     "name": "California",
     "locality_id": 3
   },
   {
+    "id": 5,
     "code": "caribe-verde",
     "name": "Caribe Verde",
     "locality_id": 3
   },
   {
+    "id": 6,
     "code": "carlos-meisel",
     "name": "Carlos Meisel",
     "locality_id": 3
   },
   {
+    "id": 7,
     "code": "ciudad-modesto",
     "name": "Ciudad Modesto",
     "locality_id": 3
   },
   {
+    "id": 8,
     "code": "ciudadela-de-la-salud",
     "name": "Ciudadela de la Salud",
     "locality_id": 3
   },
   {
+    "id": 9,
     "code": "ciudadela-de-paz",
     "name": "Ciudadela de Paz",
     "locality_id": 3
   },
   {
+    "id": 10,
     "code": "colina-campestre",
     "name": "Colina Campestre",
     "locality_id": 3
   },
   {
+    "id": 11,
     "code": "cordialidad",
     "name": "Cordialidad",
     "locality_id": 3
   },
   {
+    "id": 12,
     "code": "corregimiento-de-juan-mina",
     "name": "Corregimiento de Juan Mina",
     "locality_id": 3
   },
   {
+    "id": 13,
     "code": "cuchilla-de-villate",
     "name": "Cuchilla de Villate",
     "locality_id": 3
   },
   {
+    "id": 14,
     "code": "el-bosque",
     "name": "El Bosque",
     "locality_id": 3
   },
   {
+    "id": 15,
     "code": "el-carmen",
     "name": "El Carmen",
     "locality_id": 3
   },
   {
+    "id": 16,
     "code": "el-eden",
     "name": "El Edén",
     "locality_id": 3
   },
   {
+    "id": 17,
     "code": "el-pueblo",
     "name": "El Pueblo",
     "locality_id": 3
   },
   {
+    "id": 18,
     "code": "el-romance",
     "name": "El Romance",
     "locality_id": 3
   },
   {
+    "id": 19,
     "code": "el-rubi",
     "name": "El Rubí",
     "locality_id": 3
   },
   {
+    "id": 20,
     "code": "el-silencio",
     "name": "El Silencio",
     "locality_id": 3
   },
   {
+    "id": 21,
     "code": "el-valle",
     "name": "El Valle",
     "locality_id": 3
   },
   {
+    "id": 22,
     "code": "evaristo-sourdis",
     "name": "Evaristo Sourdis",
     "locality_id": 3
   },
   {
+    "id": 23,
     "code": "gerlein-y-villate",
     "name": "Gerlein y Villate",
     "locality_id": 3
   },
   {
+    "id": 24,
     "code": "kalamary",
     "name": "Kalamary",
     "locality_id": 3
   },
   {
+    "id": 25,
     "code": "la-ceiba",
     "name": "La Ceiba",
     "locality_id": 3
   },
   {
+    "id": 26,
     "code": "la-esmeralda",
     "name": "La Esmeralda",
     "locality_id": 3
   },
   {
+    "id": 27,
     "code": "la-florida",
     "name": "La Florida",
     "locality_id": 3
   },
   {
+    "id": 28,
     "code": "la-gloria",
     "name": "La Gloria",
     "locality_id": 3
   },
   {
+    "id": 29,
     "code": "la-libertad",
     "name": "La Libertad",
     "locality_id": 3
   },
   {
+    "id": 30,
     "code": "la-manga",
     "name": "La Manga",
     "locality_id": 3
   },
   {
+    "id": 31,
     "code": "la-paz",
     "name": "La Paz",
     "locality_id": 3
   },
   {
+    "id": 32,
     "code": "la-pradera",
     "name": "La Pradera",
     "locality_id": 3
   },
   {
+    "id": 33,
     "code": "las-colinas",
     "name": "Las Colinas",
     "locality_id": 3
   },
   {
+    "id": 34,
     "code": "las-estrellas",
     "name": "Las Estrellas",
     "locality_id": 3
   },
   {
+    "id": 35,
     "code": "las-malvinas",
     "name": "Las Malvinas",
     "locality_id": 3
   },
   {
+    "id": 36,
     "code": "las-terrazas",
     "name": "Las Terrazas",
     "locality_id": 3
   },
   {
+    "id": 37,
     "code": "lipaya",
     "name": "Lipaya",
     "locality_id": 3
   },
   {
+    "id": 38,
     "code": "loma-fresca",
     "name": "Loma Fresca",
     "locality_id": 3
   },
   {
+    "id": 39,
     "code": "los-andes",
     "name": "Los Andes",
     "locality_id": 3
   },
   {
+    "id": 40,
     "code": "los-angeles-i",
     "name": "Los Ángeles I",
     "locality_id": 3
   },
   {
+    "id": 41,
     "code": "los-angeles-ii",
     "name": "Los Ángeles II",
     "locality_id": 3
   },
   {
+    "id": 42,
     "code": "los-angeles-iii",
     "name": "Los Ángeles III",
     "locality_id": 3
   },
   {
+    "id": 43,
     "code": "los-olivos-i",
     "name": "Los Olivos I",
     "locality_id": 3
   },
   {
+    "id": 44,
     "code": "los-olivos-ii",
     "name": "Los Olivos II",
     "locality_id": 3
   },
   {
+    "id": 45,
     "code": "los-pinos",
     "name": "Los Pinos",
     "locality_id": 3
   },
   {
+    "id": 46,
     "code": "los-rosales",
     "name": "Los Rosales",
     "locality_id": 3
   },
   {
+    "id": 47,
     "code": "lucero",
     "name": "Lucero",
     "locality_id": 3
   },
   {
+    "id": 48,
     "code": "me-quejo",
     "name": "Me Quejo",
     "locality_id": 3
   },
   {
+    "id": 49,
     "code": "mercedes-sur",
     "name": "Mercedes Sur",
     "locality_id": 3
   },
   {
+    "id": 50,
     "code": "nueva-colombia",
     "name": "Nueva Colombia",
     "locality_id": 3
   },
   {
+    "id": 51,
     "code": "nueva-granada",
     "name": "Nueva Granada",
     "locality_id": 3
   },
   {
+    "id": 52,
     "code": "olaya",
     "name": "Olaya",
     "locality_id": 3
   },
   {
+    "id": 53,
     "code": "pinar-del-rio",
     "name": "Pinar del Río",
     "locality_id": 3
   },
   {
+    "id": 54,
     "code": "por-fin",
     "name": "Por Fin",
     "locality_id": 3
   },
   {
+    "id": 55,
     "code": "pumarejo",
     "name": "Pumarejo",
     "locality_id": 3
   },
   {
+    "id": 56,
     "code": "san-felipe",
     "name": "San Felipe",
     "locality_id": 3
   },
   {
+    "id": 57,
     "code": "san-isidro",
     "name": "San Isidro",
     "locality_id": 3
   },
   {
+    "id": 58,
     "code": "san-pedro-alejandrino",
     "name": "San Pedro Alejandrino",
     "locality_id": 3
   },
   {
+    "id": 59,
     "code": "san-pedro-sector-i",
     "name": "San Pedro Sector I",
     "locality_id": 3
   },
   {
+    "id": 60,
     "code": "santo-domingo",
     "name": "Santo Domingo",
     "locality_id": 3
   },
   {
+    "id": 61,
     "code": "siete-de-agosto",
     "name": "Siete de Agosto",
     "locality_id": 3
   },
   {
+    "id": 62,
     "code": "villa-del-rosario",
     "name": "Villa del Rosario",
     "locality_id": 3
   },
   {
+    "id": 63,
     "code": "villa-flor",
     "name": "Villa Flor",
     "locality_id": 3
   },
   {
+    "id": 64,
     "code": "villas-de-la-cordialidad",
     "name": "Villas de la Cordialidad",
     "locality_id": 3
   },
   {
+    "id": 65,
     "code": "villas-de-san-pablo",
     "name": "Villas de San Pablo",
     "locality_id": 3
   },
   {
+    "id": 66,
     "code": "buenos-aires",
     "name": "Buenos Aires",
     "locality_id": 2
   },
   {
+    "id": 67,
     "code": "carrizal",
     "name": "Carrizal",
     "locality_id": 2
   },
   {
+    "id": 68,
     "code": "cevillar",
     "name": "Cevillar",
     "locality_id": 2
   },
   {
+    "id": 69,
     "code": "ciudadela-20-de-julio",
     "name": "Ciudadela 20 de Julio",
     "locality_id": 2
   },
   {
+    "id": 70,
     "code": "el-santuario",
     "name": "El Santuario",
     "locality_id": 2
   },
   {
+    "id": 71,
     "code": "kennedy",
     "name": "Kennedy",
     "locality_id": 2
   },
   {
+    "id": 72,
     "code": "la-sierra",
     "name": "La Sierra",
     "locality_id": 2
   },
   {
+    "id": 73,
     "code": "la-sierrita",
     "name": "La Sierrita",
     "locality_id": 2
   },
   {
+    "id": 74,
     "code": "las-americas",
     "name": "Las Américas",
     "locality_id": 2
   },
   {
+    "id": 75,
     "code": "las-cayenas",
     "name": "Las Cayenas",
     "locality_id": 2
   },
   {
+    "id": 76,
     "code": "las-gardenias",
     "name": "Las Gardenias",
     "locality_id": 2
   },
   {
+    "id": 77,
     "code": "las-granjas",
     "name": "Las Granjas",
     "locality_id": 2
   },
   {
+    "id": 78,
     "code": "los-girasoles",
     "name": "Los Girasoles",
     "locality_id": 2
   },
   {
+    "id": 79,
     "code": "san-luis",
     "name": "San Luis",
     "locality_id": 2
   },
   {
+    "id": 80,
     "code": "santa-maria",
     "name": "Santa María",
     "locality_id": 2
   },
   {
+    "id": 81,
     "code": "santo-domingo-de-guzman",
     "name": "Santo Domingo de Guzmán",
     "locality_id": 2
   },
   {
+    "id": 82,
     "code": "sevilla-real",
     "name": "Sevilla Real",
     "locality_id": 2
   },
   {
+    "id": 83,
     "code": "siete-de-abril",
     "name": "Siete de Abril",
     "locality_id": 2
   },
   {
+    "id": 84,
     "code": "sinai",
     "name": "Sinaí",
     "locality_id": 2
   },
   {
+    "id": 85,
     "code": "veinte-de-julio",
     "name": "Veinte de Julio",
     "locality_id": 2
   },
   {
+    "id": 86,
     "code": "villa-san-carlos",
     "name": "Villa San Carlos",
     "locality_id": 2
   },
   {
+    "id": 87,
     "code": "villa-san-pedro",
     "name": "Villa San Pedro",
     "locality_id": 2
   },
   {
+    "id": 88,
     "code": "villa-sevilla",
     "name": "Villa Sevilla",
     "locality_id": 2
   },
   {
+    "id": 89,
     "code": "villa-valery",
     "name": "Villa Valery",
     "locality_id": 2
   },
   {
+    "id": 90,
     "code": "los-continentes",
     "name": "Los Continentes",
     "locality_id": 2
   },
   {
+    "id": 91,
     "code": "atlantico",
     "name": "Atlántico",
     "locality_id": 4
   },
   {
+    "id": 92,
     "code": "bellarena",
     "name": "Bellarena",
     "locality_id": 4
   },
   {
+    "id": 93,
     "code": "boyaca",
     "name": "Boyacá",
     "locality_id": 4
   },
   {
+    "id": 94,
     "code": "chiquinquira",
     "name": "Chiquinquirá",
     "locality_id": 4
   },
   {
+    "id": 95,
     "code": "el-campito",
     "name": "El Campito",
     "locality_id": 4
   },
   {
+    "id": 96,
     "code": "el-limon",
     "name": "El Limón",
     "locality_id": 4
   },
   {
+    "id": 97,
     "code": "el-milagro",
     "name": "El Milagro",
     "locality_id": 4
   },
   {
+    "id": 98,
     "code": "el-parque-sector-barranquilla",
     "name": "El Parque Sector Barranquilla",
     "locality_id": 4
   },
   {
+    "id": 99,
     "code": "jose-antonio-galan",
     "name": "José Antonio Galán",
     "locality_id": 4
   },
   {
+    "id": 100,
     "code": "la-arboraya",
     "name": "La Arboraya",
     "locality_id": 4
   },
   {
+    "id": 101,
     "code": "la-chinita",
     "name": "La Chinita",
     "locality_id": 4
   },
   {
+    "id": 102,
     "code": "la-luz",
     "name": "La Luz",
     "locality_id": 4
   },
   {
+    "id": 103,
     "code": "la-magdalena",
     "name": "La Magdalena",
     "locality_id": 4
   },
   {
+    "id": 104,
     "code": "la-union",
     "name": "La Unión",
     "locality_id": 4
   },
   {
+    "id": 105,
     "code": "la-victoria",
     "name": "La Victoria",
     "locality_id": 4
   },
   {
+    "id": 106,
     "code": "las-dunas",
     "name": "Las Dunas",
     "locality_id": 4
   },
   {
+    "id": 107,
     "code": "las-nieves",
     "name": "Las Nieves",
     "locality_id": 4
   },
   {
+    "id": 108,
     "code": "las-palmas",
     "name": "Las Palmas",
     "locality_id": 4
   },
   {
+    "id": 109,
     "code": "las-palmeras",
     "name": "Las Palmeras",
     "locality_id": 4
   },
   {
+    "id": 110,
     "code": "los-laureles",
     "name": "Los Laureles",
     "locality_id": 4
   },
   {
+    "id": 111,
     "code": "los-trupillos",
     "name": "Los Trupillos",
     "locality_id": 4
   },
   {
+    "id": 112,
     "code": "moderno",
     "name": "Moderno",
     "locality_id": 4
   },
   {
+    "id": 113,
     "code": "montes",
     "name": "Montes",
     "locality_id": 4
   },
   {
+    "id": 114,
     "code": "pasadena",
     "name": "Pasadena",
     "locality_id": 4
   },
   {
+    "id": 115,
     "code": "primero-de-mayo-el-ferry",
     "name": "Primero de Mayo El Ferry",
     "locality_id": 4
   },
   {
+    "id": 116,
     "code": "rebolo",
     "name": "Rebolo",
     "locality_id": 4
   },
   {
+    "id": 117,
     "code": "san-jose",
     "name": "San José",
     "locality_id": 4
   },
   {
+    "id": 118,
     "code": "san-nicolas",
     "name": "San Nicolás",
     "locality_id": 4
   },
   {
+    "id": 119,
     "code": "san-roque",
     "name": "San Roque",
     "locality_id": 4
   },
   {
+    "id": 120,
     "code": "santa-helena",
     "name": "Santa Helena",
     "locality_id": 4
   },
   {
+    "id": 121,
     "code": "simon-bolivar",
     "name": "Simón Bolívar",
     "locality_id": 4
   },
   {
+    "id": 122,
     "code": "tayrona",
     "name": "Tayrona",
     "locality_id": 4
   },
   {
+    "id": 123,
     "code": "universal-i",
     "name": "Universal I",
     "locality_id": 4
   },
   {
+    "id": 124,
     "code": "universal-ii",
     "name": "Universal II",
     "locality_id": 4
   },
   {
+    "id": 125,
     "code": "villa-blanca",
     "name": "Villa Blanca",
     "locality_id": 4
   },
   {
+    "id": 126,
     "code": "villa-del-carmen",
     "name": "Villa del Carmen",
     "locality_id": 4
   },
   {
+    "id": 127,
     "code": "abajo",
     "name": "Abajo",
     "locality_id": 1
   },
   {
+    "id": 128,
     "code": "alameda-del-rio",
     "name": "Alameda del Río",
     "locality_id": 1
   },
   {
+    "id": 129,
     "code": "altos-del-prado",
     "name": "Altos del Prado",
     "locality_id": 1
   },
   {
+    "id": 130,
     "code": "america",
     "name": "América",
     "locality_id": 1
   },
   {
+    "id": 131,
     "code": "barlovento",
     "name": "Barlovento",
     "locality_id": 1
   },
   {
+    "id": 132,
     "code": "bellavista",
     "name": "Bellavista",
     "locality_id": 1
   },
   {
+    "id": 133,
     "code": "bethania",
     "name": "Bethania",
     "locality_id": 1
   },
   {
+    "id": 134,
     "code": "boston",
     "name": "Boston",
     "locality_id": 1
   },
   {
+    "id": 135,
     "code": "campo-alegre",
     "name": "Campo Alegre",
     "locality_id": 1
   },
   {
+    "id": 136,
     "code": "centro",
     "name": "Centro",
     "locality_id": 1
   },
   {
+    "id": 137,
     "code": "ciudad-jardin",
     "name": "Ciudad Jardín",
     "locality_id": 1
   },
   {
+    "id": 138,
     "code": "colombia",
     "name": "Colombia",
     "locality_id": 1
   },
   {
+    "id": 139,
     "code": "el-castillo",
     "name": "El Castillo",
     "locality_id": 1
   },
   {
+    "id": 140,
     "code": "el-golf",
     "name": "El Golf",
     "locality_id": 1
   },
   {
+    "id": 141,
     "code": "el-porvenir",
     "name": "El Porvenir",
     "locality_id": 1
   },
   {
+    "id": 142,
     "code": "el-prado",
     "name": "El Prado",
     "locality_id": 1
   },
   {
+    "id": 143,
     "code": "el-recreo",
     "name": "El Recreo",
     "locality_id": 1
   },
   {
+    "id": 144,
     "code": "el-rosario",
     "name": "El Rosario",
     "locality_id": 1
   },
   {
+    "id": 145,
     "code": "el-tabor",
     "name": "El Tabor",
     "locality_id": 1
   },
   {
+    "id": 146,
     "code": "granadillo",
     "name": "Granadillo",
     "locality_id": 1
   },
   {
+    "id": 147,
     "code": "la-campina",
     "name": "La Campiña",
     "locality_id": 1
   },
   {
+    "id": 148,
     "code": "la-concepcion",
     "name": "La Concepción",
     "locality_id": 1
   },
   {
+    "id": 149,
     "code": "la-cumbre",
     "name": "La Cumbre",
     "locality_id": 1
   },
   {
+    "id": 150,
     "code": "la-loma",
     "name": "La Loma",
     "locality_id": 1
   },
   {
+    "id": 151,
     "code": "las-delicias",
     "name": "Las Delicias",
     "locality_id": 1
   },
   {
+    "id": 152,
     "code": "las-mercedes",
     "name": "Las Mercedes",
     "locality_id": 1
   },
   {
+    "id": 153,
     "code": "las-nubes-vereda",
     "name": "Las Nubes (Vereda)",
     "locality_id": 1
   },
   {
+    "id": 154,
     "code": "los-alpes",
     "name": "Los Alpes",
     "locality_id": 1
   },
   {
+    "id": 155,
     "code": "los-jobos",
     "name": "Los Jobos",
     "locality_id": 1
   },
   {
+    "id": 156,
     "code": "los-nogales",
     "name": "Los Nogales",
     "locality_id": 1
   },
   {
+    "id": 157,
     "code": "miramar",
     "name": "Miramar",
     "locality_id": 1
   },
   {
+    "id": 158,
     "code": "modelo",
     "name": "Modelo",
     "locality_id": 1
   },
   {
+    "id": 159,
     "code": "montecristo",
     "name": "Montecristo",
     "locality_id": 1
   },
   {
+    "id": 160,
     "code": "nuevo-horizonte",
     "name": "Nuevo Horizonte",
     "locality_id": 1
   },
   {
+    "id": 161,
     "code": "paraiso",
     "name": "Paraíso",
     "locality_id": 1
   },
   {
+    "id": 162,
     "code": "san-francisco",
     "name": "San Francisco",
     "locality_id": 1
   },
   {
+    "id": 163,
     "code": "santa-ana",
     "name": "Santa Ana",
     "locality_id": 1
   },
   {
+    "id": 164,
     "code": "villa-country",
     "name": "Villa Country",
     "locality_id": 1
   },
   {
+    "id": 165,
     "code": "villanueva",
     "name": "Villanueva",
     "locality_id": 1
   },
   {
+    "id": 166,
     "code": "zona-franca",
     "name": "Zona Franca",
     "locality_id": 1
   },
   {
+    "id": 167,
     "code": "zona-industrial",
     "name": "Zona Industrial",
     "locality_id": 1
   },
   {
+    "id": 168,
     "code": "altamira",
     "name": "Altamira",
     "locality_id": 5
   },
   {
+    "id": 169,
     "code": "altos-de-riomar",
     "name": "Altos de Riomar",
     "locality_id": 5
   },
   {
+    "id": 170,
     "code": "altos-del-limon",
     "name": "Altos del Limón",
     "locality_id": 5
   },
   {
+    "id": 171,
     "code": "andalucia",
     "name": "Andalucía",
     "locality_id": 5
   },
   {
+    "id": 172,
     "code": "corregimiento-eduardo-santos-la-playa",
     "name": "Corregimiento Eduardo Santos La Playa",
     "locality_id": 5
   },
   {
+    "id": 173,
     "code": "el-limoncito",
     "name": "El Limoncito",
     "locality_id": 5
   },
   {
+    "id": 174,
     "code": "el-poblado",
     "name": "El Poblado",
     "locality_id": 5
   },
   {
+    "id": 175,
     "code": "la-floresta",
     "name": "La Floresta",
     "locality_id": 5
   },
   {
+    "id": 176,
     "code": "las-flores",
     "name": "Las Flores",
     "locality_id": 5
   },
   {
+    "id": 177,
     "code": "las-tres-ave-maria",
     "name": "Las Tres Ave María",
     "locality_id": 5
   },
   {
+    "id": 178,
     "code": "riomar",
     "name": "Riomar",
     "locality_id": 5
   },
   {
+    "id": 179,
     "code": "san-salvador",
     "name": "San Salvador",
     "locality_id": 5
   },
   {
+    "id": 180,
     "code": "san-vicente",
     "name": "San Vicente",
     "locality_id": 5
   },
   {
+    "id": 181,
     "code": "santa-monica",
     "name": "Santa Mónica",
     "locality_id": 5
   },
   {
+    "id": 182,
     "code": "siape",
     "name": "Siape",
     "locality_id": 5
   },
   {
+    "id": 183,
     "code": "solaire-norte",
     "name": "Solaire Norte",
     "locality_id": 5
   },
   {
+    "id": 184,
     "code": "villa-campestre",
     "name": "Villa Campestre",
     "locality_id": 5
   },
   {
+    "id": 185,
     "code": "villa-carolina",
     "name": "Villa Carolina",
     "locality_id": 5
   },
   {
+    "id": 186,
     "code": "villa-del-este",
     "name": "Villa del Este",
     "locality_id": 5
   },
   {
+    "id": 187,
     "code": "villa-santos",
     "name": "Villa Santos",
     "locality_id": 5
