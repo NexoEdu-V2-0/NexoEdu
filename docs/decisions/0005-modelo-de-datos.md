@@ -30,7 +30,7 @@ Se propone la opción 2, conforme al contrato compartido:
 - **Relaciones entre schemas:** no se crean FK cross-schema. El vínculo por UUID se valida en el servicio. El frontend no proporciona `schemaName`; el backend lo resuelve desde Core y el contexto autenticado.
 - **Campañas:** las institucionales viven en el tenant; las distritales en `public`. Los criterios de elegibilidad se expresan como arrays/campos opcionales y no como tabla relacional independiente.
 
-Esta ADR formaliza las decisiones que ya aparecen en `contratos.md §3`; no cambia el contrato. Cualquier cambio posterior requiere revisión y aprobación de Habith.
+Esta ADR registra el modelo y sus decisiones de diseño. Los cambios al contrato se reflejan en `docs/plans/contratos.md §3` en este mismo PR y requieren revisión y aprobación de Habith.
 
 ## Consecuencias
 
