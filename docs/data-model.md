@@ -276,7 +276,7 @@ erDiagram
 
 - El índice único parcial de membresías es `UNIQUE(user_id) WHERE status = 'ACTIVE'`; la etiqueta `uq_user_active` representa ese índice, no una columna real.
 - `student_profiles.tenant_id`, `user_id`, `student_id` son referencias lógicas al tenant/usuario/estudiante. No hay FK entre schemas.
-- `tenants.schema_name` tiene `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}
+- `tenants.schema_name` tiene `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')`.
 - `district_campaigns`, `notifications`, `tenant_access_sessions` y algunas relaciones de métricas son de sprints posteriores. El contrato no detalla todos sus campos; el ERD muestra únicamente los atributos declarados.
 - El tipo exacto de los arrays enum de criterios y de varios campos no está totalmente especificado en el contrato; verificar contra la migración cuando se implemente.
 
@@ -323,7 +323,13 @@ erDiagram
   student_contacts {
     uuid id PK
     uuid student_id FK
+    varchar full_name
+    varchar relationship
+    varchar phone
+    varchar email "nullable"
     boolean is_legal_guardian
+    timestamptz created_at
+    timestamptz updated_at
   }
   consent_records {
     uuid id PK
@@ -409,7 +415,7 @@ erDiagram
 - `campaign_enrollments.campaign_id` depende de `campaign_origin`: campaña institucional en el schema tenant o campaña distrital en `public`. No se declara FK cross-schema.
 - `students.user_id` referencia lógicamente a `public.users.id`; se valida en servicio.
 - `import_rows.data` contiene filas normalizadas temporalmente y se elimina al completar la importación.
-- `student_contacts` mantiene una relación 1:N con `students`, no tiene credenciales e incluye `is_legal_guardian`.
+- `student_contacts` mantiene una relación 1:N con `students`; contiene `full_name`, `relationship`, `phone`, `email` (nullable), `is_legal_guardian`, `created_at` y `updated_at`. No almacena documento ni credenciales.
 - `consent_records` es append-only. El consentimiento es obligatorio para usar el sistema, pero no para crear ni importar estudiantes. Los datos de acudiente solo se registran cuando `given_by = GUARDIAN`.
 
 ## 5. Diccionario de datos y datos personales
@@ -435,7 +441,7 @@ erDiagram
 | `public.school_metrics_daily` | Agregados diarios por colegio | Métricas agregadas; pueden derivarse de población estudiantil. |
 | `public.district_metrics_daily` | Agregados diarios distritales | Métricas agregadas; el endpoint oculta conteos de 1 a 4. |
 | `public.tenant_access_sessions` | Acceso contextual temporal | Identificadores de usuario/tenant y motivo/expiración según diseño futuro. |
-| `tenant.student_contacts` | Contactos de un estudiante (relación 1:N); sin credenciales e incluye `is_legal_guardian` | Datos identificativos y de contacto; otros atributos deben detallarse en el contrato. |
+| `tenant.student_contacts` | Contactos asociados a un estudiante (relación 1:N) | Nombre, parentesco, teléfono y email (nullable); no almacena documento ni credenciales. Incluye `is_legal_guardian` y marcas de tiempo. |
 | `tenant.students` | Registro personal, académico y de contacto del estudiante | Nombres, documento, nacimiento, género, email, teléfono, dirección y ubicación residencial. |
 | `tenant.data_change_history` | Historial de cambios de campos del estudiante | Valores anteriores/nuevos, actor e identificador de estudiante; puede contener datos personales. |
 | `tenant.consent_records` | Evidencia de consentimiento | Identidad del estudiante y del acudiente, documento, parentesco, IP, user-agent y fecha. |
@@ -447,188 +453,12 @@ erDiagram
 
 ## 6. Límites y puntos por confirmar
 
-- El grado `0` (Transición) del catálogo `grades` está pendiente de decisión del equipo.
 
 1. Los tipos SQL exactos de columnas no descritos en `contratos.md §3` deben confirmarse al crear/consultar los schemas Prisma y migraciones.
 2. La lista de columnas completa de `district_campaigns`, `notifications` y `tenant_access_sessions` no está definida en §3.2; este documento no inventa las que faltan.
 3. RN-042 no aparece en el documento v1 consultado. Se requiere confirmar con el equipo si existe otra versión de las reglas.
 4. La validación de coherencia entre `tenants.locality_id` y `tenants.neighborhood_id` debe quedar garantizada por la restricción/servicio que se defina en implementación.
 5. La carga masiva cruza Core y tenant; el diseño transaccional pertenece a HU-38 y no se decide en este ERD.
-)`.
+6. El grado `0` (Transición) del catálogo `grades` está pendiente de decisión del equipo.
 - `district_campaigns`, `notifications`, `tenant_access_sessions` y algunas relaciones de métricas son de sprints posteriores. El contrato no detalla todos sus campos; el ERD muestra únicamente los atributos declarados.
 - El tipo exacto de los arrays enum de criterios y de varios campos no está totalmente especificado en el contrato; verificar contra la migración cuando se implemente.
-
-## 4. ERD — schema `tenant_<hex>`
-
-```mermaid
-erDiagram
-  students {
-    uuid id PK
-    uuid user_id UK
-    varchar document_type_code
-    varchar document_number UK
-    varchar first_names
-    varchar last_names
-    date birth_date
-    varchar gender_code
-    varchar email
-    varchar phone
-    varchar address
-    smallint locality_id
-    smallint neighborhood_id
-    varchar grade_code
-    varchar group_name
-    StudentStatus status
-    boolean ready_to_graduate
-    timestamptz graduated_at
-    OccupationStatus occupation_status
-    varchar occupation_place
-    timestamptz occupation_since
-    timestamptz data_updated_at
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  data_change_history {
-    uuid id PK
-    uuid student_id FK
-    varchar field
-    text old_value
-    text new_value
-    uuid changed_by_user_id
-    ChangeSource source
-    timestamptz changed_at
-  }
-  student_contacts {
-    uuid id PK
-    uuid student_id FK
-    boolean is_legal_guardian
-  }
-  consent_records {
-    uuid id PK
-    uuid student_id FK
-    uuid user_id
-    varchar policy_version
-    ConsentGivenBy given_by
-    varchar guardian_full_name
-    varchar guardian_document_type
-    varchar guardian_document_number
-    varchar guardian_relationship
-    varchar ip
-    varchar user_agent
-    timestamptz accepted_at
-  }
-  import_batches {
-    uuid id PK
-    varchar file_name
-    char file_sha256
-    ImportStatus status
-    integer total_rows
-    integer error_count
-    integer imported_count
-    uuid uploaded_by_user_id
-    timestamptz created_at
-    timestamptz finished_at
-  }
-  import_errors {
-    uuid id PK
-    uuid batch_id FK
-    integer row_number
-    varchar column
-    varchar code
-    text message
-  }
-  import_rows {
-    uuid id PK
-    uuid batch_id FK
-    integer row_number
-    jsonb data
-  }
-  campaigns {
-    uuid id PK
-    varchar title
-    text description
-    timestamptz starts_at
-    timestamptz ends_at
-    CampaignStatus status
-    boolean is_system
-    varchar system_key
-    text_array criteria_grades
-    StudentStatus_array criteria_statuses
-    smallint_array criteria_locality_ids
-    smallint_array criteria_neighborhood_ids
-    smallint criteria_min_age
-    smallint criteria_max_age
-    boolean criteria_ready_to_graduate
-    text_array fields_to_update
-    text email_message
-    uuid created_by_user_id
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  campaign_enrollments {
-    uuid id PK
-    uuid student_id FK
-    CampaignOrigin campaign_origin
-    uuid campaign_id
-    EnrollmentStatus status
-    timestamptz enrolled_at
-    timestamptz updated_at
-  }
-  students ||--o{ data_change_history : changes
-  students ||--o{ student_contacts : has_contacts
-  students ||--o{ consent_records : consents
-  import_batches ||--o{ import_errors : reports
-  import_batches ||--o{ import_rows : stages
-  students ||--o{ campaign_enrollments : enrolls
-```
-
-**Notas del ERD tenant**
-
-- `campaign_enrollments.campaign_id` depende de `campaign_origin`: campaña institucional en el schema tenant o campaña distrital en `public`. No se declara FK cross-schema.
-- `students.user_id` referencia lógicamente a `public.users.id`; se valida en servicio.
-- `import_rows.data` contiene filas normalizadas temporalmente y se elimina al completar la importación.
-- `student_contacts` mantiene una relación 1:N con `students`, no tiene credenciales e incluye `is_legal_guardian`.
-- `consent_records` es append-only. El consentimiento es obligatorio para usar el sistema, pero no para crear ni importar estudiantes. Los datos de acudiente solo se registran cuando `given_by = GUARDIAN`.
-
-## 5. Diccionario de datos y datos personales
-
-| Tabla | Propósito | Datos personales / sensibles |
-|---|---|---|
-| `public.users` | Identidad y estado de acceso global | Email, hash de contraseña, fechas de actividad y secreto MFA (cuando aplique). |
-| `public.tenants` | Registro del colegio y configuración de su schema | Datos de contacto institucionales y ubicación del colegio (dirección, teléfono, email, website, latitud y longitud). |
-| `public.tenant_memberships` | Relación histórica usuario-colegio y rol | Identificadores de usuario; no almacenar datos de estudiantes en metadata. |
-| `public.student_profiles` | Índice global para unicidad documental y resolución del estudiante | Tipo/número de documento e identificadores vinculados. |
-| `public.refresh_tokens` | Sesiones y revocación de refresh tokens | Hash de token, IP, user-agent e identificadores de sesión. |
-| `public.one_time_tokens` | Activación y recuperación de contraseña | Hash de token y relación con usuario. |
-| `public.audit_logs` | Trazabilidad de acciones | Actor, IP, entidad y metadata; no incluir datos personales en metadata. |
-| `public.tenant_migration_runs` | Seguimiento de migraciones por tenant | No debería contener datos personales; `error` debe evitar secretos/datos personales. |
-| `public.document_types` | Catálogo de documentos | Código, nombre y `is_active`. |
-| `public.genders` | Catálogo de género | Código, nombre y `is_active`. |
-| `public.grades` | Catálogo de grados | Código, nombre, orden y `is_active`; grado 0 (Transición) pendiente de decisión. |
-| `public.localities` | Catálogo de localidades | Código, nombre y `is_active`. |
-| `public.neighborhoods` | Catálogo de barrios | Localidad, nombre, código y `is_active`. |
-| `public.consent_policies` | Versiones de políticas de consentimiento | Texto normativo; no contiene datos de quien consiente. |
-| `public.district_campaigns` | Campañas distritales, alcance y elegibilidad | Criterios agregados; evitar incluir listas de personas. |
-| `public.notifications` | Notificaciones globales | El contrato consultado no detalla columnas; revisar al implementar para identificar datos personales. |
-| `public.school_metrics_daily` | Agregados diarios por colegio | Métricas agregadas; pueden derivarse de población estudiantil. |
-| `public.district_metrics_daily` | Agregados diarios distritales | Métricas agregadas; el endpoint oculta conteos de 1 a 4. |
-| `public.tenant_access_sessions` | Acceso contextual temporal | Identificadores de usuario/tenant y motivo/expiración según diseño futuro. |
-| `tenant.student_contacts` | Contactos de un estudiante (relación 1:N); sin credenciales e incluye `is_legal_guardian` | Datos identificativos y de contacto; otros atributos deben detallarse en el contrato. |
-| `tenant.students` | Registro personal, académico y de contacto del estudiante | Nombres, documento, nacimiento, género, email, teléfono, dirección y ubicación residencial. |
-| `tenant.data_change_history` | Historial de cambios de campos del estudiante | Valores anteriores/nuevos, actor e identificador de estudiante; puede contener datos personales. |
-| `tenant.consent_records` | Evidencia de consentimiento | Identidad del estudiante y del acudiente, documento, parentesco, IP, user-agent y fecha. |
-| `tenant.import_batches` | Metadatos de carga masiva | Nombre de archivo, hash, usuario que carga; evitar nombres de archivo con datos personales. |
-| `tenant.import_errors` | Errores de validación por fila/columna | Mensajes no deben reproducir datos personales de la fila. |
-| `tenant.import_rows` | Almacenamiento temporal de filas válidas | Puede contener el conjunto de datos personales importado; se elimina al finalizar. |
-| `tenant.campaigns` | Campañas institucionales, criterios y configuración | Mensajes/campos solicitados; no almacenar listados personales dentro de criterios. |
-| `tenant.campaign_enrollments` | Participación de estudiantes en campañas | Relación estudiante-campaña, estado y fechas de participación. |
-
-## 6. Límites y puntos por confirmar
-
-- El grado `0` (Transición) del catálogo `grades` está pendiente de decisión del equipo.
-
-1. Los tipos SQL exactos de columnas no descritos en `contratos.md §3` deben confirmarse al crear/consultar los schemas Prisma y migraciones.
-2. La lista de columnas completa de `district_campaigns`, `notifications` y `tenant_access_sessions` no está definida en §3.2; este documento no inventa las que faltan.
-3. RN-042 no aparece en el documento v1 consultado. Se requiere confirmar con el equipo si existe otra versión de las reglas.
-4. La validación de coherencia entre `tenants.locality_id` y `tenants.neighborhood_id` debe quedar garantizada por la restricción/servicio que se defina en implementación.
-5. La carga masiva cruza Core y tenant; el diseño transaccional pertenece a HU-38 y no se decide en este ERD.
