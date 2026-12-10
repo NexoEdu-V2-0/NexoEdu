@@ -366,7 +366,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-10 | `POST /auth/refresh` | P (cookie) | → `LoginResponse` + cookie rotada |
 | S1 · HU-10 | `POST /auth/logout` | autenticado | → 204, revoca la sesión y borra la cookie |
 | S1 · HU-10 | `GET /me` | autenticado | → `SessionUser {id, email, role, tenantId, tenantName, mustConsent}` |
-| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, localityId, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING) |
+| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING) |
 | S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary` |
 | S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` → `PageResult<TenantSummary>` |
 | S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail {…, admins[], studentCount, schemaVersion}` |
