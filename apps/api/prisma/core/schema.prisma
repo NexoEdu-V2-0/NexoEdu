@@ -81,6 +81,7 @@ model User {
   memberships   TenantMembership[]
   refreshTokens RefreshToken[]
   oneTimeTokens OneTimeToken[]
+  studentProfile StudentProfile?
 
   @@map("users")
 }
@@ -107,10 +108,11 @@ model Tenant {
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  locality      Locality             @relation(fields: [localityId], references: [id])
-  neighborhood  Neighborhood         @relation(fields: [neighborhoodId], references: [id])
+  locality      Locality             @relation(fields: [localityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  neighborhood  Neighborhood         @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   memberships   TenantMembership[]
   migrationRuns TenantMigrationRun[]
+  studentProfiles StudentProfile[]
 
   @@map("tenants")
 }
@@ -131,8 +133,8 @@ model TenantMembership {
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user   User   @relation(fields: [userId], references: [id])
-  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([userId])
   @@index([tenantId])
@@ -142,7 +144,7 @@ model TenantMembership {
 /// Registro global de documentos de estudiantes. Existe para que un mismo
 /// documento no pueda quedar en dos colegios. Los datos del estudiante viven en
 /// el schema del colegio; aquí solo está el "dónde encontrarlo".
-/// tenant_id, user_id y student_id son referencias lógicas (sin FK), igual que en el ERD.
+/// tenant_id, user_id y document_type_code tienen FK físicas; student_id es una referencia lógica al schema del colegio.
 model StudentProfile {
   id               String   @id @default(uuid()) @db.Uuid
   documentTypeCode String   @map("document_type_code")
@@ -153,6 +155,10 @@ model StudentProfile {
   /// Id del estudiante dentro del schema de su colegio.
   studentId        String   @map("student_id") @db.Uuid
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  documentType DocumentType @relation(fields: [documentTypeCode], references: [code], onDelete: Restrict, onUpdate: Restrict)
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([tenantId])
   @@map("student_profiles")
@@ -175,7 +181,7 @@ model RefreshToken {
   userAgent    String?   @map("user_agent")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([userId])
   @@index([sessionId])
@@ -192,7 +198,7 @@ model OneTimeToken {
   usedAt    DateTime?           @map("used_at") @db.Timestamptz(3)
   createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([userId])
   @@map("one_time_tokens")
@@ -235,7 +241,7 @@ model TenantMigrationRun {
   startedAt     DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
   finishedAt    DateTime? @map("finished_at") @db.Timestamptz(3)
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([tenantId])
   @@map("tenant_migration_runs")
@@ -249,6 +255,8 @@ model DocumentType {
   code     String  @id
   name     String
   isActive Boolean @default(true) @map("is_active")
+
+  studentProfiles StudentProfile[]
 
   @@map("document_types")
 }
@@ -292,7 +300,7 @@ model Neighborhood {
   code       String  @unique
   isActive   Boolean @default(true) @map("is_active")
 
-  locality Locality @relation(fields: [localityId], references: [id])
+  locality Locality @relation(fields: [localityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   tenants  Tenant[]
 
   @@unique([localityId, name])
