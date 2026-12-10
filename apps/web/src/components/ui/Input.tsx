@@ -18,7 +18,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     <input
       ref={ref}
       aria-invalid={hasError || undefined}
-      className={cn('input', hasError && 'border-status-danger focus:border-status-danger focus:ring-red-100', className)}
+      className={cn(
+        'input',
+        hasError && 'border-status-danger focus:border-status-danger focus:ring-red-100',
+        className,
+      )}
       {...props}
     />
   );

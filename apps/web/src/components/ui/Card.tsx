@@ -12,7 +12,12 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 /**
  * Contenedor tipo tarjeta. Sirve para agrupar contenido relacionado.
  */
-export function Card({ className, institutional = false, interactive = false, ...props }: CardProps) {
+export function Card({
+  className,
+  institutional = false,
+  interactive = false,
+  ...props
+}: CardProps) {
   return (
     <div
       className={cn(

@@ -35,7 +35,9 @@ const columns: TableColumn<DemoStudent>[] = [
   {
     key: 'status',
     header: 'Estado',
-    render: (row) => <Badge variant={row.status === 'Activo' ? 'green' : 'blue'}>{row.status}</Badge>,
+    render: (row) => (
+      <Badge variant={row.status === 'Activo' ? 'green' : 'blue'}>{row.status}</Badge>
+    ),
   },
 ];
 
@@ -55,9 +57,15 @@ export function DesignSystemPage() {
       <header className="border-b border-border-subtle bg-white">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-center gap-3 sm:gap-4">
-            <img src="/nexoedu-logo-color-nobg.svg" alt="NexoEdu" className="h-10 w-auto max-w-full" />
+            <img
+              src="/nexoedu-logo-color-nobg.svg"
+              alt="NexoEdu"
+              className="h-10 w-auto max-w-full"
+            />
             <div className="min-w-0">
-              <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">Sistema de diseño</p>
+              <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
+                Sistema de diseño
+              </p>
               <h1 className="text-2xl font-bold text-baq-blue-600">NexoEdu UI</h1>
             </div>
           </div>
@@ -73,31 +81,56 @@ export function DesignSystemPage() {
         <section className="card">
           <h2 className="text-xl font-semibold text-baq-blue-600">Identidad</h2>
           <p className="mt-1 text-sm text-text-secondary">
-            Paleta y tokens basados en el Manual de Identidad Visual 2024 de la Alcaldía de Barranquilla (referencia HTML).
+            Paleta y tokens basados en el Manual de Identidad Visual 2024 de la Alcaldía de
+            Barranquilla (referencia HTML).
           </p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div className="rounded-2xl border border-border-subtle bg-bg-canvas p-4">
-              <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">Logo color (sin fondo)</p>
+              <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
+                Logo color (sin fondo)
+              </p>
               <div className="mt-3 flex min-h-28 items-center justify-center rounded-xl border border-border-subtle bg-white p-4">
-                <img src="/nexoedu-logo-color-nobg.svg" alt="Logo NexoEdu a color" className="max-h-16 w-auto max-w-full" />
+                <img
+                  src="/nexoedu-logo-color-nobg.svg"
+                  alt="Logo NexoEdu a color"
+                  className="max-h-16 w-auto max-w-full"
+                />
               </div>
             </div>
             <div className="rounded-2xl border border-baq-blue-500 bg-baq-blue-600 p-4">
-              <p className="text-xs font-semibold tracking-wide text-baq-blue-100 uppercase">Logo negativo (sin fondo)</p>
+              <p className="text-xs font-semibold tracking-wide text-baq-blue-100 uppercase">
+                Logo negativo (sin fondo)
+              </p>
               <div className="mt-3 flex min-h-28 items-center justify-center rounded-xl border border-white/10 bg-baq-blue-700/60 p-4">
-                <img src="/nexoedu-logo-negative-nobg.svg" alt="Logo NexoEdu en negativo" className="max-h-16 w-auto max-w-full" />
+                <img
+                  src="/nexoedu-logo-negative-nobg.svg"
+                  alt="Logo NexoEdu en negativo"
+                  className="max-h-16 w-auto max-w-full"
+                />
               </div>
             </div>
             <div className="rounded-2xl border border-border-subtle bg-bg-canvas p-4">
-              <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">Isotipo color</p>
+              <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
+                Isotipo color
+              </p>
               <div className="mt-3 flex min-h-28 items-center justify-center rounded-xl border border-border-subtle bg-white p-4">
-                <img src="/nexoedu-isotipo-color-nobg.svg" alt="Isotipo NexoEdu a color" className="h-20 w-20" />
+                <img
+                  src="/nexoedu-isotipo-color-nobg.svg"
+                  alt="Isotipo NexoEdu a color"
+                  className="h-20 w-20"
+                />
               </div>
             </div>
             <div className="rounded-2xl border border-baq-blue-500 bg-baq-blue-600 p-4">
-              <p className="text-xs font-semibold tracking-wide text-baq-blue-100 uppercase">Isotipo negativo</p>
+              <p className="text-xs font-semibold tracking-wide text-baq-blue-100 uppercase">
+                Isotipo negativo
+              </p>
               <div className="mt-3 flex min-h-28 items-center justify-center rounded-xl border border-white/10 bg-baq-blue-700/60 p-4">
-                <img src="/nexoedu-isotipo-negative-nobg.svg" alt="Isotipo NexoEdu en negativo" className="h-20 w-20" />
+                <img
+                  src="/nexoedu-isotipo-negative-nobg.svg"
+                  alt="Isotipo NexoEdu en negativo"
+                  className="h-20 w-20"
+                />
               </div>
             </div>
           </div>
@@ -205,7 +238,13 @@ export function DesignSystemPage() {
               value="José Antonio Pérez"
               iconClassName="bg-baq-blue-50 text-baq-blue-600"
               icon={
-                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                   <circle cx="12" cy="7" r="4" />
                 </svg>
@@ -216,7 +255,13 @@ export function DesignSystemPage() {
               value="108001003492"
               iconClassName="bg-baq-green-50 text-baq-green-600"
               icon={
-                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <rect x="3" y="4" width="18" height="16" rx="2" />
                   <line x1="7" y1="9" x2="17" y2="9" />
                   <line x1="7" y1="13" x2="13" y2="13" />
@@ -228,7 +273,13 @@ export function DesignSystemPage() {
               value="Cra. 43 # 72 - 122, Barranquilla"
               iconClassName="bg-baq-yellow-100 text-baq-blue-600"
               icon={
-                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                   <circle cx="12" cy="10" r="3" />
                 </svg>
@@ -279,7 +330,10 @@ export function DesignSystemPage() {
             <Button variant="primary" onClick={() => setDialogOpen(true)}>
               Abrir modal
             </Button>
-            <Button variant="accent" onClick={() => toast.success('Cambios guardados correctamente.')}>
+            <Button
+              variant="accent"
+              onClick={() => toast.success('Cambios guardados correctamente.')}
+            >
               Mostrar toast
             </Button>
           </div>
@@ -289,7 +343,9 @@ export function DesignSystemPage() {
             description="Este es un modal base del sistema de diseño."
             onClose={() => setDialogOpen(false)}
           >
-            <p className="text-sm text-text-secondary">Puedes colocar aquí contenido o un formulario corto.</p>
+            <p className="text-sm text-text-secondary">
+              Puedes colocar aquí contenido o un formulario corto.
+            </p>
             <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
                 Cancelar

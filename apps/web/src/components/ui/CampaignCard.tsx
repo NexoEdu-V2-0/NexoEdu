@@ -39,7 +39,12 @@ export interface CampaignCardProps {
 
 const statusConfig: Record<
   CampaignCardStatus,
-  { label: string; badgeVariant: 'green' | 'yellow' | 'blue'; coverClassName: string; iconClassName: string }
+  {
+    label: string;
+    badgeVariant: 'green' | 'yellow' | 'blue';
+    coverClassName: string;
+    iconClassName: string;
+  }
 > = {
   active: {
     label: 'En curso',
@@ -65,7 +70,13 @@ const statusConfig: Record<
 function CampaignCoverIcon({ status }: { status: CampaignCardStatus }) {
   if (status === 'scheduled') {
     return (
-      <svg className="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <svg
+        className="h-14 w-14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      >
         <rect x="3" y="4" width="18" height="18" rx="2" />
         <line x1="16" y1="2" x2="16" y2="6" />
         <line x1="8" y1="2" x2="8" y2="6" />
@@ -76,7 +87,13 @@ function CampaignCoverIcon({ status }: { status: CampaignCardStatus }) {
 
   if (status === 'finished') {
     return (
-      <svg className="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <svg
+        className="h-14 w-14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      >
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
         <polyline points="22 4 12 14.01 9 11.01" />
       </svg>
@@ -138,7 +155,12 @@ export function CampaignCard({
           />
         </div>
       ) : (
-        <div className={cn('flex h-40 w-full items-center justify-center transition-colors', config.coverClassName)}>
+        <div
+          className={cn(
+            'flex h-40 w-full items-center justify-center transition-colors',
+            config.coverClassName,
+          )}
+        >
           <CampaignCoverIcon status={status} />
         </div>
       )}
@@ -153,7 +175,9 @@ export function CampaignCard({
               {config.label}
             </Badge>
           </div>
-          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-text-secondary">{description}</p>
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-text-secondary">
+            {description}
+          </p>
         </div>
 
         <div className="mt-5 flex items-center justify-between pt-2">
