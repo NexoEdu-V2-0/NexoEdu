@@ -1,6 +1,6 @@
 # Plan de acción de NexoEdu v2 (Sprints 0 a 4)
 
-Este es el plan de trabajo que orquestan **Habith (Scrum Master)** y **Claude**. Dice qué se construye en cada sprint, en qué orden, quién lo hace, qué deja listo para el siguiente sprint y cómo se revisa cada PR.
+Este es el plan de trabajo que orquesta **Habith (Scrum Master)**. Dice qué se construye en cada sprint, en qué orden, quién lo hace, qué deja listo para el siguiente sprint y cómo se revisa cada PR.
 
 > Regla de oro: **nadie improvisa contratos.** Si una tabla, un endpoint, un tipo compartido o una variable de entorno no está en [`contratos.md`](contratos.md), se pregunta a Habith antes de crearla. Si hay que cambiar un contrato, se cambia primero en `contratos.md` (en el mismo PR) y Habith lo aprueba.
 
@@ -20,9 +20,9 @@ Este es el plan de trabajo que orquestan **Habith (Scrum Master)** y **Claude**.
 
 1. **Al iniciar el sprint**, cada persona abre su XML (`agents/sprint-N/<nombre>.xml`) junto con `agents/_common.xml` y se los da a su IA como contexto. Ahí está exactamente qué entregar, en qué orden, con qué contrato y qué no tocar.
 2. **Cada tarea es un PR** contra `develop`, con rama `feat/<número-jira>-<slug>` y título `type(scope): summary [NEXOEDU-<n>]` (ver `CONTRIBUTING.md`).
-3. **Revisión**: Habith (y Claude como apoyo) revisa cada PR contra la sección *Criterios de revisión* de la tarea en el XML y en el `sprint-N.md`. Si no cumple el contrato, no entra.
+3. **Revisión**: Habith revisa cada PR contra la sección *Criterios de revisión* de la tarea en el XML y en el `sprint-N.md`. Si no cumple el contrato, no entra.
 4. **Al cerrar el sprint**, se verifica la sección *Entregables que consume el siguiente sprint* del `sprint-N.md`. Si algo falta, se decide en la retro si pasa al siguiente sprint o se recorta.
-5. **Seguimiento**: el estado real vive en Jira (`NEXOEDU`). Claude compara Jira contra este plan y lo anota en la memoria del proyecto.
+5. **Seguimiento**: el estado real vive en Jira (`NEXOEDU`). Habith compara Jira contra este plan al cierre de cada sprint.
 
 ## Equipo y foco
 
