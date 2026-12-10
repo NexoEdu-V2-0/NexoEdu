@@ -496,7 +496,7 @@ erDiagram
 | `public.notifications` | Notificaciones globales | El contrato consultado no detalla columnas; revisar al implementar para identificar datos personales. |
 | `public.school_metrics_daily` | Agregados diarios por colegio | Métricas agregadas; pueden derivarse de población estudiantil. |
 | `public.district_metrics_daily` | Agregados diarios distritales | Métricas agregadas; el endpoint oculta conteos de 1 a 4. |
-| `public.tenant_access_sessions` | Acceso contextual temporal (S4) | Identificadores de usuario/tenant; columnas adicionales por definir. Se prevén FK hacia `users` y `tenants`. |
+| `public.tenant_access_sessions` | Acceso contextual temporal (S4) | Tabla y relaciones por definir en Sprint 4. No se adelanta su estructura en este ERD. |
 | `tenant.student_contacts` | Contactos asociados a un estudiante (relación 1:N) | Nombre, parentesco, teléfono y email (nullable); no almacena documento ni credenciales. Incluye `is_legal_guardian` y marcas de tiempo. |
 | `tenant.students` | Registro personal, académico y de contacto del estudiante | Nombres, documento, nacimiento, género, email, teléfono, dirección y ubicación residencial. |
 | `tenant.data_change_history` | Historial de cambios de campos del estudiante | Valores anteriores/nuevos, actor e identificador de estudiante; puede contener datos personales. |
@@ -511,7 +511,7 @@ erDiagram
 
 
 1. Los tipos SQL exactos de columnas no descritos en `contratos.md §3` deben confirmarse al crear/consultar los schemas Prisma y migraciones.
-2. La lista de columnas completa de `district_campaigns`, `notifications` y `tenant_access_sessions` no está definida en §3.2; este documento no inventa las que faltan.
+2. `notifications` y `tenant_access_sessions` siguen pendientes de definición en sus respectivos sprints (S3 y S4); sus columnas y relaciones se documentarán cuando el equipo las especifique. `district_campaigns` se representa con los atributos de campaña distrital indicados en la ficha de indicadores.
 3. RN-042 no aparece en el documento v1 consultado. Se requiere confirmar con el equipo si existe otra versión de las reglas.
 4. La validación de coherencia entre `tenants.locality_id` y `tenants.neighborhood_id` debe quedar garantizada por la restricción/servicio que se defina en implementación.
 5. La carga masiva cruza Core y tenant; el diseño transaccional pertenece a HU-38 y no se decide en este ERD.
