@@ -451,19 +451,19 @@ Este diagrama reúne las asociaciones lógicas entre el schema de cada colegio (
 
 ```mermaid
 erDiagram
-  public_users ||..o| students : user_id_sin_FK
-  public_users ||..o{ data_change_history : changed_by_user_id_sin_FK
-  public_users ||..o{ consent_records : user_id_sin_FK
-  public_users ||..o{ import_batches : uploaded_by_user_id_sin_FK
-  public_users ||..o{ campaigns : created_by_user_id_sin_FK
-  public_document_types ||..o{ students : document_type_code_sin_FK
-  public_genders ||..o{ students : gender_code_sin_FK
-  public_grades ||..o{ students : grade_code_sin_FK
-  public_localities ||..o{ students : locality_id_sin_FK
-  public_neighborhoods ||..o{ students : neighborhood_id_sin_FK
-  public_consent_policies ||..o{ consent_records : policy_version_sin_FK
-  public_district_campaigns ||..o{ campaign_enrollments : DISTRICT_sin_FK
-  public_student_profiles |o..|| students : student_id_sin_FK
+  public_users ||..o| students : referencia_logica_user_id
+  public_users ||..o{ data_change_history : changed_by_referencia_logica_user_id
+  public_users ||..o{ consent_records : referencia_logica_user_id
+  public_users ||..o{ import_batches : uploaded_by_referencia_logica_user_id
+  public_users ||..o{ campaigns : created_by_referencia_logica_user_id
+  public_document_types ||..o{ students : referencia_logica_document_type_code
+  public_genders ||..o{ students : referencia_logica_gender_code
+  public_grades ||..o{ students : referencia_logica_grade_code
+  public_localities ||..o{ students : referencia_logica_locality_id
+  public_neighborhoods ||..o{ students : referencia_logica_neighborhood_id
+  public_consent_policies ||..o{ consent_records : referencia_logica_policy_version
+  public_district_campaigns ||..o{ campaign_enrollments : campana_distrital_logica
+  public_student_profiles |o..|| students : referencia_logica_student_id
 ```
 
 **Convención:** línea discontinua = referencia lógica entre schemas, validada por el servicio. No hay FK cross-schema por diseño (ADR 0003). La relación de campañas distritales aplica cuando `campaign_origin = DISTRICT`; la relación institucional con `tenant.campaigns` está en el ERD tenant.
