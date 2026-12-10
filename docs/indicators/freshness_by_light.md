@@ -81,5 +81,5 @@ SELECT category, 'neighborhood', neighborhood, COUNT(*) FROM base GROUP BY categ
 ## Ojo con
 
 - Confirmar en una campaña cuenta como actualizar aunque no cambie ningún dato (`sprint-3.md`, T3.4): `data_updated_at` se mueve igual.
-- La precarga hoy deja a los estudiantes en verde (ver la pregunta abierta 2 del [README](README.md#preguntas-abiertas)). Si se decide lo contrario, esta ficha no cambia, pero los números del primer mes sí.
+- La precarga cuenta como actualización (decisión del [README](README.md#decisiones-tomadas-habith-9-dic)): después de una carga masiva el semáforo sale muy verde durante los primeros 90 días. Al presentar el tablero conviene decirlo.
 - Prueba sugerida para HU-53: con los datos demo, el conteo de cada color tiene que coincidir con contar en la lista de estudiantes usando el filtro `freshness` de `GET /students` (T2.8), que usa la misma regla.

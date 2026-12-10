@@ -64,7 +64,7 @@ Ejemplo: el colegio A tiene 37 estudiantes en rojo que viven en el barrio 45.
 4. **Valores faltantes.** Si la columna del corte está vacía (por ejemplo, un estudiante sin barrio), la fila va con `dimension_value = 'unknown'`. No se descartan: el tablero muestra "Sin dato" para que el colegio vea qué le falta completar.
 5. **Filas en cero.** La fila total (`dimension_key = 'all'`) se guarda siempre, aunque valga 0, para cada `category` de la ficha. Las filas por corte solo se guardan si `value > 0` (si no, habría 187 barrios en cero por colegio y día).
 6. **Recalcular es seguro.** El proceso hace `upsert` por la llave única; correrlo dos veces el mismo día deja el mismo resultado.
-7. **Sin datos personales.** Las tablas de métricas solo tienen conteos y ids de catálogo, nunca nombres, documentos ni correos (Ley 1581).
+7. **Sin datos personales.** Las tablas de métricas solo tienen conteos y ids de catálogo, nunca nombres, documentos ni correos (Ley 1581). En el distrito, los conteos de 1 a 4 se muestran como "menos de 5" ([regla de conteos pequeños](#regla-de-conteos-pequeños)).
 8. **Del colegio al distrito.** Primero se calcula `school_metrics_daily` para cada colegio `ACTIVE`; luego `district_metrics_daily` es la suma de las filas de colegio con las mismas llaves.
 9. **Comparar colegios.** El distrito no repite un corte "por colegio": para la tabla de colegios del superadmin, el endpoint lee `school_metrics_daily` de todos los colegios (solo SA puede) y, si hace falta agrupar por la localidad **del colegio**, la une con `public.tenants.locality_id` al leer. Así no se guarda el mismo número dos veces.
 
@@ -156,12 +156,28 @@ Lista para la revisión del ERD (HU-05, Jorge). Casi todo ya está en `contratos
 10. `tenants.locality_id` y `tenants.neighborhood_id` (ubicación del **colegio**, distinta de la residencia del estudiante).
 11. `neighborhoods.code` estable, para cruzarlo con el GeoJSON del mapa (HU-56).
 
+## Decisiones tomadas (Habith, 9 dic)
+
+1. **Localidad y barrio = residencia del estudiante.** Los cortes `locality` y `neighborhood` usan `students.locality_id`/`neighborhood_id`, porque muestran dónde vive la población y es lo que tiene sentido pintar en el mapa de barrios. Un estudiante puede vivir en Suroriente y estudiar en Riomar: si usáramos la ubicación del colegio, cada colegio caería en un solo punto del mapa y los barrios sin colegio quedarían vacíos. La localidad del colegio solo se usa al comparar colegios (regla 9).
+2. **La precarga cuenta como actualización.** Cuando el colegio crea o carga a un estudiante, `data_updated_at = now()` (como ya dice `sprint-2.md`, T2.7) y el estudiante arranca en verde. El colegio responde por los datos que carga, y así no complicamos el flujo. Consecuencia que hay que tener presente al leer el tablero: el primer mes después de una carga masiva, el semáforo sale muy verde; el número empieza a decir algo cuando pasan los 90 días.
+3. **Conteos pequeños se muestran como "menos de 5"** en el tablero distrital y en el mapa. Ver la regla siguiente.
+
+### Regla de conteos pequeños
+
+En el tablero distrital, el mapa y sus CSV, cualquier conteo **entre 1 y 4** se muestra como **"menos de 5"** (y el porcentaje que depende de él, como "—"). El 0 se muestra como 0.
+
+**Por qué:** casi todos nuestros datos son de menores de edad (Ley 1581 de 2012, art. 7, que da protección reforzada a los datos de niños, niñas y adolescentes). Aunque el tablero no muestre nombres, un número muy pequeño en un corte muy fino identifica a la persona. Por ejemplo, si el tablero dice "Barrio X · ni estudia ni trabaja: 1", cualquiera que conozca a los egresados de ese barrio sabe de quién se trata, y nos enteramos de algo que esa persona no autorizó publicar. Las entidades de estadística oficial (el DANE en Colombia, por ejemplo) no publican celdas con conteos tan pequeños por la misma razón. Para nosotros cuesta poco: es una regla de pantalla.
+
+**Cómo se aplica:**
+
+- Solo en lo que se **muestra**. Las tablas de métricas guardan el número real, así las sumas del distrito cuadran y HU-53 se puede validar contra el cálculo manual.
+- La aplica el endpoint distrital (HU-53) antes de responder, no el front, para que el número real nunca llegue al navegador.
+- No aplica al tablero del colegio: el admin ya puede ver a sus estudiantes uno por uno, así que esconderle un conteo no protege nada.
+- 5 es el umbral propuesto; si la Alcaldía pide otro, solo cambia una constante.
+
 ## Preguntas abiertas
 
-1. **Localidad y barrio: ¿de residencia del estudiante o del colegio?** Las fichas usan la **residencia** (`students.locality_id`/`neighborhood_id`) para los cortes `locality` y `neighborhood`, porque es lo que muestra dónde vive la población y lo que tiene sentido en un mapa de calor. La ubicación del colegio se usa al comparar colegios (regla 9). `sprint-3.md` (T3.13) hoy dice "uniendo localidad y barrio del colegio"; si se aprueba esto, se ajusta esa línea.
-2. **¿La precarga cuenta como actualización?** Hoy `StudentsService.create()` pone `data_updated_at = now()` (`sprint-2.md`, T2.7), así que un estudiante recién cargado sale verde 90 días aunque nunca haya confirmado nada. Alternativa: dejarlo en `NULL` (rojo) hasta que el estudiante o el admin lo confirmen.
-3. **Celdas pequeñas.** En un barrio con 1 o 2 estudiantes de un colegio, el conteo casi identifica a la persona. ¿Mostramos "menos de 5" en el tablero distrital cuando el valor es 1 a 4? (Solo en la vista; la tabla guarda el número real para que las sumas cuadren.)
-4. **Retención** (arriba): confirmar con la Alcaldía.
+1. **Retención** (arriba): confirmar con la Alcaldía.
 
 ## Indicadores que no están en el mínimo (para decidir)
 

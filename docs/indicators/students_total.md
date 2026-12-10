@@ -65,4 +65,4 @@ Distrito: suma de las filas de colegio con la misma llave. La tabla por colegio 
 
 - El grado de los egresados ya no significa nada (todos eran 11), por eso van como `alumni` en el corte por grado.
 - Un estudiante sin barrio cuenta en `unknown`. Si el `unknown` es grande, es una señal para la campaña de actualización, no un error del indicador.
-- La localidad y el barrio son de **residencia**: ver la pregunta abierta 1 del [README](README.md#preguntas-abiertas).
+- La localidad y el barrio son de **residencia** (decisión del [README](README.md#decisiones-tomadas-habith-9-dic)).

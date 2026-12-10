@@ -247,7 +247,7 @@ Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
 | `graduates_progress` | `eligible`, `enrolled`, `updated` | `all`, `group` (solo colegio), `locality` | promoción del año (`ready_to_graduate`) |
 | `alumni_occupation` | `STUDYING`, `WORKING`, `BOTH`, `NEITHER`, `UNKNOWN` | `all`, `graduation_year`, `locality`, `neighborhood` | `ALUMNI` |
 
-`locality` y `neighborhood` son los de **residencia** del estudiante (`students.locality_id`, `neighborhood_id`). Para comparar colegios, el endpoint del superadmin lee `school_metrics_daily` de todos los colegios y la une con `public.tenants` (localidad del colegio); el distrito no guarda un corte por colegio.
+`locality` y `neighborhood` son los de **residencia** del estudiante (`students.locality_id`, `neighborhood_id`). Para comparar colegios, el endpoint del superadmin lee `school_metrics_daily` de todos los colegios y la une con `public.tenants` (localidad del colegio); el distrito no guarda un corte por colegio. El endpoint distrital responde los conteos de 1 a 4 como "menos de 5" (datos de menores, Ley 1581); las tablas guardan el número real.
 
 ---
 

@@ -13,6 +13,7 @@ Cada bloque dice de qué ficha sale entre corchetes, por ejemplo `[freshness_by_
 - Los colores del semáforo siempre llevan el texto al lado ("Al día", "Por vencer", "Desactualizado"), no solo el color.
 - En 360 px las tarjetas pasan a una columna y las gráficas se apilan; la tabla de colegios hace scroll horizontal.
 - Botón "Exportar CSV" (HU-57) con los mismos filtros.
+- Solo en el tablero distrital y el mapa: los conteos de 1 a 4 se ven como "menos de 5" ([regla de conteos pequeños](README.md#regla-de-conteos-pequeños)).
 
 ---
 
