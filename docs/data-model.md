@@ -152,7 +152,7 @@ erDiagram
     char token_hash UK
     timestamptz expires_at
     timestamptz revoked_at
-    uuid replaced_by_id
+    uuid replaced_by_id FK, UK
     varchar ip
     varchar user_agent
     timestamptz created_at
@@ -273,7 +273,7 @@ erDiagram
   tenants ||--o{ tenant_memberships : contains
   users ||--o{ refresh_tokens : owns
   users ||--o{ one_time_tokens : owns
-  refresh_tokens o|--o| refresh_tokens : replaced_by_fk_set_null
+  refresh_tokens o|--o| refresh_tokens : replaced_by_unique_fk_set_null
   tenants ||--o{ tenant_migration_runs : tracks
   tenants ||--o{ student_profiles : current_tenant_fk
   document_types ||--o{ student_profiles : document_type_fk
@@ -290,7 +290,7 @@ erDiagram
 - `users.mfa_secret` es `text`, admite `NULL` y se utiliza en Sprint 4 (MFA).
 - `student_profiles.document_type_code` tiene FK física a `document_types.code`, porque ambas tablas viven en `public`.
 - `refresh_tokens.session_id` identifica la familia de refresh tokens y tiene un índice para agrupar/consultar sus tokens. No es una FK ni referencia una tabla `sessions` en el contrato actual.
-- `refresh_tokens.replaced_by_id` es una FK autorreferenciada nullable que conserva la cadena de rotación. Su única excepción a la política general es `ON DELETE SET NULL` (con `ON UPDATE RESTRICT`): los tokens vencidos pueden limpiarse sin borrar en cascada los demás registros. La detección de reutilización usa `session_id` y `revoked_at`, no `replaced_by_id`; al detectar un token revocado se revoca toda la familia.
+- `refresh_tokens.replaced_by_id` es una FK autorreferenciada nullable y UNIQUE que conserva una cadena de rotación lineal: cada token puede tener como máximo un sucesor y cada sucesor puede venir de un solo token anterior. En PostgreSQL, UNIQUE permite múltiples NULL, por lo que los tokens aún no rotados no colisionan. Su única excepción a la política general es `ON DELETE SET NULL` (con `ON UPDATE RESTRICT`): los tokens vencidos pueden limpiarse sin borrar en cascada los demás registros. La detección de reutilización usa `session_id` y `revoked_at`, no `replaced_by_id`; al detectar un token revocado se revoca toda la familia.
 
 - En ambas tablas de métricas, `category` es `varchar NOT NULL DEFAULT 'all'`. Índices de lectura: `school_metrics_daily(tenant_id, metric_key, metric_date)` y `district_metrics_daily(metric_key, metric_date)`. La llave única de `school_metrics_daily` es una sola combinación: `(metric_date, tenant_id, metric_key, category, dimension_key, dimension_value)`; en `district_metrics_daily` es la misma combinación sin `tenant_id`.
 
