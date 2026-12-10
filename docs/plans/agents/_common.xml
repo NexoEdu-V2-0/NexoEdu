@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Reglas comunes para cualquier IA que escriba código en NexoEdu v2.
-  Las definen Habith (Scrum Master) y Claude (orquestador). No son sugerencias: un PR que no las cumpla se devuelve.
+  Las define Habith (Scrum Master). No son sugerencias: un PR que no las cumpla se devuelve.
   Úsalo SIEMPRE junto con el archivo de tu sprint: docs/plans/agents/sprint-N/<persona>.xml
 -->
 <project-rules version="1.0" updated="2026-12-09">
@@ -100,7 +100,12 @@ const taken = await this.identity.findTakenDocuments(numbers);]]></good>
     <branch>Desde develop actualizado: feat/&lt;número-jira&gt;-&lt;slug&gt; (ej. feat/22-login-jwt), fix/&lt;número&gt;-&lt;slug&gt;, chore/&lt;slug&gt;, docs/&lt;slug&gt;.</branch>
     <commit>En INGLÉS, Conventional Commits: type(scope): summary in lowercase [NEXOEDU-n]. Scopes: api, web, shared, data, ci, docs.</commit>
     <pr-title>Igual que el commit. El CI lo valida. Se hace squash merge.</pr-title>
-    <no-ai-marks>Prohibido agregar Co-Authored-By de IA, "Generated with …", enlaces de sesión o firmas de herramientas en commits, PR o comentarios.</no-ai-marks>
+    <no-ai-marks>
+      Ninguna IA aparece en el repo como autora o coautora. Prohibido: Co-Authored-By de una IA, autor "Claude" o noreply@anthropic.com,
+      "Generated with …", enlaces de sesión o firmas de herramientas en commits, títulos o descripciones de PR, comentarios en GitHub, código o documentos.
+      El autor de cada commit es la persona que usa la IA: revisa git config user.name y user.email antes del primer commit.
+      El workflow "No AI marks" del CI falla si un commit del PR trae una de estas marcas.
+    </no-ai-marks>
     <pr-body>Llena la plantilla del repo: qué cambia, ticket, cómo probarlo, capturas (si es front), checklist.</pr-body>
   </git>
 
