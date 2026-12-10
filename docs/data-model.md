@@ -460,5 +460,3 @@ erDiagram
 4. La validación de coherencia entre `tenants.locality_id` y `tenants.neighborhood_id` debe quedar garantizada por la restricción/servicio que se defina en implementación.
 5. La carga masiva cruza Core y tenant; el diseño transaccional pertenece a HU-38 y no se decide en este ERD.
 6. El grado `0` (Transición) del catálogo `grades` está pendiente de decisión del equipo.
-- `district_campaigns`, `notifications`, `tenant_access_sessions` y algunas relaciones de métricas son de sprints posteriores. El contrato no detalla todos sus campos; el ERD muestra únicamente los atributos declarados.
-- El tipo exacto de los arrays enum de criterios y de varios campos no está totalmente especificado en el contrato; verificar contra la migración cuando se implemente.
