@@ -201,7 +201,11 @@ If `format:check` fails, `pnpm format` fixes the files for you.
 - **Line endings.** The repo uses LF (`.gitattributes` enforces it). If Prettier or ESLint flag every line, run `git config --global core.autocrlf input` and clone again.
 - **`corepack enable` fails with a permissions error.** Open the terminal as administrator once and run it again.
 - **Port 3000, 3001 or 5432 already in use.** Find the process with `netstat -ano | findstr :3001` and stop it with `taskkill /PID <pid> /F`, or stop the other PostgreSQL service from *Services*.
-- **Scripts do not run in PowerShell.** Use Git Bash or the WSL terminal; the commands in this README assume a Bash-like shell (for example `cp`).
+- **Clone first, outside OneDrive.** Every command runs from the repo folder, so clone before anything else. Avoid folders synced by OneDrive (Desktop and Documents usually are): sync locks files in `node_modules` and breaks installs. If you have to use one, pause OneDrive sync while you work.
+- **PowerShell 5 does not accept `&&`.** The commands in this README assume a Bash-like shell (Git Bash or WSL). In Windows PowerShell 5, chain commands with `;` or run them one by one. Leave `pnpm dev` for last, because it keeps running.
+- **Docker Hub is blocked on your network.** You can use a PostgreSQL 17 installed on Windows instead of `docker compose up -d db`. Create the user and database from `.env.example` (`nexoedu` / `nexoedu`) or point the URLs to your own. That server already listens on port 5432, so do not start the Docker `db` at the same time.
+- **You forgot the `postgres` password of a local install.** In `C:\Program Files\PostgreSQL\17\data\pg_hba.conf`, change `scram-sha-256` to `trust` on the `127.0.0.1/32` and `::1/128` lines, restart the `postgresql-x64-17` service, run `psql -U postgres -h localhost -c "ALTER USER postgres PASSWORD 'new-password';"`, then put `scram-sha-256` back and restart the service again. Never leave `trust` enabled.
+- **Change both database URLs.** If you use another host, port, user or password, update `DATABASE_URL` **and** `DIRECT_URL` in `apps/api/.env`. The API uses the first one, but migrations use `DIRECT_URL`, so changing only one makes `db:migrate:deploy` fail.
 
 ## Environment variables
 
