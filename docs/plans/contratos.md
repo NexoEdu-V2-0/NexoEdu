@@ -198,11 +198,11 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 | `one_time_tokens` | `id`, `user_id`, `purpose` OneTimeTokenPurpose, `token_hash` char(64), `expires_at`, `used_at`, `created_at` | `UNIQUE(token_hash)` |
 | `audit_logs` | `id`, `actor_user_id` null, `actor_role`, `tenant_id` null, `action` varchar(64), `entity_type`, `entity_id`, `access_mode` AccessMode, `ip`, `correlation_id`, `metadata` jsonb, `created_at` | índice `(tenant_id, created_at)`. **Solo INSERT** (trigger en S3 · HU-16, permisos en S2 · HU-73) |
 | `tenant_migration_runs` | `id`, `tenant_id`, `migration_name`, `status` (`APPLIED`/`FAILED`/`SKIPPED`), `error`, `started_at`, `finished_at` | índice `(tenant_id)` |
-| `document_types` | `code` PK (`TI`, `CC`, `RC`, `CE`, `PPT`, `PA`, `NUIP`), `name` | `code` PK (`TI`, `CC`, `RC`, `CE`, `PPT`, `PA`, `NUIP`), `name`, `is_active` bool |
-| `genders` | `code` PK, `name` | `code` PK, `name`, `is_active` bool |
-| `grades` | `code` PK (`"0"`…`"11"`), `name`, `sort_order` | `code` PK (`"0"`…`"11"`), `name`, `sort_order`, `is_active` bool |
-| `localities` | `id` smallint PK, `code`, `name` | `id` smallint PK, `code`, `name`, `is_active` bool |
-| `neighborhoods` | `id` smallint PK, `locality_id`, `name`, `code` | `id` smallint PK, `locality_id`, `name`, `code`, `is_active` bool |
+| `document_types` | `code` PK (`TI`, `CC`, `RC`, `CE`, `PPT`, `PA`, `NUIP`), `name`, `is_active` bool | `code` PK (`TI`, `CC`, `RC`, `CE`, `PPT`, `PA`, `NUIP`), `name`, `is_active` bool |
+| `genders` | `code` PK, `name`, `is_active` bool | `code` PK, `name`, `is_active` bool |
+| `grades` | `code` PK (`"0"`…`"11"`), `name`, `sort_order`, `is_active` bool | `code` PK (`"0"`…`"11"`), `name`, `sort_order`, `is_active` bool |
+| `localities` | `id` smallint PK, `code`, `name`, `is_active` bool | `id` smallint PK, `code`, `name`, `is_active` bool |
+| `neighborhoods` | `id` smallint PK, `locality_id`, `name`, `code`, `is_active` bool | `id` smallint PK, `locality_id`, `name`, `code`, `is_active` bool |
 
 #### 3.2.1 Membresías: un colegio activo a la vez (decidido por Habith, 9 dic)
 
