@@ -270,6 +270,8 @@ erDiagram
 
 **Notas del ERD Core**
 
+- `users.mfa_secret` es `text`, admite `NULL` y se utiliza en Sprint 4 (MFA).
+
 - En ambas tablas de métricas, `category` es `varchar NOT NULL DEFAULT 'all'`. Índices de lectura: `school_metrics_daily(tenant_id, metric_key, metric_date)` y `district_metrics_daily(metric_key, metric_date)`.
 
 - El índice único parcial de membresías es `UNIQUE(user_id) WHERE status = 'ACTIVE'`; la etiqueta `uq_user_active` representa ese índice, no una columna real.
