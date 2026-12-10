@@ -1,0 +1,14 @@
+[
+  {
+    "code": "M",
+    "name": "Masculino"
+  },
+  {
+    "code": "F",
+    "name": "Femenino"
+  },
+  {
+    "code": "O",
+    "name": "Otro"
+  }
+]

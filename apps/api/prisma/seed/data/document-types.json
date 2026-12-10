@@ -1,0 +1,30 @@
+[
+  {
+    "code": "CC",
+    "name": "Cédula de ciudadanía"
+  },
+  {
+    "code": "TI",
+    "name": "Tarjeta de identidad"
+  },
+  {
+    "code": "CE",
+    "name": "Cédula de extranjería"
+  },
+  {
+    "code": "PA",
+    "name": "Pasaporte"
+  },
+  {
+    "code": "LC",
+    "name": "Licencia de conducción"
+  },
+  {
+    "code": "RC",
+    "name": "Registro civil"
+  },
+  {
+    "code": "PPT",
+    "name": "Permiso por protección temporal"
+  }
+]
