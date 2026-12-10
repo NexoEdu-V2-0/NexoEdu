@@ -146,7 +146,7 @@ packages/shared/src/
 ├── pagination.ts       # PageQuery, PageResult<T>              [S0]
 ├── catalogs.ts         # CatalogItem, Locality, Neighborhood   [S0]
 ├── auth.ts             # LoginRequest, LoginResponse, SessionUser [S1]
-├── tenants.ts          # TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest [S1]
+├── tenants.ts          # TenantStatus, TenantSummary, TenantDetail, TenantDto, CreateTenantRequest, UpdateTenantRequest [S1]
 ├── students.ts         # StudentStatus, Student*, FreshnessLight [S2]
 ├── freshness.ts        # getFreshnessLight() (función pura)    [S2 · HU-33]
 ├── consents.ts         # ConsentRequest, ConsentStatus         [S2]
@@ -196,7 +196,7 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 | `tenants` | `id`, `name`, `dane_code`, `slug`, `schema_name`, `address`, `phone`, `email`, `website`, `latitude`, `longitude`, `neighborhood_id` (NOT NULL), `status` TenantStatus, `schema_version` (nombre de la última migración tenant), `provisioning_error` text null, `created_at`, `updated_at` | `UNIQUE(dane_code)`, `UNIQUE(slug)`, `UNIQUE(schema_name)`, FK `neighborhood_id → neighborhoods.id` (NOT NULL, RESTRICT), `CHECK (schema_name ~ '^tenant_[0-9a-f]{12} |
 | `tenant_memberships` | `id`, `user_id`, `tenant_id`, `role` MembershipRole, `status` MembershipStatus, `started_at`, `ended_at` null, `end_reason` null (`TRANSFER`, `DEACTIVATED`), `created_at`, `updated_at` | Índice único **parcial** `UNIQUE (user_id) WHERE status = 'ACTIVE'` → **una sola membresía activa por usuario**; las anteriores quedan como historial (ver §3.2.1) |
 | `student_profiles` | `id`, `document_type_code`, `document_number`, `tenant_id`, `user_id`, `student_id` (id en el schema del colegio), `created_at` | `UNIQUE(document_number)`, `UNIQUE(user_id)`, FK `document_type_code → document_types.code`, FK `tenant_id → tenants.id`, FK `user_id → users.id`; `student_id` es referencia lógica al schema tenant — es el **registro global de documentos** |
-| `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id` nullable (FK autorreferenciada), `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, índice `(user_id)`, `(session_id)`; `replaced_by_id` usa `ON DELETE SET NULL` y `ON UPDATE RESTRICT` |
+| `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id` nullable (FK autorreferenciada), `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, `UNIQUE(replaced_by_id)` (admite múltiples NULL), índices `(user_id)`, `(session_id)`; `replaced_by_id` usa `ON DELETE SET NULL` y `ON UPDATE RESTRICT` |
 | `one_time_tokens` | `id`, `user_id`, `purpose` OneTimeTokenPurpose, `token_hash` char(64), `expires_at`, `used_at`, `created_at` | `UNIQUE(token_hash)` |
 | `audit_logs` | `id`, `actor_user_id` null, `actor_role`, `tenant_id` null, `action` varchar(64), `entity_type`, `entity_id`, `access_mode` AccessMode, `ip`, `correlation_id`, `metadata` jsonb, `created_at` | índice `(tenant_id, created_at)`. **Solo INSERT** (trigger en S3 · HU-16, permisos en S2 · HU-73) |
 | `tenant_migration_runs` | `id`, `tenant_id`, `migration_name`, `status` (`APPLIED`/`FAILED`/`SKIPPED`), `error`, `started_at`, `finished_at` | índice `(tenant_id)` |
@@ -367,10 +367,10 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-10 | `POST /auth/refresh` | P (cookie) | → `LoginResponse` + cookie rotada |
 | S1 · HU-10 | `POST /auth/logout` | autenticado | → 204, revoca la sesión y borra la cookie |
 | S1 · HU-10 | `GET /me` | autenticado | → `SessionUser {id, email, role, tenantId, tenantName, mustConsent}` |
-| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, localityId, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING) |
+| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail}` → 202 `TenantDto` (status PROVISIONING; incluye `locality: {id, name}` calculada desde `neighborhoods`) |
 | S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary` |
-| S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` → `PageResult<TenantSummary>` |
-| S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail {…, admins[], studentCount, schemaVersion}` |
+| S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` (filtra mediante `tenants → neighborhoods → localities`) → `PageResult<TenantDto>` |
+| S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail` (incluye `locality: {id, name}` calculada desde `neighborhoods`) |
 | S2 · HU-14 | `GET /auth/activation/:token` | P | → `{ email, requiresGuardianConsent }` o 410 |
 | S2 · HU-14 | `POST /auth/activate` | P | `{token, password}` → `LoginResponse` (entra directo) |
 | S2 · HU-24 | `POST /tenants/:id/admins` · `PATCH /tenants/:id/admins/:userId` · `POST /tenants/:id/admins/:userId/resend-invitation` | SA | alta, activar/desactivar, reenviar |
@@ -702,10 +702,10 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-10 | `POST /auth/refresh` | P (cookie) | → `LoginResponse` + cookie rotada |
 | S1 · HU-10 | `POST /auth/logout` | autenticado | → 204, revoca la sesión y borra la cookie |
 | S1 · HU-10 | `GET /me` | autenticado | → `SessionUser {id, email, role, tenantId, tenantName, mustConsent}` |
-| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, localityId, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING) |
+| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail}` → 202 `TenantDto` (status PROVISIONING; incluye `locality: {id, name}` calculada desde `neighborhoods`) |
 | S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary` |
-| S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` → `PageResult<TenantSummary>` |
-| S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail {…, admins[], studentCount, schemaVersion}` |
+| S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` (filtra mediante `tenants → neighborhoods → localities`) → `PageResult<TenantDto>` |
+| S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail` (incluye `locality: {id, name}` calculada desde `neighborhoods`) |
 | S2 · HU-14 | `GET /auth/activation/:token` | P | → `{ email, requiresGuardianConsent }` o 410 |
 | S2 · HU-14 | `POST /auth/activate` | P | `{token, password}` → `LoginResponse` (entra directo) |
 | S2 · HU-24 | `POST /tenants/:id/admins` · `PATCH /tenants/:id/admins/:userId` · `POST /tenants/:id/admins/:userId/resend-invitation` | SA | alta, activar/desactivar, reenviar |
