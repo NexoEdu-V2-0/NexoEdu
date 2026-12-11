@@ -1,28 +1,49 @@
+import { Role } from '@nexoedu/shared';
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from '@/layouts/AppLayout';
 import { StudentsPage } from '@/pages/admin/students/StudentsPage';
 import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { ProfilePage } from '@/pages/student/profile/ProfilePage';
+import { LoginPage } from '@/pages/public/LoginPage';
+import { ProfilePage } from '@/pages/student/ProfilePage';
 import { NewSchoolPage } from '@/pages/superadmin/schools/NewSchoolPage';
 import { SchoolsPage } from '@/pages/superadmin/schools/SchoolsPage';
+import { RequireAuth } from '@/routes/RequireAuth';
+import { RequireRole } from '@/routes/RequireRole';
 import { RootRedirect } from '@/routes/RootRedirect';
 
 /**
  * Rutas de la aplicación. Cada página nueva se registra aquí.
- * Las privadas van como hijas de AppLayout; su menú está en nav-items.ts.
+ * Las privadas van dentro de RequireAuth → AppLayout → RequireRole (una sección
+ * por rol); su menú está en nav-items.ts.
  */
 export const router = createBrowserRouter([
   { path: '/', element: <RootRedirect /> },
+  { path: '/login', element: <LoginPage /> },
   { path: '/design-system', element: <DesignSystemPage /> },
   {
-    // TODO(T1.10): envolver este bloque con RequireAuth.
-    element: <AppLayout />,
+    element: <RequireAuth />,
     children: [
-      { path: '/superadmin/schools', element: <SchoolsPage /> },
-      { path: '/superadmin/schools/new', element: <NewSchoolPage /> },
-      { path: '/admin/students', element: <StudentsPage /> },
-      { path: '/student/profile', element: <ProfilePage /> },
+      {
+        element: <AppLayout />,
+        children: [
+          {
+            element: <RequireRole role={Role.SUPER_ADMIN} />,
+            children: [
+              { path: '/superadmin/schools', element: <SchoolsPage /> },
+              { path: '/superadmin/schools/new', element: <NewSchoolPage /> },
+            ],
+          },
+          {
+            element: <RequireRole role={Role.INSTITUTION_ADMIN} />,
+            children: [{ path: '/admin/students', element: <StudentsPage /> }],
+          },
+          {
+            element: <RequireRole role={Role.STUDENT} />,
+            children: [{ path: '/student/profile', element: <ProfilePage /> }],
+          },
+        ],
+      },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

@@ -1,11 +1,5 @@
-import { ErrorCode, type ApiErrorBody } from '@nexoedu/shared';
+import { ErrorCode, type ApiErrorBody, type LoginResponse } from '@nexoedu/shared';
 import { clear, getAccessToken, setAccessToken } from './token-store';
-
-// TODO(T1.3): usar LoginResponse de @nexoedu/shared cuando Daniel lo agregue.
-// Del refresh solo necesitamos el token nuevo, por eso aquí basta con esto.
-interface RefreshResponse {
-  accessToken: string;
-}
 
 /**
  * Error que lanza {@link apiFetch} cuando la API responde con un código que no es 2xx.
@@ -41,7 +35,7 @@ export type ApiFetchInit = RequestInit & { json?: unknown };
 // Si tres peticiones reciben 401 al mismo tiempo, las tres esperan esta misma
 // promesa. Así sale un solo refresh: la API rota la cookie en cada refresh y un
 // segundo refresh en paralelo llegaría con una cookie que ya no sirve.
-let refreshInFlight: Promise<boolean> | null = null;
+let refreshInFlight: Promise<LoginResponse | null> | null = null;
 
 /**
  * Llama a la API desde el navegador. Es la única forma de hacerlo en la web.
@@ -61,12 +55,13 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
   // Las rutas de /auth no se reintentan: un 401 en el login es una clave mala, y
   // un 401 en el propio refresh nos dejaría dando vueltas.
   if (response.status === 401 && !path.startsWith('/auth/')) {
-    const renewed = await refreshSession();
+    const renewed = await renewSession();
     if (!renewed) {
       clear();
       window.location.assign('/login');
       throw await toApiError(response);
     }
+    sessionRenewedListener?.(renewed);
     response = await send(path, init);
   }
 
@@ -77,6 +72,22 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
     return undefined as T;
   }
   return (await response.json()) as T;
+}
+
+// Quien quiere enterarse de las renovaciones que hace apiFetch por un 401.
+// Solo hay uno: el SessionProvider, para reprogramar su temporizador.
+let sessionRenewedListener: ((response: LoginResponse) => void) | null = null;
+
+/**
+ * Registra la función que se llama cuando {@link apiFetch} renueva la sesión
+ * por un 401. La usa el `SessionProvider`; pasa `null` para quitarla.
+ *
+ * @param listener Recibe la respuesta del refresh, o `null` para dejar de escuchar.
+ */
+export function setSessionRenewedListener(
+  listener: ((response: LoginResponse) => void) | null,
+): void {
+  sessionRenewedListener = listener;
 }
 
 /** Arma y manda la petición con el token que haya en ese momento. */
@@ -100,10 +111,15 @@ function send(path: string, init: ApiFetchInit): Promise<Response> {
 }
 
 /**
- * Pide un access token nuevo con la cookie de refresh, compartiendo la misma
- * petición entre todas las llamadas que fallaron a la vez.
+ * Pide un access token nuevo con la cookie de refresh y lo guarda en el token-store.
+ *
+ * Todas las renovaciones pasan por aquí (las de un 401 y las de la sesión) y
+ * comparten la misma petición si llegan a la vez: la API rota la cookie en cada
+ * refresh, y dos en paralelo harían que el segundo use una cookie ya revocada.
+ *
+ * @returns La respuesta del refresh, o `null` si no hay sesión válida.
  */
-function refreshSession(): Promise<boolean> {
+export function renewSession(): Promise<LoginResponse | null> {
   if (!refreshInFlight) {
     refreshInFlight = requestNewToken().finally(() => {
       refreshInFlight = null;
@@ -112,19 +128,19 @@ function refreshSession(): Promise<boolean> {
   return refreshInFlight;
 }
 
-async function requestNewToken(): Promise<boolean> {
+async function requestNewToken(): Promise<LoginResponse | null> {
   try {
     const response = await fetch('/api/auth/refresh', {
       method: 'POST',
       credentials: 'same-origin',
     });
-    if (!response.ok) return false;
-    const data = (await response.json()) as RefreshResponse;
+    if (!response.ok) return null;
+    const data = (await response.json()) as LoginResponse;
     setAccessToken(data.accessToken);
-    return true;
+    return data;
   } catch {
     // Sin red o sin respuesta tratamos la sesión como perdida.
-    return false;
+    return null;
   }
 }
 

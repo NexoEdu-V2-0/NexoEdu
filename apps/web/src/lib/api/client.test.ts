@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch } from './client';
+import { ApiError, apiFetch, setSessionRenewedListener } from './client';
 import { clear, getAccessToken, setAccessToken } from './token-store';
 
 // Fetch de mentira: cada prueba decide qué responde la "API" según la ruta.
@@ -40,6 +40,7 @@ describe('apiFetch', () => {
   });
 
   afterEach(() => {
+    setSessionRenewedListener(null);
     vi.unstubAllGlobals();
   });
 
@@ -83,6 +84,22 @@ describe('apiFetch', () => {
       '/api/auth/refresh',
       '/api/me',
     ]);
+  });
+
+  it('avisa al listener cuando renueva la sesión por un 401', async () => {
+    setAccessToken('token-viejo');
+    const refreshBody = { accessToken: 'token-nuevo', expiresIn: 900 };
+    mockFetch((url, init) => {
+      if (url === '/api/auth/refresh') return Response.json(refreshBody);
+      return authHeader(init) === 'Bearer token-nuevo' ? Response.json({ id: 1 }) : unauthorized();
+    });
+    const listener = vi.fn();
+    setSessionRenewedListener(listener);
+
+    await apiFetch('/me');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(refreshBody);
   });
 
   it('hace un solo refresh aunque fallen tres peticiones a la vez', async () => {

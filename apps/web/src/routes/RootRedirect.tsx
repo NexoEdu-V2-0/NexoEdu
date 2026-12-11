@@ -1,13 +1,16 @@
 import { Navigate } from 'react-router';
-import { fakeSessionUser } from '@/layouts/fake-session';
 import { homePathForRole } from '@/layouts/navigation.rules';
+import { useSession } from '@/lib/auth/session';
+import { SessionLoading } from './SessionLoading';
 
 /**
  * Ruta `/`: no hay página pública de inicio (contratos.md §5), así que solo
- * manda a cada quien a donde le toca.
+ * manda a cada quien a donde le toca: al login o al inicio de su rol.
  */
 export function RootRedirect() {
-  // TODO(T1.10): con la sesión real, sin sesión ir a /login.
-  const user = fakeSessionUser;
+  const { status, user } = useSession();
+
+  if (status === 'loading') return <SessionLoading />;
+  if (!user) return <Navigate to="/login" replace />;
   return <Navigate to={homePathForRole(user.role)} replace />;
 }

@@ -1,30 +1,31 @@
 import type { SessionUser } from '@nexoedu/shared';
 import { LogOut, Menu } from 'lucide-react';
 import { useState } from 'react';
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, Outlet, useNavigate } from 'react-router';
 import { navItemsByRole } from '@/components/layout/nav-items';
 import { BrandStripe } from '@/components/ui/brand-stripe';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { useSession } from '@/lib/auth/session';
 import { cn } from '@/lib/utils';
-import { fakeSessionUser } from './fake-session';
-import { canRoleSeePath, homePathForRole } from './navigation.rules';
 
 /**
  * Marco de todas las páginas privadas: franja institucional, cabecera con el
  * colegio y el usuario, menú del rol (lateral en escritorio, desplegable en el
- * celular) y el contenido de la ruta en `<Outlet />`.
+ * celular) y el contenido de la ruta en `<Outlet />`. Va dentro de `RequireAuth`,
+ * así que aquí siempre hay sesión.
  */
 export function AppLayout() {
-  // TODO(T1.10): leer el usuario de useSession().
-  const user = fakeSessionUser;
-  const { pathname } = useLocation();
+  const { user, logout } = useSession();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Si alguien entra a la sección de otro rol (un estudiante en /admin), lo
-  // devolvemos a su inicio. Es solo para la experiencia: la API igual lo rechaza.
-  if (!canRoleSeePath(user.role, pathname)) {
-    return <Navigate to={homePathForRole(user.role)} replace />;
+  // RequireAuth ya lo garantiza; esto es solo para que TypeScript lo sepa.
+  if (!user) return null;
+
+  async function handleLogout() {
+    await logout();
+    navigate('/login', { replace: true });
   }
 
   return (
@@ -44,7 +45,7 @@ export function AppLayout() {
         <p className="ml-2 hidden truncate text-sm text-text-secondary sm:block">
           {organizationName(user)}
         </p>
-        <UserMenu user={user} />
+        <UserMenu user={user} onLogout={handleLogout} />
       </header>
 
       <div className="flex flex-1">
@@ -98,14 +99,13 @@ function NavList({ user, onNavigate }: { user: SessionUser; onNavigate?: () => v
   );
 }
 
-function UserMenu({ user }: { user: SessionUser }) {
+function UserMenu({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
   return (
     <div className="ml-auto flex items-center gap-2">
       <span className="hidden max-w-48 truncate text-sm text-text-secondary sm:inline">
         {user.email}
       </span>
-      {/* TODO(T1.10): conectar con logout() de la sesión (POST /api/auth/logout). */}
-      <Button variant="outline" size="sm" disabled>
+      <Button variant="outline" size="sm" onClick={onLogout}>
         <LogOut />
         Cerrar sesión
       </Button>

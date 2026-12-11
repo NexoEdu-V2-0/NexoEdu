@@ -3,13 +3,16 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import { Toaster } from '@/components/ui/sonner';
 import { AppQueryProvider } from '@/lib/api/query-client';
+import { SessionProvider } from '@/lib/auth/session';
 import './index.css';
 import { router } from '@/router';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppQueryProvider>
-      <RouterProvider router={router} />
+      <SessionProvider>
+        <RouterProvider router={router} />
+      </SessionProvider>
       <Toaster />
     </AppQueryProvider>
   </StrictMode>,
