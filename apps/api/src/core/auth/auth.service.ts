@@ -1,19 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Role, type LoginRequest, type LoginResponse, type SessionUser } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
 import { normalizeEmail } from '../../common/utils/normalize-email';
+import { AuditService } from '../audit/audit.service';
 import { UsersRepository } from '../users/users.repository';
 import { invalidCredentials, invalidSession } from './auth-errors';
 import { PasswordHasher } from './password-hasher';
 import { RefreshTokenRepository } from './refresh-token.repository';
 import { TokenService } from './token.service';
-
-type AuthAction = 'AUTH_LOGIN' | 'AUTH_LOGIN_FAILED' | 'AUTH_LOGOUT' | 'AUTH_REFRESH_REUSE';
-
-interface AuthAudit {
-  log(entry: { action: AuthAction; tenantId?: string | null }): Promise<void>;
-}
 
 /** Abre, rota y cierra sesiones a partir de la identidad registrada en Core. */
 @Injectable()
@@ -23,8 +18,7 @@ export class AuthService {
     private readonly refreshTokens: RefreshTokenRepository,
     private readonly passwords: PasswordHasher,
     private readonly tokens: TokenService,
-    // TODO(T1.2): vincular este puerto al AuditService de Core.
-    @Optional() @Inject('AUTH_AUDIT') private readonly audit?: AuthAudit,
+    private readonly audit: AuditService,
   ) {}
 
   /** Abre una sesión válida o rechaza todas las credenciales inválidas con el mismo 401. */
@@ -33,7 +27,7 @@ export class AuthService {
     const validPassword = await this.passwords.verify(input.password, account?.passwordHash);
     const user = validPassword ? await this.resolveUser(account) : null;
     if (!user) {
-      await this.audit?.log({ action: 'AUTH_LOGIN_FAILED' });
+      await this.audit.log({ action: 'AUTH_LOGIN_FAILED' });
       throw invalidCredentials();
     }
 
@@ -45,7 +39,7 @@ export class AuthService {
       userAgent,
     });
     this.setActor(user, sessionId);
-    await this.audit?.log({ action: 'AUTH_LOGIN', tenantId: user.tenantId });
+    await this.audit.log({ action: 'AUTH_LOGIN', tenantId: user.tenantId });
     return {
       response: this.response(user, sessionId),
       refreshToken: value,
@@ -67,7 +61,7 @@ export class AuthService {
     const result = await this.refreshTokens.rotate(previous.userId, previous.id, replacement);
     if (result.kind === 'reuse') {
       if (user) this.setActor(user, previous.sessionId);
-      await this.audit?.log({ action: 'AUTH_REFRESH_REUSE', tenantId: user?.tenantId });
+      await this.audit.log({ action: 'AUTH_REFRESH_REUSE', tenantId: user?.tenantId });
     }
     if (result.kind !== 'rotated' || !user) throw invalidSession();
     return {
@@ -83,7 +77,7 @@ export class AuthService {
     const user = await this.resolveUser(await this.users.findById(claims.sub));
     if (user) this.setActor(user, claims.sid);
     await this.refreshTokens.revokeSession(claims.sub, claims.sid);
-    await this.audit?.log({ action: 'AUTH_LOGOUT', tenantId: user?.tenantId });
+    await this.audit.log({ action: 'AUTH_LOGOUT', tenantId: user?.tenantId });
   }
 
   /** Devuelve la identidad actual de una sesión activa. Lanza 401 si ya no tiene acceso. */

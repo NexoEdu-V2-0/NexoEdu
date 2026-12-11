@@ -33,6 +33,47 @@ export interface AppConfig {
    * Si es `null`, Swagger queda abierto (solo se permite fuera de producción).
    */
   swaggerAuth: { user: string; password: string } | null;
+  /**
+   * Cuántos proxies hay delante de la API (Render, Vercel o el Nginx de la
+   * Alcaldía). Express lo usa para leer la IP real del usuario.
+   */
+  trustProxy: number;
+  /** Límites de peticiones por minuto (HU-12). */
+  throttle: ThrottleConfig;
+}
+
+/** Límites de peticiones por minuto que se pueden cambiar por entorno. */
+export interface ThrottleConfig {
+  /** Intentos de login por minuto para una misma IP y correo. */
+  loginPerMinute: number;
+  /** Peticiones por minuto a endpoints sensibles (recuperar, activar, importar…). */
+  sensitivePerMinute: number;
+}
+
+/**
+ * Lee un entero positivo (o cero si se permite) de una variable de entorno.
+ * @throws Error si el valor no es un entero válido.
+ */
+function readInteger(env: NodeJS.ProcessEnv, name: string, fallback: number, min: number): number {
+  const raw = env[name];
+  const value = raw === undefined || raw.trim() === '' ? fallback : Number(raw);
+  if (!Number.isInteger(value) || value < min) {
+    throw new Error(`${name} no es un número válido: "${raw}"`);
+  }
+  return value;
+}
+
+/**
+ * Lee solo los límites de peticiones. Va aparte de loadConfig porque los
+ * decoradores de throttling la consultan en cada petición y no necesitan
+ * (ni deben exigir) DATABASE_URL.
+ * @throws Error si algún límite no es un entero mayor que cero.
+ */
+export function loadThrottleConfig(env: NodeJS.ProcessEnv = process.env): ThrottleConfig {
+  return {
+    loginPerMinute: readInteger(env, 'THROTTLE_LOGIN_PER_MINUTE', 5, 1),
+    sensitivePerMinute: readInteger(env, 'THROTTLE_SENSITIVE_PER_MINUTE', 10, 1),
+  };
 }
 
 /**
@@ -79,7 +120,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     swaggerEnabled = false;
   }
 
-  return { port, databaseUrl, corsOrigins, swaggerEnabled, swaggerAuth, auth: loadAuthConfig(env) };
+  // Por defecto confiamos en un proxy (Render, Vercel o Nginx). Con 0 la API
+  // usaría la IP de la conexión directa, que es lo correcto sin proxy delante.
+  const trustProxy = readInteger(env, 'TRUST_PROXY', 1, 0);
+
+  return {
+    port,
+    databaseUrl,
+    corsOrigins,
+    swaggerEnabled,
+    swaggerAuth,
+    trustProxy,
+    throttle: loadThrottleConfig(env),
+    auth: loadAuthConfig(env),
+  };
 }
 
 /**

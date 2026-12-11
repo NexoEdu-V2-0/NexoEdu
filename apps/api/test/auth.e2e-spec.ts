@@ -1,11 +1,13 @@
 import 'reflect-metadata';
 import { randomBytes, randomInt } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+import { loadConfig } from '../src/config/env';
 import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { CorePrismaService } from '../src/core/prisma/core-prisma.service';
 
@@ -14,7 +16,7 @@ const adminEmail = `admin-${suffix}@example.test`;
 const schoolEmail = `student-${suffix}@example.test`;
 const password = 'password-for-auth-tests';
 const secret = 'secret-for-isolated-auth-e2e-tests';
-let app: INestApplication;
+let app: NestExpressApplication;
 let db: CorePrismaService;
 let adminId: string;
 let schoolUserId: string;
@@ -36,8 +38,12 @@ beforeAll(async () => {
   vi.stubEnv('JWT_ISSUER', 'nexoedu-api');
   vi.stubEnv('JWT_AUDIENCE', 'nexoedu-web');
   vi.stubEnv('COOKIE_SECURE', 'true');
+  // La suite hace muchos logins con el mismo correo; el límite de 5/min tiene su propia prueba en app.setup.spec.ts.
+  vi.stubEnv('THROTTLE_LOGIN_PER_MINUTE', '1000');
 
-  app = await NestFactory.create(AppModule, { logger: false });
+  app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
+  // Mismas protecciones que en producción: pipe de validación y filtro de errores globales.
+  configureApp(app, loadConfig());
   await app.init();
   db = app.get(CorePrismaService);
   const passwordHash = await new PasswordHasher().hash(password);
@@ -71,6 +77,7 @@ afterAll(async () => {
     if (db) {
       const userIds = [adminId, schoolUserId].filter(Boolean);
       await db.refreshToken.deleteMany({ where: { userId: { in: userIds } } });
+      await db.auditLog.deleteMany({ where: { actorUserId: { in: userIds } } });
       await db.tenantMembership.deleteMany({ where: { userId: { in: userIds } } });
       await db.user.deleteMany({ where: { id: { in: userIds } } });
       if (schoolId) await db.tenant.delete({ where: { id: schoolId } });
@@ -106,6 +113,12 @@ describe('Sesión de Core', () => {
     await api().get('/me').expect(401);
     const admin = await db.user.findUniqueOrThrow({ where: { id: adminId } });
     expect(admin.passwordHash).toMatch(/^\$argon2id\$/);
+    const audit = await db.auditLog.findFirstOrThrow({
+      where: { actorUserId: adminId, action: 'AUTH_LOGIN' },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(audit).toMatchObject({ actorRole: 'SUPER_ADMIN', tenantId: null });
+    expect(audit.metadata).toBeNull();
   });
 
   it('responde igual cuando falla la contraseña, falta la cuenta o está inactiva', async () => {
@@ -122,6 +135,12 @@ describe('Sesión de Core', () => {
     for (const result of [badPassword, unknownAccount, inactive]) {
       expect(result.body).toEqual({ ...expected, correlationId: expect.any(String) });
     }
+    // El intento fallido queda auditado sin actor (no sabemos quién es) y sin la contraseña.
+    const failed = await db.auditLog.findFirstOrThrow({
+      where: { action: 'AUTH_LOGIN_FAILED', correlationId: badPassword.body.correlationId },
+    });
+    expect(failed.actorUserId).toBeNull();
+    expect(JSON.stringify(failed)).not.toContain('password-incorrecto');
     await api()
       .post('/auth/login')
       .send({ email: adminEmail, password, tenantId: schoolId })

@@ -1,0 +1,152 @@
+import { ErrorCode, type ApiErrorBody } from '@nexoedu/shared';
+import { clear, getAccessToken, setAccessToken } from './token-store';
+
+// TODO(T1.3): usar LoginResponse de @nexoedu/shared cuando Daniel lo agregue.
+// Del refresh solo necesitamos el token nuevo, por eso aquí basta con esto.
+interface RefreshResponse {
+  accessToken: string;
+}
+
+/**
+ * Error que lanza {@link apiFetch} cuando la API responde con un código que no es 2xx.
+ * Trae los mismos campos que el cuerpo estándar `ApiErrorBody` de la API.
+ */
+export class ApiError extends Error {
+  /** Código HTTP de la respuesta. */
+  readonly status: number;
+  /** Código estable del error (`ErrorCode` de @nexoedu/shared). */
+  readonly code: ErrorCode;
+  /** Detalle opcional, por ejemplo los errores por campo de una validación. */
+  readonly details: unknown;
+  /** Id de correlación para buscar el error en los logs de la API. */
+  readonly correlationId: string;
+
+  /**
+   * @param status Código HTTP de la respuesta.
+   * @param body Cuerpo de error que devolvió la API.
+   */
+  constructor(status: number, body: ApiErrorBody) {
+    super(body.message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = body.code;
+    this.details = body.details;
+    this.correlationId = body.correlationId;
+  }
+}
+
+/** Opciones de {@link apiFetch}: las de `fetch` más `json` para mandar un cuerpo. */
+export type ApiFetchInit = RequestInit & { json?: unknown };
+
+// Si tres peticiones reciben 401 al mismo tiempo, las tres esperan esta misma
+// promesa. Así sale un solo refresh: la API rota la cookie en cada refresh y un
+// segundo refresh en paralelo llegaría con una cookie que ya no sirve.
+let refreshInFlight: Promise<boolean> | null = null;
+
+/**
+ * Llama a la API desde el navegador. Es la única forma de hacerlo en la web.
+ *
+ * Antepone `/api` a la ruta, agrega el access token y manda la cookie de sesión.
+ * Si la API responde 401, renueva la sesión una vez y repite la petición; si
+ * no se puede renovar, borra el token y manda a la persona al login.
+ *
+ * @param path Ruta de la API sin el prefijo `/api`, por ejemplo `/catalogs`.
+ * @param init Opciones de `fetch`; `json` se serializa como cuerpo JSON.
+ * @returns El cuerpo de la respuesta ya convertido de JSON (o `undefined` si es 204).
+ * @throws {ApiError} Si la API responde con un error.
+ */
+export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<T> {
+  let response = await send(path, init);
+
+  // Las rutas de /auth no se reintentan: un 401 en el login es una clave mala, y
+  // un 401 en el propio refresh nos dejaría dando vueltas.
+  if (response.status === 401 && !path.startsWith('/auth/')) {
+    const renewed = await refreshSession();
+    if (!renewed) {
+      clear();
+      window.location.assign('/login');
+      throw await toApiError(response);
+    }
+    response = await send(path, init);
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+/** Arma y manda la petición con el token que haya en ese momento. */
+function send(path: string, init: ApiFetchInit): Promise<Response> {
+  const { json, headers: extraHeaders, ...rest } = init;
+  const headers = new Headers(extraHeaders);
+
+  const token = getAccessToken();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  let body = rest.body;
+  if (json !== undefined) {
+    headers.set('Content-Type', 'application/json');
+    body = JSON.stringify(json);
+  }
+
+  // same-origin: la cookie de refresh solo viaja a nuestro propio dominio (/api).
+  return fetch(`/api${path}`, { ...rest, headers, body, credentials: 'same-origin' });
+}
+
+/**
+ * Pide un access token nuevo con la cookie de refresh, compartiendo la misma
+ * petición entre todas las llamadas que fallaron a la vez.
+ */
+function refreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = requestNewToken().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+async function requestNewToken(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
+    if (!response.ok) return false;
+    const data = (await response.json()) as RefreshResponse;
+    setAccessToken(data.accessToken);
+    return true;
+  } catch {
+    // Sin red o sin respuesta tratamos la sesión como perdida.
+    return false;
+  }
+}
+
+/**
+ * Convierte una respuesta de error en {@link ApiError}. Si el cuerpo no es el
+ * estándar (por ejemplo un 502 de Render en HTML), armamos uno genérico.
+ */
+async function toApiError(response: Response): Promise<ApiError> {
+  const body = await response.json().catch(() => null);
+  if (isApiErrorBody(body)) {
+    return new ApiError(response.status, body);
+  }
+  return new ApiError(response.status, {
+    statusCode: response.status,
+    code: ErrorCode.INTERNAL_ERROR,
+    message: 'No pudimos comunicarnos con el servidor. Intenta de nuevo.',
+    correlationId: response.headers.get('x-correlation-id') ?? '',
+  });
+}
+
+function isApiErrorBody(value: unknown): value is ApiErrorBody {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.code === 'string' && typeof candidate.message === 'string';
+}

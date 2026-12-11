@@ -1,15 +1,4 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Get,
-  Headers,
-  HttpCode,
-  Post,
-  Req,
-  Res,
-  ValidationPipe,
-} from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Post, Req, Res } from '@nestjs/common';
 import {
   ApiCookieAuth,
   ApiHeader,
@@ -17,16 +6,12 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import {
-  ErrorCode,
-  type ApiErrorBody,
-  type LoginResponse,
-  type SessionUser,
-} from '@nexoedu/shared';
+import type { LoginResponse, SessionUser } from '@nexoedu/shared';
 import type { Request, Response } from 'express';
-import { RequestContext } from '../../common/context/request-context';
+import { LoginThrottle } from '../../common/throttle/throttle.decorators';
 import { refreshCookieName, refreshCookieOptions } from '../../config/cookie';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -40,27 +25,6 @@ const cookieHeader = {
   },
 };
 
-// TODO(T1.2): usar únicamente el ValidationPipe y el filtro globales cuando lleguen.
-const validateLogin = new ValidationPipe({
-  whitelist: true,
-  forbidNonWhitelisted: true,
-  transform: true,
-  exceptionFactory: (errors) => {
-    const body: ApiErrorBody = {
-      statusCode: 400,
-      code: ErrorCode.VALIDATION_FAILED,
-      message: 'Revisa los datos enviados.',
-      correlationId: RequestContext.get().correlationId,
-      details: errors.flatMap(({ property, constraints }) =>
-        Object.keys(constraints ?? {}).length
-          ? [{ field: property, message: 'El campo no es válido.' }]
-          : [],
-      ),
-    };
-    return new BadRequestException(body);
-  },
-});
-
 /** Expone el inicio, la renovación, el cierre y la consulta de la sesión. */
 @ApiTags('Autenticación')
 @Controller()
@@ -73,11 +37,13 @@ export class AuthController {
   /** Devuelve la identidad y pone la cookie de renovación. Lanza 401 para credenciales inválidas. */
   @Post('auth/login')
   @HttpCode(200)
+  @LoginThrottle()
   @ApiOperation({ summary: 'Iniciar sesión' })
   @ApiOkResponse({ type: LoginResponseDto, headers: cookieHeader })
   @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos.' })
+  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de inicio de sesión.' })
   async login(
-    @Body(validateLogin) input: LoginDto,
+    @Body() input: LoginDto,
     @Headers('user-agent') userAgent: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<LoginResponse> {

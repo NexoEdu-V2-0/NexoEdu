@@ -1,0 +1,22 @@
+/**
+ * Acciones que se registran en `audit_logs` (contratos.md §7).
+ *
+ * Por ahora solo las de S1. Cada PR que necesite una nueva la agrega aquí.
+ */
+export type AuditAction =
+  | 'AUTH_LOGIN'
+  | 'AUTH_LOGIN_FAILED'
+  | 'AUTH_LOGOUT'
+  | 'AUTH_REFRESH_REUSE'
+  | 'TENANT_CREATED'
+  | 'CROSS_TENANT_DENIED';
+
+/** Lo que recibe `AuditService.log()`. Actor, IP y correlationId salen del contexto. */
+export interface AuditEntry {
+  action: AuditAction;
+  entityType?: string;
+  entityId?: string;
+  tenantId?: string | null;
+  /** Datos extra. Nunca contraseñas, tokens ni datos personales. */
+  metadata?: Record<string, unknown>;
+}
