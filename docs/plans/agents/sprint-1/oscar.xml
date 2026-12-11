@@ -43,7 +43,7 @@
       <tests>Vitest del formulario (validaciones) y de la función de redirección por rol. Prueba manual en el preview de Vercel contra Render descrita en el PR.</tests>
       <acceptance source="Jira HU-13">Los 5 criterios.</acceptance>
     </task>
-    <task order="4" id="T1.8f" story="HU-22 (front)" jira="NEXOEDU-34" branch="feat/34-school-registration-form" pr-title="feat(web): add school registration form [NEXOEDU-34]" due="2026-12-18">
+    <task order="4" id="T1.8f" status="done" story="HU-22 (front)" jira="NEXOEDU-34" branch="feat/34-school-registration-form" pr-title="feat(web): add school registration form [NEXOEDU-34]" due="2026-12-18">
       <goal>El superadmin registra un colegio desde la web con datos validados antes de enviarlos.</goal>
       <depends-on>GET /catalogs (ya en develop). POST /tenants lo hace Daniel (T1.8); no esperarlo: construir contra el contrato.</depends-on>
       <note>Se hace en dos partes: parte A (lógica) y parte B (pantalla). La parte B ya puede arrancar porque los componentes de components/ui pasaron a shadcn/ui en #51.</note>
@@ -73,5 +73,14 @@
       <goal>Ejecutar la prueba de punta a punta de sprint-1.md en Vercel + Render y reportar fallos como issues o en el canal.</goal>
     </task>
   </tasks>
+  <coordination updated="2026-12-11" source="docs/plans/sprint-1.md#dependencias-y-coordinación-actualizado-el-11-dic">
+    <starts>T1.11 ya: no espera a nadie (usuario falso con TODO(T1.10)). T1.8f ya está en develop (#53).</starts>
+    <order>T1.11 (PR mar 15) → T1.10 (mié 16 y jue 17, PR jue 17) → T1.13f con mocks (vie 18, PR sáb 19) → prueba de punta a punta (sáb 19).</order>
+    <waits-for task="T1.10" on="T1.11 (tuya)">RequireAuth envuelve el AppLayout; al cerrar T1.10 mueve /superadmin/schools/new dentro de RequireAuth y el layout y quita el usuario falso.</waits-for>
+    <waits-for task="T1.13f (datos reales)" on="T1.13 back de Daniel">Construir con mocks y TODO(T1.13); cambiar a la API real cuando esté en develop.</waits-for>
+    <waits-for task="T1.8f (POST /tenants real)" on="T1.8 back de Daniel">Quitar el mock TODO(T1.8) cuando esté en develop.</waits-for>
+    <others-wait-for-you>Habith: probar la cookie por el rewrite de Vercel el miércoles 16 con un login real.</others-wait-for-you>
+    <shared>Eres el único que toca src/router.tsx en S1. Cada PR sale de develop después de mergear el anterior, para no tener varias ramas peleando ese archivo.</shared>
+  </coordination>
   <do-not-touch>apps/api salvo lo pedido.</do-not-touch>
 </assignment>

@@ -156,19 +156,77 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 - **Cómo:** sesión de 30 min el sábado 19. `docs/security/threat-model.md` de una página con STRIDE simple sobre: aislamiento entre colegios, datos de menores, carga masiva, autenticación y despliegue (Vercel/Render/Supabase y Alcaldía). Cada amenaza enlaza la historia o criterio que la cierra, o se marca riesgo aceptado con motivo. Retención de datos de menores: pregunta abierta para la Alcaldía.
 
-## Calendario y orden de merge
+## Dependencias y coordinación (actualizado el 11 dic)
 
-| Día | Habith | Jorge | Oscar | José | Daniel |
-|---|---|---|---|---|---|
-| Lun 14 | HU-52 | HU-12 · HU-08 | HU-59 layout · HU-22 formulario (lógica) | — | **T1.1 (PR mañana)** · HU-10 |
-| Mar 15 | HU-52 · HU-71 | HU-12 (PR) + Audit · HU-08 | HU-59 (PR) · HU-13 login UI + cabeceras | — | HU-10 (PR) · HU-11 |
-| Mié 16 | HU-71 (PR) · prueba de cookie | HU-08 (PR) · HU-19 | HU-13 contra API real | — | HU-11 (PR) · HU-18 |
-| Jue 17 | HU-52 (PR) · revisión | HU-19 | HU-13 (PR) · HU-22 formulario (pantalla) | — | HU-18 (PR) · HU-22 back |
-| Vie 18 | Revisión | HU-19 (PR) · HU-20 base | HU-22 front (PR) · HU-23 UI | — | HU-22 back (PR) · HU-23 back |
-| Sáb 19 | HU-72 sesión (PR) | HU-20 suite (PR) | HU-23 (PR) · prueba de punta a punta | — | Correcciones e2e |
-| Dom 20 | Review + retro + PR release `develop → main` | Correcciones | Verificación en Render · correcciones | — | Correcciones |
+> Esta sección manda sobre el calendario y el orden de merge que había antes. La leen las personas y las IA antes de tomar una tarea: dice quién arranca primero, quién puede ir en paralelo y a quién hay que esperar.
 
-Orden de merge: **T1.1 → T1.12 → T1.2 → T1.3 → T1.5 → T1.4 → T1.6 → T1.7 → T1.10 → T1.8 → T1.13 → T1.9 → T1.15 → T1.11 en cualquier momento.**
+**Ya en `develop` (11 dic):** T1.1, T1.2 (HU-12), T1.3 (HU-10), T1.12 (HU-60), T1.8f (front de HU-22, #53), ADR 0005 y shadcn/ui. Las tablas Core que usa S1 (`tenants` con `schema_version` y `provisioning_error`, `one_time_tokens`, `tenant_migration_runs`) ya existen desde S0, así que **en S1 no se espera ninguna migración Core nueva**.
+
+### Quién depende de quién
+
+| Tarea | Dueño | Necesita antes | Desbloquea |
+|---|---|---|---|
+| T1.4 · HU-11 roles y guards | Daniel | T1.3 ✓ | T1.6, T1.8 back, T1.13 back |
+| T1.5 · HU-08 esquema tenant + runner | Jorge | ADR 0005 ✓, ADR 0006 ✓ | T1.7, T1.8 back, T1.9 |
+| T1.6 · HU-18 contexto de colegio | Daniel | T1.1 ✓, T1.4 | T1.7 (`forCurrentTenant`), T1.9 |
+| T1.7 · HU-19 cliente Prisma por colegio | Jorge | T1.5; T1.6 solo para `forCurrentTenant` | T1.8 back, `studentCount` de T1.13, T1.9 |
+| T1.8 back · HU-22 alta + provisioning | Daniel | T1.4, T1.5, T1.7, `shared/tenants.ts` ✓ | T1.9 (fixtures) |
+| T1.11 · HU-59 layout por rol | Oscar | Nada (usuario falso con `TODO(T1.10)`) | T1.10, T1.13f |
+| T1.10 · HU-13 login y sesión | Oscar | T1.12 ✓, T1.3 ✓, T1.11 | Todas las pantallas privadas |
+| T1.13 back · HU-23 lista y detalle | Daniel | T1.4; `studentCount` necesita T1.7 | T1.13f con datos reales |
+| T1.13f · HU-23 front | Oscar | T1.11, T1.10; API real cuando salga T1.13 back | Prueba de punta a punta |
+| T1.9 · HU-20 aislamiento | Jorge | T1.3 a T1.8 | Cierre del sprint, check `e2e` obligatorio |
+| T1.15 · HU-71 | Habith | Para marcar `e2e` obligatorio: T1.9 | — |
+| T1.14 · HU-52, T1.16 · HU-72 | Habith | Nada | — |
+
+**Ruta crítica:** T1.5 (Jorge) → T1.7 (Jorge) → T1.8 back (Daniel) → T1.9 (Jorge). Si T1.5 no está en `develop` el **miércoles 16** y T1.7 el **jueves 17**, T1.9 se corre al domingo.
+
+### Quién arranca, quién va en paralelo y quién espera
+
+- **Arrancan ya, en paralelo y sin esperar a nadie:** Daniel (T1.4), Jorge (T1.5), Oscar (T1.11) y Habith (T1.14).
+- **Jorge espera a Daniel** solo para `forCurrentTenant` de T1.7 (necesita T1.6). Mientras tanto hace `forSchema`.
+- **Daniel espera a Jorge** para cerrar el provisioning de T1.8 (necesita T1.5 y T1.7). Mientras tanto adelanta `TenantsModule`, `POST /tenants`, `MailService`, `OneTimeTokenService`, auditoría y T1.13 back, y programa `ProvisioningService` contra la interfaz de `TenantMigrator` (`contratos.md §7`).
+- **Jorge espera a Daniel** para los fixtures de T1.9 (necesita T1.8 back). Mientras tanto arma `helpers/app.ts`, `helpers/db.ts`, el módulo `students` mínimo y el job `e2e`.
+- **Oscar no espera a nadie para avanzar:** construye contra el contrato con datos simulados y `TODO(T1.x)`. Solo necesita a Daniel para cambiar los mocks por la API real.
+
+### Calendario
+
+| Día | Habith | Jorge | Oscar | Daniel |
+|---|---|---|---|---|
+| Lun 14 | HU-52 · revisión | HU-08 | HU-59 | HU-11 (PR) |
+| Mar 15 | HU-52 · secretos de Render (`JWT_ACCESS_SECRET`, `SEED_SUPERADMIN_*`) | HU-08 | HU-59 (PR) | HU-18 |
+| Mié 16 | Prueba de cookie con Oscar · revisión | **HU-08 (PR)** · HU-19 `forSchema` | HU-13: cabeceras, sesión, login; **prueba de cookie en Vercel** | HU-18 (PR) · HU-22 back sin provisioning |
+| Jue 17 | HU-52 (PR) · revisión | **HU-19 (PR)** | HU-13 (PR): `RequireAuth`, logout, meter las rutas privadas | `ProvisioningService` · HU-23 back |
+| Vie 18 | HU-71 (después de que HU-08 toque Dockerfile y compose) | HU-20 base: helpers, `students`, job `e2e` | HU-23 front con mocks | HU-23 back (PR) · HU-22 back (PR) |
+| Sáb 19 | HU-72 sesión (PR) · marcar `e2e` obligatorio **después** de HU-20 | HU-20 fixtures + suite (PR) | HU-23 (PR) · prueba de punta a punta | Correcciones e2e |
+| Dom 20 | Review + retro + PR release `develop → main` | Correcciones | Verificación en Render | Correcciones |
+
+José está incapacitado; al volver coordina con Habith y Oscar antes de tomar algo.
+
+### Orden de merge
+
+**T1.4 → T1.5 → T1.11 → T1.6 → T1.7 → T1.10 → T1.13 back → T1.8 back → T1.13f → T1.9 → T1.15.** T1.14 y T1.16 (documentos) en cualquier momento.
+
+- T1.11 va antes que T1.10 porque `RequireAuth` envuelve el layout.
+- T1.13 back puede ir antes que T1.8 back porque no depende de Jorge; `TenantsModule` nace en el primero de los dos que se mergee y el otro solo le agrega.
+- Si una tarea se atrasa, las que no dependen de ella siguen y se mergean en cuanto estén aprobadas.
+- Revisión: primero los PR de la ruta crítica (T1.5, T1.6, T1.7, T1.8 back).
+
+### Zonas compartidas: reglas para no pisarse
+
+| Zona | Regla |
+|---|---|
+| `packages/shared/src/tenants.ts` | Ya existe (#53). Daniel **no** crea otro archivo: agrega `TenantDetail` y `UpdateTenantRequest` ahí. |
+| `packages/shared/src/index.ts` y `errors.ts` | Una línea por PR, al final. En un conflicto se conservan ambas. |
+| `apps/web/src/router.tsx` | Solo lo toca Oscar en S1. Cada PR sale de `develop` después de mergear el anterior (T1.11 → T1.10 → T1.13f). |
+| `apps/api/src/app.module.ts` | Daniel agrega `TenantsModule` y el de correo; Jorge, el de tenant-platform y `StudentsModule`. Una línea cada uno; en conflicto se conservan ambas. Los guards van como `APP_GUARD` en su módulo, no en `main.ts`. |
+| `src/tenant-platform/` | Jorge: `migrations/` y `TenantPrismaFactory`. Daniel: `tenant-resolver.guard.ts` y `provisioning/`. Cada uno usa lo que el otro exporta; nadie edita archivos del otro. |
+| Migraciones | Tenant (`prisma/tenant/migrations`): **solo Jorge**. Core: ninguna prevista en S1; quien necesite una lo avisa en el canal antes de generarla. |
+| `Dockerfile`, `docker-compose.yml`, `deploy-api.yml`, `ci.yml` | Primero Jorge (T1.5 y job `e2e` de T1.9), después Habith (T1.15). |
+| `.env.example`, `render.yaml`, `contratos.md §9` | Daniel (`MAIL_PROVIDER`, `WEB_BASE_URL`) y Jorge (`TENANT_CLIENT_CACHE_SIZE`, `TENANT_DB_POOL_MAX`) solo agregan líneas. |
+| `CONTRIBUTING.md` | Solo Jorge (reglas de T1.7 y T1.9). |
+| `pnpm-lock.yaml` | Nunca se resuelve a mano: rebase y `pnpm install`. |
+| Todos | `git fetch origin && git rebase origin/develop` cada mañana. |
 
 ## Prueba de punta a punta del sprint (domingo 20, en Vercel + Render)
 
@@ -196,4 +254,8 @@ Orden de merge: **T1.1 → T1.12 → T1.2 → T1.3 → T1.5 → T1.4 → T1.6 �
 | Render Free duerme y la primera petición tarda ~1 min | En la demo, despertar la API antes; no es un error del código. |
 | La cookie no llega por el rewrite de Vercel (`vercel.json`) | Verificar que la respuesta pasa `Set-Cookie` sin `Domain` (la cookie queda en el dominio del front). Probarlo el miércoles 16 con un login real, no el sábado. |
 | El provisioning es lento en Supabase | Responder 202 y refrescar el estado en la UI (ya está en el diseño). |
+| Ruta crítica T1.5 → T1.7 → T1.8 back → T1.9 encadenada en 5 días | T1.5 en `develop` el miércoles 16 y T1.7 el jueves 17. Daniel adelanta todo lo que no es provisioning. |
+| Un solo revisor (Habith) | Revisar primero los PR de la ruta crítica; un PR sin revisar medio día atrasa a dos personas. |
+| Marcar `e2e` como check obligatorio antes de que exista el job | Habith lo marca solo después de mergear T1.9; si no, bloquea todos los PR. |
+| Oscar con cuatro PR seguidos sobre `router.tsx` | Encadenarlos: cada uno sale de `develop` después de mergear el anterior. |
 | Choques en `app.module.ts` y `main.ts` | Cada PR agrega una línea por módulo; al resolver conflictos se conservan ambas. Rebase diario contra `develop`. |

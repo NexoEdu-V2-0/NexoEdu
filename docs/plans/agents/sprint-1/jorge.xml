@@ -10,7 +10,7 @@
 
   <tasks>
 
-    <task order="1" id="T1.2" story="HU-12" jira="NEXOEDU-24" points="3" branch="feat/24-api-base-protections" pr-title="feat(api): add base security protections [NEXOEDU-24]" due="2026-12-15">
+    <task order="1" id="T1.2" status="done" story="HU-12" jira="NEXOEDU-24" points="3" branch="feat/24-api-base-protections" pr-title="feat(api): add base security protections [NEXOEDU-24]" due="2026-12-15">
       <depends-on>T1.1 de Daniel (RequestContext, lunes 14 al mediodía).</depends-on>
       <steps>
         <step>helmet() en main.ts; app.set('trust proxy', TRUST_PROXY).</step>
@@ -64,5 +64,13 @@
       <acceptance source="Jira HU-20">Los 3 criterios.</acceptance>
     </task>
   </tasks>
+  <coordination updated="2026-12-11" source="docs/plans/sprint-1.md#dependencias-y-coordinación-actualizado-el-11-dic">
+    <starts>T1.5 ya: no espera a nadie. Es la primera pieza de la ruta crítica.</starts>
+    <order>T1.5 (PR a más tardar mié 16) → T1.7 forSchema (mié 16) → T1.7 forCurrentTenant y PR (jue 17) → T1.9 base (vie 18) → T1.9 fixtures y suite (sáb 19).</order>
+    <waits-for task="T1.7 (forCurrentTenant)" on="T1.6 de Daniel (mié 16)">Mientras tanto: forSchema, caché LRU y sus pruebas.</waits-for>
+    <waits-for task="T1.9 (fixtures createSchoolWithAdmin)" on="T1.8 back de Daniel (vie 18)">Mientras tanto: helpers/app.ts, helpers/db.ts, módulo students mínimo y job e2e en ci.yml.</waits-for>
+    <others-wait-for-you>Daniel necesita T1.5 y T1.7 para cerrar el provisioning de T1.8. Habith necesita T1.5 (Dockerfile y compose) antes de T1.15 y T1.9 antes de marcar e2e como obligatorio.</others-wait-for-you>
+    <shared>Eres el único que crea migraciones tenant. En app.module.ts solo tu línea. Tocas Dockerfile, docker-compose.yml, deploy-api.yml y ci.yml antes que Habith. CONTRIBUTING.md solo lo tocas tú en S1.</shared>
+  </coordination>
   <do-not-touch>src/core/auth, src/core/tenants, src/common/context y tenant-resolver.guard.ts (Daniel); apps/web.</do-not-touch>
 </assignment>
