@@ -6,3 +6,4 @@ export * from './errors';
 export * from './pagination';
 export * from './catalogs';
 export * from './auth';
+export * from './tenants';

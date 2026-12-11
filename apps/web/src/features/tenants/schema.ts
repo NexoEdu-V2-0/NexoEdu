@@ -1,0 +1,27 @@
+import type { CreateTenantRequest } from '@nexoedu/shared';
+import { z } from 'zod';
+
+/**
+ * Validación del formulario de alta de colegio. Se tipa con el contrato
+ * compartido: si `CreateTenantRequest` cambia, esto deja de compilar.
+ *
+ * La API vuelve a validar todo; esto es para avisarle a la persona antes de enviar.
+ */
+export const createTenantSchema: z.ZodType<CreateTenantRequest> = z.object({
+  name: z.string().trim().min(1, 'Escribe el nombre del colegio.'),
+  daneCode: z
+    .string()
+    .trim()
+    .regex(/^\d{12}$/, 'El código DANE debe tener exactamente 12 dígitos.'),
+  // El select entrega el id como número; si no eligieron barrio llega vacío.
+  neighborhoodId: z.number({ message: 'Elige el barrio del colegio.' }).int().positive({
+    message: 'Elige el barrio del colegio.',
+  }),
+  // Normalizamos antes de validar porque en public.users el correo se guarda
+  // en minúsculas y sin espacios; así el admin no queda con dos cuentas.
+  adminEmail: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email('Escribe un correo válido para el administrador.')),
+});
