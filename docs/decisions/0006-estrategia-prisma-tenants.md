@@ -17,18 +17,18 @@ El spike está en `apps/api/spikes/prisma-dynamic-schema/` (no se importa desde 
 
 Prisma 7.10.1 y `@prisma/adapter-pg` 7.10.1. Schemas `tenant_spike_alpha` y `tenant_spike_beta`.
 
-| Prueba | Postgres 16 directo (local) | PgBouncer en modo transacción (local) | Supabase, pooler de transacciones (6543) | Supabase, pooler de sesión (5432) |
-|---|---|---|---|---|
-| 1. Aislamiento: cada cliente ve solo lo suyo; el de `public` no ve nada (error P2021, tabla inexistente) | OK | OK | Pendiente | Pendiente |
-| 2. 500 consultas en paralelo alternando colegios: respuestas mezcladas | 0 (233 ms) | 0 (221 ms) | Pendiente | Pendiente |
-| 2. SQL calificado (`"tenant_spike_alpha"."students"`) | Sí | Sí | Pendiente | Pendiente |
-| 3. `migrate deploy` con `?schema=`: aplica en el schema, 2.ª ejecución sin cambios, `_prisma_migrations` propia, nada en `public` | OK | No aplica (las migraciones nunca van por el pooler de transacciones) | No aplica | Pendiente |
-| Memoria con 20 clientes, `max=2` | +106 MB (≈5,3 MB por cliente) | — | Pendiente | Pendiente |
-| Conexiones con 20 clientes, `max=2` | +40 (se liberan todas con `$disconnect`) | — | Pendiente | Pendiente |
+| Prueba | Postgres 16 directo (local) | Postgres 17 en Docker (Windows) | PgBouncer en modo transacción (local) | Supabase, pooler de transacciones (6543) | Supabase, pooler de sesión (5432) |
+|---|---|---|---|---|---|
+| 1. Aislamiento: cada cliente ve solo lo suyo; el de `public` no ve nada (error P2021, tabla inexistente) | OK | OK | OK | Pendiente | Pendiente |
+| 2. 500 consultas en paralelo alternando colegios: respuestas mezcladas | 0 (233 ms) | 0 (316 ms) | 0 (221 ms) | Pendiente | Pendiente |
+| 2. SQL calificado (`"tenant_spike_alpha"."students"`) | Sí | Sí | Sí | Pendiente | Pendiente |
+| 3. `migrate deploy` con `?schema=`: aplica en el schema, 2.ª ejecución sin cambios, `_prisma_migrations` propia, nada en `public` | OK | OK | No aplica (las migraciones nunca van por el pooler de transacciones) | No aplica | Pendiente |
+| Memoria con 20 clientes, `max=2` | +106 MB (≈5,3 MB por cliente) | +86 MB (≈4,3 MB por cliente) | — | Pendiente | Pendiente |
+| Conexiones con 20 clientes, `max=2` | +40 (se liberan todas con `$disconnect`) | +40 (se liberan todas) | — | Pendiente | Pendiente |
 
 Notas:
 
-- La prueba local usó Postgres 16 (el proyecto usa 17); el comportamiento probado no depende de esa diferencia.
+- Se probó en Postgres 16 local y en el Postgres 17 del `docker-compose.yml` en Windows, con el mismo resultado.
 - PgBouncer en modo transacción simula el pooler de transacciones, pero Supabase usa Supavisor. Por eso las columnas de Supabase son las que confirman el resultado.
 - Como Prisma escribe el nombre del schema en cada consulta, no depende de `search_path` y da igual qué conexión física le asigne el pooler.
 
