@@ -24,7 +24,8 @@ services:
       timeout: 3s
       retries: 10
 
-  # Paso aparte: aplica las migraciones y termina. La API espera a que acabe bien.
+  # Paso aparte: migraciones Core, seed de catálogos y migraciones de cada colegio
+  # (scripts/migrate-all.sh), y termina. La API espera a que acabe bien.
   migrate:
     build:
       context: .

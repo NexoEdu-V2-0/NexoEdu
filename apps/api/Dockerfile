@@ -3,7 +3,7 @@
 #   docker build -f apps/api/Dockerfile -t nexoedu-api .
 # Etapas:
 #   build    -> instala dependencias y compila
-#   migrator -> aplica las migraciones Core (`pnpm db:migrate:core`, paso de despliegue aparte)
+#   migrator -> prepara la base: migraciones Core, seed y migraciones de colegios (paso de despliegue aparte)
 #   runtime  -> imagen final, liviana y sin root (la que corre Render o la Alcaldía)
 
 FROM node:22-alpine AS base
@@ -27,9 +27,10 @@ RUN pnpm --filter api deploy --prod --legacy /out
 
 # ---------- migrator ----------
 # Uso: docker build --target migrator ... y correrla con DIRECT_URL definida.
+# Orden: Core -> seed -> colegios (scripts/migrate-all.sh). La API nunca migra al arrancar.
 FROM build AS migrator
 WORKDIR /repo/apps/api
-CMD ["./node_modules/.bin/prisma", "migrate", "deploy", "--config", "prisma.core.config.ts"]
+CMD ["sh", "scripts/migrate-all.sh"]
 
 # ---------- runtime (por defecto) ----------
 FROM node:22-alpine AS runtime
