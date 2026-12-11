@@ -49,7 +49,7 @@ const statusConfig: Record<
   active: {
     label: 'En curso',
     badgeVariant: 'green',
-    coverClassName: 'bg-[#E4E7EC] text-[#B0B8C4] group-hover:bg-[#DCE2EA]',
+    coverClassName: 'bg-bg-media text-baq-blue-200 group-hover:bg-baq-blue-100',
     iconClassName: '',
   },
   scheduled: {
@@ -61,7 +61,7 @@ const statusConfig: Record<
   finished: {
     label: 'Finalizada',
     badgeVariant: 'blue',
-    coverClassName: 'bg-[#E4E7EC] text-[#9AA5B4]',
+    coverClassName: 'bg-bg-media text-baq-blue-300',
     iconClassName: '',
   },
 };

@@ -23,7 +23,7 @@ const config: Record<FreshnessLight, { label: string; dot: string; classes: stri
   RED: {
     label: 'Desactualizado',
     dot: 'bg-status-danger',
-    classes: 'bg-red-50 text-red-700 border-red-200',
+    classes: 'bg-danger-50 text-danger-700 border-danger-200',
   },
 };
 

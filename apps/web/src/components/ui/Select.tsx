@@ -32,7 +32,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       aria-invalid={hasError || undefined}
       className={cn(
         'select',
-        hasError && 'border-status-danger focus:border-status-danger focus:ring-red-100',
+        hasError && 'border-status-danger focus:border-status-danger focus:ring-danger-100',
         className,
       )}
       {...props}

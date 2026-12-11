@@ -65,6 +65,11 @@
   --color-status-success: #279848;
   --color-status-warning: #ffea00;
   --color-status-danger: #dc2626;
+  /* Tonos de apoyo para el estado de error (antes se usaban los red-* de Tailwind a mano) */
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-200: #fecaca;
+  --color-danger-700: #b91c1c;
   --color-status-info: #264363;
 
   /* --- Tipografía Oficial --- */
@@ -235,7 +240,7 @@
     @apply bg-baq-yellow-100 text-baq-blue-600 border border-baq-yellow-400;
   }
   .badge-red {
-    @apply bg-red-50 text-red-700 border border-red-200;
+    @apply bg-danger-50 text-danger-700 border border-danger-200;
   }
 
   /* --- Sidebar Navigation Menu (Fondo Azul Primario #142334) --- */
