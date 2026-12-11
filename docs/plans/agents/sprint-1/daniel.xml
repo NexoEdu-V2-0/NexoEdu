@@ -64,7 +64,7 @@
       <goal>El superadmin registra un colegio y queda listo sin pasos manuales.</goal>
       <depends-on>T1.4, T1.5 (TenantMigrator), T1.7 (TenantPrismaFactory), CatalogService.</depends-on>
       <steps>
-        <step>src/core/tenants: TenantsModule, Controller, Service, Repository. CreateTenantDto implements CreateTenantRequest (name, daneCode 12 dígitos, neighborhoodId, adminEmail). Tipos TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest en packages/shared/src/tenants.ts.</step>
+        <step>src/core/tenants: TenantsModule, Controller, Service, Repository. CreateTenantDto implements CreateTenantRequest (name, daneCode 12 dígitos, neighborhoodId, adminEmail). TenantStatus, CreateTenantRequest y TenantSummary ya los publica Oscar en packages/shared/src/tenants.ts (T1.8f): impórtalos y agrega ahí TenantDetail (y UpdateTenantRequest cuando llegue).</step>
         <step>POST /tenants (@Roles SUPER_ADMIN): tenants PROVISIONING con schema_name = 'tenant_' + randomBytes(6).toString('hex'); usuario admin PENDING_ACTIVATION + membresía INSTITUTION_ADMIN; responde 202 y lanza ProvisioningService.provision(id) sin await (comentar que en S3 pasa a cola). DANE o slug repetido → 409.</step>
         <step>src/tenant-platform/provisioning/provisioning.service.ts: pasos idempotentes, cada uno comprueba si ya está hecho: createSchema (valida regex ^tenant_[0-9a-f]{12}$ Y cita el identificador; usa la conexión de DIRECT_URL) → TenantMigrator.migrateSchema → createGraduatesCampaign (vacío: // TODO(HU-46, S3); en S3 se quita porque Graduados la crea la migración tenant) → inviteAdmin → markActive. Si falla: status ERROR + provisioning_error corto sin datos sensibles. POST /tenants/:id/retry-provisioning.</step>
         <step>src/infrastructure/mail: interfaz MailService, tipo MailTemplate, ConsoleMailAdapter (imprime destinatario, plantilla y enlace; en production enmascara el correo, ej. a***@dominio). MAIL_PROVIDER=console, WEB_BASE_URL en env.ts.</step>
@@ -73,7 +73,7 @@
       </steps>
       <tests>e2e: alta completa crea schema migrado y queda ACTIVE; reintentar tras un fallo simulado no duplica schema, usuario ni membresía; schema_name inválido detiene el proceso; DANE duplicado → 409; solo SA puede crear.</tests>
       <acceptance source="Jira HU-22">Los 5 criterios (la campaña Graduados queda como paso pendiente documentado hasta S3).</acceptance>
-      <handoff>Publicar primero packages/shared/src/tenants.ts en un PR corto (solo tipos, lunes 14) porque Oscar construye el formulario contra CreateTenantRequest. Luego avisar a Oscar (formulario) y a Jorge (fixtures de HU-20 pueden usar este servicio).</handoff>
+      <handoff>Avisar a Oscar (formulario) y a Jorge (fixtures de HU-20 pueden usar este servicio).</handoff>
     </task>
 
     <task order="6" id="T1.13" story="HU-23 (back)" jira="NEXOEDU-35" points="1" branch="feat/35-school-list-api" pr-title="feat(api): add paginated school list and detail [NEXOEDU-35]" due="2026-12-18">

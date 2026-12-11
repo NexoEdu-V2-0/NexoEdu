@@ -21,11 +21,11 @@
     </task>
     <task order="2" id="T1.8f" story="HU-22 (front)" jira="NEXOEDU-34" branch="feat/34-school-registration-form" pr-title="feat(web): add school registration form [NEXOEDU-34]" due="2026-12-18">
       <goal>El superadmin registra un colegio desde la web con datos validados antes de enviarlos.</goal>
-      <depends-on>GET /catalogs (ya en develop). POST /tenants y los tipos de packages/shared/src/tenants.ts los hace Daniel (T1.8); no esperarlos: construir contra el contrato.</depends-on>
+      <depends-on>GET /catalogs (ya en develop). POST /tenants lo hace Daniel (T1.8); no esperarlo: construir contra el contrato.</depends-on>
       <note>Se hace en dos partes. Parte A (lógica) arranca ya. Parte B (pantalla) espera a que HU-58 pase los componentes de components/ui a shadcn/ui; Habith avisa cuando estén. Así la pantalla no se rehace.</note>
       <steps>
         <step>Parte A · Dependencias: pnpm --filter web add react-hook-form zod @hookform/resolvers.</step>
-        <step>Parte A · Tipos: CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail} (sin localityId) y TenantSummary (con locality {id, name}) los publica Daniel en @nexoedu/shared (contratos.md §2.3 y §6). No crear packages/shared/src/tenants.ts. Mientras llegan, declararlos en src/features/tenants/types.ts con // TODO(T1.8): importar de @nexoedu/shared.</step>
+        <step>Parte A · Tipos: packages/shared/src/tenants.ts con TenantStatus, CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail} (sin localityId) y TenantSummary (con locality {id, name}), según contratos.md §2.3 y §6. Exportarlo en index.ts. Daniel lo importa en su DTO y agrega TenantDetail y UpdateTenantRequest cuando los necesite.</step>
         <step>Parte A · src/features/tenants/schema.ts: esquema zod tipado z.ZodType&lt;CreateTenantRequest&gt;. Nombre obligatorio, DANE de exactamente 12 dígitos, correo válido normalizado (minúsculas, sin espacios), barrio obligatorio. Mensajes en español.</step>
         <step>Parte A · src/features/catalogs/api.ts: useCatalogs() con TanStack Query sobre apiFetch&lt;CatalogsResponse&gt;('/catalogs'), staleTime largo. Función pura neighborhoodsByLocality(neighborhoods, localityId) en src/features/catalogs/catalogs.rules.ts.</step>
         <step>Parte A · src/features/tenants/api.ts: useCreateTenant() sobre POST /tenants. Mientras Daniel no lo publique, respuesta simulada con status 'PROVISIONING' y // TODO(T1.8): usar POST /tenants real.</step>
@@ -36,7 +36,7 @@
       <tests>Vitest: el esquema rechaza DANE de 11 o 13 dígitos o con letras, correo inválido y barrio vacío, y acepta el caso válido; neighborhoodsByLocality filtra bien y devuelve [] sin localidad.</tests>
       <acceptance source="Jira HU-22 (front)">Formulario validado, selector localidad → barrio con datos reales de /catalogs, redirección y errores claros.</acceptance>
       <pr>La parte A puede ir en un PR borrador con el mismo título; la parte B se agrega a ese PR cuando HU-58 esté en develop.</pr>
-      <handoff>Avisar a Daniel que ya usas CreateTenantRequest, para que publique tenants.ts en shared lo antes posible.</handoff>
+      <handoff>Avisar a Daniel cuando tenants.ts esté en develop: su CreateTenantDto lo implementa en lugar de crearlo.</handoff>
     </task>
     <task order="3" id="T1.e2e" due="2026-12-19">
       <goal>Ejecutar la prueba de punta a punta de sprint-1.md en Vercel + Render y reportar fallos como issues o en el canal.</goal>
