@@ -58,7 +58,20 @@ Definidos en `@theme` dentro de `apps/web/src/index.css`.
 | Texto secundario | `--color-text-secondary` | `#3D5168` | Texto de apoyo. |
 | Texto muted | `--color-text-muted` | `#64778D` | Metadatos/ayudas. |
 
-También existen escalas `50–900` para azul, verde y amarillo (`--color-baq-blue-*`, `--color-baq-green-*`, `--color-baq-yellow-*`) y tokens de estado (`--color-status-success/warning/danger/info`).
+También existen escalas `50–900` para azul, verde y amarillo (`--color-baq-blue-*`, `--color-baq-green-*`, `--color-baq-yellow-*`), tokens de estado (`--color-status-success/warning/danger/info`) y tonos de apoyo para error (`--color-danger-50/100/200/700`). Ningún componente usa hex a mano ni la paleta por defecto de Tailwind (`red-*`, `gray-*`…): todo sale de estos tokens.
+
+### Paleta anterior (plan del Sprint 0)
+
+El plan pedía partir de la identidad de la v1. Se deja aquí para poder volver a ella si hace falta (ver ADR 0013):
+
+| Rol | Token del plan | HEX |
+|---|---|---|
+| Azul (navy) | `navy-600` | `#142334` |
+| Verde | `green-500` | `#279b48` |
+| Amarillo | `yellow-400` | `#ffea00` |
+| Superficie | `surface` | `#f8f9fa` |
+
+El plan pedía escalas `50–950`; la paleta entregada llega hasta `900`. El cambio de verde (`#279b48` → `#279848`) viene del Manual de Identidad Visual 2024 de la Alcaldía.
 
 ### Reglas de contraste
 
@@ -79,6 +92,10 @@ Reglas base en `index.css`:
 - `html` usa `--font-sans`.
 - `h1`–`h4` y `.font-brand` usan `--font-display`.
 - `table, .tabular-nums` usan números tabulares (`font-variant-numeric: tabular-nums`) para DANE, documentos, fechas y métricas.
+
+### Tipografía anterior (ADR 0011 y plan del Sprint 0)
+
+Antes eran **Fredoka** para títulos e **Inter** para la UI (`@fontsource/fredoka` y `@fontsource/inter`). Se cambiaron por Jost y Source Sans 3 para acercarnos al Manual de Identidad Visual 2024 (ver ADR 0013). Para volver: cambiar los dos `@import` del inicio de `index.css`, las variables `--font-display` y `--font-sans`, y las dependencias de `apps/web/package.json`.
 
 ---
 
