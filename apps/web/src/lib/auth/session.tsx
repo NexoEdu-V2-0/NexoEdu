@@ -1,9 +1,49 @@
-import type { LoginRequest, LoginResponse } from '@nexoedu/shared';
+import type { LoginRequest, LoginResponse, SessionUser } from '@nexoedu/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { apiFetch, renewSession } from '@/lib/api/client';
 import { clear, setAccessToken } from '@/lib/api/token-store';
-import { SessionContext, type SessionStatus, type SessionValue } from './use-session';
+
+/** En qué punto está la sesión: cargando el refresh inicial, con sesión o sin ella. */
+export type SessionStatus = 'loading' | 'authenticated' | 'anonymous';
+
+/** Lo que expone {@link useSession} a las pantallas (contratos §8). */
+export interface SessionValue {
+  /** Usuario de la sesión, o `null` si no hay sesión. */
+  user: SessionUser | null;
+  status: SessionStatus;
+  /**
+   * Inicia sesión con correo y contraseña.
+   * @throws {ApiError} Si la API rechaza las credenciales.
+   */
+  login: (request: LoginRequest) => Promise<SessionUser>;
+  /** Cierra la sesión en la API y limpia todo lo que hay en memoria. */
+  logout: () => Promise<void>;
+}
+
+/** Contexto de la sesión. Lo llena {@link SessionProvider}. */
+const SessionContext = createContext<SessionValue | null>(null);
+
+/**
+ * Devuelve la sesión actual.
+ *
+ * @throws {Error} Si se usa fuera de `SessionProvider` (es un error de programación).
+ */
+export function useSession(): SessionValue {
+  const session = useContext(SessionContext);
+  if (!session) {
+    throw new Error('useSession debe usarse dentro de SessionProvider.');
+  }
+  return session;
+}
 
 // Renovamos un minuto antes de que venza el access token, así ninguna
 // petición sale con un token recién expirado.

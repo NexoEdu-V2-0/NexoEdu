@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router';
 import { homePathForRole } from '@/layouts/navigation.rules';
-import { useSession } from '@/lib/auth/use-session';
+import { useSession } from '@/lib/auth/session';
 import { SessionLoading } from './SessionLoading';
 
 /**

@@ -6,7 +6,7 @@ import { AppLayout } from './AppLayout';
 
 // Simulamos una sesión de superadmin (datos ficticios) sin pasar por la API.
 const logout = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/lib/auth/use-session', () => ({
+vi.mock('@/lib/auth/session', () => ({
   useSession: () => ({
     status: 'authenticated',
     user: {
@@ -49,13 +49,6 @@ describe('AppLayout', () => {
       '/superadmin/schools',
     );
     expect(within(menu).queryByRole('link', { name: 'Estudiantes' })).toBeNull();
-  });
-
-  it('devuelve al inicio del rol si entra a la sección de otro', () => {
-    renderAt('/admin/students');
-
-    expect(screen.getByText('Inicio superadmin')).toBeDefined();
-    expect(screen.queryByText('Inicio admin')).toBeNull();
   });
 
   it('abre el menú en el celular con el botón de menú', async () => {

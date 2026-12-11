@@ -5,7 +5,7 @@ import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clear, getAccessToken } from '@/lib/api/token-store';
 import { SessionProvider } from './session';
-import { useSession } from './use-session';
+import { useSession } from './session';
 
 // Respuesta ficticia de login/refresh.
 function loginResponse(token: string): LoginResponse {

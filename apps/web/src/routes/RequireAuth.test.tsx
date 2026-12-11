@@ -1,11 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SessionStatus } from '@/lib/auth/use-session';
+import type { SessionStatus } from '@/lib/auth/session';
 import { RequireAuth } from './RequireAuth';
 
 let status: SessionStatus = 'loading';
-vi.mock('@/lib/auth/use-session', () => ({ useSession: () => ({ status }) }));
+vi.mock('@/lib/auth/session', () => ({ useSession: () => ({ status }) }));
 
 function LoginProbe() {
   const location = useLocation();

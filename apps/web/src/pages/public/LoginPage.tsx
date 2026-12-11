@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api/client';
 import { loginSchema } from '@/lib/auth/login.schema';
 import { pathAfterLogin } from '@/lib/auth/redirect.rules';
-import { useSession } from '@/lib/auth/use-session';
+import { useSession } from '@/lib/auth/session';
 
 /**
  * Pantalla de inicio de sesión (`/login`). Al entrar lleva a `redirectTo` si es

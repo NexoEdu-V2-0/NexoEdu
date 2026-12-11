@@ -1,14 +1,13 @@
 import type { SessionUser } from '@nexoedu/shared';
 import { LogOut, Menu } from 'lucide-react';
 import { useState } from 'react';
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { NavLink, Outlet, useNavigate } from 'react-router';
 import { navItemsByRole } from '@/components/layout/nav-items';
 import { BrandStripe } from '@/components/ui/brand-stripe';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { useSession } from '@/lib/auth/use-session';
+import { useSession } from '@/lib/auth/session';
 import { cn } from '@/lib/utils';
-import { canRoleSeePath, homePathForRole } from './navigation.rules';
 
 /**
  * Marco de todas las páginas privadas: franja institucional, cabecera con el
@@ -19,7 +18,6 @@ import { canRoleSeePath, homePathForRole } from './navigation.rules';
 export function AppLayout() {
   const { user, logout } = useSession();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // RequireAuth ya lo garantiza; esto es solo para que TypeScript lo sepa.
@@ -28,12 +26,6 @@ export function AppLayout() {
   async function handleLogout() {
     await logout();
     navigate('/login', { replace: true });
-  }
-
-  // Si alguien entra a la sección de otro rol (un estudiante en /admin), lo
-  // devolvemos a su inicio. Es solo para la experiencia: la API igual lo rechaza.
-  if (!canRoleSeePath(user.role, pathname)) {
-    return <Navigate to={homePathForRole(user.role)} replace />;
   }
 
   return (

@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api/client';
 import { LoginPage } from './LoginPage';
 
 const login = vi.fn();
-vi.mock('@/lib/auth/use-session', () => ({
+vi.mock('@/lib/auth/session', () => ({
   useSession: () => ({ status: 'anonymous', user: null, login, logout: vi.fn() }),
 }));
 
