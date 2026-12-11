@@ -101,32 +101,42 @@ Antes eran **Fredoka** para títulos e **Inter** para la UI (`@fontsource/fredok
 
 ## 5. Componentes base
 
-Los componentes base están en `apps/web/src/components/ui/`. Se adaptan a los tokens de `index.css` (no estilos ad hoc por pantalla).
+Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/ui** (estilo `base-nova`, sobre Base UI). Los archivos van en minúscula con guiones, como los deja el CLI de shadcn. Sus colores salen de los tokens de `index.css`: las variables `--primary`, `--border`, `--muted`, etc. apuntan a la paleta MIV 2024, así que no hay que tocar cada componente para cambiar un color.
+
+**Para agregar uno de shadcn:** `pnpm dlx shadcn@latest add <componente>` dentro de `apps/web`. Revisa que el import de `cn` quede como `@/lib/utils` y no instales `next-themes` (no usamos Next.js; el toast es nuestro `sonner.tsx`).
+
+### De shadcn/ui
 
 | Componente | Archivo | Uso |
 |---|---|---|
-| `BrandStripe` | `BrandStripe.tsx` | Franja tricolor institucional (azul/amarillo/verde). |
-| `Button` | `Button.tsx` | Botón base (`primary`, `accent`, `highlight`, `outline`, `ghost`). |
-| `Input` | `Input.tsx` | Campo de texto; soporta `hasError`. |
-| `Select` | `Select.tsx` | Selector con opciones y placeholder; soporta `hasError`. |
-| `Card` | `Card.tsx` | Contenedor base (`card`, `interactive`, `institutional`). |
-| `InfoCard` | `InfoCard.tsx` | Card compacta para metadatos (ícono + etiqueta + valor). |
-| `CampaignCard` | `CampaignCard.tsx` | Card de campaña (portada, estado, descripción, pie). Recibe `status` con el enum del contrato (`DRAFT`, `ACTIVE`, `CLOSED`) y `isUpcoming` para mostrar "Programada" cuando una campaña activa aún no inicia. |
-| `Badge` | `Badge.tsx` | Etiqueta de estado/categoría. |
-| `FreshnessChip` | `FreshnessChip.tsx` | Vigencia de dato (`GREEN`, `YELLOW`, `RED`) con texto + color. |
-| `Table` / `TablePagination` | `Table.tsx` | Tabla base y paginación. |
-| `Dialog` | `Dialog.tsx` | Modal accesible simple (cierra por X, fondo y Escape). |
-| `Toaster` | `Toaster.tsx` | Contenedor Sonner (patrón shadcn/ui). |
-| `Skeleton` | `Skeleton.tsx` | Placeholder de carga. |
-| `EmptyState` | `EmptyState.tsx` | Estado vacío con acción opcional. |
-| `FormField` | `FormField.tsx` | Label + control + ayuda/error. |
+| `Button` | `button.tsx` | Variantes de shadcn (`default`, `outline`, `secondary`, `ghost`, `destructive`, `link`) más las institucionales `accent` (verde) y `highlight` (amarillo con texto azul). Alto de 40 px para tocar bien en celular. |
+| `Input` | `input.tsx` | Campo de texto. El error se marca con `aria-invalid`. |
+| `NativeSelect` / `NativeSelectOption` | `native-select.tsx` | Selector nativo: funciona directo con `register` de react-hook-form y en el celular abre el selector del sistema. |
+| `Card` y partes | `card.tsx` | Contenedor base (`CardHeader`, `CardTitle`, `CardContent`, `CardFooter`…). |
+| `Badge` | `badge.tsx` | Variantes de shadcn más las institucionales `blue`, `green`, `yellow` y `red`. |
+| `Table` y partes | `table.tsx` | Piezas de tabla; para listas usa `DataTable`. |
+| `Dialog` y partes | `dialog.tsx` | Modal accesible (foco atrapado, Escape, botón X). Se controla con `open` y `onOpenChange`. |
+| `Skeleton` | `skeleton.tsx` | Placeholder de carga. |
+| `Field` y partes, `Label`, `Separator` | `field.tsx`, `label.tsx`, `separator.tsx` | Estructura de formularios (etiqueta, ayuda, error). |
+
+### Propios (armados con los de shadcn)
+
+| Componente | Archivo | Uso |
+|---|---|---|
+| `FormField` | `form-field.tsx` | Atajo de `Field`: etiqueta + control + ayuda o error en una sola línea. |
+| `DataTable` / `DataTablePagination` | `data-table.tsx` | Tabla con columnas y filas, y paginación del servidor. |
+| `EmptyState` | `empty-state.tsx` | Estado vacío con acción opcional. |
+| `FreshnessChip` | `freshness-chip.tsx` | Vigencia de dato (`GREEN`, `YELLOW`, `RED`) con texto + color. |
+| `BrandStripe` | `brand-stripe.tsx` | Franja tricolor institucional (azul/amarillo/verde). |
+| `Toaster` | `sonner.tsx` | Contenedor de Sonner; se monta una vez en `main.tsx` y en pantallas se usa `toast()`. |
+| `InfoCard` | `info-card.tsx` | Card compacta para metadatos (ícono + etiqueta + valor). |
+| `CampaignCard` | `campaign-card.tsx` | Card de campaña (portada, estado, descripción, pie). Recibe `status` con el enum del contrato (`DRAFT`, `ACTIVE`, `CLOSED`) e `isUpcoming`. |
 
 ### Notas de implementación
 
 - `FreshnessChip` usa un tipo local `FreshnessLight` en `apps/web/src/types/freshness.ts` con `TODO(T2.11)` para reemplazarlo por el tipo de `@nexoedu/shared` cuando llegue en S2.
-- `Toaster` se monta una vez en `apps/web/src/main.tsx`; en pantallas se usa `toast()` de `sonner`.
-- `Dialog` usa botón de cierre con ícono (X) y `aria-label="Cerrar"`; el encabezado mantiene la X en la esquina superior derecha también en móvil.
-- Los imports internos usan alias `@/` para rutas cross-folder y relativos solo cuando comparten el mismo nivel.
+- Los íconos son de `lucide-react`.
+- Los imports usan el alias `@/` (`@/components/ui/button`).
 
 ---
 
@@ -134,17 +144,14 @@ Los componentes base están en `apps/web/src/components/ui/`. Se adaptan a los t
 
 ### Cards
 
-- **Base (`.card`):** contenedor con borde sutil, radio `2xl`, sombra suave y padding responsive.
-- **Interactiva (`.card-interactive`):** misma base + hover (borde/acento y elevación leve).
-- **Institucional (`.card-institutional`):** base + borde superior azul.
+- **Base:** `Card` de shadcn (borde sutil y radio `xl`); el padding se ajusta con `className`.
 - **Campaign card:** anatomía de 3 zonas: portada (`h-40`), cuerpo (título + badge + descripción) y pie (avatares/fecha/estado + chevron).
 - **Info card:** layout horizontal compacto para metadatos.
 
 ### Formularios
 
-- Labels con `.label` (Jost, azul institucional).
-- Inputs/selects con `.input`/`.select`, foco visible y estado de error (`hasError`/`aria-invalid`).
-- El `select` usa chevron personalizado con espacio a la derecha para evitar que el ícono nativo quede pegado al borde.
+- Cada campo va en `FormField` (o `Field` para casos especiales) con `Input` o `NativeSelect`.
+- El error se marca con `aria-invalid` en el control y el mensaje en `FormField`.
 
 ### Estados de interfaz
 
@@ -160,7 +167,7 @@ Los componentes base están en `apps/web/src/components/ui/`. Se adaptan a los t
 - Diseño mobile-first; revisar pantallas/componentes nuevos a **360px** de ancho.
 - Focus visible en controles interactivos.
 - No usar solo color para comunicar estado.
-- `Dialog`: `role="dialog"`, `aria-modal="true"`, nombre por título, cierre con Escape.
+- `Dialog` (Base UI): foco atrapado, nombre por `DialogTitle` y cierre con Escape.
 - Evitar `dangerouslySetInnerHTML` e `innerHTML` (regla del proyecto).
 
 ---

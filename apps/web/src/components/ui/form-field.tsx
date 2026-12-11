@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Field, FieldDescription, FieldError, FieldLabel } from './field';
 
 /** Propiedades del contenedor de campo de formulario. */
 export interface FormFieldProps {
@@ -15,18 +16,17 @@ export interface FormFieldProps {
 }
 
 /**
- * Envuelve un control con su etiqueta, ayuda y mensaje de error.
- * Mantiene la accesibilidad básica al asociar label y control.
+ * Atajo sobre `Field` de shadcn/ui: etiqueta, control, ayuda y error en un solo
+ * componente, que es lo que repiten todos los formularios con react-hook-form.
+ * Para casos raros (varios controles, layout horizontal) usa `Field` directo.
  */
 export function FormField({ label, htmlFor, error, hint, children }: FormFieldProps) {
   return (
-    <div className="space-y-1.5">
-      <label className="label" htmlFor={htmlFor}>
-        {label}
-      </label>
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
       {children}
-      {hint && !error ? <p className="text-xs text-text-muted">{hint}</p> : null}
-      {error ? <p className="text-xs font-medium text-status-danger">{error}</p> : null}
-    </div>
+      {hint && !error ? <FieldDescription>{hint}</FieldDescription> : null}
+      {error ? <FieldError>{error}</FieldError> : null}
+    </Field>
   );
 }
