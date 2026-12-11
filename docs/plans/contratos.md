@@ -161,6 +161,8 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 
 Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest` no incluye `localityId` y requiere `neighborhoodId`; `UpdateTenantRequest` tampoco incluye `localityId` y acepta `neighborhoodId` opcional. `TenantSummary` y `TenantDetail` incluyen `locality: { id, name }`, calculada desde el barrio mediante `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio.
 
+`TenantDetail` (respuesta de `GET /tenants/:id`) extiende `TenantSummary` con `admins: { id, email, status: UserStatus }[]`, `studentCount: number`, `schemaVersion: string | null` (nombre de la última migración tenant aplicada; `null` si aún no tiene) y `provisioningError: string | null` (mensaje corto y sin detalles internos de por qué falló la preparación; solo con estado `ERROR`).
+
 ---
 
 ## 3. Base de datos
@@ -370,7 +372,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING) |
 | S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary` |
 | S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` (el filtro `localityId` se aplica a través de `neighborhoods`) → `PageResult<TenantSummary>` |
-| S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail {…, admins[], studentCount, schemaVersion}` |
+| S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail` (ver §2.3) |
 | S3 · HU-25 | `PATCH /tenants/:id` | SA | `UpdateTenantRequest {name?, neighborhoodId?, address?, phone?, email?, website?, latitude?, longitude?}` → `TenantDetail`. No se pueden cambiar `daneCode`, `slug`, `schemaName` ni `status`. |
 | S3 · HU-25 | `POST /tenants/:id/deactivate` · `POST /tenants/:id/activate` | SA | → `TenantSummary`. Al desactivar, se revocan las sesiones de sus usuarios y los datos se conservan. |
 | S2 · HU-14 | `GET /auth/activation/:token` | P | → `{ email, requiresGuardianConsent }` o 410 |
