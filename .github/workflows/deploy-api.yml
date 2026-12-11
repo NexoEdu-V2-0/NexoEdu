@@ -50,9 +50,11 @@ jobs:
 
       # Catálogos (localidades, barrios, grados…). Es idempotente: si no cambió
       # nada en prisma/seed/data, solo reescribe los mismos valores.
-      - name: Seed catalogs
+      - name: Seed catalogs and superadmin
         env:
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          SEED_SUPERADMIN_EMAIL: ${{ secrets.SEED_SUPERADMIN_EMAIL }}
+          SEED_SUPERADMIN_PASSWORD: ${{ secrets.SEED_SUPERADMIN_PASSWORD }}
         run: |
           pnpm --filter api db:generate
           pnpm --filter api db:seed

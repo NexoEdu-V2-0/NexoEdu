@@ -1,12 +1,13 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { HealthController } from './health/health.controller';
 import { CatalogsModule } from './core/catalogs/catalogs.module';
+import { AuthModule } from './core/auth/auth.module';
 import { CorePrismaModule } from './core/prisma/core-prisma.module';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 
 /** Módulo raíz: aquí se registran los módulos de la API. */
 @Module({
-  imports: [CorePrismaModule, CatalogsModule],
+  imports: [CorePrismaModule, CatalogsModule, AuthModule],
   controllers: [HealthController],
 })
 export class AppModule implements NestModule {

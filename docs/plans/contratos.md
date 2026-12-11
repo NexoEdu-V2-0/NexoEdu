@@ -461,8 +461,8 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `SWAGGER_ENABLED` | api | S0 | `true` en pruebas, `false` en producción | |
 | `SWAGGER_USER`, `SWAGGER_PASSWORD` | api | S0 · HU-02 | — | Obligatorias si Swagger está encendido en `production` |
 | `API_URL` | web | S0 | `http://localhost:3001` (local), `http://api:3001` (Docker) | Destino del proxy `/api` en Vite y nginx. No llega al navegador. En Vercel no existe: el destino está en `vercel.json` |
-| `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD` | api (seed) | S1 · HU-10 | — | Solo para `db:seed`; nunca valores de ejemplo en producción |
-| `JWT_ACCESS_SECRET` | api | S1 · HU-10 | ≥32 caracteres | La API no arranca si es corto o es el valor de ejemplo en `production` |
+| `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD` | api (seed) | S1 · HU-10 | — | Par opcional, exclusivo de `db:seed`. En despliegue se configura en el environment `pruebas` de GitHub |
+| `JWT_ACCESS_SECRET` | api | S1 · HU-10 | ≥32 caracteres | Obligatorio al arrancar. En `production` se rechaza el valor de `.env.example` |
 | `JWT_ISSUER`, `JWT_AUDIENCE` | api | S1 | `nexoedu-api`, `nexoedu-web` | |
 | `JWT_ACCESS_TTL_SECONDS` | api | S1 | `900` | |
 | `REFRESH_TOKEN_TTL_DAYS` | api | S1 | `7` | |
