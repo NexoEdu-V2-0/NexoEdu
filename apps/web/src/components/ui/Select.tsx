@@ -30,7 +30,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     <select
       ref={ref}
       aria-invalid={hasError || undefined}
-      className={cn('select', hasError && 'border-status-danger focus:border-status-danger focus:ring-red-100', className)}
+      className={cn('select', hasError && 'border-status-danger focus:border-status-danger focus:ring-danger-100', className)}
       {...props}
     >
       {placeholder ? <option value="">{placeholder}</option> : null}

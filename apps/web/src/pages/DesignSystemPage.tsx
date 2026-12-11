@@ -241,8 +241,8 @@ export function DesignSystemPage() {
               status="active"
               title="Campaña de lectura crítica"
               description="Fomento de lectura crítica en grados 6° a 11° en instituciones oficiales del Distrito."
-              imageUrl="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80"
-              imageAlt="Estudiantes leyendo y estudiando en grupo"
+              imageUrl="/nexoedu-isotipo-color.svg"
+              imageAlt="Isotipo de NexoEdu"
               avatars={[
                 { initials: 'AM', colorClassName: 'bg-baq-blue-600 text-white' },
                 { initials: 'LC', colorClassName: 'bg-baq-green-500 text-white' },
@@ -254,8 +254,6 @@ export function DesignSystemPage() {
               status="scheduled"
               title="Caracterización Egresados"
               description="Seguimiento de inserción universitaria y laboral para promociones 2023–2025."
-              imageUrl="https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?auto=format&fit=crop&w=1200&q=80"
-              imageAlt="Jóvenes graduados celebrando"
               footerText="Inicia 15 Ene 2027"
               footerTextClassName="text-text-muted"
               onClick={() => toast('Campaña: Caracterización Egresados (demo)')}
@@ -264,8 +262,6 @@ export function DesignSystemPage() {
               status="finished"
               title="Actualización de datos 2025"
               description="Consolidación de datos de contacto y acudientes del cierre del año lectivo 2025."
-              imageUrl="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=80"
-              imageAlt="Persona organizando información en computador"
               footerText="100% completada"
               footerTextClassName="text-baq-green-600"
               onClick={() => toast('Campaña: Actualización de datos 2025 (demo)')}
