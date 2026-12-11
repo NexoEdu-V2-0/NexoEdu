@@ -1,5 +1,5 @@
-import { Badge } from './Badge';
-import { Card } from './Card';
+import { Badge } from './badge';
+import { Card } from './card';
 import { cn } from '@/lib/utils';
 import type { CampaignStatus } from '@/types/campaign';
 
@@ -174,8 +174,7 @@ export function CampaignCard({
 
   return (
     <Card
-      interactive
-      className="group flex flex-col overflow-hidden"
+      className="group cursor-pointer gap-0 py-0 transition-all duration-200 hover:-translate-y-0.5 hover:ring-baq-green-500/60"
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FreshnessChip } from './FreshnessChip';
+import { FreshnessChip } from './freshness-chip';
 
 describe('FreshnessChip', () => {
   it('muestra el texto correcto para estado GREEN', () => {

@@ -1,18 +1,27 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/Badge';
-import { BrandStripe } from '@/components/ui/BrandStripe';
-import { Button } from '@/components/ui/Button';
-import { CampaignCard } from '@/components/ui/CampaignCard';
-import { Dialog } from '@/components/ui/Dialog';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { FormField } from '@/components/ui/FormField';
-import { FreshnessChip } from '@/components/ui/FreshnessChip';
-import { InfoCard } from '@/components/ui/InfoCard';
-import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
-import { Skeleton } from '@/components/ui/Skeleton';
-import { Table, TablePagination, type TableColumn } from '@/components/ui/Table';
+import { Badge } from '@/components/ui/badge';
+import { BrandStripe } from '@/components/ui/brand-stripe';
+import { Button } from '@/components/ui/button';
+import { CampaignCard } from '@/components/ui/campaign-card';
+import { Card } from '@/components/ui/card';
+import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
+import { FormField } from '@/components/ui/form-field';
+import { FreshnessChip } from '@/components/ui/freshness-chip';
+import { InfoCard } from '@/components/ui/info-card';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface DemoStudent {
   id: string;
@@ -28,7 +37,7 @@ const demoRows: DemoStudent[] = [
   { id: '3', name: 'Luisa Rodríguez', document: '1045678903', grade: '11', status: 'Egresado' },
 ];
 
-const columns: TableColumn<DemoStudent>[] = [
+const columns: DataTableColumn<DemoStudent>[] = [
   { key: 'name', header: 'Nombre', render: (row) => row.name },
   { key: 'document', header: 'Documento', render: (row) => row.document },
   { key: 'grade', header: 'Grado', render: (row) => row.grade },
@@ -78,7 +87,7 @@ export function DesignSystemPage() {
       </header>
 
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:gap-8 sm:py-8">
-        <section className="card">
+        <Card className="gap-0 p-5">
           <h2 className="text-xl font-semibold text-baq-blue-600">Identidad</h2>
           <p className="mt-1 text-sm text-text-secondary">
             Paleta y tokens basados en el Manual de Identidad Visual 2024 de la Alcaldía de
@@ -152,53 +161,52 @@ export function DesignSystemPage() {
               <p className="text-xs text-text-muted">#FFEA00</p>
             </div>
           </div>
-        </section>
+        </Card>
 
-        <section className="card">
+        <Card className="gap-0 p-5">
           <h2 className="text-xl font-semibold text-baq-blue-600">Botones</h2>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Button variant="primary">Primario</Button>
+            <Button variant="default">Primario</Button>
             <Button variant="accent">Acento</Button>
             <Button variant="highlight">Destacado</Button>
             <Button variant="outline">Contorno</Button>
             <Button variant="ghost">Ghost</Button>
-            <Button variant="primary" disabled>
+            <Button variant="default" disabled>
               Deshabilitado
             </Button>
           </div>
-        </section>
+        </Card>
 
-        <section className="card">
+        <Card className="gap-0 p-5">
           <h2 className="text-xl font-semibold text-baq-blue-600">Campos de formulario</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <FormField label="Nombre" htmlFor="demo-name" hint="Como aparece en el documento.">
               <Input id="demo-name" placeholder="Ana María Pérez" />
             </FormField>
             <FormField label="Documento" htmlFor="demo-doc" error="El documento es obligatorio.">
-              <Input id="demo-doc" placeholder="1045678901" hasError />
+              <Input id="demo-doc" placeholder="1045678901" aria-invalid />
             </FormField>
             <FormField label="Grado" htmlFor="demo-grade">
-              <Select
-                id="demo-grade"
-                placeholder="Selecciona un grado"
-                options={[
-                  { value: '10', label: '10°' },
-                  { value: '11', label: '11°' },
-                ]}
-              />
+              <NativeSelect id="demo-grade" defaultValue="">
+                <NativeSelectOption value="" disabled>
+                  Selecciona un grado
+                </NativeSelectOption>
+                <NativeSelectOption value="10">10°</NativeSelectOption>
+                <NativeSelectOption value="11">11°</NativeSelectOption>
+              </NativeSelect>
             </FormField>
-            <FormField label="Localidad" htmlFor="demo-locality">
-              <Select
-                id="demo-locality"
-                hasError
-                placeholder="Selecciona una localidad"
-                options={[{ value: '1', label: 'Riomar' }]}
-              />
+            <FormField label="Localidad" htmlFor="demo-locality" error="Selecciona una localidad.">
+              <NativeSelect id="demo-locality" defaultValue="" aria-invalid>
+                <NativeSelectOption value="" disabled>
+                  Selecciona una localidad
+                </NativeSelectOption>
+                <NativeSelectOption value="1">Riomar</NativeSelectOption>
+              </NativeSelect>
             </FormField>
           </div>
-        </section>
+        </Card>
 
-        <section className="card">
+        <Card className="gap-0 p-5">
           <h2 className="text-xl font-semibold text-baq-blue-600">Badges y vigencia</h2>
           <div className="mt-4 flex flex-wrap gap-3">
             <Badge variant="blue">Azul</Badge>
@@ -211,18 +219,18 @@ export function DesignSystemPage() {
             <FreshnessChip status="YELLOW" />
             <FreshnessChip status="RED" />
           </div>
-        </section>
+        </Card>
 
-        <section className="card space-y-4">
+        <Card className="gap-4 p-5">
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="text-xl font-semibold text-baq-blue-600">Tabla</h2>
               <p className="text-sm text-text-secondary">Tabla base con paginación.</p>
             </div>
           </div>
-          <Table columns={columns} rows={demoRows} rowKey={(row) => row.id} />
-          <TablePagination page={page} totalPages={3} onPageChange={setPage} />
-        </section>
+          <DataTable columns={columns} rows={demoRows} rowKey={(row) => row.id} />
+          <DataTablePagination page={page} totalPages={3} onPageChange={setPage} />
+        </Card>
 
         <section className="space-y-4">
           <div>
@@ -328,10 +336,10 @@ export function DesignSystemPage() {
           </div>
         </section>
 
-        <section className="card">
+        <Card className="gap-0 p-5">
           <h2 className="text-xl font-semibold text-baq-blue-600">Dialog y toast</h2>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Button variant="primary" onClick={() => setDialogOpen(true)}>
+            <Button variant="default" onClick={() => setDialogOpen(true)}>
               Abrir modal
             </Button>
             <Button
@@ -341,44 +349,42 @@ export function DesignSystemPage() {
               Mostrar toast
             </Button>
           </div>
-          <Dialog
-            open={dialogOpen}
-            title="Confirmar acción"
-            description="Este es un modal base del sistema de diseño."
-            onClose={() => setDialogOpen(false)}
-          >
-            <p className="text-sm text-text-secondary">
-              Puedes colocar aquí contenido o un formulario corto.
-            </p>
-            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                Cancelar
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setDialogOpen(false);
-                  toast.success('Acción confirmada.');
-                }}
-              >
-                Confirmar
-              </Button>
-            </div>
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Confirmar acción</DialogTitle>
+                <DialogDescription>Este es un modal base del sistema de diseño.</DialogDescription>
+              </DialogHeader>
+              <p className="text-sm text-text-secondary">
+                Puedes colocar aquí contenido o un formulario corto.
+              </p>
+              <DialogFooter>
+                <DialogClose render={<Button variant="outline" />}>Cancelar</DialogClose>
+                <Button
+                  onClick={() => {
+                    setDialogOpen(false);
+                    toast.success('Acción confirmada.');
+                  }}
+                >
+                  Confirmar
+                </Button>
+              </DialogFooter>
+            </DialogContent>
           </Dialog>
-        </section>
+        </Card>
 
         <section className="grid gap-4 md:grid-cols-2">
-          <div className="card space-y-3">
+          <Card className="gap-3 p-5">
             <h2 className="text-xl font-semibold text-baq-blue-600">Skeleton</h2>
             <Skeleton className="h-5 w-1/3" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-5/6" />
             <Skeleton className="h-10 w-full" />
-          </div>
+          </Card>
           <EmptyState
             title="No hay estudiantes registrados"
             description="Cuando exista información, aparecerá en esta sección."
-            action={<Button variant="primary">Crear estudiante</Button>}
+            action={<Button variant="default">Crear estudiante</Button>}
           />
         </section>
       </main>

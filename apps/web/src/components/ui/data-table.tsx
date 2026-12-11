@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Button } from './Button';
+import { Button } from './button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table';
 
 /** Definición de una columna de la tabla. */
-export interface TableColumn<T> {
+export interface DataTableColumn<T> {
   /** Clave única de la columna. */
   key: string;
   /** Texto del encabezado. */
@@ -11,10 +12,10 @@ export interface TableColumn<T> {
   render: (row: T) => ReactNode;
 }
 
-/** Propiedades de la tabla. */
-export interface TableProps<T> {
+/** Propiedades de la tabla de datos. */
+export interface DataTableProps<T> {
   /** Columnas a mostrar. */
-  columns: TableColumn<T>[];
+  columns: DataTableColumn<T>[];
   /** Filas de datos. */
   rows: T[];
   /** Obtiene una clave estable por fila. */
@@ -24,54 +25,53 @@ export interface TableProps<T> {
 }
 
 /**
- * Tabla base con estilos institucionales.
- * Muestra un mensaje cuando no hay datos.
+ * Tabla de datos armada sobre las piezas de `table` de shadcn/ui.
+ * Las listas del sistema (colegios, estudiantes) solo pasan columnas y filas;
+ * la paginación vive aparte porque la hace el servidor.
  */
-export function Table<T>({
+export function DataTable<T>({
   columns,
   rows,
   rowKey,
   emptyMessage = 'No hay datos para mostrar.',
-}: TableProps<T>) {
+}: DataTableProps<T>) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-border-subtle bg-white">
-      <table className="min-w-full text-left text-sm">
-        <thead className="bg-baq-blue-50 text-baq-blue-600">
-          <tr>
+    <div className="rounded-xl border border-border bg-card">
+      <Table>
+        <TableHeader className="bg-baq-blue-50">
+          <TableRow>
             {columns.map((column) => (
-              <th key={column.key} className="px-4 py-3 font-semibold">
+              <TableHead key={column.key} className="font-semibold text-baq-blue-600">
                 {column.header}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.length === 0 ? (
-            <tr>
-              <td className="px-4 py-6 text-text-secondary" colSpan={columns.length}>
+            <TableRow>
+              <TableCell className="py-6 text-text-secondary" colSpan={columns.length}>
                 {emptyMessage}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ) : (
             rows.map((row) => (
-              <tr key={rowKey(row)} className="border-t border-border-subtle">
+              <TableRow key={rowKey(row)}>
                 {columns.map((column) => (
-                  <td key={column.key} className="px-4 py-3 text-text-primary">
-                    {column.render(row)}
-                  </td>
+                  <TableCell key={column.key}>{column.render(row)}</TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
 
 /** Propiedades del paginador de tabla. */
-export interface TablePaginationProps {
-  /** Página actual (1-based). */
+export interface DataTablePaginationProps {
+  /** Página actual (empieza en 1). */
   page: number;
   /** Total de páginas. */
   totalPages: number;
@@ -79,10 +79,8 @@ export interface TablePaginationProps {
   onPageChange: (page: number) => void;
 }
 
-/**
- * Controles de paginación para la tabla.
- */
-export function TablePagination({ page, totalPages, onPageChange }: TablePaginationProps) {
+/** Botones de página anterior y siguiente para una lista paginada en el servidor. */
+export function DataTablePagination({ page, totalPages, onPageChange }: DataTablePaginationProps) {
   return (
     <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
       <span className="text-text-secondary">

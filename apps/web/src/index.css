@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 @import '@fontsource-variable/jost';
 @import '@fontsource-variable/source-sans-3';
 
@@ -90,6 +91,56 @@
 }
 
 /* ==========================================================================
+   TOKENS DE shadcn/ui
+   Los componentes de src/components/ui usan nombres genéricos (primary, muted,
+   border…). Aquí los apuntamos a la paleta MIV 2024 para que todo salga con los
+   colores de la Alcaldía sin tocar cada componente.
+   ========================================================================== */
+:root {
+  --radius: 0.75rem;
+  --background: #ffffff;
+  --foreground: #142334;
+  --card: #ffffff;
+  --card-foreground: #142334;
+  --popover: #ffffff;
+  --popover-foreground: #142334;
+  --primary: #142334; /* Azul institucional */
+  --primary-foreground: #ffffff;
+  --secondary: #f0f3f7;
+  --secondary-foreground: #142334;
+  --muted: #f0f3f7;
+  --muted-foreground: #64778d;
+  /* En shadcn "accent" es el fondo suave al pasar el mouse, no el verde de la marca. */
+  --accent: #f0f3f7;
+  --accent-foreground: #142334;
+  --destructive: #dc2626;
+  --border: #d9e1eb;
+  --input: #b3c3d7;
+  --ring: #4d6f96;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* ==========================================================================
    ESTILOS BASE
    ========================================================================== */
 @layer base {
@@ -103,6 +154,8 @@
   }
 
   * {
+    /* Sin esto, los bordes de shadcn (filas de tabla, pie de diálogos) salen negros. */
+    @apply border-border outline-ring/50;
     scrollbar-width: thin;
     scrollbar-color: var(--color-baq-blue-200) transparent;
   }
@@ -146,102 +199,8 @@
    COMPONENTES INSTITUCIONALES REUTILIZABLES
    ========================================================================== */
 @layer components {
-  /* --- Botones (Sin degradados ni sombras paralelas invasivas) --- */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5
-           text-sm font-semibold transition-all duration-150
-           focus:outline-none focus-visible:ring-3 focus-visible:ring-offset-2
-           disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] cursor-pointer;
-    font-family: var(--font-display);
-    letter-spacing: 0.01em;
-  }
-
-  .btn-primary {
-    @apply bg-baq-blue-600 text-white hover:bg-baq-blue-500 focus-visible:ring-baq-blue-400;
-  }
-
-  .btn-accent {
-    @apply bg-baq-green-500 text-white hover:bg-baq-green-600 focus-visible:ring-baq-green-300;
-  }
-
-  /* Texto obligatorio en Azul #142334 sobre Amarillo #FFEA00 para contraste WCAG AAA */
-  .btn-highlight {
-    @apply bg-baq-yellow-400 text-baq-blue-600 font-bold hover:bg-baq-yellow-300 focus-visible:ring-baq-yellow-500;
-  }
-
-  .btn-outline {
-    @apply border border-border-strong bg-white text-baq-blue-600
-           hover:bg-baq-blue-50 focus-visible:ring-baq-blue-200;
-  }
-
-  .btn-ghost {
-    @apply bg-transparent text-baq-blue-600 hover:bg-baq-blue-50 focus-visible:ring-baq-blue-100;
-  }
-
-  /* --- Sistema de Cards (Fundamentos de Contención y Anatomía de 3 Zonas) --- */
-  .card {
-    @apply bg-white rounded-2xl border border-border-subtle p-4 sm:p-5 transition-all duration-200;
-    box-shadow: var(--shadow-card);
-  }
-
-  .card-interactive {
-    @apply bg-white rounded-2xl border border-border-subtle p-4 sm:p-5 transition-all duration-200 cursor-pointer
-           hover:border-baq-green-500/60 hover:-translate-y-0.5;
-    box-shadow: var(--shadow-card);
-  }
-  .card-interactive:hover {
-    box-shadow: var(--shadow-card-hover);
-  }
-
-  .card-institutional {
-    @apply bg-white rounded-2xl border border-border-subtle border-t-4 border-t-baq-blue-600 p-4 sm:p-6 transition-all duration-200;
-    box-shadow: var(--shadow-card);
-  }
-
-  /* --- Formularios --- */
-  .label {
-    @apply block text-sm font-semibold text-baq-blue-600 mb-1.5;
-    font-family: var(--font-display);
-  }
-
-  .input,
-  .select,
-  .textarea {
-    @apply w-full rounded-xl border border-border-strong bg-white px-3.5 py-2.5 text-sm
-           text-text-primary placeholder:text-text-muted
-           focus:outline-none focus:border-baq-blue-600 focus:ring-3 focus:ring-baq-blue-100
-           transition-colors;
-    font-family: var(--font-sans);
-  }
-
-  /* El ícono nativo del select quedaba pegado al borde; damos espacio y usamos un chevron propio. */
-  .select {
-    appearance: none;
-    -webkit-appearance: none;
-    padding-right: 2.75rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233d5168' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.9rem center;
-    background-size: 1rem;
-  }
-
-  /* --- Badges y Píldoras de Estado --- */
-  .badge {
-    @apply inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold;
-    font-family: var(--font-display);
-  }
-  .badge-blue {
-    @apply bg-baq-blue-50 text-baq-blue-600 border border-baq-blue-200;
-  }
-  .badge-green {
-    @apply bg-baq-green-50 text-baq-green-700;
-  }
-  .badge-yellow {
-    @apply bg-baq-yellow-100 text-baq-blue-600 border border-baq-yellow-400;
-  }
-  .badge-red {
-    @apply bg-danger-50 text-danger-700 border border-danger-200;
-  }
+  /* Botones, cards, campos y badges ya no viven aquí: son componentes de shadcn/ui
+     en src/components/ui y toman sus colores de los tokens de arriba (HU-58). */
 
   /* --- Sidebar Navigation Menu (Fondo Azul Primario #142334) --- */
   .sidebar-nav {

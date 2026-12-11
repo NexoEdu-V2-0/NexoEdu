@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Card } from './Card';
+import { Card } from './card';
 
 /** Propiedades de la tarjeta informativa compacta. */
 export interface InfoCardProps {
@@ -18,7 +18,7 @@ export interface InfoCardProps {
  */
 export function InfoCard({ label, value, icon, iconClassName }: InfoCardProps) {
   return (
-    <Card className="flex items-center gap-3.5 p-4">
+    <Card className="flex-row items-center gap-3.5 p-4">
       <span
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconClassName}`}
       >

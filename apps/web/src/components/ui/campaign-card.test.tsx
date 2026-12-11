@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { CampaignCard } from './CampaignCard';
+import { CampaignCard } from './campaign-card';
 
 describe('CampaignCard', () => {
   it('muestra "Borrador" para una campaña DRAFT', () => {
