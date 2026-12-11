@@ -284,6 +284,8 @@ export interface TenantPrismaFactory {
 }
 ```
 
+**Implementación (HU-19):** `TenantPrismaFactory` es una clase `@Injectable` con esos dos métodos, registrada por `TenantPrismaModule` (`@Global`, en `AppModule`); se inyecta directo en los repositorios. `forCurrentTenant()` responde **403 `FORBIDDEN`** si la petición no tiene colegio (falla cerrado). La configuración se lee con `loadTenantDbConfig()` en `env.ts`. Un cliente expulsado de la caché se desconecta sin esperar, porque `forSchema` es síncrono.
+
 **Estrategia confirmada (ADR 0006):** un `PrismaClient` por schema con el adaptador `new PrismaPg({ connectionString, max: TENANT_DB_POOL_MAX }, { schema: schemaName })`, donde `connectionString` es `DATABASE_URL` (pooler de transacciones, 6543) y **nunca** `DIRECT_URL`, cacheado en un `Map` con límite (`TENANT_CLIENT_CACHE_SIZE`, expulsa el menos usado y hace `$disconnect`). **Nunca** `SET search_path` en una conexión compartida.
 
 ### 4.2 Migraciones
@@ -476,8 +478,8 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `TRUST_PROXY` | api | S1 · HU-12 | `1` | Para leer la IP real detrás de Render, Vercel o Nginx |
 | `THROTTLE_LOGIN_PER_MINUTE` | api | S1 · HU-12 | `5` | Intentos de login por minuto para una misma IP y correo |
 | `THROTTLE_SENSITIVE_PER_MINUTE` | api | S1 · HU-12 | `10` | Por IP, para recuperación, activación, inscripción, importación y exportación (`@SensitiveThrottle()`). Además hay un límite global fijo de 100/min por IP |
-| `TENANT_DB_POOL_MAX` | api | S1 · HU-19 | `2` | Conexiones por cliente de colegio |
-| `TENANT_CLIENT_CACHE_SIZE` | api | S1 · HU-19 | `20` | |
+| `TENANT_DB_POOL_MAX` | api | S1 · HU-19 | `2` | Conexiones por cliente de colegio. Ojo con el total: `TENANT_DB_POOL_MAX × TENANT_CLIENT_CACHE_SIZE` (40 con los valores por defecto) tiene que caber en el pooler de transacciones |
+| `TENANT_CLIENT_CACHE_SIZE` | api | S1 · HU-19 | `20` | Clientes de colegio abiertos a la vez; al pasarse se cierra el menos usado |
 | `WEB_BASE_URL` | api | S1 · HU-22 | `https://nexoedu-ashen.vercel.app` | Para armar enlaces de correo |
 | `MAIL_PROVIDER` | api | S1 | `console` · `smtp` (S2) · `brevo` (S2) | |
 | `MAIL_FROM` | api | S2 · HU-49 | `NexoEdu <no-reply@…>` | |
