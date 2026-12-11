@@ -58,7 +58,7 @@
     </task>
     <task order="7" id="T3.18b" story="HU-25 (back)" jira="NEXOEDU-37" points="2" branch="feat/37-edit-deactivate-school-api" pr-title="feat(api): add edit and deactivate school [NEXOEDU-37]" due="2027-01-03">
       <steps>
-        <step>PATCH /tenants/:id (nombre, localidad, barrio; DANE no cambia), POST /tenants/:id/deactivate y /activate. Desactivar: INACTIVE y revoca todas las sesiones de sus usuarios; datos intactos. Auditar.</step>
+        <step>PATCH /tenants/:id (UpdateTenantRequest de contratos §6.2: nombre, barrio y datos de contacto; DANE no cambia), POST /tenants/:id/deactivate y /activate. Desactivar: INACTIVE y revoca todas las sesiones de sus usuarios; datos intactos. Auditar.</step>
       </steps>
       <acceptance source="Jira HU-25">Los 3 criterios.</acceptance>
     </task>

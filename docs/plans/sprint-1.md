@@ -92,7 +92,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 - **Depende de:** T1.4, T1.5, T1.7, catálogos. **Bloquea:** T1.9 (fixtures), S2 HU-24, S3 HU-46.
 - **Back (Daniel):**
-  1. `src/core/tenants/` (`TenantsModule`, `TenantsController`, `TenantsService`, `TenantsRepository`), DTO `CreateTenantDto implements CreateTenantRequest` (nombre, código DANE de 12 dígitos, localidad, barrio de esa localidad, correo del admin).
+  1. `src/core/tenants/` (`TenantsModule`, `TenantsController`, `TenantsService`, `TenantsRepository`), DTO `CreateTenantDto implements CreateTenantRequest` (nombre, código DANE de 12 dígitos, barrio, correo del admin; la localidad sale del barrio).
   2. `POST /tenants` (SA): crea `tenants` con `status=PROVISIONING`, `schema_name = 'tenant_' + randomBytes(6).toString('hex')`, crea el usuario admin (`PENDING_ACTIVATION`) y su membresía `INSTITUTION_ADMIN`, responde 202 y lanza `ProvisioningService.provision(id)` sin esperar (en S3 pasa a cola).
   3. `src/tenant-platform/provisioning/provisioning.service.ts`: pasos idempotentes (`contratos.md §7`), cada uno verifica si ya está hecho: `CREATE SCHEMA IF NOT EXISTS` con el nombre validado por regex **y** citado como identificador → `TenantMigrator.migrateSchema` → `createGraduatesCampaign` (vacío con `// TODO(HU-46, S3)`: en S3 se quita, porque Graduados la crea la migración tenant) → invitar admin → `ACTIVE`. Si falla: `status=ERROR`, `provisioning_error` con mensaje corto, sin datos sensibles. `POST /tenants/:id/retry-provisioning` reanuda.
   4. `src/infrastructure/mail/`: interfaz `MailService`, `MailTemplate`, adaptador `ConsoleMailAdapter` (imprime destinatario, plantilla y enlace; **en producción enmascara el correo**). `MAIL_PROVIDER=console`.
