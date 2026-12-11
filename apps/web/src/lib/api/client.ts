@@ -61,6 +61,7 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
       window.location.assign('/login');
       throw await toApiError(response);
     }
+    sessionRenewedListener?.(renewed);
     response = await send(path, init);
   }
 
@@ -71,6 +72,22 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
     return undefined as T;
   }
   return (await response.json()) as T;
+}
+
+// Quien quiere enterarse de las renovaciones que hace apiFetch por un 401.
+// Solo hay uno: el SessionProvider, para reprogramar su temporizador.
+let sessionRenewedListener: ((response: LoginResponse) => void) | null = null;
+
+/**
+ * Registra la función que se llama cuando {@link apiFetch} renueva la sesión
+ * por un 401. La usa el `SessionProvider`; pasa `null` para quitarla.
+ *
+ * @param listener Recibe la respuesta del refresh, o `null` para dejar de escuchar.
+ */
+export function setSessionRenewedListener(
+  listener: ((response: LoginResponse) => void) | null,
+): void {
+  sessionRenewedListener = listener;
 }
 
 /** Arma y manda la petición con el token que haya en ese momento. */

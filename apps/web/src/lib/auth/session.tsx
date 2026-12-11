@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { apiFetch, renewSession } from '@/lib/api/client';
+import { ApiError, apiFetch, renewSession, setSessionRenewedListener } from '@/lib/api/client';
 import { clear, setAccessToken } from '@/lib/api/token-store';
 
 /** En qué punto está la sesión: cargando el refresh inicial, con sesión o sin ella. */
@@ -48,6 +48,28 @@ export function useSession(): SessionValue {
 // Renovamos un minuto antes de que venza el access token, así ninguna
 // petición sale con un token recién expirado.
 const RENEW_BEFORE_SECONDS = 60;
+
+/**
+ * Revoca la sesión en la API (`POST /auth/logout`).
+ *
+ * `apiFetch` no renueva el token en las rutas `/auth/*`, así que si el access
+ * token ya venció el logout recibe 401 y la API no borra la cookie de refresh:
+ * al recargar, la persona volvería a entrar sola. Por eso, ante un 401,
+ * renovamos y repetimos el logout una sola vez.
+ *
+ * @throws {ApiError} Si la API responde con otro error.
+ */
+async function revokeSession(): Promise<void> {
+  try {
+    await apiFetch<void>('/auth/logout', { method: 'POST' });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    // Si tampoco se puede renovar, la cookie ya no sirve y no queda nada que revocar.
+    const renewed = await renewSession();
+    if (!renewed) return;
+    await apiFetch<void>('/auth/logout', { method: 'POST' });
+  }
+}
 
 /**
  * Guarda la sesión de la app: el usuario en estado de React y el access token
@@ -92,6 +114,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [startSession]);
 
+  // Si apiFetch renueva por un 401, nos avisa para reprogramar el temporizador
+  // con el nuevo expiresIn y no renovar con el horario del token anterior.
+  useEffect(() => {
+    setSessionRenewedListener(startSession);
+    return () => setSessionRenewedListener(null);
+  }, [startSession]);
+
   // Cada vez que llega un token nuevo programamos su renovación.
   useEffect(() => {
     if (!current) return;
@@ -118,7 +147,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await apiFetch<void>('/auth/logout', { method: 'POST' });
+      await revokeSession();
     } finally {
       // Aunque la API falle, en este navegador la sesión se cierra igual.
       endSession();

@@ -101,4 +101,26 @@ describe('SessionProvider', () => {
     expect(getAccessToken()).toBeNull();
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('/api/auth/logout');
   });
+
+  it('si el logout responde 401 por token vencido, renueva y repite el logout', async () => {
+    let logoutCalls = 0;
+    const fetchMock = mockFetch((url) => {
+      if (url === '/api/auth/refresh') return Response.json(loginResponse('token-3'));
+      if (url === '/api/auth/logout') {
+        logoutCalls += 1;
+        return new Response(null, { status: logoutCalls === 1 ? 401 : 204 });
+      }
+      return new Response(null, { status: 404 });
+    });
+    renderProvider();
+    await screen.findByText('authenticated:admin@demo.edu.co');
+
+    fireEvent.click(screen.getByRole('button', { name: 'salir' }));
+    await waitFor(() => expect(screen.getByText('anonymous:sin usuario')).toBeDefined());
+
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(urls.filter((url) => url === '/api/auth/logout')).toHaveLength(2);
+    expect(urls.slice(-3)).toEqual(['/api/auth/logout', '/api/auth/refresh', '/api/auth/logout']);
+    expect(getAccessToken()).toBeNull();
+  });
 });
