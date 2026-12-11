@@ -32,7 +32,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 | `docs/plans/sprint-N.md` | Tareas del sprint (T<sprint>.<n>), dependencias, día a día, **orden de merge** y criterio de salida. |
 | [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
 | [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
-| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0004 y 0011). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
+| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0004, 0006 y 0011). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, PR y definición de terminado. |
 | [`docs/deploy.md`](docs/deploy.md) | Cómo se despliega (Vercel, Render, Supabase) y por qué hay dos URLs de base de datos. |
 
@@ -92,7 +92,7 @@ El repo arrancó como un esqueleto (8 dic). Desde la tarea T0.5 (HU-06), el sche
 
 - Un schema `public` (Core: usuarios, colegios, membresías, perfiles de estudiante, auditoría, catálogos, métricas) y un schema `tenant_<hex>` **por colegio**, todos con la misma estructura y hermanos entre sí (no anidados). El nombre se valida con `^tenant_[0-9a-f]{12}$`.
 - **El colegio siempre sale de la membresía del usuario** (`RequestContext`), **nunca** de un parámetro, body o cabecera que mande el cliente. El frontend jamás envía el `schemaName`.
-- **Nunca `SET search_path`** en una conexión compartida. Estrategia por defecto: un `PrismaClient` por schema con `PrismaPg({ connectionString, max }, { schema })`, cacheado con límite. La confirma o cambia el spike HU-70 (ADR 0006).
+- **Nunca `SET search_path`** en una conexión compartida. Estrategia confirmada (ADR 0006): un `PrismaClient` por schema con `PrismaPg({ connectionString, max }, { schema })`, cacheado con límite. Los clientes de colegio usan `DATABASE_URL` (pooler 6543), nunca `DIRECT_URL`.
 - Sin contexto de colegio se **falla cerrado** (se deniega). Nada de estado global tipo `currentTenant`.
 - No hay FK entre schemas: el vínculo con `public.users` es por UUID y se valida en el servicio.
 - Las métricas distritales no consultan todos los schemas en vivo: un proceso programado publica agregados en tablas de `public`.
