@@ -66,7 +66,7 @@ Ejemplo: el colegio A tiene 37 estudiantes en rojo que viven en el barrio 45.
 6. **Recalcular es seguro.** El proceso hace `upsert` por la llave única; correrlo dos veces el mismo día deja el mismo resultado.
 7. **Sin datos personales.** Las tablas de métricas solo tienen conteos y ids de catálogo, nunca nombres, documentos ni correos (Ley 1581). En el distrito, los conteos de 1 a 4 se muestran como "menos de 5" ([regla de conteos pequeños](#regla-de-conteos-pequeños)).
 8. **Del colegio al distrito.** Primero se calcula `school_metrics_daily` para cada colegio `ACTIVE`; luego `district_metrics_daily` es la suma de las filas de colegio con las mismas llaves.
-9. **Comparar colegios.** El distrito no repite un corte "por colegio": para la tabla de colegios del superadmin, el endpoint lee `school_metrics_daily` de todos los colegios (solo SA puede) y, si hace falta agrupar por la localidad **del colegio**, la une con `public.tenants.locality_id` al leer. Así no se guarda el mismo número dos veces.
+9. **Comparar colegios.** El distrito no repite un corte "por colegio": para la tabla de colegios del superadmin, el endpoint lee `school_metrics_daily` de todos los colegios (solo SA puede) y, si hace falta agrupar por la localidad **del colegio**, la obtiene al unir `public.tenants` con `public.neighborhoods` y, desde allí, con `public.localities`. Así no se guarda el mismo número dos veces.
 
 ## Frecuencia y cómo se corre
 
@@ -153,7 +153,7 @@ Lista para la revisión del ERD (HU-05, Jorge). Casi todo ya está en `contratos
 
 **Catálogos y colegios (`public`)**
 
-10. `tenants.locality_id` y `tenants.neighborhood_id` (ubicación del **colegio**, distinta de la residencia del estudiante).
+10. `tenants.neighborhood_id` (ubicación del **colegio**, NOT NULL). La localidad del colegio se obtiene uniendo `tenants` → `neighborhoods` → `localities`. La residencia del estudiante sigue usando `students.locality_id` y `students.neighborhood_id`, que se mantienen independientes.
 11. `neighborhoods.code` estable, para cruzarlo con el GeoJSON del mapa (HU-56).
 
 ## Decisiones tomadas (Habith, 9 dic)

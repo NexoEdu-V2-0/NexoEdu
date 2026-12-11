@@ -146,7 +146,7 @@ packages/shared/src/
 ├── pagination.ts       # PageQuery, PageResult<T>              [S0]
 ├── catalogs.ts         # CatalogItem, Locality, Neighborhood   [S0]
 ├── auth.ts             # LoginRequest, LoginResponse, SessionUser [S1]
-├── tenants.ts          # TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest [S1]
+├── tenants.ts          # TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest, UpdateTenantRequest [S1]
 ├── students.ts         # StudentStatus, Student*, FreshnessLight [S2]
 ├── freshness.ts        # getFreshnessLight() (función pura)    [S2 · HU-33]
 ├── consents.ts         # ConsentRequest, ConsentStatus         [S2]
@@ -157,6 +157,8 @@ packages/shared/src/
 ```
 
 Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentDto implements CreateStudentRequest`) y el esquema zod del front se tipa con él (`z.ZodType<CreateStudentRequest>`). Así, si el contrato cambia, ambos lados dejan de compilar.
+
+Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest` no incluye `localityId` y requiere `neighborhoodId`; `UpdateTenantRequest` tampoco incluye `localityId` y acepta `neighborhoodId` opcional. `TenantSummary` y `TenantDetail` incluyen `locality: { id, name }`, calculada desde el barrio mediante `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio.
 
 ---
 
@@ -188,13 +190,15 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 
 **[S0 · HU-06]** — se crean en la primera migración Core:
 
+**Política general de claves foráneas:** todas las FK usan `ON DELETE RESTRICT` y `ON UPDATE RESTRICT`, excepto `refresh_tokens.replaced_by_id`, que usa `ON DELETE SET NULL` y `ON UPDATE RESTRICT` para permitir limpiar tokens vencidos sin borrar otros registros. No se permite `CASCADE`; cualquier otra excepción requiere justificación y aprobación explícita en un ADR. Las entidades referenciadas se desactivan o conservan; las eliminaciones excepcionales requieren procesos explícitos.
+
 | Tabla | Columnas clave | Restricciones |
 |---|---|---|
 | `users` | `id`, `email`, `password_hash` (null hasta activar), `status` UserStatus, `is_super_admin` bool, `password_changed_at`, `last_login_at`, `mfa_secret` text null (S4), `created_at`, `updated_at` | `UNIQUE(email)` |
-| `tenants` | `id`, `name`, `dane_code`, `slug`, `schema_name`, `address`, `phone`, `email`, `website`, `latitude`, `longitude`, `locality_id`, `neighborhood_id`, `status` TenantStatus, `schema_version` (nombre de la última migración tenant), `provisioning_error` text null, `created_at`, `updated_at` | `UNIQUE(dane_code)`, `UNIQUE(slug)`, `UNIQUE(schema_name)`, `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')` |
+| `tenants` | `id`, `name`, `dane_code`, `slug`, `schema_name`, `address`, `phone`, `email`, `website`, `latitude`, `longitude`, `neighborhood_id` (NOT NULL), `status` TenantStatus, `schema_version` (nombre de la última migración tenant), `provisioning_error` text null, `created_at`, `updated_at` | `UNIQUE(dane_code)`, `UNIQUE(slug)`, `UNIQUE(schema_name)`, FK `neighborhood_id → neighborhoods.id` (NOT NULL, RESTRICT), `CHECK (schema_name ~ '^tenant_[0-9a-f]{12}$')` |
 | `tenant_memberships` | `id`, `user_id`, `tenant_id`, `role` MembershipRole, `status` MembershipStatus, `started_at`, `ended_at` null, `end_reason` null (`TRANSFER`, `DEACTIVATED`), `created_at`, `updated_at` | Índice único **parcial** `UNIQUE (user_id) WHERE status = 'ACTIVE'` → **una sola membresía activa por usuario**; las anteriores quedan como historial (ver §3.2.1) |
-| `student_profiles` | `id`, `document_type_code`, `document_number`, `tenant_id`, `user_id`, `student_id` (id en el schema del colegio), `created_at` | `UNIQUE(document_number)`, `UNIQUE(user_id)` — es el **registro global de documentos** |
-| `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id`, `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, índice `(user_id)`, `(session_id)` |
+| `student_profiles` | `id`, `document_type_code`, `document_number`, `tenant_id`, `user_id`, `student_id` (id en el schema del colegio), `created_at` | `UNIQUE(document_number)`, `UNIQUE(user_id)`, FK `document_type_code → document_types.code`, FK `tenant_id → tenants.id`, FK `user_id → users.id`; `student_id` es referencia lógica al schema tenant — es el **registro global de documentos** |
+| `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id` nullable (FK autorreferenciada), `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, `UNIQUE(replaced_by_id)` (admite múltiples NULL), FK `replaced_by_id → refresh_tokens.id` (`ON DELETE SET NULL`, `ON UPDATE RESTRICT`), índices `(user_id)`, `(session_id)` |
 | `one_time_tokens` | `id`, `user_id`, `purpose` OneTimeTokenPurpose, `token_hash` char(64), `expires_at`, `used_at`, `created_at` | `UNIQUE(token_hash)` |
 | `audit_logs` | `id`, `actor_user_id` null, `actor_role`, `tenant_id` null, `action` varchar(64), `entity_type`, `entity_id`, `access_mode` AccessMode, `ip`, `correlation_id`, `metadata` jsonb, `created_at` | índice `(tenant_id, created_at)`. **Solo INSERT** (trigger en S3 · HU-16, permisos en S2 · HU-73) |
 | `tenant_migration_runs` | `id`, `tenant_id`, `migration_name`, `status` (`APPLIED`/`FAILED`/`SKIPPED`), `error`, `started_at`, `finished_at` | índice `(tenant_id)` |
@@ -224,7 +228,7 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 | `import_batches` | S2 · HU-37 | `id`, `file_name`, `file_sha256`, `status` ImportStatus, `total_rows`, `error_count`, `imported_count`, `uploaded_by_user_id`, `created_at`, `finished_at` |
 | `import_errors` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `column`, `code`, `message` |
 | `import_rows` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `data` jsonb (fila normalizada y válida, se borra al importar) |
-| `campaigns` | S3 · HU-43 | `id`, `title`, `description`, `starts_at`, `ends_at`, `status`, `is_system` bool (Graduados), `system_key` null (`GRADUATES`), criterios (ver 3.4), `fields_to_update` text[], `email_message`, `created_by_user_id`, `created_at`, `updated_at` |
+| `campaigns` | S3 · HU-43 | `id`, `title`, `description`, `starts_at`, `ends_at`, `status`, `is_system_campaign` bool (Graduados), `system_key` null (`GRADUATES`), criterios (ver 3.4), `fields_to_update` text[], `email_message`, `created_by_user_id`, `created_at`, `updated_at` |
 | `campaign_enrollments` | S3 · HU-44 | `id`, `student_id`, `campaign_origin` CampaignOrigin, `campaign_id`, `status` EnrollmentStatus, `enrolled_at`, `updated_at`. `UNIQUE(student_id, campaign_origin, campaign_id)` |
 
 Sin tablas de autenticación en los tenants. El vínculo con `public.users` es por UUID, validado en el servicio (no hay FK entre schemas).
@@ -234,6 +238,8 @@ Sin tablas de autenticación en los tenants. El vínculo con `public.users` es p
 Columnas (todas opcionales; vacío = no filtra): `criteria_grades` text[], `criteria_statuses` StudentStatus[], `criteria_locality_ids` smallint[], `criteria_neighborhood_ids` smallint[], `criteria_min_age` smallint, `criteria_max_age` smallint, `criteria_ready_to_graduate` bool. Distritales además: `scope` (`ALL`, `LOCALITIES`, `TENANTS`), `scope_locality_ids` smallint[], `scope_tenant_ids` uuid[].
 
 Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
+
+**Campaña del sistema (Graduados):** cada colegio recibe automáticamente una campaña institucional con `is_system_campaign = true` y `system_key = 'GRADUATES'`. El administrador del colegio no la crea ni la elimina. Los campos protegidos son `is_system_campaign`, `system_key`, `criteria_*`, `fields_to_update`, `starts_at`, `ends_at` y `status`; solo puede editar `title`, `description` y `email_message`. Un intento de modificar un campo protegido responde 409 `SYSTEM_CAMPAIGN_LOCKED` y genera auditoría.
 
 ### 3.5 Tablas de métricas (public) [S1 · HU-52 define · S3 · HU-53 crea]
 
@@ -360,10 +366,12 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-10 | `POST /auth/refresh` | P (cookie) | → `LoginResponse` + cookie rotada |
 | S1 · HU-10 | `POST /auth/logout` | autenticado | → 204, revoca la sesión y borra la cookie |
 | S1 · HU-10 | `GET /me` | autenticado | → `SessionUser {id, email, role, tenantId, tenantName, mustConsent}` |
-| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, localityId, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING) |
+| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING) |
 | S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary` |
-| S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` → `PageResult<TenantSummary>` |
+| S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` (el filtro `localityId` se aplica a través de `neighborhoods`) → `PageResult<TenantSummary>` |
 | S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail {…, admins[], studentCount, schemaVersion}` |
+| S3 · HU-25 | `PATCH /tenants/:id` | SA | `UpdateTenantRequest {name?, neighborhoodId?, address?, phone?, email?, website?, latitude?, longitude?}` → `TenantDetail`. No se pueden cambiar `daneCode`, `slug`, `schemaName` ni `status`. |
+| S3 · HU-25 | `POST /tenants/:id/deactivate` · `POST /tenants/:id/activate` | SA | → `TenantSummary`. Al desactivar, se revocan las sesiones de sus usuarios y los datos se conservan. |
 | S2 · HU-14 | `GET /auth/activation/:token` | P | → `{ email, requiresGuardianConsent }` o 410 |
 | S2 · HU-14 | `POST /auth/activate` | P | `{token, password}` → `LoginResponse` (entra directo) |
 | S2 · HU-24 | `POST /tenants/:id/admins` · `PATCH /tenants/:id/admins/:userId` · `POST /tenants/:id/admins/:userId/resend-invitation` | SA | alta, activar/desactivar, reenviar |
