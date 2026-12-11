@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Role, type LoginRequest, type LoginResponse, type SessionUser } from '@nexoedu/shared';
-import { RequestContext } from '../../common/context/request-context';
+import { RequestContext, type RequestContextData } from '../../common/context/request-context';
 import { normalizeEmail } from '../../common/utils/normalize-email';
 import { AuditService } from '../audit/audit.service';
 import { UsersRepository } from '../users/users.repository';
@@ -71,21 +71,24 @@ export class AuthService {
     };
   }
 
-  /** Verifica el acceso y revoca la familia asociada al JWT. */
-  async logout(authorization?: string): Promise<void> {
-    const claims = this.tokens.verifyAuthorization(authorization);
-    const user = await this.resolveUser(await this.users.findById(claims.sub));
-    if (user) this.setActor(user, claims.sid);
-    await this.refreshTokens.revokeSession(claims.sub, claims.sid);
+  /** Revoca la familia de la identidad autenticada por el guard. */
+  async logout({ id, sessionId }: NonNullable<RequestContextData['user']>): Promise<void> {
+    const user = await this.resolveUser(await this.users.findById(id));
+    if (user) this.setActor(user, sessionId);
+    await this.refreshTokens.revokeSession(id, sessionId);
     await this.audit.log({ action: 'AUTH_LOGOUT', tenantId: user?.tenantId });
   }
 
   /** Devuelve la identidad actual de una sesión activa. Lanza 401 si ya no tiene acceso. */
-  async me(authorization?: string): Promise<SessionUser> {
-    const claims = this.tokens.verifyAuthorization(authorization);
-    const user = await this.resolveUser(await this.users.findById(claims.sub));
-    const active = await this.refreshTokens.isSessionActive(claims.sub, claims.sid);
-    if (!active || !user || claims.tid !== user.tenantId || claims.role !== user.role)
+  async me({
+    id,
+    sessionId,
+    tenantId,
+    role,
+  }: NonNullable<RequestContextData['user']>): Promise<SessionUser> {
+    const user = await this.resolveUser(await this.users.findById(id));
+    const active = await this.refreshTokens.isSessionActive(id, sessionId);
+    if (!active || !user || tenantId !== user.tenantId || role !== user.role)
       throw invalidSession();
     return user;
   }
