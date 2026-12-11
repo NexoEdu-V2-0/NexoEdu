@@ -6,8 +6,10 @@ import { z } from 'zod';
  * compartido: si `CreateTenantRequest` cambia, esto deja de compilar.
  *
  * La API vuelve a validar todo; esto es para avisarle a la persona antes de enviar.
+ * El segundo parámetro dice que la entrada del formulario tiene la misma forma;
+ * sin él, zodResolver no sabe qué campos tiene el formulario.
  */
-export const createTenantSchema: z.ZodType<CreateTenantRequest> = z.object({
+export const createTenantSchema: z.ZodType<CreateTenantRequest, CreateTenantRequest> = z.object({
   name: z.string().trim().min(1, 'Escribe el nombre del colegio.'),
   daneCode: z
     .string()
