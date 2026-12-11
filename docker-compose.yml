@@ -18,7 +18,8 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U nexoedu -d nexoedu']
+      # El servidor temporal del init solo escucha por socket Unix.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'nexoedu', '-d', 'nexoedu']
       interval: 5s
       timeout: 3s
       retries: 10
