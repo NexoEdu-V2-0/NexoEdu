@@ -9,9 +9,8 @@ export interface TenantListParams extends PageQuery {
 /**
  * Administrador de un colegio, como lo mostramos en el detalle.
  *
- * TODO(T1.13): el contrato dice `admins[]` pero no qué campos trae cada uno.
- * Asumimos estos; cuando Daniel publique `TenantDetail` en shared se borra este
- * archivo y se importa de ahí.
+ * TODO(T1.13): copia local de la forma de contratos §2.3. Cuando Daniel
+ * publique `TenantDetail` en shared/tenants.ts se borra y se importa de ahí.
  */
 export interface TenantAdmin {
   id: string;
