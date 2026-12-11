@@ -21,4 +21,4 @@
 - Historial académico y auditoría inexistentes (se sobrescribía la misma fila).
 
 ## Deuda de la v2
-_(vacío: se registra con `archivo:línea` a medida que aparezca)_
+- `apps/api/package.json`: `prisma` (el CLI) es devDependency y no llega a la imagen `runtime`. `TenantMigrator.migrateSchema` lo necesita dentro de la API para el provisioning (HU-22). Antes de provisionar en Render hay que decidir si pasa a `dependencies` o si el provisioning deja la migración al runner (HU-08, Habith decide).
