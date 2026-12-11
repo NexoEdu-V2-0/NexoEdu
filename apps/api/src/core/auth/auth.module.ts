@@ -1,0 +1,46 @@
+import { MiddlewareConsumer, Module, type NestModule, RequestMethod } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import cookieParser from 'cookie-parser';
+import { loadAuthConfig } from '../../config/env';
+import { CorePrismaModule } from '../prisma/core-prisma.module';
+import { UsersRepository } from '../users/users.repository';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { PasswordHasher } from './password-hasher';
+import { RefreshTokenRepository } from './refresh-token.repository';
+import { TokenService } from './token.service';
+
+/** Registra la autenticación de Core y el lector de la cookie de renovación. */
+@Module({
+  imports: [
+    CorePrismaModule,
+    JwtModule.registerAsync({
+      useFactory: () => {
+        const config = loadAuthConfig();
+        return {
+          secret: config.jwtAccessSecret,
+          signOptions: {
+            algorithm: 'HS256',
+            issuer: config.jwtIssuer,
+            audience: config.jwtAudience,
+            expiresIn: config.jwtAccessTtlSeconds,
+          },
+          verifyOptions: {
+            algorithms: ['HS256'],
+            issuer: config.jwtIssuer,
+            audience: config.jwtAudience,
+          },
+        };
+      },
+    }),
+  ],
+  controllers: [AuthController],
+  providers: [AuthService, PasswordHasher, RefreshTokenRepository, TokenService, UsersRepository],
+  exports: [AuthService, PasswordHasher, TokenService],
+})
+export class AuthModule implements NestModule {
+  /** Lee la cookie en la ruta que renueva la sesión. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(cookieParser()).forRoutes({ path: 'auth/refresh', method: RequestMethod.POST });
+  }
+}

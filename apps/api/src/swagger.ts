@@ -34,6 +34,7 @@ export function setupSwagger(
     // Autenticación con token JWT en el header "Authorization: Bearer <token>".
     // Swagger muestra el botón "Authorize" para probar endpoints protegidos.
     .addBearerAuth()
+    .addCookieAuth('nx_refresh', { type: 'apiKey', in: 'cookie' }, 'nx_refresh')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

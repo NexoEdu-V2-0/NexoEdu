@@ -5,10 +5,23 @@
  * entra por aquí. Si falta algo obligatorio, la API no arranca y lo dice claro.
  */
 
+const EXAMPLE_JWT_SECRET = 'local-only-nexoedu-example-change-before-deploy';
+
+/** Configuración de JWT y de la cookie de renovación. */
+export interface AuthConfig {
+  jwtAccessSecret: string;
+  jwtIssuer: string;
+  jwtAudience: string;
+  jwtAccessTtlSeconds: number;
+  refreshTokenTtlDays: number;
+  cookieSecure: boolean;
+}
+
 /** Configuración ya validada que usa el resto de la aplicación. */
 export interface AppConfig {
   /** Puerto HTTP donde escucha la API. */
   port: number;
+  auth: AuthConfig;
   /** URL de PostgreSQL que usa la API en ejecución. */
   databaseUrl: string;
   /** Orígenes permitidos por CORS (pueden incluir `*` como comodín). */
@@ -119,6 +132,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     swaggerAuth,
     trustProxy,
     throttle: loadThrottleConfig(env),
+    auth: loadAuthConfig(env),
   };
 }
 
@@ -139,4 +153,56 @@ export function isOriginAllowed(origin: string, allowed: string[]): boolean {
     // Comparamos sin distinguir mayúsculas: los dominios no las distinguen.
     return new RegExp(`^${escaped}$`, 'i').test(origin);
   });
+}
+
+function positiveInteger(value: string | undefined, fallback: number, name: string): number {
+  const number = Number(value ?? fallback);
+  if (!Number.isSafeInteger(number) || number <= 0) {
+    throw new Error(name + ' debe ser un entero positivo');
+  }
+  return number;
+}
+
+/** Lee la configuración de autenticación. Lanza si el secreto o las opciones son inválidos. */
+export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig {
+  const jwtAccessSecret = env.JWT_ACCESS_SECRET ?? '';
+  if (
+    jwtAccessSecret.trim().length < 32 ||
+    (env.NODE_ENV === 'production' && jwtAccessSecret === EXAMPLE_JWT_SECRET)
+  ) {
+    throw new Error('JWT_ACCESS_SECRET debe tener al menos 32 caracteres y ser propio del entorno');
+  }
+
+  const jwtIssuer = (env.JWT_ISSUER ?? 'nexoedu-api').trim();
+  const jwtAudience = (env.JWT_AUDIENCE ?? 'nexoedu-web').trim();
+  if (!jwtIssuer || !jwtAudience) {
+    throw new Error('JWT_ISSUER y JWT_AUDIENCE no pueden estar vacíos');
+  }
+  if (env.COOKIE_SECURE !== undefined && !['true', 'false'].includes(env.COOKIE_SECURE)) {
+    throw new Error('COOKIE_SECURE debe ser true o false');
+  }
+  if (env.NODE_ENV === 'production' && env.COOKIE_SECURE === 'false') {
+    throw new Error('COOKIE_SECURE debe estar activo en producción');
+  }
+
+  return {
+    jwtAccessSecret,
+    jwtIssuer,
+    jwtAudience,
+    jwtAccessTtlSeconds: positiveInteger(env.JWT_ACCESS_TTL_SECONDS, 900, 'JWT_ACCESS_TTL_SECONDS'),
+    refreshTokenTtlDays: positiveInteger(env.REFRESH_TOKEN_TTL_DAYS, 7, 'REFRESH_TOKEN_TTL_DAYS'),
+    cookieSecure: env.COOKIE_SECURE !== 'false',
+  };
+}
+
+/** Lee la conexión del seed y las credenciales opcionales del superadmin. Lanza si falta un valor del par. */
+export function loadSeedConfig(env: NodeJS.ProcessEnv = process.env) {
+  const url = env.DIRECT_URL;
+  if (!url) throw new Error('Falta la variable de entorno DIRECT_URL');
+  const email = env.SEED_SUPERADMIN_EMAIL?.trim();
+  const password = env.SEED_SUPERADMIN_PASSWORD;
+  if (Boolean(email) !== Boolean(password)) {
+    throw new Error('SEED_SUPERADMIN_EMAIL y SEED_SUPERADMIN_PASSWORD deben configurarse juntos');
+  }
+  return { url, superadmin: email && password ? { email, password } : null };
 }

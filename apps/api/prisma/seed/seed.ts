@@ -13,6 +13,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/core/client';
+import { loadSeedConfig } from '../../src/config/env';
+import { normalizeEmail } from '../../src/common/utils/normalize-email';
+import { PasswordHasher } from '../../src/core/auth/password-hasher';
 
 interface CodeNameRow {
   code: string;
@@ -40,10 +43,7 @@ function readData<T>(fileName: string): T[] {
 async function main(): Promise<void> {
   // La semilla corre como las migraciones (en el CI de despliegue o a mano),
   // no dentro de la API. Por eso usa DIRECT_URL, igual que prisma.core.config.ts.
-  const url = process.env.DIRECT_URL;
-  if (!url) {
-    throw new Error('Falta la variable de entorno DIRECT_URL');
-  }
+  const { url, superadmin } = loadSeedConfig();
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
 
   try {
@@ -95,6 +95,26 @@ async function main(): Promise<void> {
         timeout: 60_000,
       },
     );
+
+    if (superadmin) {
+      const email = normalizeEmail(superadmin.email);
+      const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+      if (!existing) {
+        const { password } = superadmin;
+        const passwordHash = await new PasswordHasher().hash(password);
+        // skipDuplicates cubre dos ejecuciones simultáneas sin cambiar una cuenta existente.
+        await prisma.user.createMany({
+          data: {
+            email,
+            passwordHash,
+            status: 'ACTIVE',
+            isSuperAdmin: true,
+            passwordChangedAt: new Date(),
+          },
+          skipDuplicates: true,
+        });
+      }
+    }
 
     // Los conteos se leen de la base (no de los JSON) para confirmar que quedó todo.
     const counts = {
