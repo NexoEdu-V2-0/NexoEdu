@@ -42,7 +42,7 @@ La v1 enumera RN-001 a RN-045, pero **RN-042 no aparece en el documento consulta
 | RN-006 | Adaptada | No hay tabla `USER_ROLES`; `MembershipRole` limita roles por membresía y `Role` se calcula. |
 | RN-007 | Vigente | Documento único global en `public.student_profiles.document_number`; también existe en `tenant.students`. |
 | RN-008 | Vigente, adaptada | `tenant.student_contacts` mantiene una relación 1:N con `students`, sin credenciales e incluye `is_legal_guardian`. El consentimiento del acudiente se evidencia además en `consent_records`. |
-| RN-009 | Adaptada | El colegio guarda `locality_id` y `neighborhood_id` en `public.tenants`; la regla v1 de almacenar solo barrio no se conserva literalmente. |
+| RN-009 | Vigente, adaptada | El colegio guarda únicamente `neighborhood_id` en `public.tenants`; la localidad se obtiene a través de `neighborhoods.locality_id`. |
 | RN-010 | Vigente, adaptada | Un tenant contiene múltiples `students`; el vínculo se refleja además en `tenant_memberships`. |
 | RN-011 | Adaptada | `UNIQUE(user_id)` en `public.student_profiles` y `UNIQUE(user_id)` en `tenant.students`; una membresía activa por usuario. |
 | RN-012 | Vigente, adaptada | `created_by_user_id` en campañas tenant y campo equivalente en campañas distritales según contrato. |
