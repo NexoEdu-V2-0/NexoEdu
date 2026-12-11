@@ -1,8 +1,8 @@
 # 0006 — Estrategia de Prisma para schemas por colegio
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-11
-- **Decide:** Habith (revisión del spike HU-70)
+- **Decide:** Habith
 - **¿Se aparta del PDF de arquitectura?:** No
 
 ## Contexto
