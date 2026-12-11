@@ -1,9 +1,12 @@
 import { Badge } from './Badge';
 import { Card } from './Card';
 import { cn } from '@/lib/utils';
+import type { CampaignStatus } from '@/types/campaign';
 
-/** Estado visual de una campaña. */
-export type CampaignCardStatus = 'active' | 'scheduled' | 'finished';
+// Lo que se ve en la card. "upcoming" no existe en la base: es una campaña
+// ACTIVE cuya fecha de inicio todavía no llega (el contrato dice que el estado
+// también se calcula por fechas).
+type CampaignDisplayState = 'draft' | 'upcoming' | 'active' | 'closed';
 
 /** Avatar pequeño mostrado en el pie de la card. */
 export interface CampaignCardAvatar {
@@ -19,8 +22,10 @@ export interface CampaignCardProps {
   title: string;
   /** Descripción corta. */
   description: string;
-  /** Estado de la campaña. */
-  status: CampaignCardStatus;
+  /** Estado de la campaña según la base (`DRAFT`, `ACTIVE` o `CLOSED`). */
+  status: CampaignStatus;
+  /** `true` si la campaña está activa pero su fecha de inicio aún no llega. */
+  isUpcoming?: boolean;
   /** URL de imagen de portada (stock/real). Si no se envía, se muestra un ícono. */
   imageUrl?: string;
   /** Texto alternativo de la imagen de portada. */
@@ -38,7 +43,7 @@ export interface CampaignCardProps {
 }
 
 const statusConfig: Record<
-  CampaignCardStatus,
+  CampaignDisplayState,
   {
     label: string;
     badgeVariant: 'green' | 'yellow' | 'blue';
@@ -46,19 +51,25 @@ const statusConfig: Record<
     iconClassName: string;
   }
 > = {
+  draft: {
+    label: 'Borrador',
+    badgeVariant: 'blue',
+    coverClassName: 'bg-bg-media text-baq-blue-300',
+    iconClassName: '',
+  },
   active: {
     label: 'En curso',
     badgeVariant: 'green',
     coverClassName: 'bg-bg-media text-baq-blue-200 group-hover:bg-baq-blue-100',
     iconClassName: '',
   },
-  scheduled: {
+  upcoming: {
     label: 'Programada',
     badgeVariant: 'yellow',
     coverClassName: 'bg-baq-blue-50 text-baq-blue-300',
     iconClassName: '',
   },
-  finished: {
+  closed: {
     label: 'Finalizada',
     badgeVariant: 'blue',
     coverClassName: 'bg-bg-media text-baq-blue-300',
@@ -66,9 +77,31 @@ const statusConfig: Record<
   },
 };
 
+/** Traduce el estado de la base al estado que se muestra en la card. */
+function toDisplayState(status: CampaignStatus, isUpcoming: boolean): CampaignDisplayState {
+  if (status === 'DRAFT') return 'draft';
+  if (status === 'CLOSED') return 'closed';
+  return isUpcoming ? 'upcoming' : 'active';
+}
+
 /** Ícono de portada según el estado de la campaña. */
-function CampaignCoverIcon({ status }: { status: CampaignCardStatus }) {
-  if (status === 'scheduled') {
+function CampaignCoverIcon({ status }: { status: CampaignDisplayState }) {
+  if (status === 'draft') {
+    return (
+      <svg
+        className="h-14 w-14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      >
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+      </svg>
+    );
+  }
+
+  if (status === 'upcoming') {
     return (
       <svg
         className="h-14 w-14"
@@ -85,7 +118,7 @@ function CampaignCoverIcon({ status }: { status: CampaignCardStatus }) {
     );
   }
 
-  if (status === 'finished') {
+  if (status === 'closed') {
     return (
       <svg
         className="h-14 w-14"
@@ -127,6 +160,7 @@ export function CampaignCard({
   title,
   description,
   status,
+  isUpcoming = false,
   imageUrl,
   imageAlt,
   footerText,
@@ -135,7 +169,8 @@ export function CampaignCard({
   extraCount,
   onClick,
 }: CampaignCardProps) {
-  const config = statusConfig[status];
+  const displayState = toDisplayState(status, isUpcoming);
+  const config = statusConfig[displayState];
 
   return (
     <Card
@@ -161,7 +196,7 @@ export function CampaignCard({
             config.coverClassName,
           )}
         >
-          <CampaignCoverIcon status={status} />
+          <CampaignCoverIcon status={displayState} />
         </div>
       )}
 
