@@ -6,6 +6,7 @@ import { ErrorCode, type ApiErrorBody } from '@nexoedu/shared';
 /** Mensaje genérico en español para cada código, cuando el error no trae uno propio. */
 const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   VALIDATION_FAILED: 'La solicitud no es válida.',
+  INVALID_CREDENTIALS: 'Correo o contraseña incorrectos.',
   UNAUTHORIZED: 'Debes iniciar sesión.',
   FORBIDDEN: 'No tienes permiso para hacer esto.',
   NOT_FOUND: 'No encontramos lo que buscas.',

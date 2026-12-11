@@ -5,3 +5,4 @@ export * from './roles';
 export * from './errors';
 export * from './pagination';
 export * from './catalogs';
+export * from './auth';

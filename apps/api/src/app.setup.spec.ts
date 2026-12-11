@@ -103,6 +103,8 @@ beforeAll(async () => {
   app = moduleRef.createNestApplication<NestExpressApplication>();
   const config = loadConfig({
     DATABASE_URL: 'postgresql://localhost/test',
+    // Desde HU-10 loadConfig exige el secreto de JWT; aquí basta uno de prueba.
+    JWT_ACCESS_SECRET: 'example-for-app-setup-unit-tests-only',
     CORS_ORIGINS: `${ALLOWED_ORIGIN},https://nexoedu-*-nexo-edu.vercel.app`,
   });
   configureApp(app, config);

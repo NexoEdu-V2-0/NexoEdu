@@ -6,7 +6,7 @@
  * runner de la web (ver vitest.config.ts). Se corren con: pnpm --filter api test
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isOriginAllowed, loadConfig, loadThrottleConfig } from './env';
+import { isOriginAllowed, loadAuthConfig, loadConfig, loadThrottleConfig } from './env';
 
 describe('isOriginAllowed (CORS)', () => {
   // Los mismos valores que usa el entorno de pruebas en Render.
@@ -38,7 +38,10 @@ describe('isOriginAllowed (CORS)', () => {
 });
 
 describe('loadConfig (Swagger)', () => {
-  const base = { DATABASE_URL: 'postgresql://localhost/test' };
+  const base = {
+    DATABASE_URL: 'postgresql://localhost/test',
+    JWT_ACCESS_SECRET: 'example-for-swagger-unit-tests-only',
+  };
 
   afterEach(() => vi.restoreAllMocks());
 
@@ -69,8 +72,44 @@ describe('loadConfig (Swagger)', () => {
   });
 });
 
+describe('loadAuthConfig', () => {
+  const secret = 'test-secret-used-by-unit-tests-only';
+
+  it('exige un secreto largo y rechaza el ejemplo en producción', () => {
+    expect(() => loadAuthConfig({ JWT_ACCESS_SECRET: 'corto' })).toThrow('JWT_ACCESS_SECRET');
+    expect(() =>
+      loadAuthConfig({
+        NODE_ENV: 'production',
+        JWT_ACCESS_SECRET: 'local-only-nexoedu-example-change-before-deploy',
+      }),
+    ).toThrow('JWT_ACCESS_SECRET');
+  });
+
+  it('activa la cookie segura por defecto y solo permite apagarla fuera de producción', () => {
+    expect(loadAuthConfig({ JWT_ACCESS_SECRET: secret }).cookieSecure).toBe(true);
+    expect(loadAuthConfig({ JWT_ACCESS_SECRET: secret, COOKIE_SECURE: 'false' }).cookieSecure).toBe(
+      false,
+    );
+    expect(() =>
+      loadAuthConfig({ NODE_ENV: 'production', JWT_ACCESS_SECRET: secret, COOKIE_SECURE: 'false' }),
+    ).toThrow('COOKIE_SECURE');
+  });
+
+  it('rechaza tiempos de vida inválidos', () => {
+    expect(() =>
+      loadAuthConfig({ JWT_ACCESS_SECRET: secret, JWT_ACCESS_TTL_SECONDS: '0' }),
+    ).toThrow('JWT_ACCESS_TTL_SECONDS');
+    expect(() =>
+      loadAuthConfig({ JWT_ACCESS_SECRET: secret, REFRESH_TOKEN_TTL_DAYS: '1.5' }),
+    ).toThrow('REFRESH_TOKEN_TTL_DAYS');
+  });
+});
+
 describe('loadConfig (proxy y límites)', () => {
-  const base = { DATABASE_URL: 'postgresql://localhost/test' };
+  const base = {
+    DATABASE_URL: 'postgresql://localhost/test',
+    JWT_ACCESS_SECRET: 'example-for-proxy-unit-tests-only-32',
+  };
 
   it('sin variables usa un proxy y los límites por defecto', () => {
     const config = loadConfig(base);
