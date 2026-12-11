@@ -36,6 +36,8 @@ const student = (documentNumber: string) => ({
   birthDate: new Date('2010-01-01'),
   genderCode: 'F',
   email: `${documentNumber}@example.test`,
+  localityId: 1,
+  neighborhoodId: 1,
   gradeCode: '10',
 });
 
