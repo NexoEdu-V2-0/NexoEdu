@@ -282,7 +282,7 @@ export interface TenantPrismaFactory {
 }
 ```
 
-**Estrategia por defecto (la confirma o cambia el spike HU-70, ADR 0006):** un `PrismaClient` por schema con el adaptador `new PrismaPg({ connectionString, max: TENANT_DB_POOL_MAX }, { schema: schemaName })`, cacheado en un `Map` con límite (`TENANT_CLIENT_CACHE_SIZE`, expulsa el menos usado y hace `$disconnect`). **Nunca** `SET search_path` en una conexión compartida.
+**Estrategia confirmada (ADR 0006):** un `PrismaClient` por schema con el adaptador `new PrismaPg({ connectionString, max: TENANT_DB_POOL_MAX }, { schema: schemaName })`, donde `connectionString` es `DATABASE_URL` (pooler de transacciones, 6543) y **nunca** `DIRECT_URL`, cacheado en un `Map` con límite (`TENANT_CLIENT_CACHE_SIZE`, expulsa el menos usado y hace `$disconnect`). **Nunca** `SET search_path` en una conexión compartida.
 
 ### 4.2 Migraciones
 
@@ -290,7 +290,7 @@ export interface TenantPrismaFactory {
 |---|---|---|
 | Core | `prisma migrate deploy --config prisma.core.config.ts` con `DIRECT_URL` | `pnpm --filter api db:migrate:core` |
 | Tenant (desarrollo) | `prisma migrate dev --config prisma.tenant.config.ts` contra el schema `tenant_000000000000` local | `pnpm --filter api db:migrate:tenant:dev` |
-| Tenant (todos los colegios) | `scripts/migrate-tenants.ts`: toma un `pg_advisory_lock`, recorre `public.tenants` (`ACTIVE`, `PROVISIONING`, `ERROR`), aplica las migraciones pendientes de `prisma/tenant/migrations` a cada schema, registra cada resultado en `tenant_migration_runs`, actualiza `tenants.schema_version`, imprime un reporte y sale con código ≠ 0 si algún colegio falló | `pnpm --filter api db:migrate:tenants` |
+| Tenant (todos los colegios) | `scripts/migrate-tenants.ts`: toma un `pg_advisory_lock`, recorre `public.tenants` (`ACTIVE`, `PROVISIONING`, `ERROR`), aplica las migraciones pendientes de `prisma/tenant/migrations` a cada schema con `prisma migrate deploy` y `DIRECT_URL` + `?schema=<schema>` (cada schema guarda su propia `_prisma_migrations`; al generar una migración de tenant hay que quitar del SQL el `CREATE SCHEMA IF NOT EXISTS "public"` que agrega Prisma), registra cada resultado en `tenant_migration_runs`, actualiza `tenants.schema_version`, imprime un reporte y sale con código ≠ 0 si algún colegio falló | `pnpm --filter api db:migrate:tenants` |
 | Un solo colegio (desde código) | `TenantMigrator.migrateSchema(schemaName)` — misma lógica que el runner, la usa el provisioning | — |
 | Semillas | `pnpm --filter api db:seed` (catálogos + superadmin desde env), idempotente con `upsert` | — |
 
@@ -460,7 +460,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `PORT` | api | S0 | `3001` | |
 | `NODE_ENV` | api (la web es estática y solo lo usa Vite al compilar) | S0 | `production` en Render y Alcaldía | |
 | `DATABASE_URL` | api | S0 | pooler de transacciones (6543) en Supabase | En S2 (HU-73) usa el rol `nexoedu_runtime` |
-| `DIRECT_URL` | api (CLI y provisioning) | S0 | pooler de sesión (5432) en Supabase | Lo usan las migraciones y, desde S1, `TenantMigrator`/provisioning dentro de la API (crear schemas). Rol `nexoedu_migrator` desde S2 (HU-73) |
+| `DIRECT_URL` | api (CLI y provisioning) | S0 | pooler de sesión (5432) en Supabase | Lo usan las migraciones y, desde S1, `TenantMigrator`/provisioning dentro de la API (crear schemas). Nunca para clientes de colegio (el pooler de sesión de Supabase solo admite 15 conexiones). Rol `nexoedu_migrator` desde S2 (HU-73) |
 | `CORS_ORIGINS` | api | S0 | `https://nexoedu-ashen.vercel.app` | Comodín `*` solo cubre `[a-z0-9-]` (HU-12) |
 | `SWAGGER_ENABLED` | api | S0 | `true` en pruebas, `false` en producción | |
 | `SWAGGER_USER`, `SWAGGER_PASSWORD` | api | S0 · HU-02 | — | Obligatorias si Swagger está encendido en `production` |
@@ -490,7 +490,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `MFA_ISSUER` | api | S4 · HU-17 | `NexoEdu` | |
 | `MFA_ENCRYPTION_KEY` | api | S4 · HU-17 | 32 bytes en base64 | Cifra los secretos TOTP en la BD |
 | `ALLOW_DEMO_SEED` | api (seed) | S3 · HU-09 | `false` | `db:seed:demo` se niega en `production` salvo `true` |
-| `STORAGE_PROVIDER` | api | S3 · HU-76 | `local` (por defecto) · `azure` (pruebas) | ADR 0012 |
+| `STORAGE_PROVIDER` | api | S3 · HU-76 | `local` (por defecto fuera de `production`) · `azure` (pruebas) | ADR 0012. Con `NODE_ENV=production` es obligatoria: la API no arranca si falta, para que Render no caiga en `local` sin avisar y pierda las imágenes en cada despliegue |
 | `STORAGE_LOCAL_DIR` | api | S3 · HU-76 | `/data/uploads` | Solo con `local`; volumen de Docker |
 | `STORAGE_SIGNING_SECRET` | api | S3 · HU-76 | ≥32 caracteres | Solo con `local`: firma los enlaces `/files/...`. Secreto |
 | `AZURE_STORAGE_CONNECTION_STRING` | api | S3 · HU-76 | — | Solo con `azure`. Secreto (en Render, nunca en el repo) |
@@ -528,7 +528,8 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Jorge/Habith | S2 |
 | 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
 | 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |
-| 0012 | Almacenamiento de archivos (imágenes de campañas en Azure Blob Storage) | HU-76 | Habith | S0 (ya escrita) |
+| 0012 | Almacenamiento de archivos (imágenes de campañas en Azure Blob Storage) | HU-76 | Habith | S3 (ya escrita) |
+| 0013 | Tipografía y paleta del sistema de diseño (MIV 2024) | HU-58 | Habith/José | S0 |
 
 ---
 

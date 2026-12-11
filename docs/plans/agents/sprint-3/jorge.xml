@@ -57,7 +57,7 @@
     <task order="8" id="T3.19b" story="HU-76 (back)" jira="NEXOEDU-343" points="5" branch="feat/343-campaign-image-storage" pr-title="feat(api): add campaign image storage [NEXOEDU-343]" due="2027-01-02">
       <read-first><file>docs/decisions/0012-almacenamiento-de-archivos.md</file></read-first>
       <steps>
-        <step>StorageService en src/infrastructure/storage con adaptadores local y azure (STORAGE_PROVIDER). Solo el adaptador azure importa @azure/storage-blob. Variables leídas en src/config/env.ts.</step>
+        <step>StorageService en src/infrastructure/storage con adaptadores local y azure (STORAGE_PROVIDER). Solo el adaptador azure importa @azure/storage-blob. Variables leídas en src/config/env.ts; con NODE_ENV=production, STORAGE_PROVIDER es obligatoria (la API no arranca si falta).</step>
         <step>Migración con image_key (null) en campaigns (tenant) y public.district_campaigns. Esperar a que T3.3 de Daniel esté en develop.</step>
         <step>PUT /campaigns/:id/image (IA) y PUT /district-campaigns/:id/image (SA), multipart image: límite CAMPAIGN_IMAGE_MAX_MB en el interceptor, tipo por contenido con sharp (JPG, PNG, WebP), recodificar a WebP sin EXIF, clave campaigns/&lt;tenantId|district&gt;/&lt;uuid&gt;.webp. Errores FILE_TOO_LARGE y FILE_TYPE_NOT_ALLOWED en shared.</step>
         <step>Las respuestas de campañas devuelven imageUrl firmada (SAS de solo lectura, STORAGE_SIGNED_URL_TTL_MINUTES). Con local: GET /files/:key?exp&amp;sig firmado con HMAC (STORAGE_SIGNING_SECRET).</step>
