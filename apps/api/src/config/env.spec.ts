@@ -6,7 +6,7 @@
  * runner de la web (ver vitest.config.ts). Se corren con: pnpm --filter api test
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isOriginAllowed, loadConfig } from './env';
+import { isOriginAllowed, loadConfig, loadThrottleConfig } from './env';
 
 describe('isOriginAllowed (CORS)', () => {
   // Los mismos valores que usa el entorno de pruebas en Render.
@@ -66,5 +66,33 @@ describe('loadConfig (Swagger)', () => {
     const config = loadConfig({ ...base, NODE_ENV: 'development' });
     expect(config.swaggerEnabled).toBe(true);
     expect(config.swaggerAuth).toBeNull();
+  });
+});
+
+describe('loadConfig (proxy y límites)', () => {
+  const base = { DATABASE_URL: 'postgresql://localhost/test' };
+
+  it('sin variables usa un proxy y los límites por defecto', () => {
+    const config = loadConfig(base);
+    expect(config.trustProxy).toBe(1);
+    expect(config.throttle).toEqual({ loginPerMinute: 5, sensitivePerMinute: 10 });
+  });
+
+  it('lee TRUST_PROXY y los THROTTLE_* del entorno', () => {
+    const config = loadConfig({
+      ...base,
+      TRUST_PROXY: '0',
+      THROTTLE_LOGIN_PER_MINUTE: '3',
+      THROTTLE_SENSITIVE_PER_MINUTE: '20',
+    });
+    expect(config.trustProxy).toBe(0);
+    expect(config.throttle).toEqual({ loginPerMinute: 3, sensitivePerMinute: 20 });
+  });
+
+  it('falla con un límite que no es un entero positivo', () => {
+    expect(() => loadConfig({ ...base, THROTTLE_LOGIN_PER_MINUTE: '0' })).toThrow(
+      'THROTTLE_LOGIN_PER_MINUTE',
+    );
+    expect(() => loadThrottleConfig({ THROTTLE_SENSITIVE_PER_MINUTE: 'diez' })).toThrow();
   });
 });

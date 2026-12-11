@@ -472,7 +472,8 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `REFRESH_TOKEN_TTL_DAYS` | api | S1 | `7` | |
 | `COOKIE_SECURE` | api | S1 | `true` (solo `false` en local http) | |
 | `TRUST_PROXY` | api | S1 · HU-12 | `1` | Para leer la IP real detrás de Render, Vercel o Nginx |
-| `THROTTLE_LOGIN_PER_MINUTE` etc. | api | S1 · HU-12 | `5` | |
+| `THROTTLE_LOGIN_PER_MINUTE` | api | S1 · HU-12 | `5` | Intentos de login por minuto para una misma IP y correo |
+| `THROTTLE_SENSITIVE_PER_MINUTE` | api | S1 · HU-12 | `10` | Por IP, para recuperación, activación, inscripción, importación y exportación (`@SensitiveThrottle()`). Además hay un límite global fijo de 100/min por IP |
 | `TENANT_DB_POOL_MAX` | api | S1 · HU-19 | `2` | Conexiones por cliente de colegio |
 | `TENANT_CLIENT_CACHE_SIZE` | api | S1 · HU-19 | `20` | |
 | `WEB_BASE_URL` | api | S1 · HU-22 | `https://nexoedu-ashen.vercel.app` | Para armar enlaces de correo |
