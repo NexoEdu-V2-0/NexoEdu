@@ -1,0 +1,79 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/api/client';
+import { LoginPage } from './LoginPage';
+
+const login = vi.fn();
+vi.mock('@/lib/auth/use-session', () => ({
+  useSession: () => ({ status: 'anonymous', user: null, login, logout: vi.fn() }),
+}));
+
+function renderAt(path: string) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/admin/students" element={<p>Inicio admin</p>} />
+        <Route path="/admin/students/123" element={<p>Ficha</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function fill(email: string, password: string) {
+  fireEvent.change(screen.getByLabelText('Correo'), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: password } });
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+
+describe('LoginPage', () => {
+  beforeEach(() => {
+    login.mockReset();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('valida antes de enviar', async () => {
+    renderAt('/login');
+    fill('ana@', '');
+
+    expect(await screen.findByText('Escribe un correo válido.')).toBeDefined();
+    expect(screen.getByText('Escribe tu contraseña.')).toBeDefined();
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it('entra y lleva al inicio del rol', async () => {
+    login.mockResolvedValue({ role: 'INSTITUTION_ADMIN' });
+    renderAt('/login');
+    fill('Ana@Demo.edu.co', 'secreta-123');
+
+    expect(await screen.findByText('Inicio admin')).toBeDefined();
+    expect(login).toHaveBeenCalledWith({ email: 'ana@demo.edu.co', password: 'secreta-123' });
+  });
+
+  it('respeta redirectTo si es una ruta interna', async () => {
+    login.mockResolvedValue({ role: 'INSTITUTION_ADMIN' });
+    renderAt(`/login?redirectTo=${encodeURIComponent('/admin/students/123')}`);
+    fill('ana@demo.edu.co', 'secreta-123');
+
+    expect(await screen.findByText('Ficha')).toBeDefined();
+  });
+
+  it('muestra el mensaje genérico del backend si las credenciales fallan', async () => {
+    login.mockRejectedValue(
+      new ApiError(401, {
+        statusCode: 401,
+        code: 'INVALID_CREDENTIALS',
+        message: 'Correo o contraseña incorrectos.',
+        correlationId: 'c-1',
+      }),
+    );
+    renderAt('/login');
+    fill('ana@demo.edu.co', 'mala');
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Correo o contraseña incorrectos.');
+  });
+});

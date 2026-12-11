@@ -18,6 +18,13 @@ server {
     # archivos de hasta IMPORT_MAX_FILE_MB (5 MB), así que dejamos margen.
     client_max_body_size 10m;
 
+    # Cabeceras de seguridad: las mismas que vercel.json, para que pruebas y
+    # Alcaldía se comporten igual. Sin 'unsafe-inline' en scripts: el build de
+    # Vite no mete scripts en línea, así que no hace falta.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
     location /api/ {
         # La barra final en proxy_pass es la que quita el /api: /api/health -> /health
         proxy_pass ${API_URL}/;
@@ -30,6 +37,11 @@ server {
     location /assets/ {
         expires 1y;
         add_header Cache-Control "public, immutable";
+        # Ojo: en nginx, un add_header dentro de un location borra los del server,
+        # por eso repetimos aquí las cabeceras de seguridad.
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     }
 
     location / {

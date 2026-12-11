@@ -1,10 +1,26 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { navItemsByRole } from '@/components/layout/nav-items';
 import { AppLayout } from './AppLayout';
 
-// El layout usa por ahora el superadmin falso de fake-session.ts.
+// Simulamos una sesión de superadmin (datos ficticios) sin pasar por la API.
+const logout = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/lib/auth/use-session', () => ({
+  useSession: () => ({
+    status: 'authenticated',
+    user: {
+      id: 'u-1',
+      email: 'superadmin@nexoedu.test',
+      role: 'SUPER_ADMIN',
+      tenantId: null,
+      tenantName: null,
+      mustConsent: false,
+    },
+    login: vi.fn(),
+    logout,
+  }),
+}));
 function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -13,6 +29,7 @@ function renderAt(path: string) {
           <Route path="/superadmin/schools" element={<p>Inicio superadmin</p>} />
           <Route path="/admin/students" element={<p>Inicio admin</p>} />
         </Route>
+        <Route path="/login" element={<p>Pantalla de login</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -48,6 +65,21 @@ describe('AppLayout', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('link', { name: 'Colegios' })).toBeDefined();
+  });
+});
+
+describe('AppLayout · cerrar sesión', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('cierra la sesión y lleva al login', async () => {
+    renderAt('/superadmin/schools');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+
+    expect(await screen.findByText('Pantalla de login')).toBeDefined();
+    expect(logout).toHaveBeenCalled();
   });
 });
 
