@@ -1,8 +1,8 @@
 # 0005 — Modelo de datos Core y tenant
 
-- **Estado:** Propuesta
-- **Fecha:** 2026-12-09
-- **Decide:** Pendiente de revisión y aprobación de Habith y del equipo
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-09 (propuesta) · 2026-12-11 (aceptada)
+- **Decide:** Habith
 - **¿Se aparta del PDF de arquitectura?:** Sí (modelo de identidad/membresías y simplificación del alcance funcional conforme a ADR 0004 y contratos §3)
 
 ## Contexto
@@ -18,7 +18,7 @@ El PDF de arquitectura aceptado es la base técnica, pero los contratos comparti
 
 ## Decisión
 
-Se propone la opción 2, conforme al contrato compartido:
+Se elige la opción 2, conforme al contrato compartido:
 
 - **Core (`public`):** usuarios, tenants, membresías, índice global de identidad/documentos, tokens, auditoría, migraciones, catálogos geográficos y de referencia. Los datos globales necesarios para resolver tenant y autenticar no se duplican en los schemas institucionales.
 - **Tenant (`tenant_<hex>`):** estudiantes y egresados, cambios de datos, consentimientos, importaciones, campañas institucionales e inscripciones.
@@ -40,4 +40,11 @@ Esta ADR registra el modelo y sus decisiones de diseño. Los cambios al contrato
 - El índice único parcial requiere SQL manual en la migración, porque Prisma no lo genera directamente.
 - El modelo de traslado está representado, pero el flujo completo sigue fuera del backlog actual (DEBT #4).
 - El ERD de `docs/data-model.md` documenta el modelo objetivo; los tipos SQL o columnas no detallados en el contrato deben confirmarse al crear las migraciones.
-- Estado de esta ADR: **propuesta** hasta la revisión y aprobación del equipo. No debe interpretarse como decisión aceptada antes de esa aprobación.
+- Grados: el catálogo `grades` cubre de 1.° a 11.°. Transición (preescolar, "grado 0") queda fuera del alcance.
+
+## Puntos abiertos resueltos al aceptar (11 dic 2026)
+
+- **RN-042:** no existió. Fue un salto en la numeración de las reglas de la v1, no una regla perdida.
+- **Grado 0 (Transición):** no se incluye. El sistema maneja de 1.° a 11.°.
+- **Traslado de colegio:** el modelo lo soporta; el flujo completo sigue como deuda (DEBT #4).
+- **`notifications` y `tenant_access_sessions`:** se definen en S3 y S4, en sus historias.
