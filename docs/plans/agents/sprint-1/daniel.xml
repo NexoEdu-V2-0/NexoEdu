@@ -73,7 +73,7 @@
       </steps>
       <tests>e2e: alta completa crea schema migrado y queda ACTIVE; reintentar tras un fallo simulado no duplica schema, usuario ni membresía; schema_name inválido detiene el proceso; DANE duplicado → 409; solo SA puede crear.</tests>
       <acceptance source="Jira HU-22">Los 5 criterios (la campaña Graduados queda como paso pendiente documentado hasta S3).</acceptance>
-      <handoff>Avisar a Oscar (formulario) y a Jorge (fixtures de HU-20 pueden usar este servicio).</handoff>
+      <handoff>Publicar primero packages/shared/src/tenants.ts en un PR corto (solo tipos, lunes 14) porque Oscar construye el formulario contra CreateTenantRequest. Luego avisar a Oscar (formulario) y a Jorge (fixtures de HU-20 pueden usar este servicio).</handoff>
     </task>
 
     <task order="6" id="T1.13" story="HU-23 (back)" jira="NEXOEDU-35" points="1" branch="feat/35-school-list-api" pr-title="feat(api): add paginated school list and detail [NEXOEDU-35]" due="2026-12-18">
