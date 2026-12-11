@@ -15,6 +15,7 @@
 | Repositorio | Monorepo `apps/api`, `apps/web`, `packages/shared`, `docs/` con pnpm workspaces. Los scripts de la raíz usan `pnpm -r` (sin Turborepo) | Definido (9 dic) |
 | Mapa (S4) | Leaflet + react-leaflet con GeoJSON local y teselas de OpenStreetMap | Aprobado (9 dic). Las teselas públicas de OSM no tienen garantía de servicio: revisar con la Alcaldía |
 | Proxy inverso (Alcaldía) | Nginx (no Caddy) | Aprobado (9 dic) |
+| Archivos (imágenes de campañas) | `StorageService` con Azure Blob Storage en pruebas (contenedor privado, URLs firmadas) y disco local en Docker y en la Alcaldía; `sharp` valida y borra EXIF | Aprobado (10 dic, ADR 0012) |
 | Tareas programadas | `@nestjs/schedule` dentro de la API (métricas, recordatorios). En pruebas, como Render Free se duerme, se corren a mano; sin workflows programados ni monitores externos como UptimeRobot | Aprobado (9 dic) |
 
 ## Versiones fijadas (esqueleto del 8 dic 2026)

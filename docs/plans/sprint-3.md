@@ -13,10 +13,10 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 | Persona | Trabajo | Historias |
 |---|---|---|
 | Daniel | Campañas (CRUD), Graduados, correo de confirmación, graduar, editar/desactivar colegio, recuperación de contraseña (back) | HU-43, HU-46, HU-45, HU-34, HU-25 (back), HU-15 (back) |
-| Jorge | Auditoría completa, colas para la carga masiva, métricas + endpoints de lectura, notificaciones (back), alertas, ocupación (back), endpoint de historial | HU-16, HU-39, HU-53, HU-50 (back), HU-74, HU-35 (back), HU-32 (endpoint) |
+| Jorge | Auditoría completa, colas para la carga masiva, métricas + endpoints de lectura, notificaciones (back), alertas, ocupación (back), endpoint de historial | HU-16, HU-39, HU-53, HU-50 (back), HU-74, HU-35 (back), HU-32 (endpoint), HU-76 (back) |
 | Habith | Elegibilidad, back de "Mis campañas" e inscripción, conteos de seguimiento (back) | HU-42, HU-44 (back), HU-47 (back) |
 | Oscar | Datos demo; pantallas de recuperación de contraseña, ocupación, seguimiento de campañas y campana de notificaciones | HU-09, HU-15 (front), HU-35 (front), HU-47 (front), HU-50 (front) |
-| José | Pantallas: campañas (admin y superadmin), Mis campañas, Graduados, historial, auditoría, editar colegio, graduar, barra de progreso | HU-43/44/46/32/16/25/34/39 (front) |
+| José | Pantallas: campañas (admin y superadmin), Mis campañas, Graduados, historial, auditoría, editar colegio, graduar, barra de progreso | HU-43/44/46/32/16/25/34/39/76 (front) |
 
 > Oscar queda en datos (HU-09, como en Jira) y frontend; el backend lo hacen Daniel y Jorge, y Habith toma las consultas de datos (elegibilidad, inscripción, conteos de seguimiento).
 
@@ -109,6 +109,13 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 
 - **Back:** `PATCH /tenants/:id` (nombre y barrio; la localidad sale del barrio; el DANE no cambia), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría. **Front:** formulario de edición y botón "Desactivar" con `Dialog` que pide escribir el nombre del colegio para confirmar.
 
+### T3.19 — HU-76 Imagen de la tarjeta de campaña (Jorge back, José front) · NEXOEDU-343 · 5 pts
+
+- **Depende de:** T3.3 (back de campañas). **Decisión:** ADR 0012 (Azure Blob Storage en pruebas, disco local en Docker y en la Alcaldía).
+- **Back (Jorge):** `StorageService` en `src/infrastructure/storage/` con adaptadores `local` y `azure` según `STORAGE_PROVIDER`; solo el adaptador `azure` importa `@azure/storage-blob`. Migración que agrega `image_key` a `campaigns` (tenant) y a `public.district_campaigns`. `PUT /campaigns/:id/image` (IA) y `PUT /district-campaigns/:id/image` (SA) con `multipart` `image`: límite de tamaño en el interceptor, tipo detectado con `sharp` por el contenido (JPG, PNG o WebP), se vuelve a codificar a WebP sin EXIF y se guarda como `campaigns/<tenantId|district>/<uuid>.webp`. Las respuestas de campañas traen `imageUrl` firmada (SAS de solo lectura, `STORAGE_SIGNED_URL_TTL_MINUTES`). Con `local`, `GET /files/:key?exp&sig` (HMAC). Auditoría `CAMPAIGN_IMAGE_UPDATED` sin datos personales. Errores `FILE_TOO_LARGE` y `FILE_TYPE_NOT_ALLOWED`. Variables en `.env.example`, `render.yaml` y `contratos.md §9`; volumen en `docker-compose.yml`. Caso de aislamiento: un admin no puede cambiar la imagen de una campaña de otro colegio (404).
+- **Front (José):** campo de imagen en el formulario de campaña (vista previa, aviso "No subas fotos de estudiantes ni datos personales") y la imagen en la tarjeta de la lista y de "Mis campañas", con un fondo por defecto si no hay imagen. Agregar el dominio de Azure en `img-src` de la CSP (`vercel.json` y plantilla de nginx).
+- **Configurar Azure (Jorge):** cuenta de almacenamiento, contenedor privado `campaign-images` (sin acceso anónimo) y la cadena de conexión en Render. Explicar los pasos en el PR.
+
 ## Calendario y orden de merge
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
@@ -118,10 +125,10 @@ Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jue
 | Mié 30 | HU-42 (PR) | HU-39 · HU-35 back | HU-15 front (PR) · campana | HU-43 front (PR) | HU-15 back (PR) · HU-46 · HU-45 |
 | Jue 31 | HU-44 back | HU-39 (PR) · HU-35 back (PR) · HU-53 | Ocupación · campana (PR) | Mis campañas | HU-46 (PR) · HU-45 (PR) |
 | Vie 1 | — | — | — | — | — |
-| Sáb 2 | HU-44 back (PR) · HU-47 back | HU-53 · HU-74 · historial | Ocupación (PR) · seguimiento | HU-44 front (PR) · historial, auditoría | HU-34 (PR) · HU-25 back |
-| Dom 3 | HU-47 back (PR) · valida métricas · review + release | HU-53 (PR) · HU-74 (PR) | Seguimiento (PR) | Graduar, editar colegio, progreso | HU-25 (PR) · correcciones |
+| Sáb 2 | HU-44 back (PR) · HU-47 back | HU-53 · HU-74 · historial · HU-76 back (PR) | Ocupación (PR) · seguimiento | HU-44 front (PR) · historial, auditoría · imagen de campaña | HU-34 (PR) · HU-25 back |
+| Dom 3 | HU-47 back (PR) · valida métricas · review + release | HU-53 (PR) · HU-74 (PR) | Seguimiento (PR) | HU-76 front (PR) · graduar, editar colegio, progreso | HU-25 (PR) · correcciones |
 
-Orden de merge: **T3.1 → T3.15 → T3.10 → T3.14 → T3.3 → T3.12 → T3.2 → T3.6 → T3.5 → T3.8 → T3.11 → T3.4 → T3.9 → T3.17 → T3.7 → T3.18 → T3.16 → T3.13.**
+Orden de merge: **T3.1 → T3.15 → T3.10 → T3.14 → T3.3 → T3.12 → T3.2 → T3.6 → T3.5 → T3.8 → T3.11 → T3.4 → T3.19 → T3.9 → T3.17 → T3.7 → T3.18 → T3.16 → T3.13.**
 
 ## Prueba de punta a punta del sprint (domingo 3)
 
@@ -147,6 +154,6 @@ Orden de merge: **T3.1 → T3.15 → T3.10 → T3.14 → T3.3 → T3.12 → T3.2
 | Riesgo | Acción |
 |---|---|
 | La consulta de elegibilidad es lenta | Índices en `students(grade_code, status, locality_id)`; medir con demo; si pasa de 200 ms, materializar por colegio. |
-| Fin de año: menos horas disponibles | Las historias Should (HU-15, HU-34, HU-35, HU-39) se cortan primero si al miércoles 30 hay atraso; HU-42/43/44/46/53 no se cortan. |
+| Fin de año: menos horas disponibles | Las historias Should (HU-15, HU-34, HU-35, HU-39, HU-76) se cortan primero si al miércoles 30 hay atraso; HU-42/43/44/46/53 no se cortan. |
 | Notificar a muchos elegibles bloquea la petición | `notifyMany` va en la cola si hay Redis. |
 | Render dormido no corre el cron | En pruebas las métricas se recalculan a mano (`POST /indicators/recalculate` o `metrics:run`) antes de revisar tableros o de la demo. |

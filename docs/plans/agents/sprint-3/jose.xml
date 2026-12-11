@@ -19,7 +19,15 @@
         <step>Inscribirse abre el formulario SOLO con los campos pedidos, precargado; al guardar la tarjeta pasa a Actualizado.</step>
       </steps>
     </task>
-    <task order="3" id="T3.misc" due="2027-01-03">
+    <task order="3" id="T3.19f" story="HU-76 (front)" jira="NEXOEDU-343" branch="feat/343-campaign-image-ui" pr-title="feat(web): add campaign card image [NEXOEDU-343]" due="2027-01-03">
+      <steps>
+        <step>Campo de imagen en el formulario de campaña (JPG, PNG o WebP hasta 2 MB) con vista previa y el aviso "No subas fotos de estudiantes ni datos personales". Se envía con apiFetch a PUT /api/campaigns/:id/image (o /district-campaigns) como multipart.</step>
+        <step>Mostrar imageUrl en la tarjeta de la lista y de Mis campañas; si es null, un fondo por defecto con los tokens de index.css. La URL vence: no la guardes, pídela de nuevo con la campaña.</step>
+        <step>Agregar el dominio https://&lt;cuenta&gt;.blob.core.windows.net en img-src de la CSP (vercel.json y nginx/default.conf.template).</step>
+      </steps>
+      <acceptance source="Jira HU-76">Criterios 1 y 7 (parte del formulario).</acceptance>
+    </task>
+    <task order="4" id="T3.misc" due="2027-01-03">
       <goal>Fronts pequeños de otras historias (un PR por historia):</goal>
       <steps>
         <step>HU-32: pestaña Historial en /admin/students/:id (feat(web): add student change history tab [NEXOEDU-44]).</step>

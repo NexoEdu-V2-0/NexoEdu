@@ -54,6 +54,20 @@
       <acceptance source="Jira HU-53">Los 5 criterios.</acceptance>
       <handoff>Avisar a José y Oscar: en S4 solo pintan estos endpoints.</handoff>
     </task>
+    <task order="8" id="T3.19b" story="HU-76 (back)" jira="NEXOEDU-343" points="5" branch="feat/343-campaign-image-storage" pr-title="feat(api): add campaign image storage [NEXOEDU-343]" due="2027-01-02">
+      <read-first><file>docs/decisions/0012-almacenamiento-de-archivos.md</file></read-first>
+      <steps>
+        <step>StorageService en src/infrastructure/storage con adaptadores local y azure (STORAGE_PROVIDER). Solo el adaptador azure importa @azure/storage-blob. Variables leídas en src/config/env.ts; con NODE_ENV=production, STORAGE_PROVIDER es obligatoria (la API no arranca si falta).</step>
+        <step>Migración con image_key (null) en campaigns (tenant) y public.district_campaigns. Esperar a que T3.3 de Daniel esté en develop.</step>
+        <step>PUT /campaigns/:id/image (IA) y PUT /district-campaigns/:id/image (SA), multipart image: límite CAMPAIGN_IMAGE_MAX_MB en el interceptor, tipo por contenido con sharp (JPG, PNG, WebP), recodificar a WebP sin EXIF, clave campaigns/&lt;tenantId|district&gt;/&lt;uuid&gt;.webp. Errores FILE_TOO_LARGE y FILE_TYPE_NOT_ALLOWED en shared.</step>
+        <step>Las respuestas de campañas devuelven imageUrl firmada (SAS de solo lectura, STORAGE_SIGNED_URL_TTL_MINUTES). Con local: GET /files/:key?exp&amp;sig firmado con HMAC (STORAGE_SIGNING_SECRET).</step>
+        <step>AuditService.log CAMPAIGN_IMAGE_UPDATED sin datos personales. Variables en .env.example, render.yaml y contratos.md §9; volumen en docker-compose.yml.</step>
+        <step>Crear el contenedor privado campaign-images en Azure (sin acceso anónimo) y poner AZURE_STORAGE_CONNECTION_STRING en Render. Explicar los pasos en el PR.</step>
+      </steps>
+      <tests>Archivo .exe renombrado a .png → 400; 3 MB → 400; EXIF borrado; un admin no cambia la imagen de otro colegio (404, caso en isolation.e2e-spec.ts); URL firmada vencida no abre.</tests>
+      <acceptance source="Jira HU-76">Los 8 criterios.</acceptance>
+      <handoff>Avisar a José (campo del formulario y tarjeta).</handoff>
+    </task>
   </tasks>
-  <do-not-touch>Campañas, elegibilidad y seguimiento (Daniel, Habith); apps/web.</do-not-touch>
+  <do-not-touch>Campañas, elegibilidad y seguimiento (Daniel, Habith), salvo la imagen de campaña (T3.19); apps/web.</do-not-touch>
 </assignment>

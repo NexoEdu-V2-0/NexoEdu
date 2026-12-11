@@ -77,6 +77,7 @@ apps/api/
 │       ├── mail/                     [S1 interfaz · S2 HU-49]
 │       ├── queue/                    [S2 · HU-04]
 │       ├── alerts/                   [S3 · HU-74]
+│       ├── storage/                  # StorageService: adaptadores azure y local [S3 · HU-76, ADR 0012]
 │       └── observability/            [S4 · HU-67]
 └── test/                             # e2e con supertest + Postgres real
     ├── helpers/ (app.ts, db.ts, fixtures.ts)  [S1 · HU-20]
@@ -215,7 +216,7 @@ Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest`
 - **Traslado de colegio:** en una transacción se cierra la membresía actual (`status=DISABLED`, `ended_at=now()`, `end_reason='TRANSFER'`) y se abre otra `ACTIVE` en el nuevo colegio. Para estudiantes también se actualiza `student_profiles` (`tenant_id`, `student_id`) y el registro del colegio anterior queda `INACTIVE` (sus datos se conservan). El flujo completo de traslado no está en el backlog (DEBT #4); el modelo ya lo soporta.
 - Las consultas de login y del `TenantGuard` buscan siempre la membresía con `status = 'ACTIVE'`.
 
-**[S2]** `consent_policies` (`version` PK varchar, `content` text, `published_at`, `is_current` bool) · **[S3]** `district_campaigns`, `notifications`, `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
+**[S2]** `consent_policies` (`version` PK varchar, `content` text, `published_at`, `is_current` bool) · **[S3]** `district_campaigns` (con `image_key` null, HU-76), `notifications`, `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
 
 ### 3.3 Schema `tenant_<hex>` (uno por colegio, misma estructura)
 
@@ -228,7 +229,7 @@ Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest`
 | `import_batches` | S2 · HU-37 | `id`, `file_name`, `file_sha256`, `status` ImportStatus, `total_rows`, `error_count`, `imported_count`, `uploaded_by_user_id`, `created_at`, `finished_at` |
 | `import_errors` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `column`, `code`, `message` |
 | `import_rows` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `data` jsonb (fila normalizada y válida, se borra al importar) |
-| `campaigns` | S3 · HU-43 | `id`, `title`, `description`, `starts_at`, `ends_at`, `status`, `is_system_campaign` bool (Graduados), `system_key` null (`GRADUATES`), criterios (ver 3.4), `fields_to_update` text[], `email_message`, `created_by_user_id`, `created_at`, `updated_at` |
+| `campaigns` | S3 · HU-43 | `id`, `title`, `description`, `starts_at`, `ends_at`, `status`, `is_system_campaign` bool (Graduados), `system_key` null (`GRADUATES`), criterios (ver 3.4), `fields_to_update` text[], `email_message`, `image_key` null (S3 · HU-76: clave en el almacenamiento, nunca la URL), `created_by_user_id`, `created_at`, `updated_at` |
 | `campaign_enrollments` | S3 · HU-44 | `id`, `student_id`, `campaign_origin` CampaignOrigin, `campaign_id`, `status` EnrollmentStatus, `enrolled_at`, `updated_at`. `UNIQUE(student_id, campaign_origin, campaign_id)` |
 
 Sin tablas de autenticación en los tenants. El vínculo con `public.users` es por UUID, validado en el servicio (no hay FK entre schemas).
@@ -350,7 +351,7 @@ export const RequestContext = {
 { "statusCode": 409, "code": "STUDENT_DOCUMENT_TAKEN", "message": "Ya existe un estudiante con ese documento.", "correlationId": "…", "details": [{ "field": "documentNumber", "message": "…" }] }
 ```
 
-`code` es un valor de `ErrorCode` en `@nexoedu/shared/errors.ts`. Códigos base [S0]: `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`. Cada historia agrega los suyos en el mismo PR (ej. `INVALID_CREDENTIALS`, `TENANT_NOT_ACTIVE`, `STUDENT_DOCUMENT_TAKEN`, `CONSENT_REQUIRED`, `IMPORT_FILE_TOO_LARGE`, `CAMPAIGN_NOT_ELIGIBLE`). Prisma `P2002` → 409 `CONFLICT` genérico; `P2025` → 404.
+`code` es un valor de `ErrorCode` en `@nexoedu/shared/errors.ts`. Códigos base [S0]: `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`. Cada historia agrega los suyos en el mismo PR (ej. `INVALID_CREDENTIALS`, `TENANT_NOT_ACTIVE`, `STUDENT_DOCUMENT_TAKEN`, `CONSENT_REQUIRED`, `IMPORT_FILE_TOO_LARGE`, `CAMPAIGN_NOT_ELIGIBLE`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`). Prisma `P2002` → 409 `CONFLICT` genérico; `P2025` → 404.
 - **Estudiante pidiendo datos ajenos** → **404** (no 403): los servicios filtran por dueño.
 - **Swagger**: cada endpoint con `@ApiTags`, `@ApiOperation` y tipos de respuesta. `/docs` protegido con usuario y contraseña (`SWAGGER_USER`/`SWAGGER_PASSWORD`) en pruebas y apagado en producción.
 
@@ -391,6 +392,8 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S3 · HU-35 | `PUT /me/student/occupation` | ST (egresado), T | `OccupationRequest` → `StudentDetail` |
 | S3 · HU-43 | `POST/GET/PATCH /campaigns` (institucional) | IA, T | `CampaignInput` → `CampaignDetail` |
 | S3 · HU-43 | `POST/GET/PATCH /district-campaigns` | SA | `DistrictCampaignInput` → `CampaignDetail` |
+| S3 · HU-76 | `PUT /campaigns/:id/image` · `PUT /district-campaigns/:id/image` (multipart `image`) | IA, T · SA | → `CampaignDetail` con `imageUrl` firmada (o `null`) |
+| S3 · HU-76 | `GET /files/:key?exp&sig` (solo con `STORAGE_PROVIDER=local`) | P (la firma es la autorización) | → la imagen |
 | S3 · HU-44 | `GET /me/campaigns` · `POST /me/campaigns/:origin/:id/enroll` · `PUT /me/campaigns/:origin/:id/data` | ST, T | tarjetas, inscripción, actualización |
 | S3 · HU-46/47 | `GET /campaigns/:origin/:id/follow-up` · `GET …/follow-up.csv` · `POST …/remind` | IA (SA para distritales) | métricas y faltantes |
 | S3 · HU-50 | `GET /notifications` · `GET /notifications/unread-count` · `POST /notifications/:id/read` | autenticado | |
@@ -427,6 +430,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `EligibilityService` | `listEligibleCampaigns(studentId)` (una sola consulta) · `countEligible(campaign)` · función pura `isEligible(student, criteria, today)` | S3 · HU-42 | campaigns, indicators |
 | `tenantSql(schemaName)` | Helper en `src/tenant-platform/` que valida `^tenant_[0-9a-f]{12}$` y devuelve el identificador citado (`Prisma.raw`) para usar dentro de `$queryRaw` etiquetado. Única forma permitida de poner un schema en SQL crudo. | S1 · HU-19 | elegibilidad, métricas, seguimiento |
 | `CampaignNotifier` | `onEnrollmentCompleted(enrollment)`: encola `CAMPAIGN_CONFIRMATION` | S3 · HU-45 | inscripción (HU-44) |
+| `StorageService` | `put(key, data: Buffer, contentType): Promise<void>` · `getSignedUrl(key): Promise<string>` · `delete(key): Promise<void>`; adaptador por `STORAGE_PROVIDER` (`local` \| `azure`). Solo el adaptador `azure` importa `@azure/storage-blob` (ADR 0012) | S3 · HU-76 | campaigns |
 | `AlertService` | `recordSecurityEvent(type)`; envía correo cuando pasa el umbral | S3 · HU-74 | auth, tenant guard, filtro de errores |
 
 Transacción todo o nada entre `public` y el schema del colegio (HU-27, HU-38): como son dos clientes Prisma, se usa **un solo cliente** para la transacción: el cliente del colegio con SQL calificado a `public` mediante `$executeRaw` con plantilla etiquetada para `users`, `tenant_memberships` y `student_profiles`, o la alternativa que fije el ADR 0008 (HU-38, S2). Hasta ese ADR, HU-27 usa compensación: crea en public, crea en tenant y, si falla lo segundo, borra lo primero dentro de un `try/catch`.
@@ -487,6 +491,13 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `MFA_ISSUER` | api | S4 · HU-17 | `NexoEdu` | |
 | `MFA_ENCRYPTION_KEY` | api | S4 · HU-17 | 32 bytes en base64 | Cifra los secretos TOTP en la BD |
 | `ALLOW_DEMO_SEED` | api (seed) | S3 · HU-09 | `false` | `db:seed:demo` se niega en `production` salvo `true` |
+| `STORAGE_PROVIDER` | api | S3 · HU-76 | `local` (por defecto fuera de `production`) · `azure` (pruebas) | ADR 0012. Con `NODE_ENV=production` es obligatoria: la API no arranca si falta, para que Render no caiga en `local` sin avisar y pierda las imágenes en cada despliegue |
+| `STORAGE_LOCAL_DIR` | api | S3 · HU-76 | `/data/uploads` | Solo con `local`; volumen de Docker |
+| `STORAGE_SIGNING_SECRET` | api | S3 · HU-76 | ≥32 caracteres | Solo con `local`: firma los enlaces `/files/...`. Secreto |
+| `AZURE_STORAGE_CONNECTION_STRING` | api | S3 · HU-76 | — | Solo con `azure`. Secreto (en Render, nunca en el repo) |
+| `AZURE_STORAGE_CONTAINER` | api | S3 · HU-76 | `campaign-images` | Contenedor privado, sin acceso público |
+| `STORAGE_SIGNED_URL_TTL_MINUTES` | api | S3 · HU-76 | `60` | Vigencia de las URLs firmadas |
+| `CAMPAIGN_IMAGE_MAX_MB` | api | S3 · HU-76 | `2` | |
 
 ---
 
@@ -518,6 +529,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Jorge/Habith | S2 |
 | 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
 | 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |
+| 0012 | Almacenamiento de archivos (imágenes de campañas en Azure Blob Storage) | HU-76 | Habith | S3 (ya escrita) |
 | 0013 | Tipografía y paleta del sistema de diseño (MIV 2024) | HU-58 | Habith/José | S0 |
 
 ---
