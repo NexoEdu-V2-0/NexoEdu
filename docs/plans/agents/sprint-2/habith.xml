@@ -27,7 +27,7 @@
     </task>
     <task order="4" id="T2.17" story="HU-41" jira="NEXOEDU-53" points="3" branch="docs/53-adr-campaigns" pr-title="docs(api): add adr for district and institutional campaigns [NEXOEDU-53]" due="2026-12-23">
       <steps>
-        <step>ADR 0007-campanas.md desde contratos.md §3.4: institucionales en el colegio, distritales en public con scope, inscripciones siempre en el colegio (campaign_enrollments con campaign_origin), criterios estructurados, Graduados is_system con system_key GRADUATES, consolidación distrital por métricas.</step>
+        <step>ADR 0007-campanas.md desde contratos.md §3.4: institucionales en el colegio, distritales en public con scope, inscripciones siempre en el colegio (campaign_enrollments con campaign_origin), criterios estructurados, Graduados is_system_campaign con system_key GRADUATES, consolidación distrital por métricas.</step>
         <step>Revisar con Daniel y Jorge el martes 22. Actualizar contratos.md si cambia algo.</step>
       </steps>
     </task>

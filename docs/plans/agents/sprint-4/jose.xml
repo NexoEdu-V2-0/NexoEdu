@@ -15,9 +15,7 @@
         <step>Banner fijo "Estás viendo &lt;colegio&gt; en modo soporte · vence en mm:ss · Salir"; apiFetch agrega X-Tenant-Id mientras dure.</step>
       </steps>
     </task>
-    <task order="3" id="T4.10" story="HU-62" jira="NEXOEDU-74" points="2" branch="feat/74-landing-page" pr-title="feat(web): add public landing page [NEXOEDU-74]" due="2027-01-06">
-      <steps><step>src/pages/public/LandingPage.tsx (ruta /, reemplaza la página de estado del esqueleto), estática: qué es NexoEdu, para quién, tres beneficios, botón Ingresar, pie con logos y franja tricolor.</step></steps>
-    </task>
+    <!-- T4.10 (HU-62, landing pública) descartada por Habith el 10 dic: no se construye. La ruta / solo redirige (T1.11, contratos.md §5). -->
   </tasks>
   <after-freeze>Corregir los hallazgos de la revisión de seguridad, accesibilidad y ensayos que te asignen.</after-freeze>
 </assignment>
