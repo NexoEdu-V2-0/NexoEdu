@@ -15,10 +15,12 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 | Daniel (backend) | HU-10, HU-11, HU-18, HU-22 (back), HU-23 (back) | 5+3+5+6+1 |
 | Jorge (datos + apoyo backend) | HU-08, HU-12, HU-19, HU-20 | 8+3+5+5 |
 | Habith (SM + datos) | HU-52, HU-71, HU-72 | 3+2+2 |
-| Oscar (datos + apoyo frontend) | HU-60, HU-22 (front) | 3+2 |
-| José (frontend) | HU-13, HU-59, HU-23 (front) | 3+3+2 |
+| Oscar (datos + apoyo frontend) | HU-60, HU-22 (front), HU-59, HU-13, HU-23 (front) | 3+2+3+3+2 |
+| José (frontend) | — (sus historias pasaron a Oscar el 11 dic) | 0 |
 
 > S1 es el sprint más cargado de backend y solo Daniel y Jorge hacen backend. Por eso el front de HU-22 pasa a Oscar, HU-72 (documento de amenazas) a Habith, y José y Oscar adelantan pantallas con datos simulados contra los contratos.
+>
+> **Cambio del 11 dic (Habith):** José está incapacitado y no alcanza a arrancar el sprint, así que HU-59, HU-13 y el front de HU-23 pasan a Oscar. Oscar ya entregó HU-60 (#40), por eso tiene margen. Todo el front de S1 queda en sus manos.
 
 ## Tareas
 
@@ -113,18 +115,18 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
   5. En `CONTRIBUTING.md`, regla: "todo PR que toque datos de colegio agrega su caso en `isolation.e2e-spec.ts`".
 - **Hecho cuando:** los 3 criterios de HU-20 se cumplen y el job e2e es obligatorio en el ruleset (Habith lo agrega a los checks requeridos).
 
-### T1.10 — HU-13 Pantalla de login y manejo de sesión (José) · NEXOEDU-25 · 3 pts
+### T1.10 — HU-13 Pantalla de login y manejo de sesión (Oscar; era de José) · NEXOEDU-25 · 3 pts
 
 - **Depende de:** T1.12 (cliente), contrato de T1.3 (puede empezar con datos falsos). **Bloquea:** todas las pantallas privadas.
 - **Cómo:**
   1. Cabeceras de seguridad, **iguales** en `apps/web/vercel.json` (bloque `headers`, fuente `/(.*)`) y en `apps/web/nginx/default.conf.template` (`add_header ... always`): CSP (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. El rewrite de `/api` ya existe desde el esqueleto (ADR 0011). El build de Vite no usa scripts en línea, así que no hace falta nonce; comprobar en el preview que la consola no muestra errores de CSP.
-  2. `lib/auth/session.tsx` (`SessionProvider`, `useSession`, `contratos.md §8`): al montar llama `POST /api/auth/refresh`; guarda el token en el `tokenStore` de Oscar (T1.12); programa una renovación 60 s antes de `expiresIn`.
+  2. `lib/auth/session.tsx` (`SessionProvider`, `useSession`, `contratos.md §8`): al montar llama `POST /api/auth/refresh`; guarda el token en el `tokenStore` (T1.12, ya en develop); programa una renovación 60 s antes de `expiresIn`.
   3. `src/pages/public/LoginPage.tsx` (ruta `/login` en `src/router.tsx`): formulario con `react-hook-form` + `zod`, error genérico del backend, botón con estado de carga, redirección por rol (`contratos.md §5`).
   4. `src/routes/RequireAuth.tsx`: envuelve las rutas privadas en `src/router.tsx`. Mientras `useSession().status` es `'loading'` muestra un cargando; si es `'anonymous'` hace `<Navigate to={`/login?redirectTo=${ruta}`} replace />`; si hay sesión pinta `<Outlet />`. Después del login se vuelve a `redirectTo` solo si es una ruta interna (empieza por `/` y no por `//`).
   5. Logout en el menú de usuario: `POST /api/auth/logout`, limpia sesión, va a `/login`.
 - **Hecho cuando:** los 5 criterios de HU-13 se cumplen en el preview de Vercel contra Render.
 
-### T1.11 — HU-59 Layout y navegación por rol (José) · NEXOEDU-71 · 3 pts
+### T1.11 — HU-59 Layout y navegación por rol (Oscar; era de José) · NEXOEDU-71 · 3 pts
 
 - **Cómo:** `src/layouts/AppLayout.tsx` (con `<Outlet />`, hijo de `RequireAuth` en `src/router.tsx`) con sidebar (escritorio) y menú desplegable (móvil), cabecera con nombre del colegio y menú de usuario, `BrandStripe`. Menú por rol en `components/layout/nav-items.ts` (un arreglo por rol, así S2–S4 solo agregan entradas). Página de inicio por rol con un `EmptyState` provisional. La ruta `/` (hoy la página de estado del esqueleto) pasa a ser solo una redirección: sin sesión a `/login`, con sesión al inicio de su rol. No hay landing pública (HU-62 descartada, `contratos.md §5`). Si el rol no coincide con la sección (`/admin/*` siendo estudiante), `src/routes/RequireRole.tsx` redirige a su inicio.
 - **Contrato:** las nuevas pantallas de S2–S4 se registran en `nav-items.ts`.
@@ -135,10 +137,10 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 - **Cómo:** `lib/api/client.ts` (`apiFetch`, `ApiError`), `lib/api/token-store.ts` (variable en memoria con `getAccessToken`, `setAccessToken`, `clear`), `lib/api/errors.ts` (`toastApiError`), `lib/api/query-client.tsx` (TanStack Query con `retry` desactivado para 4xx). Renovación ante 401 con **una sola** petición de refresh en curso aunque fallen varias a la vez (promesa compartida). Pruebas Vitest con `fetch` simulado: agrega bearer, renueva y repite, redirige si el refresh falla, convierte el cuerpo de error en `ApiError`.
 - **Contrato:** nadie usa `fetch` directo para la API; todo pasa por `apiFetch` y hooks en `features/<dominio>/api.ts`.
 
-### T1.13 — HU-23 Lista y detalle de colegios (José front, Daniel back) · NEXOEDU-35 · 3 pts
+### T1.13 — HU-23 Lista y detalle de colegios (Oscar front, Daniel back) · NEXOEDU-35 · 3 pts
 
 - **Back (Daniel, viernes 18):** `GET /tenants` paginado en servidor con `search` (nombre o DANE), `status`, `localityId`; `GET /tenants/:id` con admins, `studentCount` (cuenta en el schema del colegio con `forSchema`, solo si `ACTIVE`) y `schemaVersion`. Tipos `TenantSummary`, `TenantDetail` en shared.
-- **Front (José):** `/superadmin/schools` (tabla con búsqueda con espera de 300 ms, filtros y paginación del servidor; chip de estado PROVISIONING/ACTIVE/ERROR/INACTIVE; botón "Registrar colegio") y `/superadmin/schools/:id` (datos, admins, número de estudiantes, versión del schema; botón "Reintentar" si `ERROR`). Mientras esté `PROVISIONING`, refresca cada 3 s.
+- **Front (Oscar):** `/superadmin/schools` (tabla con búsqueda con espera de 300 ms, filtros y paginación del servidor; chip de estado PROVISIONING/ACTIVE/ERROR/INACTIVE; botón "Registrar colegio") y `/superadmin/schools/:id` (datos, admins, número de estudiantes, versión del schema; botón "Reintentar" si `ERROR`). Mientras esté `PROVISIONING`, refresca cada 3 s.
 
 ### T1.14 — HU-52 Definición de indicadores (Habith) · NEXOEDU-64 · 3 pts
 
@@ -158,13 +160,13 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 14 | HU-52 | HU-12 · HU-08 | HU-60 client + token-store | HU-59 layout | **T1.1 (PR mañana)** · HU-10 |
-| Mar 15 | HU-52 · HU-71 | HU-12 (PR) + Audit · HU-08 | HU-60 (PR) | HU-13 login UI + cabeceras | HU-10 (PR) · HU-11 |
-| Mié 16 | HU-71 (PR) · prueba de cookie | HU-08 (PR) · HU-19 | HU-22 formulario | HU-13 contra API real | HU-11 (PR) · HU-18 |
-| Jue 17 | HU-52 (PR) · revisión | HU-19 | HU-22 formulario | HU-13 (PR) · HU-23 UI | HU-18 (PR) · HU-22 back |
-| Vie 18 | Revisión | HU-19 (PR) · HU-20 base | HU-22 front (PR) | HU-23 UI | HU-22 back (PR) · HU-23 back |
-| Sáb 19 | HU-72 sesión (PR) | HU-20 suite (PR) | Prueba de punta a punta | HU-23 (PR) | Correcciones e2e |
-| Dom 20 | Review + retro + PR release `develop → main` | Correcciones | Verificación en Render | Correcciones | Correcciones |
+| Lun 14 | HU-52 | HU-12 · HU-08 | HU-59 layout · HU-22 formulario (lógica) | — | **T1.1 (PR mañana)** · HU-10 |
+| Mar 15 | HU-52 · HU-71 | HU-12 (PR) + Audit · HU-08 | HU-59 (PR) · HU-13 login UI + cabeceras | — | HU-10 (PR) · HU-11 |
+| Mié 16 | HU-71 (PR) · prueba de cookie | HU-08 (PR) · HU-19 | HU-13 contra API real | — | HU-11 (PR) · HU-18 |
+| Jue 17 | HU-52 (PR) · revisión | HU-19 | HU-13 (PR) · HU-22 formulario (pantalla) | — | HU-18 (PR) · HU-22 back |
+| Vie 18 | Revisión | HU-19 (PR) · HU-20 base | HU-22 front (PR) · HU-23 UI | — | HU-22 back (PR) · HU-23 back |
+| Sáb 19 | HU-72 sesión (PR) | HU-20 suite (PR) | HU-23 (PR) · prueba de punta a punta | — | Correcciones e2e |
+| Dom 20 | Review + retro + PR release `develop → main` | Correcciones | Verificación en Render · correcciones | — | Correcciones |
 
 Orden de merge: **T1.1 → T1.12 → T1.2 → T1.3 → T1.5 → T1.4 → T1.6 → T1.7 → T1.10 → T1.8 → T1.13 → T1.9 → T1.15 → T1.11 en cualquier momento.**
 
