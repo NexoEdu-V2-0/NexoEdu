@@ -34,7 +34,7 @@
       </steps>
       <tests>e2e: login ok; credenciales malas (mismo mensaje exista o no el correo); refresh rota y el viejo deja de servir; reuso revoca todo; logout invalida; JWT con aud/iss distinto rechazado; hash empieza por $argon2id$; cookie con HttpOnly y SameSite=Strict.</tests>
       <acceptance source="Jira HU-10">Los 9 criterios de la historia.</acceptance>
-      <handoff>Avisar a José (login) y a Oscar (cliente) cuando esté en develop. Pedir a Habith JWT_ACCESS_SECRET y SEED_SUPERADMIN_* en Render y en el environment pruebas.</handoff>
+      <handoff>Avisar a Oscar (login y cliente) cuando esté en develop. Pedir a Habith JWT_ACCESS_SECRET y SEED_SUPERADMIN_* en Render y en el environment pruebas.</handoff>
     </task>
 
     <task order="3" id="T1.4" story="HU-11" jira="NEXOEDU-23" points="3" branch="feat/23-roles-guards" pr-title="feat(api): add global jwt and roles guards [NEXOEDU-23]" due="2026-12-16">
@@ -82,7 +82,7 @@
         <step>GET /tenants/:id (SA): TenantDetail con admins, studentCount (count en el schema del colegio con forSchema, solo si ACTIVE) y schemaVersion.</step>
       </steps>
       <acceptance source="Jira HU-23">Filtro y paginación en el servidor; el detalle muestra admins, número de estudiantes y estado del schema.</acceptance>
-      <handoff>Avisar a José.</handoff>
+      <handoff>Avisar a Oscar (hace el front de HU-23).</handoff>
     </task>
   </tasks>
   <do-not-touch>src/tenant-platform/tenant-prisma.factory.ts y migrations/ (Jorge); src/common/filters, throttling y audit (Jorge); apps/web.</do-not-touch>
