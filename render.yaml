@@ -35,6 +35,11 @@ services:
         value: '5'
       - key: THROTTLE_SENSITIVE_PER_MINUTE
         value: '10'
+      # Clientes Prisma por colegio (HU-19): conexiones por colegio y colegios en caché.
+      - key: TENANT_DB_POOL_MAX
+        value: '2'
+      - key: TENANT_CLIENT_CACHE_SIZE
+        value: '20'
       # Valores secretos: Render los pide al crear el servicio y no se guardan en el repo.
       - key: DATABASE_URL
         sync: false

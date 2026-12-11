@@ -221,3 +221,28 @@ export function loadMigrationConfig(env: NodeJS.ProcessEnv = process.env): { dir
   if (!directUrl) throw new Error('Falta la variable de entorno DIRECT_URL');
   return { directUrl };
 }
+
+/** Configuración de los clientes Prisma de cada colegio (HU-19). */
+export interface TenantDbConfig {
+  /** Pooler de transacciones (6543 en Supabase). Nunca DIRECT_URL: ese pooler solo admite 15 conexiones. */
+  databaseUrl: string;
+  /** Conexiones del pool de cada cliente de colegio. */
+  poolMax: number;
+  /** Cuántos clientes de colegio se guardan a la vez antes de cerrar el menos usado. */
+  clientCacheSize: number;
+}
+
+/**
+ * Lee la configuración de TenantPrismaFactory. Va aparte de loadConfig, igual
+ * que la de throttling, para que la factory no dependa del resto de la config.
+ * @throws Error si falta DATABASE_URL o algún número no es un entero mayor que cero.
+ */
+export function loadTenantDbConfig(env: NodeJS.ProcessEnv = process.env): TenantDbConfig {
+  const databaseUrl = env.DATABASE_URL;
+  if (!databaseUrl) throw new Error('Falta la variable de entorno DATABASE_URL');
+  return {
+    databaseUrl,
+    poolMax: readInteger(env, 'TENANT_DB_POOL_MAX', 2, 1),
+    clientCacheSize: readInteger(env, 'TENANT_CLIENT_CACHE_SIZE', 20, 1),
+  };
+}
