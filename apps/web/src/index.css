@@ -1,6 +1,6 @@
-@import "tailwindcss";
-@import "@fontsource-variable/jost";
-@import "@fontsource-variable/source-sans-3";
+@import 'tailwindcss';
+@import '@fontsource-variable/jost';
+@import '@fontsource-variable/source-sans-3';
 
 /* ==========================================================================
    SISTEMA DE DISEÑO NEXOEDU — ALCALDÍA DISTRITAL DE BARRANQUILLA
@@ -14,7 +14,7 @@
 
 @theme {
   /* --- Azul Institucional (Primario) — Base oficial #142334 --- */
-  --color-baq-blue-50:  #f0f3f7;
+  --color-baq-blue-50: #f0f3f7;
   --color-baq-blue-100: #d9e1eb;
   --color-baq-blue-200: #b3c3d7;
   --color-baq-blue-300: #8099b8;
@@ -26,7 +26,7 @@
   --color-baq-blue-900: #05090e;
 
   /* --- Verde Institucional (Acento) — Base oficial #279848 --- */
-  --color-baq-green-50:  #eaf7ee;
+  --color-baq-green-50: #eaf7ee;
   --color-baq-green-100: #ccebd5;
   --color-baq-green-200: #99d7ac;
   --color-baq-green-300: #66c382;
@@ -38,7 +38,7 @@
   --color-baq-green-900: #081e0e;
 
   /* --- Amarillo Institucional (Acento Secundario) — Base oficial #FFEA00 --- */
-  --color-baq-yellow-50:  #fffee6;
+  --color-baq-yellow-50: #fffee6;
   --color-baq-yellow-100: #fffbc2;
   --color-baq-yellow-200: #fff785;
   --color-baq-yellow-300: #fff247;
@@ -50,43 +50,43 @@
   --color-baq-yellow-900: #262300;
 
   /* --- Tokens Semánticos de Interfaz (Superficies, Bordes y Texto) --- */
-  --color-bg-canvas:      #f8f9fa;
-  --color-bg-surface:     #ffffff;
-  --color-bg-subtle:      #f0f3f7;
-  --color-bg-media:       #e4e7ec; /* Fallback neutro para cabecera de Campaign Cards */
-  --color-border-subtle:  #d9e1eb;
-  --color-border-strong:  #b3c3d7;
+  --color-bg-canvas: #f8f9fa;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f0f3f7;
+  --color-bg-media: #e4e7ec; /* Fallback neutro para cabecera de Campaign Cards */
+  --color-border-subtle: #d9e1eb;
+  --color-border-strong: #b3c3d7;
 
-  --color-text-primary:   #142334; /* Contraste 15.8:1 sobre blanco (WCAG AAA) */
+  --color-text-primary: #142334; /* Contraste 15.8:1 sobre blanco (WCAG AAA) */
   --color-text-secondary: #3d5168; /* Contraste 8.1:1 sobre blanco (WCAG AAA) */
-  --color-text-muted:     #64778d; /* Contraste 4.6:1 sobre blanco (WCAG AA) */
+  --color-text-muted: #64778d; /* Contraste 4.6:1 sobre blanco (WCAG AA) */
 
   /* --- Estados Funcionales UI --- */
   --color-status-success: #279848;
   --color-status-warning: #ffea00;
-  --color-status-danger:  #dc2626;
+  --color-status-danger: #dc2626;
   /* Tonos de apoyo para el estado de error (antes se usaban los red-* de Tailwind a mano) */
-  --color-danger-50:  #fef2f2;
+  --color-danger-50: #fef2f2;
   --color-danger-100: #fee2e2;
   --color-danger-200: #fecaca;
   --color-danger-700: #b91c1c;
-  --color-status-info:    #264363;
+  --color-status-info: #264363;
 
   /* --- Tipografía Oficial --- */
   /* Jost reemplaza a Volkswagen Serial manteniendo su ADN geométrico humanista */
-  --font-display: "Jost Variable", "Jost", system-ui, sans-serif;
+  --font-display: 'Jost Variable', 'Jost', system-ui, sans-serif;
   /* Source Sans 3 reemplaza a Arial para legibilidad óptima en tablas y formularios */
-  --font-sans:    "Source Sans 3 Variable", "Source Sans 3", system-ui, -apple-system, sans-serif;
+  --font-sans: 'Source Sans 3 Variable', 'Source Sans 3', system-ui, -apple-system, sans-serif;
 
   /* --- Radios y Elevación (Austeridad Institucional Ley 2345) --- */
   --radius-sm: 0.375rem; /* 6px */
-  --radius-md: 0.5rem;   /* 8px */
-  --radius-lg: 0.75rem;  /* 12px */
-  --radius-xl: 1rem;     /* 16px */
+  --radius-md: 0.5rem; /* 8px */
+  --radius-lg: 0.75rem; /* 12px */
+  --radius-xl: 1rem; /* 16px */
 
-  --shadow-card:       0 1px 3px rgb(20 35 52 / 0.05), 0 6px 16px -4px rgb(20 35 52 / 0.08);
+  --shadow-card: 0 1px 3px rgb(20 35 52 / 0.05), 0 6px 16px -4px rgb(20 35 52 / 0.08);
   --shadow-card-hover: 0 4px 12px rgb(20 35 52 / 0.08), 0 12px 24px -6px rgb(20 35 52 / 0.12);
-  --shadow-pop:        0 16px 36px -8px rgb(20 35 52 / 0.24);
+  --shadow-pop: 0 16px 36px -8px rgb(20 35 52 / 0.24);
 }
 
 /* ==========================================================================
@@ -107,17 +107,29 @@
     scrollbar-color: var(--color-baq-blue-200) transparent;
   }
 
-  h1, h2, h3, h4, .font-brand {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-brand {
     font-family: var(--font-display);
     letter-spacing: -0.015em;
   }
 
-  h1 { font-weight: 700; }
-  h2, h3 { font-weight: 600; }
-  h4 { font-weight: 500; }
+  h1 {
+    font-weight: 700;
+  }
+  h2,
+  h3 {
+    font-weight: 600;
+  }
+  h4 {
+    font-weight: 500;
+  }
 
   /* Números tabulares para códigos DANE, cédulas, métricas y fechas */
-  table, .tabular-nums {
+  table,
+  .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
@@ -218,10 +230,18 @@
     @apply inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold;
     font-family: var(--font-display);
   }
-  .badge-blue   { @apply bg-baq-blue-50 text-baq-blue-600 border border-baq-blue-200; }
-  .badge-green  { @apply bg-baq-green-50 text-baq-green-700; }
-  .badge-yellow { @apply bg-baq-yellow-100 text-baq-blue-600 border border-baq-yellow-400; }
-  .badge-red    { @apply bg-danger-50 text-danger-700 border border-danger-200; }
+  .badge-blue {
+    @apply bg-baq-blue-50 text-baq-blue-600 border border-baq-blue-200;
+  }
+  .badge-green {
+    @apply bg-baq-green-50 text-baq-green-700;
+  }
+  .badge-yellow {
+    @apply bg-baq-yellow-100 text-baq-blue-600 border border-baq-yellow-400;
+  }
+  .badge-red {
+    @apply bg-danger-50 text-danger-700 border border-danger-200;
+  }
 
   /* --- Sidebar Navigation Menu (Fondo Azul Primario #142334) --- */
   .sidebar-nav {

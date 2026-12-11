@@ -23,5 +23,7 @@ const variantClasses: Record<ButtonVariant, string> = {
  * Acepta todas las props nativas de `<button>`.
  */
 export function Button({ variant = 'primary', className, type = 'button', ...props }: ButtonProps) {
-  return <button type={type} className={cn('btn', variantClasses[variant], className)} {...props} />;
+  return (
+    <button type={type} className={cn('btn', variantClasses[variant], className)} {...props} />
+  );
 }

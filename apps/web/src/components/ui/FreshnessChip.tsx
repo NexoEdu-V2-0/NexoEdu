@@ -36,7 +36,11 @@ export function FreshnessChip({ status, className }: FreshnessChipProps) {
 
   return (
     <span
-      className={cn('inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-semibold', classes, className)}
+      className={cn(
+        'inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-semibold',
+        classes,
+        className,
+      )}
       aria-label={`Vigencia: ${label}`}
     >
       <span className={cn('h-2 w-2 rounded-full', dot)} aria-hidden="true" />

@@ -34,8 +34,18 @@ export function Dialog({ open, title, description, children, onClose }: DialogPr
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <button type="button" className="absolute inset-0 bg-baq-blue-900/50" aria-label="Cerrar modal" onClick={onClose} />
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-baq-blue-900/50"
+        aria-label="Cerrar modal"
+        onClick={onClose}
+      />
       <div className="card relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -50,7 +60,14 @@ export function Dialog({ open, title, description, children, onClose }: DialogPr
             onClick={onClose}
             aria-label="Cerrar"
           >
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <svg
+              className="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </Button>

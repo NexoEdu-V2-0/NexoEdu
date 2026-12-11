@@ -27,7 +27,12 @@ export interface TableProps<T> {
  * Tabla base con estilos institucionales.
  * Muestra un mensaje cuando no hay datos.
  */
-export function Table<T>({ columns, rows, rowKey, emptyMessage = 'No hay datos para mostrar.' }: TableProps<T>) {
+export function Table<T>({
+  columns,
+  rows,
+  rowKey,
+  emptyMessage = 'No hay datos para mostrar.',
+}: TableProps<T>) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-border-subtle bg-white">
       <table className="min-w-full text-left text-sm">
@@ -87,7 +92,11 @@ export function TablePagination({ page, totalPages, onPageChange }: TablePaginat
         <Button variant="outline" onClick={() => onPageChange(page - 1)} disabled={page <= 1}>
           Anterior
         </Button>
-        <Button variant="outline" onClick={() => onPageChange(page + 1)} disabled={page >= totalPages}>
+        <Button
+          variant="outline"
+          onClick={() => onPageChange(page + 1)}
+          disabled={page >= totalPages}
+        >
           Siguiente
         </Button>
       </div>
