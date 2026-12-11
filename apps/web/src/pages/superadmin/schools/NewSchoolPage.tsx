@@ -61,7 +61,7 @@ export function NewSchoolPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl p-4">
+    <div className="mx-auto w-full max-w-xl">
       <Card>
         <CardHeader>
           <CardTitle>Registrar colegio</CardTitle>
@@ -164,6 +164,6 @@ export function NewSchoolPage() {
           )}
         </CardContent>
       </Card>
-    </main>
+    </div>
   );
 }
