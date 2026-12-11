@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { Public } from '../common/decorators/public.decorator';
 import { CorePrismaService } from '../core/prisma/core-prisma.service';
 
 /** Respuesta del endpoint de salud (es una clase para que Swagger la documente). */
@@ -25,6 +26,7 @@ export class HealthController {
    * Siempre responde 200 si la API está viva, e informa aparte si la base
    * responde. Así un problema de la base no reinicia la API en bucle.
    */
+  @Public()
   @Get()
   @ApiOperation({ summary: 'Estado de la API y de la base de datos' })
   @ApiOkResponse({ type: HealthResponse })
