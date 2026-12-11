@@ -6,6 +6,7 @@ import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { LoginPage } from '@/pages/public/LoginPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
+import { SchoolDetailPage } from '@/pages/superadmin/schools/SchoolDetailPage';
 import { NewSchoolPage } from '@/pages/superadmin/schools/NewSchoolPage';
 import { SchoolsPage } from '@/pages/superadmin/schools/SchoolsPage';
 import { RequireAuth } from '@/routes/RequireAuth';
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
             children: [
               { path: '/superadmin/schools', element: <SchoolsPage /> },
               { path: '/superadmin/schools/new', element: <NewSchoolPage /> },
+              { path: '/superadmin/schools/:id', element: <SchoolDetailPage /> },
             ],
           },
           {
