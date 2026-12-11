@@ -30,7 +30,7 @@ La clasificación describe la correspondencia conceptual, no una migración auto
 
 ## 2. Revisión de reglas de negocio v1
 
-La v1 enumera RN-001 a RN-045, pero **RN-042 no aparece en el documento consultado**. Se conserva como no localizada y no se reconstruye por inferencia. “Vigente” indica que el principio sigue en v2; “adaptada” indica que cambió su implementación o alcance; “no vigente” indica que la solución v2 no mantiene esa regla como estaba formulada.
+La v1 enumera RN-001 a RN-045, pero **RN-042 no existe**: fue un salto en la numeración de la v1 (confirmado por Habith el 11 dic 2026), no una regla perdida. “Vigente” indica que el principio sigue en v2; “adaptada” indica que cambió su implementación o alcance; “no vigente” indica que la solución v2 no mantiene esa regla como estaba formulada.
 
 | Regla | Estado en v2 | Dónde se refleja / observación |
 |---|---|---|
@@ -75,7 +75,7 @@ La v1 enumera RN-001 a RN-045, pero **RN-042 no aparece en el documento consulta
 | RN-039 | Vigente, adaptada | Unicidad de valores de catálogo mediante claves naturales/constraints según el catálogo. |
 | RN-040 | Adaptada | UUID general; excepción explícita de catálogos con clave natural o `smallint`. |
 | RN-041 | Vigente | Campos esenciales no nulos según contrato; nulabilidad específica debe respetar §3. |
-| RN-042 | No localizada | No se encontró RN-042 en el documento de reglas v1 consultado. Requiere confirmar si existe otra fuente. |
+| RN-042 | No existe | Salto en la numeración de la v1; no hay regla que portar. |
 | RN-043 | Vigente, adaptada | Creador y entidad beneficiaria son conceptos distintos; creador se identifica por usuario. |
 | RN-044 | Vigente, adaptada | Alcance distrital por localidad/tenant permite resolver colegios sin almacenar cada uno como scope. |
 | RN-045 | Vigente | Autorización pertenece al backend; la BD mantiene integridad y relaciones. |
@@ -503,7 +503,7 @@ erDiagram
 
 1. Los tipos SQL exactos de columnas no descritos en `contratos.md §3` deben confirmarse al crear/consultar los schemas Prisma y migraciones.
 2. `notifications` y `tenant_access_sessions` siguen pendientes de definición en sus respectivos sprints (S3 y S4); sus columnas y relaciones se documentarán cuando el equipo las especifique. `district_campaigns` se representa con los atributos de campaña distrital indicados en la ficha de indicadores.
-3. RN-042 no aparece en el documento v1 consultado. Se requiere confirmar con el equipo si existe otra versión de las reglas.
+3. ~~RN-042~~ Resuelto (11 dic): no existió, fue un salto en la numeración de la v1.
 4. La ubicación de `tenants` se normaliza: solo almacena `neighborhood_id` (no nulo); la localidad se obtiene a través de `neighborhoods.locality_id`. En `students` se conservan `locality_id` y `neighborhood_id`, porque el barrio de residencia puede ser nulo; la coherencia la valida `CatalogService.assertValid`.
 5. La carga masiva cruza Core y tenant; el diseño transaccional pertenece a HU-38 y no se decide en este ERD.
-6. El grado `0` (Transición) del catálogo `grades` está pendiente de decisión del equipo.
+6. ~~Grado 0~~ Resuelto (11 dic): el catálogo `grades` cubre de 1.° a 11.°; Transición queda fuera del alcance.
