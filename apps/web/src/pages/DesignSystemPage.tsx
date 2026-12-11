@@ -289,7 +289,7 @@ export function DesignSystemPage() {
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <CampaignCard
-              status="active"
+              status="ACTIVE"
               title="Campaña de lectura crítica"
               description="Fomento de lectura crítica en grados 6° a 11° en instituciones oficiales del Distrito."
               imageUrl="/nexoedu-isotipo-color.svg"
@@ -302,7 +302,8 @@ export function DesignSystemPage() {
               onClick={() => toast('Campaña: Lectura crítica (demo)')}
             />
             <CampaignCard
-              status="scheduled"
+              status="ACTIVE"
+              isUpcoming
               title="Caracterización Egresados"
               description="Seguimiento de inserción universitaria y laboral para promociones 2023–2025."
               footerText="Inicia 15 Ene 2027"
@@ -310,12 +311,19 @@ export function DesignSystemPage() {
               onClick={() => toast('Campaña: Caracterización Egresados (demo)')}
             />
             <CampaignCard
-              status="finished"
+              status="CLOSED"
               title="Actualización de datos 2025"
               description="Consolidación de datos de contacto y acudientes del cierre del año lectivo 2025."
               footerText="100% completada"
               footerTextClassName="text-baq-green-600"
               onClick={() => toast('Campaña: Actualización de datos 2025 (demo)')}
+            />
+            <CampaignCard
+              status="DRAFT"
+              title="Encuesta de transporte escolar"
+              description="Borrador de campaña institucional; todavía no la ven los estudiantes."
+              footerText="Sin publicar"
+              onClick={() => toast('Campaña: Encuesta de transporte (demo)')}
             />
           </div>
         </section>

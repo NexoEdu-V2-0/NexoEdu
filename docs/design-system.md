@@ -111,7 +111,7 @@ Los componentes base están en `apps/web/src/components/ui/`. Se adaptan a los t
 | `Select` | `Select.tsx` | Selector con opciones y placeholder; soporta `hasError`. |
 | `Card` | `Card.tsx` | Contenedor base (`card`, `interactive`, `institutional`). |
 | `InfoCard` | `InfoCard.tsx` | Card compacta para metadatos (ícono + etiqueta + valor). |
-| `CampaignCard` | `CampaignCard.tsx` | Card de campaña (portada, estado, descripción, pie). |
+| `CampaignCard` | `CampaignCard.tsx` | Card de campaña (portada, estado, descripción, pie). Recibe `status` con el enum del contrato (`DRAFT`, `ACTIVE`, `CLOSED`) y `isUpcoming` para mostrar "Programada" cuando una campaña activa aún no inicia. |
 | `Badge` | `Badge.tsx` | Etiqueta de estado/categoría. |
 | `FreshnessChip` | `FreshnessChip.tsx` | Vigencia de dato (`GREEN`, `YELLOW`, `RED`) con texto + color. |
 | `Table` / `TablePagination` | `Table.tsx` | Tabla base y paginación. |
