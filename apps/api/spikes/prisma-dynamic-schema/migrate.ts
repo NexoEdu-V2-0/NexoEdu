@@ -12,6 +12,9 @@ import path from 'node:path';
 import { SPIKE_SCHEMAS, check, createCoreClient, requireEnv } from './lib';
 
 const CONFIG = path.join(__dirname, 'prisma.config.ts');
+// Llamamos al CLI de Prisma con el mismo Node que corre este script. Si
+// llamáramos a `pnpm` directo, en Windows falla (allá el ejecutable es pnpm.cmd).
+const PRISMA_CLI = require.resolve('prisma/build/index.js');
 
 /**
  * Agrega `schema=<schema>` a una URL de Postgres respetando los parámetros
@@ -25,7 +28,7 @@ function withSchema(url: string, schema: string): string {
 
 /** Corre `prisma migrate deploy` contra un schema y devuelve lo que imprimió. */
 function migrateDeploy(directUrl: string, schema: string): string {
-  return execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy', '--config', CONFIG], {
+  return execFileSync(process.execPath, [PRISMA_CLI, 'migrate', 'deploy', '--config', CONFIG], {
     env: { ...process.env, SPIKE_MIGRATE_URL: withSchema(directUrl, schema) },
     encoding: 'utf8',
   });
