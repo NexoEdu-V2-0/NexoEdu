@@ -12,6 +12,7 @@
     "db:migrate:core:dev": "prisma migrate dev --config prisma.core.config.ts",
     "db:seed": "tsx prisma/seed/seed.ts",
     "test": "vitest run",
+    "test:e2e": "vitest run --config test/vitest.e2e.config.ts",
     "lint": "eslint src"
   },
   "dependencies": {
