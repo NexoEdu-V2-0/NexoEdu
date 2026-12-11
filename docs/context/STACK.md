@@ -7,6 +7,7 @@
 | Base de datos | PostgreSQL, una base: `public` + un schema por institución | Definido (PDF) |
 | API | REST + Swagger/OpenAPI, bearer auth, header `X-Tenant-Id` como selector | Definido (PDF) |
 | Auth | JWT de vida corta + refresh token rotatorio y revocable, Argon2id. MFA del superadmin pendiente (HU-17, hoy Could) | Definido (PDF); MFA por decidir |
+| Cookie de sesión | `cookie-parser` (middleware oficial de Express) solo en `POST /auth/refresh` para leer `nx_refresh`; Express 5 no interpreta cookies solo. No cambia el contrato de la cookie (`contratos.md §5`) | Aprobado (11 dic, Habith) |
 | Colas | BullMQ + Redis para importaciones, exportaciones y agregación de métricas. En pruebas, Redis en Render Key Value | Propuesto (PDF); Render Key Value aprobado (9 dic) |
 | Correo | Brevo por API HTTP (gratis, 300 correos/día), cambiable por variables de entorno; Render Free bloquea SMTP | Definido (8 dic) |
 | Frontend | React + Vite (SPA) con React Router, TanStack Query, react-hook-form + zod y Tailwind v4, desplegado en Vercel | Definido (9 dic, ADR 0011) |
