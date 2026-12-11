@@ -9,7 +9,7 @@
   </read-first>
 
   <tasks>
-    <task order="1" id="T1.1" story="HU-18 (parte 1)" jira="NEXOEDU-30" branch="feat/30-request-context" pr-title="feat(api): add request context with correlation id [NEXOEDU-30]" due="2026-12-14 mediodía">
+    <task order="1" id="T1.1" status="done" story="HU-18 (parte 1)" jira="NEXOEDU-30" branch="feat/30-request-context" pr-title="feat(api): add request context with correlation id [NEXOEDU-30]" due="2026-12-14 mediodía">
       <goal>PR pequeño y rápido: Habith y Daniel lo necesitan el mismo lunes.</goal>
       <steps>
         <step>src/common/context/request-context.ts con AsyncLocalStorage y la interfaz exacta de contratos.md §5.2 (get, getUserOrThrow, getTenantOrThrow).</step>
@@ -18,7 +18,7 @@
       <tests>Dos peticiones simultáneas no comparten contexto; cabecera inválida genera un UUID nuevo.</tests>
       <handoff>Avisar a Jorge en cuanto se mergee (HU-12 lo usa).</handoff>
     </task>
-    <task order="2" id="T1.3" story="HU-10" jira="NEXOEDU-22" points="5" branch="feat/22-login-jwt-refresh" pr-title="feat(api): add login with jwt and rotating refresh token [NEXOEDU-22]" due="2026-12-15">
+    <task order="2" id="T1.3" status="done" story="HU-10" jira="NEXOEDU-22" points="5" branch="feat/22-login-jwt-refresh" pr-title="feat(api): add login with jwt and rotating refresh token [NEXOEDU-22]" due="2026-12-15">
       <goal>Login seguro con access token corto en memoria del front y refresh rotatorio y revocable en cookie.</goal>
       <depends-on>T1.1 (tuya) para auditar con IP y correlationId.</depends-on>
       <steps>
@@ -85,5 +85,13 @@
       <handoff>Avisar a Oscar (hace el front de HU-23).</handoff>
     </task>
   </tasks>
+  <coordination updated="2026-12-11" source="docs/plans/sprint-1.md#dependencias-y-coordinación-actualizado-el-11-dic">
+    <starts>T1.4 ya: no espera a nadie (T1.1 y T1.3 están en develop).</starts>
+    <order>T1.4 (lun 14) → T1.6 (PR mié 16) → T1.8 back sin provisioning (mié 16) → T1.13 back y ProvisioningService (jue 17) → PR de T1.13 back y de T1.8 back (vie 18).</order>
+    <waits-for task="T1.8 back" on="T1.5 y T1.7 de Jorge">Mientras tanto: TenantsModule, POST /tenants, MailService, OneTimeTokenService, auditoría y T1.13 back. ProvisioningService se programa contra la interfaz de TenantMigrator (contratos.md §7) con TODO(T1.5) hasta que T1.5 esté en develop.</waits-for>
+    <waits-for task="T1.13 back (studentCount)" on="T1.7 de Jorge">Dejar TODO(T1.7) si aún no está.</waits-for>
+    <others-wait-for-you>Jorge necesita T1.6 para forCurrentTenant (T1.7) y T1.8 back para los fixtures de T1.9. Oscar necesita T1.13 back y T1.8 back para quitar sus mocks.</others-wait-for-you>
+    <shared>packages/shared/src/tenants.ts ya existe (#53): agrega TenantDetail y UpdateTenantRequest ahí, no crees otro archivo. En app.module.ts solo tu línea; guards como APP_GUARD en tu módulo, no en main.ts. No crees migraciones tenant (son de Jorge); Core no se espera ninguna en S1.</shared>
+  </coordination>
   <do-not-touch>src/tenant-platform/tenant-prisma.factory.ts y migrations/ (Jorge); src/common/filters, throttling y audit (Jorge); apps/web.</do-not-touch>
 </assignment>

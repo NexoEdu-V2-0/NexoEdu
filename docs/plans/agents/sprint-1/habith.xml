@@ -28,4 +28,11 @@
     <item>Cargar en Render y en el environment pruebas: JWT_ACCESS_SECRET, JWT_ISSUER, JWT_AUDIENCE, SEED_SUPERADMIN_*, TRUST_PROXY, WEB_BASE_URL, MAIL_PROVIDER=console.</item>
     <item>Domingo 20: prueba de punta a punta del sprint-1.md, review, retro y PR chore(release): sprint 1 a main.</item>
   </scrum-master>
+  <coordination updated="2026-12-11" source="docs/plans/sprint-1.md#dependencias-y-coordinación-actualizado-el-11-dic">
+    <starts>T1.14 ya: no espera a nadie.</starts>
+    <order>T1.14 (PR jue 17) → T1.15 (vie 18) → T1.16 sesión (sáb 19) → release (dom 20).</order>
+    <waits-for task="T1.15 (imágenes fijas)" on="T1.5 de Jorge">Jorge toca Dockerfile, docker-compose.yml y deploy-api.yml primero.</waits-for>
+    <waits-for task="T1.15 (e2e obligatorio)" on="T1.9 de Jorge">Marcar e2e como check requerido solo después de mergear T1.9; antes bloquearía todos los PR.</waits-for>
+    <others-wait-for-you>Revisión: primero los PR de la ruta crítica (T1.5, T1.6, T1.7, T1.8 back). Secretos de Render (JWT_ACCESS_SECRET, SEED_SUPERADMIN_*) antes del miércoles 16 para la prueba de cookie.</others-wait-for-you>
+  </coordination>
 </assignment>
