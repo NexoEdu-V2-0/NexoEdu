@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import {
+  PROVISIONING_REFETCH_MS,
+  TENANTS_PAGE_SIZE,
+  parseTenantListParams,
+  provisioningRefetchInterval,
+  totalPages,
+  updateListSearch,
+} from './tenants.rules';
+
+describe('provisioningRefetchInterval', () => {
+  it('refresca cada 3 s solo mientras el colegio está en PROVISIONING', () => {
+    expect(provisioningRefetchInterval('PROVISIONING')).toBe(PROVISIONING_REFETCH_MS);
+    expect(PROVISIONING_REFETCH_MS).toBe(3000);
+  });
+
+  it.each(['ACTIVE', 'ERROR', 'INACTIVE', undefined] as const)('no refresca con %s', (status) => {
+    expect(provisioningRefetchInterval(status)).toBe(false);
+  });
+});
+
+describe('parseTenantListParams', () => {
+  it('sin parámetros pide la primera página', () => {
+    expect(parseTenantListParams(new URLSearchParams())).toEqual({
+      page: 1,
+      pageSize: TENANTS_PAGE_SIZE,
+    });
+  });
+
+  it('lee página, búsqueda, estado y localidad', () => {
+    const search = new URLSearchParams('page=3&search=%20prado%20&status=ERROR&localityId=5');
+    expect(parseTenantListParams(search)).toEqual({
+      page: 3,
+      pageSize: TENANTS_PAGE_SIZE,
+      search: 'prado',
+      status: 'ERROR',
+      localityId: 5,
+    });
+  });
+
+  it('ignora valores que no tienen sentido', () => {
+    const search = new URLSearchParams('page=-2&search=%20&status=BORRADO&localityId=abc');
+    expect(parseTenantListParams(search)).toEqual({ page: 1, pageSize: TENANTS_PAGE_SIZE });
+  });
+});
+
+describe('updateListSearch', () => {
+  it('cambia el filtro y vuelve a la página 1', () => {
+    const next = updateListSearch(new URLSearchParams('page=4&status=ACTIVE'), {
+      localityId: '2',
+    });
+    expect(next.toString()).toBe('status=ACTIVE&localityId=2');
+  });
+
+  it('quita el filtro cuando llega vacío', () => {
+    const next = updateListSearch(new URLSearchParams('search=demo&status=ACTIVE'), {
+      search: '',
+    });
+    expect(next.toString()).toBe('status=ACTIVE');
+  });
+});
+
+describe('totalPages', () => {
+  it('redondea hacia arriba y nunca da menos de 1', () => {
+    expect(totalPages(41, 20)).toBe(3);
+    expect(totalPages(40, 20)).toBe(2);
+    expect(totalPages(0, 20)).toBe(1);
+  });
+});

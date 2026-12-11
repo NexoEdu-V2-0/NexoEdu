@@ -1,0 +1,109 @@
+import { TenantStatus } from '@nexoedu/shared';
+import type { TenantListParams } from './types';
+
+/** Colegios por página en la lista del superadmin. */
+export const TENANTS_PAGE_SIZE = 20;
+
+/** Cada cuánto refrescamos el detalle mientras el colegio se está preparando. */
+export const PROVISIONING_REFETCH_MS = 3000;
+
+/** Texto en español de cada estado, para el chip y el filtro. */
+export const TENANT_STATUS_LABELS: Record<TenantStatus, string> = {
+  PROVISIONING: 'Preparando',
+  ACTIVE: 'Activo',
+  ERROR: 'Con error',
+  INACTIVE: 'Inactivo',
+};
+
+/**
+ * Decide si el detalle de un colegio se debe refrescar solo.
+ *
+ * Mientras está en `PROVISIONING` el schema se crea por detrás y el estado
+ * cambia sin que la persona haga nada; en cualquier otro estado ya no hay nada
+ * que esperar.
+ *
+ * @param status Estado actual del colegio, o `undefined` si aún no cargó.
+ * @returns Milisegundos entre refrescos, o `false` para no refrescar.
+ */
+export function provisioningRefetchInterval(status: TenantStatus | undefined): number | false {
+  return status === TenantStatus.PROVISIONING ? PROVISIONING_REFETCH_MS : false;
+}
+
+/**
+ * Arma los filtros de la lista a partir de la URL (`?page=2&status=ERROR…`).
+ *
+ * La URL la puede escribir cualquiera, así que lo que no tenga sentido (una
+ * página negativa, un estado que no existe) se ignora en vez de mandarlo a la API.
+ *
+ * @param search Parámetros de la URL actual.
+ * @returns Filtros listos para `useTenants`.
+ */
+export function parseTenantListParams(search: URLSearchParams): TenantListParams {
+  const params: TenantListParams = {
+    page: toPositiveInt(search.get('page')) ?? 1,
+    pageSize: TENANTS_PAGE_SIZE,
+  };
+
+  const text = search.get('search')?.trim();
+  if (text) params.search = text;
+
+  const status = search.get('status');
+  if (isTenantStatus(status)) params.status = status;
+
+  const localityId = toPositiveInt(search.get('localityId'));
+  if (localityId) params.localityId = localityId;
+
+  return params;
+}
+
+/**
+ * Cambia uno o varios filtros de la URL y vuelve a la página 1, porque con
+ * otros filtros la página en la que estaba puede ya no existir.
+ *
+ * @param current Parámetros de la URL actual (no se modifican).
+ * @param changes Filtro → valor nuevo; `null` o `''` lo quita.
+ * @returns Parámetros nuevos para `setSearchParams`.
+ */
+export function updateListSearch(
+  current: URLSearchParams,
+  changes: Record<string, string | null>,
+): URLSearchParams {
+  const next = new URLSearchParams(current);
+  next.delete('page');
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) next.set(key, value);
+    else next.delete(key);
+  }
+  return next;
+}
+
+/**
+ * Número de páginas para un total; al menos 1 para que el paginador diga "1 de 1".
+ *
+ * @param total Total de elementos que reporta la API.
+ * @param pageSize Elementos por página.
+ */
+export function totalPages(total: number, pageSize: number): number {
+  return Math.max(1, Math.ceil(total / pageSize));
+}
+
+/**
+ * Fecha corta en español con la zona de Bogotá (la API manda UTC).
+ *
+ * @param iso Fecha en ISO 8601.
+ */
+export function formatTenantDate(iso: string): string {
+  return new Intl.DateTimeFormat('es-CO', {
+    dateStyle: 'medium',
+    timeZone: 'America/Bogota',
+  }).format(new Date(iso));
+}
+
+function toPositiveInt(value: string | null): number | undefined {
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 ? number : undefined;
+}
+
+function isTenantStatus(value: string | null): value is TenantStatus {
+  return value !== null && Object.values<string>(TenantStatus).includes(value);
+}
