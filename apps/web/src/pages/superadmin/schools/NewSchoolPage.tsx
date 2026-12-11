@@ -52,7 +52,6 @@ export function NewSchoolPage() {
     try {
       const tenant = await createTenant.mutateAsync(values);
       toast.success('Colegio registrado; preparando su espacio…');
-      // TODO(T1.13): la página de detalle la hace José.
       navigate(`/superadmin/schools/${tenant.id}`);
     } catch (error) {
       // Aquí cae, por ejemplo, el 409 de un DANE que ya existe.
