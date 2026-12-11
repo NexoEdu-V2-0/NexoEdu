@@ -49,10 +49,12 @@ model Student {
   birthDate        DateTime          @map("birth_date") @db.Date
   genderCode       String            @map("gender_code")
   email            String
+  /// Opcionales: si el colegio no los tiene, el estudiante los completa en las campañas.
   phone            String?
   address          String?
-  localityId       Int?              @map("locality_id") @db.SmallInt
-  neighborhoodId   Int?              @map("neighborhood_id") @db.SmallInt
+  /// Obligatorios: las métricas por localidad y barrio dependen de ellos.
+  localityId       Int               @map("locality_id") @db.SmallInt
+  neighborhoodId   Int               @map("neighborhood_id") @db.SmallInt
   gradeCode        String            @map("grade_code")
   groupName        String?           @map("group_name")
   status           StudentStatus     @default(ACTIVE)
