@@ -31,6 +31,6 @@
   </tasks>
   <scrum-master>
     <item>Hacer cumplir el code freeze del miércoles 6: después solo fix, seguridad y docs.</item>
-    <item>Orden de corte: HU-51 → HU-56 (tabla) → HU-17 → HU-21 → HU-62 (mínima). Nunca: HU-54, 55, 64, 65, 66, 68, 75.</item>
+    <item>Orden de corte: HU-51 → HU-56 (tabla) → HU-17 → HU-21. Nunca: HU-54, 55, 64, 65, 66, 68, 75.</item>
   </scrum-master>
 </assignment>

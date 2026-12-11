@@ -12,6 +12,7 @@
       <steps>
         <step>src/layouts/AppLayout.tsx con &lt;Outlet /&gt;, hijo de RequireAuth en src/router.tsx: sidebar en escritorio, menú desplegable en móvil, cabecera con nombre del colegio y menú de usuario, BrandStripe.</step>
         <step>components/layout/nav-items.ts: un arreglo por rol (SUPER_ADMIN, INSTITUTION_ADMIN, STUDENT) con label en español, href e ícono lucide. Las pantallas futuras solo agregan entradas aquí.</step>
+        <step>Ruta / (hoy la página de estado del esqueleto): solo redirige, sin sesión a /login y con sesión al inicio de su rol. No hay landing pública (HU-62 descartada el 10 dic, contratos.md §5).</step>
         <step>Página de inicio por rol con EmptyState provisional. Si el rol no corresponde a la sección (/admin/* siendo estudiante), redirige a su inicio.</step>
         <step>Mientras no exista la sesión real, usar un usuario falso con TODO(T1.10).</step>
       </steps>

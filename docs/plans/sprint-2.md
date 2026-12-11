@@ -122,7 +122,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 ### T2.17 — HU-41 Modelo de campañas distritales e institucionales (Habith) · NEXOEDU-53 · 3 pts
 
 - **Lunes 21 a miércoles 23.** Bloquea S3 completo.
-- **Cómo:** ADR `0007-campanas.md` partiendo de `contratos.md §3.4`: institucionales en el schema del colegio, distritales en `public.district_campaigns` con alcance, inscripciones siempre en el colegio del estudiante (`campaign_enrollments` con `campaign_origin`), criterios estructurados, campaña Graduados como `is_system` con `system_key='GRADUATES'`, cómo se consolidan las distritales (por métricas, S3). Revisar con Daniel y Jorge el martes 22. Actualizar `contratos.md` si algo cambia.
+- **Cómo:** ADR `0007-campanas.md` partiendo de `contratos.md §3.4`: institucionales en el schema del colegio, distritales en `public.district_campaigns` con alcance, inscripciones siempre en el colegio del estudiante (`campaign_enrollments` con `campaign_origin`), criterios estructurados, campaña Graduados como `is_system_campaign` con `system_key='GRADUATES'`, cómo se consolidan las distritales (por métricas, S3). Revisar con Daniel y Jorge el martes 22. Actualizar `contratos.md` si algo cambia.
 
 ### T2.18 — HU-73 Roles de base de datos con mínimo privilegio (Habith) · NEXOEDU-312 · 3 pts
 
