@@ -517,6 +517,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Jorge/Habith | S2 |
 | 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
 | 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |
+| 0013 | Tipografía y paleta del sistema de diseño (MIV 2024) | HU-58 | Habith/José | S0 |
 
 ---
 

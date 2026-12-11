@@ -13,7 +13,7 @@
       <goal>Identidad visual propia y componentes base reutilizables. Desde S1 nadie crea botones, inputs ni colores fuera de esto.</goal>
       <steps>
         <step>Miércoles 9: DOS propuestas de paleta a partir de la identidad v1 (navy-600 #142334, green-500 #279b48, yellow-400 #ffea00, surface #f8f9fa) con mejores tonalidades; escala 50–950 por color; contraste AA verificado (texto ≥ 4.5:1). Entregar como imagen o página simple. Habith elige el jueves 10.</step>
-        <step>Tailwind v4 en apps/web con el plugin @tailwindcss/vite. Tokens en src/index.css con @theme: colores, tipografías (Fredoka para títulos, Inter para UI, con @fontsource/fredoka y @fontsource/inter), radios, sombras.</step>
+        <step>Tailwind v4 en apps/web con el plugin @tailwindcss/vite. Tokens en src/index.css con @theme: colores, tipografías (Jost para títulos, Source Sans 3 para UI, con @fontsource-variable/jost y @fontsource-variable/source-sans-3; antes Fredoka e Inter, ver ADR 0013), radios, sombras.</step>
         <step>Componente BrandStripe (franja tricolor de Barranquilla).</step>
         <step>Inicializar shadcn/ui con su guía para Vite (alias @/ → src/ en tsconfig.json y vite.config.ts; componentes en src/components/ui) y adaptar a los tokens: Button, Input, Select, Table (con paginación), Dialog, Toaster (sonner), Card, Badge, Skeleton, EmptyState, FormField (label + mensaje de error), FreshnessChip (GREEN/YELLOW/RED con texto, no solo color).</step>
         <step>Props tipadas y JSDoc en español en cada componente propio.</step>

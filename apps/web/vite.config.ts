@@ -1,5 +1,7 @@
 /// <reference types="vitest/config" />
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 
 /**
@@ -16,7 +18,12 @@ export default defineConfig(({ mode }) => {
   const apiUrl = env.API_URL || 'http://localhost:3001';
 
   return {
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+      },
+    },
     // shared viene en CommonJS y está enlazado en el monorepo; sin esto Vite no lo convierte en dev
     optimizeDeps: { include: ['@nexoedu/shared'] },
     server: {
