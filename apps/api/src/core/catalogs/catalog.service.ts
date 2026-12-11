@@ -41,7 +41,7 @@ export class CatalogService {
   async assertValid(codes: CatalogCodes): Promise<void> {
     const errors = findCatalogErrors(await this.getAll(), codes);
     if (errors.length > 0) {
-      // TODO(T1.2): el filtro global de errores completa este cuerpo con correlationId.
+      // El filtro global de errores le agrega el correlationId a este cuerpo.
       throw new BadRequestException({
         statusCode: 400,
         code: ErrorCode.VALIDATION_FAILED,
