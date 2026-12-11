@@ -27,6 +27,14 @@ services:
         sync: false
       - key: SWAGGER_PASSWORD
         sync: false
+      # Render pone un proxy delante de la API: con 1 se lee la IP real del usuario.
+      - key: TRUST_PROXY
+        value: '1'
+      # Límites de peticiones por minuto (HU-12).
+      - key: THROTTLE_LOGIN_PER_MINUTE
+        value: '5'
+      - key: THROTTLE_SENSITIVE_PER_MINUTE
+        value: '10'
       # Valores secretos: Render los pide al crear el servicio y no se guardan en el repo.
       - key: DATABASE_URL
         sync: false

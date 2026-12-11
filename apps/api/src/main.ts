@@ -2,8 +2,10 @@
 import 'dotenv/config';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
-import { isOriginAllowed, loadConfig } from './config/env';
+import { configureApp } from './app.setup';
+import { loadConfig } from './config/env';
 import { SWAGGER_PATH, setupSwagger } from './swagger';
 
 /** Punto de entrada: valida la configuración y levanta el servidor HTTP. */
@@ -11,18 +13,10 @@ async function bootstrap(): Promise<void> {
   // Si falta una variable obligatoria, falla aquí con un mensaje claro.
   const config = loadConfig();
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // CORS: solo los orígenes configurados pueden llamar a la API desde el navegador.
-  app.enableCors({
-    origin: (
-      origin: string | undefined,
-      callback: (error: Error | null, allow?: boolean) => void,
-    ) => {
-      // Peticiones sin origen (curl, health checks, servidor a servidor) se permiten.
-      callback(null, !origin || isOriginAllowed(origin, config.corsOrigins));
-    },
-  });
+  // helmet, trust proxy, CORS, validación y formato de errores (HU-12).
+  configureApp(app, config);
 
   // Documentación Swagger en /docs, solo si SWAGGER_ENABLED lo permite
   // (protegida con usuario y contraseña si se definen SWAGGER_USER y SWAGGER_PASSWORD).
