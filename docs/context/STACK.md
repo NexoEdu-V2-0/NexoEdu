@@ -23,7 +23,7 @@
 |---|---|
 | Node.js | 22 |
 | pnpm | 10.28 (workspaces) |
-| TypeScript | 5.9 |
+| TypeScript | 6.0 |
 | NestJS | 12.6 |
 | Prisma | 7.10.1 con `@prisma/adapter-pg` |
 | React / Vite | 19.3 / 8.4 |
