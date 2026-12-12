@@ -28,6 +28,9 @@ function setup() {
     createWithAdmin: vi.fn().mockResolvedValue(row),
     findSummary: vi.fn().mockResolvedValue({ ...row, status: 'ERROR' }),
     restartProvisioning: vi.fn().mockResolvedValue(row),
+    findPage: vi.fn().mockResolvedValue({ items: [row], total: 41 }),
+    findDetail: vi.fn().mockResolvedValue(null),
+    countStudents: vi.fn().mockResolvedValue(7),
   };
   const catalogs = { assertValid: vi.fn().mockResolvedValue(undefined) };
   const provisioning = {
@@ -119,5 +122,51 @@ describe('TenantsService.retryProvisioning', () => {
     repository.restartProvisioning.mockResolvedValue(null);
     await expect(service.retryProvisioning('t-1')).rejects.toMatchObject({ status: 409 });
     expect(provisioning.provision).not.toHaveBeenCalled();
+  });
+});
+
+describe('TenantsService.list', () => {
+  it('convierte página y tamaño en skip/take y devuelve el total', async () => {
+    const { service, repository } = setup();
+    const page = await service.list({ page: 3, pageSize: 20, sort: '-createdAt', search: '' });
+
+    expect(repository.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 40,
+        take: 20,
+        search: undefined,
+        sort: { field: 'createdAt', direction: 'desc' },
+      }),
+    );
+    expect(page).toMatchObject({ total: 41, page: 3, pageSize: 20, items: [{ id: 't-1' }] });
+  });
+});
+
+describe('TenantsService.getDetail', () => {
+  const detailRow = {
+    ...row,
+    schemaName: 'tenant_0123456789ab',
+    schemaVersion: null,
+    provisioningError: null,
+    memberships: [],
+  };
+
+  it('colegio inexistente → 404', async () => {
+    const { service } = setup();
+    await expect(service.getDetail('no-existe')).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('cuenta los estudiantes en el schema solo si el colegio está ACTIVE', async () => {
+    const { service, repository } = setup();
+    repository.findDetail.mockResolvedValueOnce({ ...detailRow, status: 'ACTIVE' });
+    await expect(service.getDetail('t-1')).resolves.toMatchObject({ studentCount: 7 });
+    expect(repository.countStudents).toHaveBeenCalledWith('tenant_0123456789ab');
+  });
+
+  it('con el colegio en PROVISIONING no toca el schema y devuelve 0', async () => {
+    const { service, repository } = setup();
+    repository.findDetail.mockResolvedValueOnce(detailRow);
+    await expect(service.getDetail('t-1')).resolves.toMatchObject({ studentCount: 0 });
+    expect(repository.countStudents).not.toHaveBeenCalled();
   });
 });

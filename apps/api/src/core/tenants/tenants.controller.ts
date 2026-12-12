@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
@@ -6,12 +6,15 @@ import {
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Role, type TenantSummary } from '@nexoedu/shared';
+import { Role, type PageResult, type TenantDetail, type TenantSummary } from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CreateTenantDto } from './dto/create-tenant.dto';
+import { ListTenantsQueryDto } from './dto/list-tenants-query.dto';
+import { TenantDetailDto, TenantPageDto } from './dto/tenant-detail.dto';
 import { TenantSummaryDto } from './dto/tenant-summary.dto';
 import { TenantsService } from './tenants.service';
 
@@ -48,5 +51,27 @@ export class TenantsController {
   @ApiConflictResponse({ description: 'El colegio ya está listo o se está preparando.' })
   retryProvisioning(@Param('id', ParseUUIDPipe) id: string): Promise<TenantSummary> {
     return this.tenants.retryProvisioning(id);
+  }
+
+  /** Lista de colegios con búsqueda, filtros y paginación en el servidor. */
+  @Get()
+  @ApiOperation({
+    summary: 'Listar colegios',
+    description:
+      'Página de colegios. `search` busca en el nombre o el inicio del DANE; `sort` acepta `campo` o `-campo`.',
+  })
+  @ApiOkResponse({ type: TenantPageDto })
+  @ApiBadRequestResponse({ description: 'Filtros inválidos o campos desconocidos.' })
+  list(@Query() query: ListTenantsQueryDto): Promise<PageResult<TenantSummary>> {
+    return this.tenants.list(query);
+  }
+
+  /** Detalle de un colegio: admins, número de estudiantes y estado del schema. */
+  @Get(':id')
+  @ApiOperation({ summary: 'Ver el detalle de un colegio' })
+  @ApiOkResponse({ type: TenantDetailDto })
+  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
+  getDetail(@Param('id', ParseUUIDPipe) id: string): Promise<TenantDetail> {
+    return this.tenants.getDetail(id);
   }
 }

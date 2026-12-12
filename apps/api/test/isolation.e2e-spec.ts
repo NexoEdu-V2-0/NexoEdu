@@ -189,6 +189,14 @@ describe('Aislamiento entre colegios', () => {
     }
   });
 
+  it('el detalle del superadmin cuenta en cada colegio solo sus propios estudiantes', async () => {
+    const sa = await loginAs(ctx, superAdmin);
+    const detailA = await ctx.api().get(`/tenants/${schoolA.id}`).set('Authorization', sa);
+    const detailB = await ctx.api().get(`/tenants/${schoolB.id}`).set('Authorization', sa);
+    expect(detailA.body.studentCount).toBe(studentsA.length);
+    expect(detailB.body.studentCount).toBe(studentsB.length);
+  });
+
   it('sin sesión no hay datos de ningún colegio (401)', async () => {
     await ctx.api().get('/students').expect(401);
     await ctx.api().get(`/students/${studentsA[0]}`).expect(401);

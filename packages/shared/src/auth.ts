@@ -1,5 +1,21 @@
 import type { Role } from './roles';
 
+/**
+ * Estados de una cuenta. Espeja el enum `UserStatus` de Prisma (contratos §3.1).
+ *
+ * - `PENDING_ACTIVATION`: se creó por invitación y aún no tiene contraseña.
+ * - `ACTIVE`: puede iniciar sesión.
+ * - `DISABLED`: desactivada; no puede iniciar sesión.
+ */
+export const UserStatus = {
+  PENDING_ACTIVATION: 'PENDING_ACTIVATION',
+  ACTIVE: 'ACTIVE',
+  DISABLED: 'DISABLED',
+} as const;
+
+/** Tipo de los valores posibles de {@link UserStatus}. */
+export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];
+
 /** Credenciales que recibe el inicio de sesión. */
 export interface LoginRequest {
   email: string;
