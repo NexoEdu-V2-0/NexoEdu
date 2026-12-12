@@ -48,7 +48,11 @@ services:
       COOKIE_SECURE: 'false'
       PORT: 3001
       DATABASE_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
+      # Desde HU-22 la API crea y migra el schema de cada colegio nuevo.
+      DIRECT_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
       CORS_ORIGINS: http://localhost:3000
+      MAIL_PROVIDER: console
+      WEB_BASE_URL: http://localhost:3000
     ports:
       - '3001:3001'
     depends_on:

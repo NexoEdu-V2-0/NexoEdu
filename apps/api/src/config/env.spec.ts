@@ -10,6 +10,7 @@ import {
   isOriginAllowed,
   loadAuthConfig,
   loadConfig,
+  loadMailConfig,
   loadTenantDbConfig,
   loadThrottleConfig,
 } from './env';
@@ -169,5 +170,32 @@ describe('loadTenantDbConfig', () => {
 
   it('exige DATABASE_URL', () => {
     expect(() => loadTenantDbConfig({})).toThrow(/DATABASE_URL/);
+  });
+});
+
+describe('loadMailConfig', () => {
+  it('en desarrollo usa console y el front local, sin enmascarar', () => {
+    expect(loadMailConfig({})).toEqual({
+      provider: 'console',
+      webBaseUrl: 'http://localhost:3000',
+      maskRecipients: false,
+    });
+  });
+
+  it('quita la barra final de WEB_BASE_URL para no armar enlaces con //', () => {
+    const config = loadMailConfig({ WEB_BASE_URL: 'https://nexoedu.example.co/' });
+    expect(config.webBaseUrl).toBe('https://nexoedu.example.co');
+  });
+
+  it('en producción exige WEB_BASE_URL y enmascara los correos', () => {
+    expect(() => loadMailConfig({ NODE_ENV: 'production' })).toThrow(/WEB_BASE_URL/);
+    const config = loadMailConfig({ NODE_ENV: 'production', WEB_BASE_URL: 'https://a.co' });
+    expect(config.maskRecipients).toBe(true);
+  });
+
+  it('rechaza URLs que no son http(s) y proveedores que aún no existen', () => {
+    expect(() => loadMailConfig({ WEB_BASE_URL: 'javascript:alert(1)' })).toThrow(/http/);
+    expect(() => loadMailConfig({ WEB_BASE_URL: 'no es url' })).toThrow(/WEB_BASE_URL/);
+    expect(() => loadMailConfig({ MAIL_PROVIDER: 'brevo' })).toThrow(/MAIL_PROVIDER/);
   });
 });

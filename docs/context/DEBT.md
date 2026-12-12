@@ -21,4 +21,5 @@
 - Historial académico y auditoría inexistentes (se sobrescribía la misma fila).
 
 ## Deuda de la v2
-- `apps/api/package.json`: `prisma` (el CLI) es devDependency y no llega a la imagen `runtime`. `TenantMigrator.migrateSchema` lo necesita dentro de la API para el provisioning (HU-22). Antes de provisionar en Render hay que decidir si pasa a `dependencies` o si el provisioning deja la migración al runner (HU-08, Habith decide).
+- `apps/api/package.json`: en HU-22 `prisma` (el CLI) pasó de devDependency a `dependencies` para que llegue a la imagen `runtime`, porque `TenantMigrator.migrateSchema` corre dentro de la API al provisionar un colegio. La imagen pesa un poco más (el CLI y sus motores). Si se prefiere una imagen más liviana, la alternativa es que el provisioning deje la migración al runner `db:migrate:tenants`. Pendiente de confirmar con Habith en el PR de HU-22.
+- Provisioning sin cola: `POST /tenants` lanza `ProvisioningService.provision` en el mismo proceso, sin esperarlo. Si la API se reinicia a mitad, el colegio queda en PROVISIONING y el superadmin lo retoma con "Reintentar". En S3 pasa a BullMQ.
