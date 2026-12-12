@@ -4,6 +4,7 @@
   <tasks>
     <task order="1" id="T4.2" story="HU-55" jira="NEXOEDU-67" points="5" branch="feat/67-district-dashboard" pr-title="feat(web): add district superadmin dashboard [NEXOEDU-67]" due="2027-01-06">
       <steps>
+        <step>Antes de empezar: revisar en docs/indicators la sección "cómo se pinta" de cada ficha y tableros.md (HU-52 se cerró sin esa revisión, ver la decisión en su README). Si algo no cuadra, se corrige la ficha en un PR aparte aprobado por Habith, antes del PR de esta historia.</step>
         <step>/superadmin/dashboard (nueva página de inicio del SA) con GET /indicators/district: totales, tabla comparativa por colegio ordenable, barras por localidad y barrio, filtros de campaña y periodo, botón Exportar (T4.6).</step>
         <step>Recharts; Skeleton y EmptyState; espacio para el mapa de Habith.</step>
       </steps>

@@ -6,6 +6,8 @@ import { CorePrismaModule } from '../prisma/core-prisma.module';
 import { UsersRepository } from '../users/users.repository';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { OneTimeTokenRepository } from './one-time-token.repository';
+import { OneTimeTokenService } from './one-time-token.service';
 import { PasswordHasher } from './password-hasher';
 import { RefreshTokenRepository } from './refresh-token.repository';
 import { TokenService } from './token.service';
@@ -35,8 +37,16 @@ import { TokenService } from './token.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PasswordHasher, RefreshTokenRepository, TokenService, UsersRepository],
-  exports: [AuthService, PasswordHasher, TokenService],
+  providers: [
+    AuthService,
+    PasswordHasher,
+    RefreshTokenRepository,
+    TokenService,
+    UsersRepository,
+    OneTimeTokenService,
+    OneTimeTokenRepository,
+  ],
+  exports: [AuthService, PasswordHasher, TokenService, OneTimeTokenService],
 })
 export class AuthModule implements NestModule {
   /** Lee la cookie en la ruta que renueva la sesión. */

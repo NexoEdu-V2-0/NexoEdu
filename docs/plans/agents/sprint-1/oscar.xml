@@ -67,7 +67,9 @@
         <step>features/tenants/api.ts: useTenants(params), useTenant(id), useRetryProvisioning.</step>
         <step>/superadmin/schools: tabla con búsqueda (debounce 300 ms), filtros de estado y localidad, paginación del servidor, chip de estado, botón "Registrar colegio".</step>
         <step>/superadmin/schools/:id: datos, admins, número de estudiantes, versión del schema; "Reintentar" si ERROR; refresco cada 3 s mientras PROVISIONING.</step>
+        <step>Segundo PR (rama feat/35-connect-school-list, cuando el PR de T1.13 back de Daniel esté en develop): en features/tenants/api.ts cambiar los mocks por apiFetch a GET /tenants, GET /tenants/:id y POST /tenants/:id/retry-provisioning; usar TenantDetail de @nexoedu/shared en lugar de la copia de types.ts; borrar mock-tenants.ts y todos los TODO(T1.13). Mantener carga, vacío, error y 360 px.</step>
       </steps>
+      <status updated="2026-12-12">Pantallas con mocks en develop (subtareas NEXOEDU-164 y NEXOEDU-165, Listo). Falta el segundo PR para conectar la API real.</status>
     </task>
     <task order="6" id="T1.e2e" due="2026-12-19">
       <goal>Ejecutar la prueba de punta a punta de sprint-1.md en Vercel + Render y reportar fallos como issues o en el canal.</goal>

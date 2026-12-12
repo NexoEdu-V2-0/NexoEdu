@@ -8,6 +8,9 @@ import { AuthModule } from './core/auth/auth.module';
 import { CorePrismaModule } from './core/prisma/core-prisma.module';
 import { TenantPrismaModule } from './tenant-platform/tenant-prisma.module';
 import { TenantContextModule } from './tenant-platform/tenant-context.module';
+import { MailModule } from './infrastructure/mail/mail.module';
+import { TenantsModule } from './core/tenants/tenants.module';
+import { StudentsModule } from './modules/students/students.module';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 
 /** Módulo raíz: aquí se registran los módulos de la API. */
@@ -23,6 +26,9 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     // Va después de AuthGuardsModule: los APP_GUARD corren en el orden en que se registran
     // sus módulos, y TenantGuard necesita el usuario que deja JwtAuthGuard.
     TenantContextModule,
+    MailModule,
+    TenantsModule,
+    StudentsModule,
   ],
   controllers: [HealthController],
 })

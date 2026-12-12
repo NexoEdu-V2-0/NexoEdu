@@ -43,6 +43,10 @@ services:
       # Valores secretos: Render los pide al crear el servicio y no se guardan en el repo.
       - key: DATABASE_URL
         sync: false
+      # Session pooler (5432). Desde HU-22 la API crea y migra el schema de cada
+      # colegio nuevo, y eso no puede ir por el pooler de transacciones.
+      - key: DIRECT_URL
+        sync: false
       - key: CORS_ORIGINS
         sync: false
       - key: JWT_ACCESS_SECRET
@@ -57,3 +61,9 @@ services:
         value: '7'
       - key: COOKIE_SECURE
         value: 'true'
+      # Correo (HU-22): por ahora la invitación sale en el log de Render.
+      - key: MAIL_PROVIDER
+        value: console
+      # URL del front para los enlaces de los correos.
+      - key: WEB_BASE_URL
+        value: https://nexoedu-ashen.vercel.app

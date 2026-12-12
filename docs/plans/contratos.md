@@ -371,8 +371,8 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-10 | `POST /auth/refresh` | P (cookie) | → `LoginResponse` + cookie rotada |
 | S1 · HU-10 | `POST /auth/logout` | autenticado | → 204, revoca la sesión y borra la cookie |
 | S1 · HU-10 | `GET /me` | autenticado | → `SessionUser {id, email, role, tenantId, tenantName, mustConsent}` |
-| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING) |
-| S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary` |
+| S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING). 409 si el DANE ya existe o si `adminEmail` ya tiene cuenta (el admin de un colegio nuevo siempre es una cuenta nueva, por la regla de una sola membresía activa). Campos extra → 400 (el cliente nunca elige `schemaName`, `slug` ni `status`) |
+| S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary`. Acepta colegios en `ERROR` o en `PROVISIONING` (si la API se reinició a mitad). 409 si está `ACTIVE`/`INACTIVE` o se está preparando en ese momento; 404 si no existe |
 | S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` (el filtro `localityId` se aplica a través de `neighborhoods`) → `PageResult<TenantSummary>` |
 | S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail` (ver §2.3) |
 | S3 · HU-25 | `PATCH /tenants/:id` | SA | `UpdateTenantRequest {name?, neighborhoodId?, address?, phone?, email?, website?, latitude?, longitude?}` → `TenantDetail`. No se pueden cambiar `daneCode`, `slug`, `schemaName` ni `status`. |
@@ -381,8 +381,8 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-14 | `POST /auth/activate` | P | `{token, password}` → `LoginResponse` (entra directo) |
 | S2 · HU-24 | `POST /tenants/:id/admins` · `PATCH /tenants/:id/admins/:userId` · `POST /tenants/:id/admins/:userId/resend-invitation` | SA | alta, activar/desactivar, reenviar |
 | S2 · HU-27 | `POST /students` | IA, T | `CreateStudentRequest` → 201 `StudentDetail` (envía invitación) |
-| S2 · HU-28 | `GET /students` | IA, T | `PageQuery & {grade?, status?, freshness?}` → `PageResult<StudentListItem>` (egresados al final) |
-| S2 · HU-28 | `GET /students/:id` | IA, T | → `StudentDetail` |
+| S2 · HU-28 | `GET /students` | IA, T | `PageQuery & {grade?, status?, freshness?}` → `PageResult<StudentListItem>` (egresados al final). Desde S1 · HU-20 existe una versión mínima para la suite de aislamiento: solo `page` y `pageSize`, y cada item trae `{id, firstNames, lastNames, gradeCode, status}`; HU-28 la amplía sin quitar campos |
+| S2 · HU-28 | `GET /students/:id` | IA, T | → `StudentDetail`. Versión mínima desde S1 · HU-20 con los mismos campos de la lista; 404 si el estudiante no es del colegio |
 | S2 · HU-29 | `PATCH /students/:id` | IA, T | `UpdateStudentAcademicRequest {gradeCode?, status?, groupName?, readyToGraduate?}` → `StudentDetail` |
 | S2 · HU-14 | `POST /students/:id/resend-invitation` | IA, T | → 204 |
 | S2 · HU-30 | `GET /me/student` | ST, T | → `StudentDetail` (propio) |
@@ -424,7 +424,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `MailTemplate` | `'ADMIN_INVITATION' \| 'STUDENT_INVITATION' \| 'PASSWORD_RESET' \| 'CAMPAIGN_CONFIRMATION' \| 'CAMPAIGN_REMINDER' \| 'SECURITY_ALERT'` | S1/S2 | |
 | `OneTimeTokenService` | `issue(userId, purpose, ttl): Promise<string>` (devuelve el token en claro una sola vez; invalida los anteriores del mismo propósito) · `consume(token, purpose): Promise<userId>` | S1 · HU-22 | activación, recuperación |
 | `TenantMigrator` | `migrateSchema(schemaName): Promise<MigrationReport>` · `migrateAll(): Promise<MigrationReport[]>`, con `MigrationReport = { schemaName, result: 'APPLIED' \| 'SKIPPED' \| 'FAILED', appliedMigrations: string[], error: string \| null }`. Si la migración falla, **devuelve** `result: 'FAILED'` (no lanza); solo lanza si el nombre es inválido o ningún colegio tiene ese schema. Se obtiene importando `TenantMigrationsModule` (`src/tenant-platform/migrations/`), que no está en `AppModule` y necesita `DIRECT_URL` | S1 · HU-08 | provisioning, runner CLI |
-| `ProvisioningService` | `provision(tenantId): Promise<void>` idempotente; pasos: `createSchema → migrate → createGraduatesCampaign (vacío; se quita en S3 porque Graduados la crea la migración tenant) → inviteAdmin → markActive` | S1 · HU-22 | tenants |
+| `ProvisioningService` | `provision(tenantId): Promise<void>` idempotente; pasos: `createSchema → migrate → createGraduatesCampaign (vacío; se quita en S3 porque Graduados la crea la migración tenant) → inviteAdmin → markActive`. Nunca lanza: si un paso falla deja `status=ERROR` y en `provisioning_error` un mensaje fijo por paso (`PROVISIONING_ERROR_MESSAGES`, sin SQL ni URLs); el detalle va al log. `inviteAdmin` se salta si el admin ya activó su cuenta o ya tiene un enlace vigente, así el reintento no manda otro correo. Crea el schema con `DIRECT_URL` | S1 · HU-22 | tenants |
 | `CatalogService` | `getAll()` (cacheado en memoria) · `assertValid({documentTypeCode?, genderCode?, gradeCode?, localityId?, neighborhoodId?})` lanza 400 si un código no existe o el barrio no es de la localidad | S0 · HU-07 (Daniel; datos de Oscar) | students, imports, tenants |
 | `StudentIdentityService` | `reserveDocument(tx, {documentNumber, …})` · `isDocumentTaken(documentNumber)` · `findTakenDocuments(numbers[])` | S2 · HU-27 | students, imports |
 | `StudentHistoryService` | `recordChanges(tx, studentId, before, after, source)` usando la función pura `diffStudent(before, after): FieldChange[]` | S2 · HU-29 | students, campaigns, imports |

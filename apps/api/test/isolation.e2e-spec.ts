@@ -1,0 +1,196 @@
+import { randomUUID } from 'node:crypto';
+import { Role } from '@nexoedu/shared';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { TokenService } from '../src/core/auth/token.service';
+import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
+import { cleanUp } from './helpers/db';
+import {
+  createStudent,
+  createSchoolWithAdmin,
+  createSuperAdmin,
+  loginAs,
+  type TestAccount,
+  type TestSchool,
+} from './helpers/fixtures';
+
+/**
+ * Suite de aislamiento entre colegios (HU-20). Es la prueba de la promesa
+ * principal de la arquitectura: un colegio nunca ve datos de otro.
+ *
+ * Usa dos colegios reales (A y B) creados con `POST /tenants`, cada uno con su
+ * schema, su admin y sus estudiantes. Todo PR que toque datos de un colegio
+ * agrega aquí su caso (CONTRIBUTING.md).
+ */
+
+let ctx: TestApp;
+let superAdmin: TestAccount;
+let schoolA: TestSchool;
+let schoolB: TestSchool;
+let adminA: string;
+let adminB: string;
+const studentsA: string[] = [];
+const studentsB: string[] = [];
+
+beforeAll(async () => {
+  ctx = await createTestApp();
+  superAdmin = await createSuperAdmin(ctx);
+  const sa = await loginAs(ctx, superAdmin);
+  [schoolA, schoolB] = await Promise.all([
+    createSchoolWithAdmin(ctx, sa, 'A'),
+    createSchoolWithAdmin(ctx, sa, 'B'),
+  ]);
+  for (let i = 0; i < 3; i++)
+    studentsA.push(await createStudent(ctx, schoolA, { firstNames: `A${i}` }));
+  for (let i = 0; i < 2; i++)
+    studentsB.push(await createStudent(ctx, schoolB, { firstNames: `B${i}` }));
+  adminA = await loginAs(ctx, schoolA.admin);
+  adminB = await loginAs(ctx, schoolB.admin);
+}, 120_000);
+
+afterAll(async () => {
+  try {
+    if (ctx)
+      await cleanUp(
+        ctx,
+        [schoolA?.id, schoolB?.id].filter(Boolean),
+        [superAdmin?.userId].filter(Boolean),
+      );
+  } finally {
+    await closeTestApp(ctx);
+  }
+}, 60_000);
+
+/** Ids de una respuesta de `GET /students`. */
+const idsOf = (body: { items: { id: string }[] }) => body.items.map((s) => s.id).sort();
+
+describe('Aislamiento entre colegios', () => {
+  it('el admin de A solo ve los estudiantes de A (y el de B solo los de B)', async () => {
+    const listA = await ctx.api().get('/students').set('Authorization', adminA).expect(200);
+    expect(idsOf(listA.body)).toEqual([...studentsA].sort());
+    expect(listA.body.total).toBe(studentsA.length);
+
+    const listB = await ctx.api().get('/students').set('Authorization', adminB).expect(200);
+    expect(idsOf(listB.body)).toEqual([...studentsB].sort());
+  });
+
+  it('pedir un estudiante de B con la sesión de A responde 404, no 403', async () => {
+    const response = await ctx
+      .api()
+      .get(`/students/${studentsB[0]}`)
+      .set('Authorization', adminA)
+      .expect(404);
+    expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
+    // Y el mismo id sí existe para su propio colegio.
+    await ctx.api().get(`/students/${studentsB[0]}`).set('Authorization', adminB).expect(200);
+  });
+
+  it('mandar el colegio B por cabecera no cambia de colegio', async () => {
+    const list = await ctx
+      .api()
+      .get('/students')
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .set('X-Tenant-Schema', schoolB.schemaName)
+      .expect(200);
+    expect(idsOf(list.body)).toEqual([...studentsA].sort());
+
+    await ctx
+      .api()
+      .get(`/students/${studentsB[0]}`)
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(404);
+  });
+
+  it('mandar el colegio por query se rechaza (400): la API no acepta ese parámetro', async () => {
+    const response = await ctx
+      .api()
+      .get('/students')
+      .set('Authorization', adminA)
+      .query({ tenantId: schoolB.id })
+      .expect(400);
+    expect(response.body.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('un token válido de A con el colegio de B en sus claims no da acceso a B', async () => {
+    // Simula una sesión vieja o un claim alterado firmado por el servidor:
+    // el colegio sale de la membresía en la base, no del token.
+    const tokens = ctx.app.get(TokenService);
+    const forged = tokens.signAccessToken(
+      {
+        id: schoolA.admin.userId,
+        email: schoolA.admin.email,
+        role: Role.INSTITUTION_ADMIN,
+        tenantId: schoolB.id,
+        tenantName: null,
+        mustConsent: false,
+      },
+      randomUUID(),
+    );
+    await ctx.api().get('/students').set('Authorization', `Bearer ${forged}`).expect(403);
+    await ctx
+      .api()
+      .get(`/students/${studentsB[0]}`)
+      .set('Authorization', `Bearer ${forged}`)
+      .expect(403);
+  });
+
+  it('un token con la firma cambiada se rechaza (401)', async () => {
+    const [header, , signature] = adminA.replace('Bearer ', '').split('.');
+    const payload = Buffer.from(
+      JSON.stringify({ sub: schoolB.admin.userId, role: 'INSTITUTION_ADMIN', tid: schoolB.id }),
+    ).toString('base64url');
+    await ctx
+      .api()
+      .get('/students')
+      .set('Authorization', `Bearer ${header}.${payload}.${signature}`)
+      .expect(401);
+  });
+
+  it('peticiones en paralelo de A y B no se mezclan', async () => {
+    const requests = Array.from({ length: 40 }, (_, i) => (i % 2 === 0 ? 'A' : 'B'));
+    const results = await Promise.all(
+      requests.map(async (school) => {
+        const response = await ctx
+          .api()
+          .get('/students')
+          .set('Authorization', school === 'A' ? adminA : adminB);
+        return { school, status: response.status, ids: idsOf(response.body) };
+      }),
+    );
+    for (const result of results) {
+      expect(result.status).toBe(200);
+      expect(result.ids).toEqual([...(result.school === 'A' ? studentsA : studentsB)].sort());
+    }
+  });
+
+  it('el superadmin no entra a datos de colegio sin acceso contextual (403, llega en S4)', async () => {
+    const sa = await loginAs(ctx, superAdmin);
+    await ctx
+      .api()
+      .get('/students')
+      .set('Authorization', sa)
+      .set('X-Tenant-Id', schoolA.id)
+      .expect(403);
+  });
+
+  it('si el colegio se desactiva, su admin ya no puede iniciar sesión (falla cerrado)', async () => {
+    // Las sesiones ya abiertas caen cuando vence la caché de 30 s del guard
+    // (contratos.md §5.1); aquí probamos lo inmediato: no se abren sesiones nuevas.
+    await ctx.db.tenant.update({ where: { id: schoolB.id }, data: { status: 'INACTIVE' } });
+    try {
+      await ctx
+        .api()
+        .post('/auth/login')
+        .send({ email: schoolB.admin.email, password: schoolB.admin.password })
+        .expect(401);
+    } finally {
+      await ctx.db.tenant.update({ where: { id: schoolB.id }, data: { status: 'ACTIVE' } });
+    }
+  });
+
+  it('sin sesión no hay datos de ningún colegio (401)', async () => {
+    await ctx.api().get('/students').expect(401);
+    await ctx.api().get(`/students/${studentsA[0]}`).expect(401);
+  });
+});

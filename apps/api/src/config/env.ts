@@ -246,3 +246,45 @@ export function loadTenantDbConfig(env: NodeJS.ProcessEnv = process.env): Tenant
     clientCacheSize: readInteger(env, 'TENANT_CLIENT_CACHE_SIZE', 20, 1),
   };
 }
+
+/** Configuración del correo y de los enlaces que van en él (HU-22). */
+export interface MailConfig {
+  /** Adaptador de correo. En S1 solo `console`; smtp y brevo llegan en S2 (HU-49). */
+  provider: 'console';
+  /** URL del front sin `/` final, para armar enlaces como `/activate/<token>`. */
+  webBaseUrl: string;
+  /** En producción el adaptador `console` oculta el correo del destinatario. */
+  maskRecipients: boolean;
+}
+
+/**
+ * Lee MAIL_PROVIDER y WEB_BASE_URL. Fuera de producción WEB_BASE_URL tiene un
+ * valor por defecto (el front local); en producción es obligatoria, porque un
+ * enlace roto en una invitación deja al colegio sin poder entrar.
+ * @throws Error si el proveedor no existe todavía o la URL no es http(s).
+ */
+export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig {
+  const provider = (env.MAIL_PROVIDER ?? 'console').trim();
+  if (provider !== 'console') {
+    throw new Error(`MAIL_PROVIDER "${provider}" no existe todavía: por ahora solo "console"`);
+  }
+
+  const isProduction = env.NODE_ENV === 'production';
+  const rawUrl = env.WEB_BASE_URL?.trim() || (isProduction ? '' : 'http://localhost:3000');
+  if (!rawUrl) throw new Error('Falta la variable de entorno WEB_BASE_URL');
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error(`WEB_BASE_URL no es una URL válida: "${rawUrl}"`);
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new Error('WEB_BASE_URL debe empezar por http:// o https://');
+  }
+
+  return {
+    provider,
+    webBaseUrl: rawUrl.replace(/\/+$/, ''),
+    maskRecipients: isProduction,
+  };
+}

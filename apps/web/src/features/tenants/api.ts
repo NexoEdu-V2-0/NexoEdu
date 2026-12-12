@@ -1,9 +1,4 @@
-import {
-  TenantStatus,
-  type CreateTenantRequest,
-  type PageResult,
-  type TenantSummary,
-} from '@nexoedu/shared';
+import { type CreateTenantRequest, type PageResult, type TenantSummary } from '@nexoedu/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addMockTenant,
@@ -11,6 +6,7 @@ import {
   listMockTenants,
   retryMockProvisioning,
 } from './mock-tenants';
+import { apiFetch } from '@/lib/api/client';
 import { provisioningRefetchInterval } from './tenants.rules';
 import type { TenantDetail, TenantListParams } from './types';
 
@@ -23,18 +19,9 @@ import type { TenantDetail, TenantListParams } from './types';
  * @throws {ApiError} Cuando la API rechaza el alta (por ejemplo 409 si el DANE ya existe).
  */
 export async function createTenant(request: CreateTenantRequest): Promise<TenantSummary> {
-  // TODO(T1.8): usar POST /tenants real:
-  // return apiFetch<TenantSummary>('/tenants', { method: 'POST', json: request });
-  // Mientras Daniel termina el endpoint, devolvemos lo mismo que respondería la API.
-  const tenant: TenantSummary = {
-    id: crypto.randomUUID(),
-    name: request.name,
-    daneCode: request.daneCode,
-    status: TenantStatus.PROVISIONING,
-    locality: { id: 0, name: 'Pendiente' },
-    createdAt: new Date().toISOString(),
-  };
-  // Lo guardamos en la lista simulada para que el detalle al que llevamos exista.
+  const tenant = await apiFetch<TenantSummary>('/tenants', { method: 'POST', json: request });
+  // TODO(T1.13): quitar cuando exista GET /tenants/:id. Mientras tanto el detalle
+  // es simulado, y sin esto el colegio recién creado saldría como "no encontrado".
   addMockTenant(tenant, request.adminEmail);
   return tenant;
 }

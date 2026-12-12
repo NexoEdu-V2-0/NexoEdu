@@ -4,6 +4,7 @@
   <tasks>
     <task order="1" id="T4.1" story="HU-54" jira="NEXOEDU-66" points="5" branch="feat/66-school-admin-dashboard" pr-title="feat(web): add school admin dashboard [NEXOEDU-66]" due="2027-01-05">
       <steps>
+        <step>Antes de empezar: revisar en docs/indicators la sección "cómo se pinta" de cada ficha y tableros.md (HU-52 se cerró sin esa revisión, ver la decisión en su README). Si algo no cuadra, se corrige la ficha en un PR aparte aprobado por Habith, antes del PR de esta historia.</step>
         <step>/admin/dashboard (nueva página de inicio del admin) con GET /indicators/school.</step>
         <step>Tarjetas (estudiantes, egresados, % al día, campañas activas); Recharts: participación por campaña, avance de Graduados, semáforo (dona con colores Y texto), ocupación de egresados. Filtro de periodo 30/90/365 días. Botón Exportar (T4.6).</step>
       </steps>

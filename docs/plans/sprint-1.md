@@ -141,11 +141,15 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 - **Back (Daniel, viernes 18):** `GET /tenants` paginado en servidor con `search` (nombre o DANE), `status`, `localityId`; `GET /tenants/:id` con admins, `studentCount` (cuenta en el schema del colegio con `forSchema`, solo si `ACTIVE`) y `schemaVersion`. Tipos `TenantSummary`, `TenantDetail` en shared.
 - **Front (Oscar):** `/superadmin/schools` (tabla con búsqueda con espera de 300 ms, filtros y paginación del servidor; chip de estado PROVISIONING/ACTIVE/ERROR/INACTIVE; botón "Registrar colegio") y `/superadmin/schools/:id` (datos, admins, número de estudiantes, versión del schema; botón "Reintentar" si `ERROR`). Mientras esté `PROVISIONING`, refresca cada 3 s.
+- **Estado (12 dic, Habith):** el front de Oscar ya está en `develop` con datos simulados (`mock-tenants.ts` y `TODO(T1.13)` en `features/tenants`). Falta el back y conectar el front:
+  1. **Daniel** (subtarea `NEXOEDU-163`, rama `feat/35-school-list-api`): `GET /tenants` y `GET /tenants/:id` en `src/core/tenants` según `contratos.md §6.2`, con `@Roles(SUPER_ADMIN)`, Swagger y capas (controller → service → repository; `studentCount` con `TenantPrismaFactory.forSchema` solo si el colegio está `ACTIVE`). Agrega `TenantDetail` en `packages/shared/src/tenants.ts` con la forma de `contratos.md §2.3`. Pruebas unitarias del servicio y e2e de los dos endpoints (paginación, `search`, `status`, `localityId`, 404 si no existe, 403 si no es superadmin). Al mergear, avisa a Oscar.
+  2. **Oscar** (rama `feat/35-connect-school-list`, después del merge de Daniel): en `features/tenants/api.ts` cambia los mocks por `apiFetch` a `GET /tenants`, `GET /tenants/:id` y `POST /tenants/:id/retry-provisioning` (este ya existe), usa `TenantDetail` de `@nexoedu/shared` en lugar de la copia de `types.ts`, borra `mock-tenants.ts` y todos los `TODO(T1.13)`. Mantiene carga, vacío y error y los 360 px.
 
 ### T1.14 — HU-52 Definición de indicadores (Habith) · NEXOEDU-64 · 3 pts
 
 - **Cómo:** `docs/indicators/README.md` (plantilla) y una ficha por indicador (`docs/indicators/<metric_key>.md`): nombre, `metric_key` (snake_case, será la clave en `*_metrics_daily`), fórmula en palabras y en pseudo-SQL, fuente (tablas), dimensiones (colegio, localidad, barrio, grado, campaña), frecuencia, quién lo ve (SA/IA), cómo se pinta. Indicadores mínimos: `students_total`, `students_by_status`, `freshness_by_light`, `campaign_participation`, `graduates_progress`, `alumni_occupation`. Boceto de los dos tableros (imagen o Excalidraw). Revisar con Jorge (HU-53) y José/Oscar (HU-54/55).
 - **Contrato:** la lista de `metric_key` y dimensiones que consumen HU-53 (S3) y HU-54/55 (S4). Se copia a `contratos.md §3.5`.
+- **Cierre (11 dic, Habith):** cerrada sin la revisión previa con el equipo. Jorge, José y Oscar revisan las fichas al arrancar HU-53, HU-54 y HU-55. Detalle en [`docs/indicators/README.md`](../indicators/README.md).
 
 ### T1.15 — HU-71 Controles de cadena de suministro en CI (Habith) · NEXOEDU-310 · 2 pts
 
