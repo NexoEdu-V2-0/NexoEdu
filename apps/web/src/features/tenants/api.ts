@@ -1,14 +1,8 @@
-import { type CreateTenantRequest, type PageResult, type TenantSummary } from '@nexoedu/shared';
+import type { CreateTenantRequest, PageResult, TenantDetail, TenantSummary } from '@nexoedu/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  addMockTenant,
-  getMockTenant,
-  listMockTenants,
-  retryMockProvisioning,
-} from './mock-tenants';
 import { apiFetch } from '@/lib/api/client';
-import { provisioningRefetchInterval } from './tenants.rules';
-import type { TenantDetail, TenantListParams } from './types';
+import { provisioningRefetchInterval, toTenantListQuery } from './tenants.rules';
+import type { TenantListParams } from './types';
 
 /**
  * Registra un colegio. La API responde 202 con el colegio en `PROVISIONING`
@@ -19,11 +13,7 @@ import type { TenantDetail, TenantListParams } from './types';
  * @throws {ApiError} Cuando la API rechaza el alta (por ejemplo 409 si el DANE ya existe).
  */
 export async function createTenant(request: CreateTenantRequest): Promise<TenantSummary> {
-  const tenant = await apiFetch<TenantSummary>('/tenants', { method: 'POST', json: request });
-  // TODO(T1.13): quitar cuando exista GET /tenants/:id. Mientras tanto el detalle
-  // es simulado, y sin esto el colegio recién creado saldría como "no encontrado".
-  addMockTenant(tenant, request.adminEmail);
-  return tenant;
+  return apiFetch<TenantSummary>('/tenants', { method: 'POST', json: request });
 }
 
 /**
@@ -48,9 +38,7 @@ export function useCreateTenant() {
  * @throws {ApiError} Si la API responde con un error.
  */
 export async function fetchTenants(params: TenantListParams): Promise<PageResult<TenantSummary>> {
-  // TODO(T1.13): usar GET /tenants real. Los nombres de los filtros ya son los del contrato:
-  // return apiFetch(`/tenants?${new URLSearchParams(<params como texto>)}`);
-  return listMockTenants(params);
+  return apiFetch<PageResult<TenantSummary>>(`/tenants?${toTenantListQuery(params)}`);
 }
 
 /**
@@ -60,8 +48,7 @@ export async function fetchTenants(params: TenantListParams): Promise<PageResult
  * @throws {ApiError} 404 si el colegio no existe.
  */
 export async function fetchTenant(id: string): Promise<TenantDetail> {
-  // TODO(T1.13): return apiFetch<TenantDetail>(`/tenants/${id}`);
-  return getMockTenant(id);
+  return apiFetch<TenantDetail>(`/tenants/${encodeURIComponent(id)}`);
 }
 
 /**
@@ -73,8 +60,9 @@ export async function fetchTenant(id: string): Promise<TenantDetail> {
  * @throws {ApiError} 409 si el colegio no está en `ERROR`.
  */
 export async function retryProvisioning(id: string): Promise<TenantSummary> {
-  // TODO(T1.13): return apiFetch<TenantSummary>(`/tenants/${id}/retry-provisioning`, { method: 'POST' });
-  return retryMockProvisioning(id);
+  return apiFetch<TenantSummary>(`/tenants/${encodeURIComponent(id)}/retry-provisioning`, {
+    method: 'POST',
+  });
 }
 
 /**

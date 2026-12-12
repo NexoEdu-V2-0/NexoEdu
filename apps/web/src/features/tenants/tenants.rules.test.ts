@@ -3,6 +3,7 @@ import {
   PROVISIONING_REFETCH_MS,
   TENANTS_PAGE_SIZE,
   parseTenantListParams,
+  toTenantListQuery,
   provisioningRefetchInterval,
   totalPages,
   updateListSearch,
@@ -65,5 +66,19 @@ describe('totalPages', () => {
     expect(totalPages(41, 20)).toBe(3);
     expect(totalPages(40, 20)).toBe(2);
     expect(totalPages(0, 20)).toBe(1);
+  });
+});
+
+describe('toTenantListQuery', () => {
+  it('arma el query string sin los filtros vacíos', () => {
+    expect(toTenantListQuery({ page: 1, pageSize: 20, search: 'prado', status: undefined })).toBe(
+      'page=1&pageSize=20&search=prado',
+    );
+  });
+
+  it('codifica el texto de búsqueda', () => {
+    expect(toTenantListQuery({ page: 1, pageSize: 20, search: 'San José & Cía' })).toBe(
+      'page=1&pageSize=20&search=San+Jos%C3%A9+%26+C%C3%ADa',
+    );
   });
 });

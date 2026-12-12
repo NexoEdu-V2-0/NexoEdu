@@ -1,4 +1,4 @@
-import { TenantStatus } from '@nexoedu/shared';
+import { TenantStatus, type UserStatus } from '@nexoedu/shared';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
@@ -10,11 +10,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRetryProvisioning, useTenant } from '@/features/tenants/api';
 import { TenantStatusBadge } from '@/features/tenants/TenantStatusBadge';
 import { formatTenantDate } from '@/features/tenants/tenants.rules';
-import type { TenantAdmin } from '@/features/tenants/types';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 
-const ADMIN_STATUS_LABELS: Record<TenantAdmin['status'], string> = {
+const ADMIN_STATUS_LABELS: Record<UserStatus, string> = {
   PENDING_ACTIVATION: 'Invitación pendiente',
   ACTIVE: 'Activo',
   DISABLED: 'Desactivado',

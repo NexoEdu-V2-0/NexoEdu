@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TenantDetail } from '@/features/tenants/types';
+import type { TenantDetail } from '@nexoedu/shared';
 import { ApiError } from '@/lib/api/client';
 import { SchoolDetailPage } from './SchoolDetailPage';
 

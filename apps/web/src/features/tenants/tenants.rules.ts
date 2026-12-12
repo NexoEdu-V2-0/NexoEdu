@@ -78,6 +78,20 @@ export function updateListSearch(
 }
 
 /**
+ * Arma el query string de `GET /tenants` con los filtros que tienen valor.
+ *
+ * @param params Filtros de la lista.
+ * @returns Texto listo para poner después de `?`, por ejemplo `page=1&pageSize=20&status=ERROR`.
+ */
+export function toTenantListQuery(params: TenantListParams): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') query.set(key, String(value));
+  }
+  return query.toString();
+}
+
+/**
  * Número de páginas para un total; al menos 1 para que el paginador diga "1 de 1".
  *
  * @param total Total de elementos que reporta la API.
