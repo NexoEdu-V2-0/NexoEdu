@@ -45,7 +45,9 @@ o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
 `.github/workflows/deploy-api.yml` se ejecuta con cada push a `develop` que toque la API:
 
 1. `pnpm --filter api db:migrate:core` (`prisma migrate deploy` del schema `public`) aplica las migraciones pendientes con `DIRECT_URL`.
-2. Si todo salió bien, llama al Deploy Hook de Render, que construye la imagen y la publica.
+2. `pnpm --filter api db:seed` carga los catálogos (idempotente).
+3. `pnpm --filter api db:migrate:tenants` aplica las migraciones pendientes al schema de cada colegio (ACTIVE, PROVISIONING y ERROR) y muestra una tabla con el resultado de cada uno. Si un colegio falla, el paso falla (después de intentar con todos) y no se despliega. Tiene un candado: si otra ejecución está corriendo, espera 10 s y sale con error.
+4. Si todo salió bien, llama al Deploy Hook de Render, que construye la imagen y la publica.
 
 En Render el auto-deploy está **apagado** a propósito: si Render desplegara solo,
 la API nueva podría arrancar antes de que existan las tablas que necesita.
@@ -109,7 +111,8 @@ Sin cambiar código:
 
 1. Base: `pg_dump` de Supabase y `pg_restore` en su PostgreSQL (todos los schemas).
 2. Migraciones: `docker build -f apps/api/Dockerfile --target migrator -t nexoedu-migrate .`
-   y correrla con `DIRECT_URL`.
+   y correrla con `DIRECT_URL` (y `SEED_SUPERADMIN_*` si aplica). Corre `scripts/migrate-all.sh`:
+   migraciones Core, seed y migraciones de cada colegio, en ese orden.
 3. API y web: construir las imágenes con sus Dockerfiles y correrlas con sus variables.
    La imagen de la web es nginx con el build de Vite: sirve la app en el puerto 3000 y
    reenvía `/api/` a la URL de `API_URL` (por ejemplo `http://api:3001`, sin barra final).

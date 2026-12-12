@@ -206,3 +206,18 @@ export function loadSeedConfig(env: NodeJS.ProcessEnv = process.env) {
   }
   return { url, superadmin: email && password ? { email, password } : null };
 }
+
+/**
+ * Configuración de las migraciones de los colegios (HU-08): la usan el runner
+ * `db:migrate:tenants` y TenantMigrator dentro de la API (provisioning).
+ *
+ * Usa DIRECT_URL y no DATABASE_URL porque `prisma migrate` y el candado del
+ * runner (`pg_advisory_lock`) necesitan una conexión de sesión que dure toda la
+ * ejecución; el pooler de transacciones las corta entre consultas (ADR 0006).
+ * @throws Error si falta DIRECT_URL.
+ */
+export function loadMigrationConfig(env: NodeJS.ProcessEnv = process.env): { directUrl: string } {
+  const directUrl = env.DIRECT_URL;
+  if (!directUrl) throw new Error('Falta la variable de entorno DIRECT_URL');
+  return { directUrl };
+}

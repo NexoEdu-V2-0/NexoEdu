@@ -1,8 +1,9 @@
 name: Deploy API (pruebas)
 
 # Despliega la API del entorno de pruebas en dos pasos, en este orden:
-#   1. Aplica las migraciones de Prisma a la base (Supabase) y carga los catálogos.
-#   2. Si salieron bien, pide a Render que despliegue la nueva versión.
+#   1. Aplica las migraciones Core a la base (Supabase), carga los catálogos y
+#      aplica las migraciones de cada colegio (schemas tenant_<hex>).
+#   2. Si todo salió bien, pide a Render que despliegue la nueva versión.
 # Así la API nueva nunca arranca contra una base sin sus tablas.
 on:
   push:
@@ -58,6 +59,13 @@ jobs:
         run: |
           pnpm --filter api db:generate
           pnpm --filter api db:seed
+
+      # Después de Core y el seed: el runner lee public.tenants para saber qué
+      # colegios migrar. Si algún colegio falla, el paso falla y Render no despliega.
+      - name: Apply tenant migrations
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: pnpm --filter api db:migrate:tenants
 
       - name: Trigger Render deploy
         env:
