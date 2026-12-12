@@ -22,7 +22,7 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
-    # Igual que en Docker: un salto de versión mayor (TypeScript 6, @types/node 26)
+    # Igual que en Docker: un salto de versión mayor (TypeScript 7, @types/node 26)
     # rompe cosas o no corresponde a nuestro Node 22, así que se decide en equipo.
     ignore:
       - dependency-name: '*'

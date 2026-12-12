@@ -65,6 +65,7 @@ const taken = await this.identity.findTakenDocuments(numbers);]]></good>
 // adivinar qué ids existen preguntando por los de otros.]]></good>
     </comment-examples>
     <rule>Código simple: funciones cortas, nombres claros, sin abstracciones genéricas, sin patrones avanzados innecesarios, sin any (usa unknown y valida).</rule>
+    <rule>TypeScript 6.0, no 7. En tsconfig: moduleResolution bundler o nodenext (nunca node/node10), sin baseUrl (alias en paths), sin ignoreDeprecations, outFile ni target es5, y types declarados a mano. namespace en vez de module Foo {}; imports JSON con with { type: 'json' }.</rule>
     <rule>Base de datos: snake_case con @@map/@map; modelos Prisma en PascalCase; JSON de la API en camelCase; fechas ISO 8601 en UTC; IDs uuid.</rule>
     <rule>Prettier y ESLint del repo sin desactivar reglas. pnpm lint, pnpm typecheck, pnpm test y pnpm build deben pasar en local antes del PR.</rule>
   </code-style>

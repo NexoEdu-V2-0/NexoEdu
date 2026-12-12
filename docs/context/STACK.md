@@ -33,6 +33,18 @@
 
 El spike de schemas dinámicos (Anexo B del PDF) confirma si esta versión de Prisma sirve para el patrón de tenants.
 
+## Soporte de versiones (revisado el 12 dic 2026)
+Antes de entregar a la Alcaldía, todo debe quedar en una versión con soporte vigente. El plan está en Jira (NEXOEDU-403).
+
+| Herramienta | Soporte hasta | Plan |
+|---|---|---|
+| Node.js 22 | 30 abr 2027 (ya solo parches de seguridad) | Pasar a Node 24 (soporte hasta 30 abr 2028) en S2, NEXOEDU-406 |
+| TypeScript 6.0 | Rama actual de 6.x | TS 7 cuando typescript-eslint lo soporte, no antes |
+| PostgreSQL 17 | Nov 2029 | Sin cambios; Supabase ya está en 17 |
+| nginx (imagen de la web) | Sale un parche casi cada mes | Mantener la imagen al día, NEXOEDU-405 |
+
+`@types/node` va siempre con el mismo major que Node (por eso no se sube a 26 mientras estemos en 22 o 24).
+
 ## Pendiente de fijar
 - Estilos del frontend: la v1 usaba Tailwind v4 con tokens propios; la idea es conservar esa identidad visual.
 
