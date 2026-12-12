@@ -251,7 +251,7 @@ José está incapacitado; al volver coordina con Habith y Oscar antes de tomar a
 - [x] Front: `apiFetch`, sesión, `RequireAuth`, layout por rol con `nav-items.ts`, pantallas de colegios.
 - [x] Fichas de indicadores y lista de `metric_key`.
 
-Verificado el 12 dic contra `develop` (458b5c1): todos los entregables están mergeados y el CI (incluido el job `e2e`) está en verde. Falta la prueba de punta a punta del domingo 20 y la sesión del modelo de amenazas (T1.16).
+Verificado el 12 dic contra `develop` (458b5c1): todos los entregables están mergeados y el CI (incluido el job `e2e`) está en verde. La prueba de punta a punta pasó el 12 dic (los 5 pasos, con los colegios Demo A y Demo B en `ACTIVE`) y la sesión del modelo de amenazas (T1.16) ya se hizo. Sprint cerrado: pasa a `main` con el PR `chore(release): sprint 1`.
 
 ## Riesgos
 
