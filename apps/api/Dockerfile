@@ -6,7 +6,7 @@
 #   migrator -> prepara la base: migraciones Core, seed y migraciones de colegios (paso de despliegue aparte)
 #   runtime  -> imagen final, liviana y sin root (la que corre Render o la Alcaldía)
 
-FROM node:22-alpine AS base
+FROM node:22.24.0-alpine3.25 AS base
 RUN corepack enable
 WORKDIR /repo
 
@@ -33,7 +33,7 @@ WORKDIR /repo/apps/api
 CMD ["sh", "scripts/migrate-all.sh"]
 
 # ---------- runtime (por defecto) ----------
-FROM node:22-alpine AS runtime
+FROM node:22.24.0-alpine3.25 AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./

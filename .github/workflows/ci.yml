@@ -22,7 +22,7 @@ jobs:
     # desde el Sprint 1, las pruebas e2e. Es solo para este job; se borra al terminar.
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:17.12-alpine3.25
         env:
           POSTGRES_USER: nexoedu
           POSTGRES_PASSWORD: nexoedu
