@@ -12,8 +12,8 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 | Persona | Historias | Puntos |
 |---|---|---|
-| Daniel (backend) | HU-10, HU-11, HU-18, HU-22 (back), HU-23 (back) | 5+3+5+6+1 |
-| Jorge (datos + apoyo backend) | HU-08, HU-12, HU-19, HU-20 | 8+3+5+5 |
+| Daniel (backend) | HU-10, HU-11, HU-18, HU-23 (back) | 5+3+5+1 |
+| Jorge (datos + apoyo backend) | HU-08, HU-12, HU-19, HU-22 (back), HU-20 | 8+3+5+6+5 |
 | Habith (SM + datos) | HU-52, HU-71, HU-72 | 3+2+2 |
 | Oscar (datos + apoyo frontend) | HU-60, HU-22 (front), HU-59, HU-13, HU-23 (front) | 3+2+3+3+2 |
 | José (frontend) | — (sus historias pasaron a Oscar el 11 dic) | 0 |
@@ -21,6 +21,8 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 > S1 es el sprint más cargado de backend y solo Daniel y Jorge hacen backend. Por eso el front de HU-22 pasa a Oscar, HU-72 (documento de amenazas) a Habith, y José y Oscar adelantan pantallas con datos simulados contra los contratos.
 >
 > **Cambio del 11 dic (Habith):** José está incapacitado y no alcanza a arrancar el sprint, así que HU-59, HU-13 y el front de HU-23 pasan a Oscar. Oscar ya entregó HU-60 (#40), por eso tiene margen. Todo el front de S1 queda en sus manos.
+>
+> **Cambio del 12 dic (Habith):** el back de HU-22 (T1.8) lo hizo Jorge (#74), no Daniel, porque ya tenía el runner y la factory (T1.5 y T1.7) que el provisioning necesitaba. Jira ya lo tiene a él. Daniel se quedó con el back de HU-23 (#80).
 
 ## Tareas
 
@@ -90,10 +92,10 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 - **Depende de:** T1.5, T1.6, ADR 0006. **Bloquea:** T1.8, T1.9 y todo S2.
 - **Cómo:** `TenantPrismaFactory` (`contratos.md §4.1`) como provider `@Global`. Caché LRU simple con `Map` (`TENANT_CLIENT_CACHE_SIZE`), cada cliente con `TENANT_DB_POOL_MAX` conexiones, `$disconnect` al expulsar y en `onModuleDestroy`. Pruebas: mismo schema → misma instancia; nombre inválido → error; con caché de 2 y 3 colegios se expulsa el más viejo. La regla de ESLint de S0 ya impide `new PrismaClient` fuera de estos archivos; agregar al `CONTRIBUTING.md` la regla de revisión.
 
-### T1.8 — HU-22 Alta de colegio con provisioning automático (Daniel back, Oscar front) · NEXOEDU-34 · 8 pts
+### T1.8 — HU-22 Alta de colegio con provisioning automático (Jorge back, Oscar front) · NEXOEDU-34 · 8 pts
 
 - **Depende de:** T1.4, T1.5, T1.7, catálogos. **Bloquea:** T1.9 (fixtures), S2 HU-24, S3 HU-46.
-- **Back (Daniel):**
+- **Back (Jorge):**
   1. `src/core/tenants/` (`TenantsModule`, `TenantsController`, `TenantsService`, `TenantsRepository`), DTO `CreateTenantDto implements CreateTenantRequest` (nombre, código DANE de 12 dígitos, barrio, correo del admin; la localidad sale del barrio).
   2. `POST /tenants` (SA): crea `tenants` con `status=PROVISIONING`, `schema_name = 'tenant_' + randomBytes(6).toString('hex')`, crea el usuario admin (`PENDING_ACTIVATION`) y su membresía `INSTITUTION_ADMIN`, responde 202 y lanza `ProvisioningService.provision(id)` sin esperar (en S3 pasa a cola).
   3. `src/tenant-platform/provisioning/provisioning.service.ts`: pasos idempotentes (`contratos.md §7`), cada uno verifica si ya está hecho: `CREATE SCHEMA IF NOT EXISTS` con el nombre validado por regex **y** citado como identificador → `TenantMigrator.migrateSchema` → `createGraduatesCampaign` (vacío con `// TODO(HU-46, S3)`: en S3 se quita, porque Graduados la crea la migración tenant) → invitar admin → `ACTIVE`. Si falla: `status=ERROR`, `provisioning_error` con mensaje corto, sin datos sensibles. `POST /tenants/:id/retry-provisioning` reanuda.
@@ -141,9 +143,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 - **Back (Daniel, viernes 18):** `GET /tenants` paginado en servidor con `search` (nombre o DANE), `status`, `localityId`; `GET /tenants/:id` con admins, `studentCount` (cuenta en el schema del colegio con `forSchema`, solo si `ACTIVE`) y `schemaVersion`. Tipos `TenantSummary`, `TenantDetail` en shared.
 - **Front (Oscar):** `/superadmin/schools` (tabla con búsqueda con espera de 300 ms, filtros y paginación del servidor; chip de estado PROVISIONING/ACTIVE/ERROR/INACTIVE; botón "Registrar colegio") y `/superadmin/schools/:id` (datos, admins, número de estudiantes, versión del schema; botón "Reintentar" si `ERROR`). Mientras esté `PROVISIONING`, refresca cada 3 s.
-- **Estado (12 dic, Habith):** el front de Oscar ya está en `develop` con datos simulados (`mock-tenants.ts` y `TODO(T1.13)` en `features/tenants`). Falta el back y conectar el front:
-  1. **Daniel** (subtarea `NEXOEDU-163`, rama `feat/35-school-list-api`): `GET /tenants` y `GET /tenants/:id` en `src/core/tenants` según `contratos.md §6.2`, con `@Roles(SUPER_ADMIN)`, Swagger y capas (controller → service → repository; `studentCount` con `TenantPrismaFactory.forSchema` solo si el colegio está `ACTIVE`). Agrega `TenantDetail` en `packages/shared/src/tenants.ts` con la forma de `contratos.md §2.3`. Pruebas unitarias del servicio y e2e de los dos endpoints (paginación, `search`, `status`, `localityId`, 404 si no existe, 403 si no es superadmin). Al mergear, avisa a Oscar.
-  2. **Oscar** (rama `feat/35-connect-school-list`, después del merge de Daniel): en `features/tenants/api.ts` cambia los mocks por `apiFetch` a `GET /tenants`, `GET /tenants/:id` y `POST /tenants/:id/retry-provisioning` (este ya existe), usa `TenantDetail` de `@nexoedu/shared` en lugar de la copia de `types.ts`, borra `mock-tenants.ts` y todos los `TODO(T1.13)`. Mantiene carga, vacío y error y los 360 px.
+- **Estado (12 dic, Habith): cerrada.** Daniel mergeó el back en #80 (`GET /tenants` y `GET /tenants/:id`, subtarea `NEXOEDU-163`, con e2e y caso de aislamiento) y Oscar conectó la lista y el detalle a la API real en #82 (sin `mock-tenants.ts` ni `TODO(T1.13)`).
 
 ### T1.14 — HU-52 Definición de indicadores (Habith) · NEXOEDU-64 · 3 pts
 
@@ -174,7 +174,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 | T1.5 · HU-08 esquema tenant + runner | Jorge | ADR 0005 ✓, ADR 0006 ✓ | T1.7, T1.8 back, T1.9 |
 | T1.6 · HU-18 contexto de colegio | Daniel | T1.1 ✓, T1.4 | T1.7 (`forCurrentTenant`), T1.9 |
 | T1.7 · HU-19 cliente Prisma por colegio | Jorge | T1.5; T1.6 solo para `forCurrentTenant` | T1.8 back, `studentCount` de T1.13, T1.9 |
-| T1.8 back · HU-22 alta + provisioning | Daniel | T1.4, T1.5, T1.7, `shared/tenants.ts` ✓ | T1.9 (fixtures) |
+| T1.8 back · HU-22 alta + provisioning | Jorge | T1.4, T1.5, T1.7, `shared/tenants.ts` ✓ | T1.9 (fixtures) |
 | T1.11 · HU-59 layout por rol | Oscar | Nada (usuario falso con `TODO(T1.10)`) | T1.10, T1.13f |
 | T1.10 · HU-13 login y sesión | Oscar | T1.12 ✓, T1.3 ✓, T1.11 | Todas las pantallas privadas |
 | T1.13 back · HU-23 lista y detalle | Daniel | T1.4; `studentCount` necesita T1.7 | T1.13f con datos reales |
@@ -183,7 +183,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 | T1.15 · HU-71 | Habith | Para marcar `e2e` obligatorio: T1.9 | — |
 | T1.14 · HU-52, T1.16 · HU-72 | Habith | Nada | — |
 
-**Ruta crítica:** T1.5 (Jorge) → T1.7 (Jorge) → T1.8 back (Daniel) → T1.9 (Jorge). Si T1.5 no está en `develop` el **miércoles 16** y T1.7 el **jueves 17**, T1.9 se corre al domingo.
+**Ruta crítica:** T1.5 (Jorge) → T1.7 (Jorge) → T1.8 back (Jorge) → T1.9 (Jorge). Si T1.5 no está en `develop` el **miércoles 16** y T1.7 el **jueves 17**, T1.9 se corre al domingo.
 
 ### Quién arranca, quién va en paralelo y quién espera
 
@@ -242,14 +242,16 @@ José está incapacitado; al volver coordina con Habith y Oscar antes de tomar a
 
 ## Entregables que consume el Sprint 2 (criterio de salida)
 
-- [ ] Login, refresh, logout, `GET /me`; guards globales; `@Public`, `@Roles`, `@TenantScoped`.
-- [ ] `RequestContext` con usuario, colegio y correlationId.
-- [ ] `TenantPrismaFactory` + `TenantMigrator` + runner en el despliegue.
-- [ ] Provisioning idempotente; `MailService` (consola) y `OneTimeTokenService` (activación de 72 h).
-- [ ] `AuditService.log()`; filtro de errores con `ApiErrorBody`; throttling.
-- [ ] Módulo `students` mínimo + base e2e con fixtures de dos colegios + job e2e obligatorio.
-- [ ] Front: `apiFetch`, sesión, `RequireAuth`, layout por rol con `nav-items.ts`, pantallas de colegios.
-- [ ] Fichas de indicadores y lista de `metric_key`.
+- [x] Login, refresh, logout, `GET /me`; guards globales; `@Public`, `@Roles`, `@TenantScoped`.
+- [x] `RequestContext` con usuario, colegio y correlationId.
+- [x] `TenantPrismaFactory` + `TenantMigrator` + runner en el despliegue.
+- [x] Provisioning idempotente; `MailService` (consola) y `OneTimeTokenService` (activación de 72 h).
+- [x] `AuditService.log()`; filtro de errores con `ApiErrorBody`; throttling.
+- [x] Módulo `students` mínimo + base e2e con fixtures de dos colegios + job e2e obligatorio.
+- [x] Front: `apiFetch`, sesión, `RequireAuth`, layout por rol con `nav-items.ts`, pantallas de colegios.
+- [x] Fichas de indicadores y lista de `metric_key`.
+
+Verificado el 12 dic contra `develop` (458b5c1): todos los entregables están mergeados y el CI (incluido el job `e2e`) está en verde. Falta la prueba de punta a punta del domingo 20 y la sesión del modelo de amenazas (T1.16).
 
 ## Riesgos
 
