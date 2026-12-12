@@ -30,6 +30,12 @@ describe('buildSlug', () => {
     expect(slug).not.toContain('--');
   });
 
+  it('un nombre lleno de guiones no la vuelve lenta (CodeQL)', () => {
+    const start = Date.now();
+    expect(buildSlug('-'.repeat(100_000) + 'a', '1')).toBe('a-1');
+    expect(Date.now() - start).toBeLessThan(200);
+  });
+
   it('ignora intentos de meter rutas o comillas', () => {
     expect(buildSlug('../../etc"; DROP', '1')).toBe('etc-drop-1');
   });

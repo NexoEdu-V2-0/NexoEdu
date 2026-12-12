@@ -17,14 +17,17 @@ export function newSchemaName(): string {
  * @example buildSlug('IED Simón Bolívar', '108001000001') // 'ied-simon-bolivar-108001000001'
  */
 export function buildSlug(name: string, daneCode: string): string {
-  const base = name
+  // Se parte por todo lo que no sea letra o número y se une con guiones; así no
+  // quedan guiones repetidos ni en los extremos sin usar regex con `-+$`, que
+  // CodeQL marca como lenta con textos largos llenos de guiones.
+  const words = name
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '') // quita las tildes que deja separadas el NFD
+    .replace(/[\u0300-\u036f]/g, '') // quita las tildes que deja separadas el NFD
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60)
-    .replace(/-+$/, '');
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 0);
+  let base = words.join('-').slice(0, 60);
+  if (base.endsWith('-')) base = base.slice(0, -1);
   return base ? `${base}-${daneCode}` : daneCode;
 }
 
