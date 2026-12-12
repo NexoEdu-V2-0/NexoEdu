@@ -11,7 +11,7 @@ export interface PageQuery {
   pageSize: number;
   /** Texto de búsqueda libre, opcional. */
   search?: string;
-  /** Campo y dirección de orden, por ejemplo "name:asc". */
+  /** Campo de orden (contratos §6.1): `name` ascendente, `-name` descendente. */
   sort?: string;
 }
 
