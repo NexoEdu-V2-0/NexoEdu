@@ -1,13 +1,20 @@
 import 'reflect-metadata';
 import { randomBytes, randomInt } from 'node:crypto';
+import { Controller, Get, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { JwtService } from '@nestjs/jwt';
+import { Role } from '@nexoedu/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { loadConfig } from '../src/config/env';
+import {
+  CurrentUser,
+  type AuthenticatedUser,
+} from '../src/common/decorators/current-user.decorator';
+import { Roles } from '../src/common/decorators/roles.decorator';
 import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { CorePrismaService } from '../src/core/prisma/core-prisma.service';
 
@@ -33,6 +40,25 @@ const cookies = (headers: Record<string, unknown>) => {
   return { header: header[0], value: header[0].split(';', 1)[0] };
 };
 
+@Controller('test/roles')
+@Roles(Role.SUPER_ADMIN)
+class RolesTestController {
+  @Get('admin')
+  admin(@CurrentUser() user: AuthenticatedUser): AuthenticatedUser {
+    return user;
+  }
+
+  @Get('student')
+  @Roles(Role.STUDENT)
+  student(@CurrentUser() user: AuthenticatedUser): AuthenticatedUser {
+    return user;
+  }
+}
+
+// Las rutas con permisos de prueba solo existen en esta suite.
+@Module({ imports: [AppModule], controllers: [RolesTestController] })
+class AuthTestModule {}
+
 beforeAll(async () => {
   vi.stubEnv('JWT_ACCESS_SECRET', secret);
   vi.stubEnv('JWT_ISSUER', 'nexoedu-api');
@@ -41,7 +67,7 @@ beforeAll(async () => {
   // La suite hace muchos logins con el mismo correo; el límite de 5/min tiene su propia prueba en app.setup.spec.ts.
   vi.stubEnv('THROTTLE_LOGIN_PER_MINUTE', '1000');
 
-  app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
+  app = await NestFactory.create<NestExpressApplication>(AuthTestModule, { logger: false });
   // Mismas protecciones que en producción: pipe de validación y filtro de errores globales.
   configureApp(app, loadConfig());
   await app.init();
@@ -183,7 +209,15 @@ describe('Sesión de Core', () => {
     const next = records.find((record) => !record.revokedAt);
     expect(previous?.replacedById).toBe(next?.id);
 
-    await refresh(oldCookie).expect(401);
+    const reused = await refresh(oldCookie).expect(401);
+    const audit = await db.auditLog.findFirstOrThrow({
+      where: { action: 'AUTH_REFRESH_REUSE', correlationId: reused.headers['x-correlation-id'] },
+    });
+    expect(audit).toMatchObject({
+      actorUserId: adminId,
+      actorRole: Role.SUPER_ADMIN,
+      metadata: null,
+    });
     expect(await db.refreshToken.count({ where: { userId: adminId, revokedAt: null } })).toBe(0);
     await refresh(nextCookie).expect(401);
     await refresh(cookies(other.headers).value).expect(401);
@@ -211,6 +245,7 @@ describe('Sesión de Core', () => {
       { issuer: 'otro-emisor' },
       { algorithm: 'HS384' as const },
       { expiresIn: -1 },
+      { secret: 'different-secret-used-only-in-this-test' },
     ]) {
       const token = jwt.sign(
         { sub, sid, role, tid },
@@ -226,9 +261,69 @@ describe('Sesión de Core', () => {
     const authorization = `Bearer ${result.body.accessToken}`;
     await api().post('/auth/logout').expect(401);
     const closed = await api().post('/auth/logout').set('Authorization', authorization).expect(204);
+    const audit = await db.auditLog.findFirstOrThrow({
+      where: { action: 'AUTH_LOGOUT', correlationId: closed.headers['x-correlation-id'] },
+    });
+    expect(audit).toMatchObject({
+      actorUserId: adminId,
+      actorRole: Role.SUPER_ADMIN,
+      metadata: null,
+    });
     expect(cookies(closed.headers).header).toContain('Expires=Thu, 01 Jan 1970');
     await api().get('/me').set('Authorization', authorization).expect(401);
     await refresh(cookies(other.headers).value).expect(200);
     await refresh(cookies(result.headers).value).expect(401);
   });
+});
+
+describe('Guards globales', () => {
+  it('mantiene públicos salud y catálogos y exige sesión por defecto', async () => {
+    await api().get('/health').expect(200);
+    await api().get('/catalogs').expect(200);
+    const result = await api().get('/me').expect(401);
+    expect(result.body).toMatchObject({
+      code: 'UNAUTHORIZED',
+      correlationId: result.headers['x-correlation-id'],
+    });
+    await api().get('/test/roles/admin').expect(401);
+  });
+
+  it('deniega una ruta de superadmin a estudiantes y les permite la ruta de su rol', async () => {
+    const session = await login(schoolEmail).expect(200);
+    const authorization = `Bearer ${session.body.accessToken}`;
+    const denied = await api()
+      .get('/test/roles/admin')
+      .set('Authorization', authorization)
+      .expect(403);
+    expect(denied.body).toMatchObject({
+      code: 'FORBIDDEN',
+      correlationId: denied.headers['x-correlation-id'],
+    });
+    const allowed = await api()
+      .get('/test/roles/student')
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(allowed.body).toMatchObject({
+      id: schoolUserId,
+      role: Role.STUDENT,
+      tenantId: schoolId,
+    });
+  });
+
+  it('carga la identidad de superadmin para una ruta restringida a ese rol', async () => {
+    const session = await login().expect(200);
+    const result = await api()
+      .get('/test/roles/admin')
+      .set('Authorization', `Bearer ${session.body.accessToken}`)
+      .expect(200);
+    const { sid } = new JwtService().decode<{ sid: string }>(session.body.accessToken);
+    expect(result.body).toEqual({
+      id: adminId,
+      role: Role.SUPER_ADMIN,
+      tenantId: null,
+      sessionId: sid,
+    });
+  });
+
+  it.todo('S2 · un estudiante que consulta el registro de otro recibe 404');
 });

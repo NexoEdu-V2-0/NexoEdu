@@ -11,6 +11,11 @@ import {
 } from '@nestjs/swagger';
 import type { LoginResponse, SessionUser } from '@nexoedu/shared';
 import type { Request, Response } from 'express';
+import {
+  CurrentUser,
+  type AuthenticatedUser,
+} from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 import { LoginThrottle } from '../../common/throttle/throttle.decorators';
 import { refreshCookieName, refreshCookieOptions } from '../../config/cookie';
 import { AuthService } from './auth.service';
@@ -35,6 +40,7 @@ export class AuthController {
   ) {}
 
   /** Devuelve la identidad y pone la cookie de renovación. Lanza 401 para credenciales inválidas. */
+  @Public()
   @Post('auth/login')
   @HttpCode(200)
   @LoginThrottle()
@@ -52,6 +58,7 @@ export class AuthController {
   }
 
   /** Entrega un nuevo acceso y rota la cookie. Lanza 401 si la renovación falla. */
+  @Public()
   @Post('auth/refresh')
   @HttpCode(200)
   @ApiOperation({ summary: 'Renovar sesión' })
@@ -78,10 +85,10 @@ export class AuthController {
   @ApiNoContentResponse({ headers: cookieHeader })
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
   async logout(
-    @Headers('authorization') authorization: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    await this.auth.logout(authorization);
+    await this.auth.logout(user);
     res.clearCookie(refreshCookieName, refreshCookieOptions(this.tokens.config.cookieSecure));
   }
 
@@ -91,8 +98,8 @@ export class AuthController {
   @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
   @ApiOkResponse({ type: SessionUserDto })
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
-  me(@Headers('authorization') authorization?: string): Promise<SessionUser> {
-    return this.auth.me(authorization);
+  me(@CurrentUser() user: AuthenticatedUser): Promise<SessionUser> {
+    return this.auth.me(user);
   }
 
   private sendSession(
