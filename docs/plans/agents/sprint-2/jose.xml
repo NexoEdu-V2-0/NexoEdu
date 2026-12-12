@@ -35,7 +35,7 @@
     <task order="5" id="T2.15" story="HU-40" jira="NEXOEDU-52" points="3" branch="feat/52-bulk-import-screen" pr-title="feat(web): add bulk import screen [NEXOEDU-52]" due="2026-12-27">
       <steps>
         <step>/admin/imports con pasos 1 Descarga la plantilla · 2 Sube tu archivo · 3 Revisa · 4 Confirma.</step>
-        <step>Zona para soltar archivo (valida tamaño y extensión en el navegador), tabla de errores (fila, columna, mensaje), "Descargar errores" (errors.csv), "Confirmar importación" solo si VALID con Dialog de confirmación, aviso de invitaciones pendientes, historial de cargas.</step>
+        <step>Zona para soltar archivo (valida tamaño y extensión en el navegador), tabla de errores (fila, columna, mensaje), "Descargar errores" (errors.csv), "Confirmar importación" solo si VALID con Dialog de confirmación que muestra una advertencia fija (ADR 0014): la carga sobrescribe los datos de los estudiantes que ya existen, incluso los que ellos actualizaron en campañas, aviso de invitaciones pendientes, historial de cargas.</step>
       </steps>
       <acceptance source="Jira HU-40">Todo el flujo en una pantalla; historial visible.</acceptance>
     </task>
