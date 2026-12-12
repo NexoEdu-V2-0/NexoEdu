@@ -146,6 +146,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 - **Cómo:** `docs/indicators/README.md` (plantilla) y una ficha por indicador (`docs/indicators/<metric_key>.md`): nombre, `metric_key` (snake_case, será la clave en `*_metrics_daily`), fórmula en palabras y en pseudo-SQL, fuente (tablas), dimensiones (colegio, localidad, barrio, grado, campaña), frecuencia, quién lo ve (SA/IA), cómo se pinta. Indicadores mínimos: `students_total`, `students_by_status`, `freshness_by_light`, `campaign_participation`, `graduates_progress`, `alumni_occupation`. Boceto de los dos tableros (imagen o Excalidraw). Revisar con Jorge (HU-53) y José/Oscar (HU-54/55).
 - **Contrato:** la lista de `metric_key` y dimensiones que consumen HU-53 (S3) y HU-54/55 (S4). Se copia a `contratos.md §3.5`.
+- **Cierre (11 dic, Habith):** cerrada sin la revisión previa con el equipo. Jorge, José y Oscar revisan las fichas al arrancar HU-53, HU-54 y HU-55. Detalle en [`docs/indicators/README.md`](../indicators/README.md).
 
 ### T1.15 — HU-71 Controles de cadena de suministro en CI (Habith) · NEXOEDU-310 · 2 pts
 
