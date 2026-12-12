@@ -10,6 +10,7 @@ import { TenantPrismaModule } from './tenant-platform/tenant-prisma.module';
 import { TenantContextModule } from './tenant-platform/tenant-context.module';
 import { MailModule } from './infrastructure/mail/mail.module';
 import { TenantsModule } from './core/tenants/tenants.module';
+import { StudentsModule } from './modules/students/students.module';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 
 /** Módulo raíz: aquí se registran los módulos de la API. */
@@ -27,6 +28,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     TenantContextModule,
     MailModule,
     TenantsModule,
+    StudentsModule,
   ],
   controllers: [HealthController],
 })

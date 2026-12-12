@@ -381,8 +381,8 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-14 | `POST /auth/activate` | P | `{token, password}` → `LoginResponse` (entra directo) |
 | S2 · HU-24 | `POST /tenants/:id/admins` · `PATCH /tenants/:id/admins/:userId` · `POST /tenants/:id/admins/:userId/resend-invitation` | SA | alta, activar/desactivar, reenviar |
 | S2 · HU-27 | `POST /students` | IA, T | `CreateStudentRequest` → 201 `StudentDetail` (envía invitación) |
-| S2 · HU-28 | `GET /students` | IA, T | `PageQuery & {grade?, status?, freshness?}` → `PageResult<StudentListItem>` (egresados al final) |
-| S2 · HU-28 | `GET /students/:id` | IA, T | → `StudentDetail` |
+| S2 · HU-28 | `GET /students` | IA, T | `PageQuery & {grade?, status?, freshness?}` → `PageResult<StudentListItem>` (egresados al final). Desde S1 · HU-20 existe una versión mínima para la suite de aislamiento: solo `page` y `pageSize`, y cada item trae `{id, firstNames, lastNames, gradeCode, status}`; HU-28 la amplía sin quitar campos |
+| S2 · HU-28 | `GET /students/:id` | IA, T | → `StudentDetail`. Versión mínima desde S1 · HU-20 con los mismos campos de la lista; 404 si el estudiante no es del colegio |
 | S2 · HU-29 | `PATCH /students/:id` | IA, T | `UpdateStudentAcademicRequest {gradeCode?, status?, groupName?, readyToGraduate?}` → `StudentDetail` |
 | S2 · HU-14 | `POST /students/:id/resend-invitation` | IA, T | → 204 |
 | S2 · HU-30 | `GET /me/student` | ST, T | → `StudentDetail` (propio) |
