@@ -90,3 +90,5 @@ Al cerrar un sprint se abre un PR de `develop` a `main` con título `chore(relea
 
 - Revisa en menos de 24 horas hábiles cuando te asignen.
 - Comenta con propuestas concretas; usa "Request changes" solo si algo bloquea el merge.
+- **Nunca un `PrismaClient` suelto.** Si un PR crea `new PrismaClient()` o importa `PrismaClient` de `src/generated/` fuera de `src/core/prisma` o `src/tenant-platform`, pide cambios. Los datos de `public` van por `CorePrismaService` y los de un colegio por `TenantPrismaFactory.forCurrentTenant()` (`forSchema()` solo en provisioning, runner, métricas y pruebas). Un cliente suelto se salta la caché de conexiones y, peor, puede terminar consultando el schema de otro colegio. ESLint ya lo bloquea dentro de `src/`, pero los scripts y las pruebas se revisan a ojo.
+- El nombre de un schema en SQL crudo solo entra con `tenantSql(schemaName)`, nunca armando el texto a mano.

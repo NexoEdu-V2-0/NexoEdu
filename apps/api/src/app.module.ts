@@ -6,6 +6,7 @@ import { AuditModule } from './core/audit/audit.module';
 import { AppThrottleModule } from './common/throttle/throttle.module';
 import { AuthModule } from './core/auth/auth.module';
 import { CorePrismaModule } from './core/prisma/core-prisma.module';
+import { TenantPrismaModule } from './tenant-platform/tenant-prisma.module';
 import { TenantContextModule } from './tenant-platform/tenant-context.module';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 
@@ -13,6 +14,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
 @Module({
   imports: [
     CorePrismaModule,
+    TenantPrismaModule,
     AppThrottleModule,
     AuditModule,
     CatalogsModule,

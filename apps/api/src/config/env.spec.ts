@@ -6,7 +6,13 @@
  * runner de la web (ver vitest.config.ts). Se corren con: pnpm --filter api test
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isOriginAllowed, loadAuthConfig, loadConfig, loadThrottleConfig } from './env';
+import {
+  isOriginAllowed,
+  loadAuthConfig,
+  loadConfig,
+  loadTenantDbConfig,
+  loadThrottleConfig,
+} from './env';
 
 describe('isOriginAllowed (CORS)', () => {
   // Los mismos valores que usa el entorno de pruebas en Render.
@@ -133,5 +139,35 @@ describe('loadConfig (proxy y límites)', () => {
       'THROTTLE_LOGIN_PER_MINUTE',
     );
     expect(() => loadThrottleConfig({ THROTTLE_SENSITIVE_PER_MINUTE: 'diez' })).toThrow();
+  });
+});
+
+describe('loadTenantDbConfig', () => {
+  const base = { DATABASE_URL: 'postgresql://u:p@localhost:6543/db' };
+
+  it('usa 2 conexiones y 20 colegios en caché si no se definen', () => {
+    expect(loadTenantDbConfig(base)).toEqual({
+      databaseUrl: base.DATABASE_URL,
+      poolMax: 2,
+      clientCacheSize: 20,
+    });
+  });
+
+  it('lee los valores de las variables', () => {
+    const config = loadTenantDbConfig({
+      ...base,
+      TENANT_DB_POOL_MAX: '3',
+      TENANT_CLIENT_CACHE_SIZE: '50',
+    });
+    expect(config).toMatchObject({ poolMax: 3, clientCacheSize: 50 });
+  });
+
+  it('rechaza valores que no son enteros mayores que cero', () => {
+    expect(() => loadTenantDbConfig({ ...base, TENANT_DB_POOL_MAX: '0' })).toThrow();
+    expect(() => loadTenantDbConfig({ ...base, TENANT_CLIENT_CACHE_SIZE: 'diez' })).toThrow();
+  });
+
+  it('exige DATABASE_URL', () => {
+    expect(() => loadTenantDbConfig({})).toThrow(/DATABASE_URL/);
   });
 });
