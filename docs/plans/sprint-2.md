@@ -20,10 +20,16 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 ## Tareas
 
+### T2.0 — Transacción en las migraciones tenant (Jorge) · ADR 0014 · bloqueante
+
+- **Lunes 21 a primera hora, antes de la primera migración tenant del sprint.** Comprobar si `prisma migrate deploy` envuelve cada migración en una transacción: una migración de prueba de dos sentencias donde la segunda falla. Si la primera quedó aplicada, no la envuelve, y desde ahí cada SQL de migración tenant lleva `BEGIN;` al inicio y `COMMIT;` al final (se revisa en el PR igual que la regla de no poner el nombre del schema).
+- **Hecho cuando:** el resultado y la regla final están en `contratos.md §4.2`. Hasta entonces no se mergea ninguna migración tenant nueva.
+
 ### T2.1 — ADR 0008: transacción entre `public` y el colegio (Daniel) · parte de HU-38 · NEXOEDU-50
 
 - **Lunes 21 por la mañana, antes de escribir HU-27.** Decide cómo crear a la vez `public.users`, `tenant_memberships`, `student_profiles` y `tenant.students` sin quedar a medias.
 - **Recomendación:** una sola transacción con el cliente del colegio (`forCurrentTenant().$transaction`), escribiendo las tres tablas de `public` con `$executeRaw` y plantilla etiquetada (`INSERT INTO public.users …`). Es la misma conexión, así que es atómica de verdad. Encapsularlo en `src/modules/students/public-identity.writer.ts` con JSDoc que explique por qué hay SQL a mano. Alternativa descartada: compensación (puede dejar basura si el proceso muere a mitad).
+- **ADR 0014:** la carga masiva usa staging (`import_rows`), validación completa y **upsert por documento**. El ADR 0008 diseña la transacción sobre esa base.
 - **Contrato:** `PublicIdentityWriter.createStudentIdentity(tx, input): Promise<{ userId: string }>` y `createManyStudentIdentities(tx, inputs[])` que usan HU-27 y HU-38.
 
 ### T2.2 — HU-04 Redis para trabajos en segundo plano (Daniel) · NEXOEDU-16 · 2 pts
@@ -101,7 +107,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
   1. Migración tenant `import_batches`, `import_errors`, `import_rows` (`contratos.md §3.3`).
   2. `POST /imports` (IA, `@SensitiveThrottle`) con `FileInterceptor` de Nest, `limits.fileSize = IMPORT_MAX_FILE_MB`, solo `.xlsx` y `.csv` (por extensión **y** firma del archivo). El archivo nunca se guarda en disco.
   3. Lector en `src/modules/imports/readers/`: `xlsx.reader.ts` con `exceljs` (prohibido el paquete npm `xlsx`), `csv.reader.ts` (`csv-parse`). Si hay más de `IMPORT_MAX_ROWS` filas → 400 `IMPORT_TOO_MANY_ROWS` antes de validar. Encabezados distintos a la plantilla → 400 `IMPORT_INVALID_TEMPLATE`.
-  4. Reglas como funciones puras en `import.rules.ts`: `normalizeRow`, `validateRow(row, catalogs)` (obligatorios, formatos, catálogos, barrio de la localidad, edad, `por_graduarse` solo en grado 11), `findDuplicatesInFile(rows)` (documento y correo). Luego una sola consulta a la BD por documentos y correos ya usados (`findTakenDocuments`, `findTakenEmails`).
+  4. Reglas como funciones puras en `import.rules.ts`: `normalizeRow`, `validateRow(row, catalogs)` (obligatorios, formatos, catálogos, barrio de la localidad, edad, `por_graduarse` solo en grado 11), `findDuplicatesInFile(rows)` (documento y correo). Luego una sola consulta a la BD por documentos y correos ya usados (`findTakenDocuments`, `findTakenEmails`). Por el ADR 0014, un documento que ya existe **en este mismo colegio** no es error: la fila queda marcada como actualización. Si existe en otro colegio, es error de la fila (los traslados son otro flujo).
   5. Resultado: si hay errores → lote `INVALID` con `import_errors` (fila, columna, código, mensaje en español) y **no** se guarda ninguna fila; si no → lote `VALID` y filas normalizadas en `import_rows`. Respuesta `ImportBatchSummary`.
   6. `GET /imports` (historial), `GET /imports/:id`, `GET /imports/:id/errors.csv` usando `csvEscape` (`src/common/utils/csv-escape.ts`: antepone `'` a celdas que empiezan con `=`, `+`, `-`, `@`, tabulador o retorno; pruebas).
   7. Pruebas unitarias de cada regla y e2e con archivos de ejemplo en `test/fixtures/imports/` (válido, con errores, duplicados internos, documento existente, demasiadas filas, archivo falso con extensión `.xlsx`).
@@ -109,11 +115,11 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 ### T2.14 — HU-38 Inserción todo o nada (Daniel) · NEXOEDU-50 · 5 pts
 
-- **Depende de:** T2.1, T2.13, T2.3. **Cómo:** `POST /imports/:id/confirm` (IA): exige lote `VALID` del mismo colegio; pasa a `IMPORTING`; en **una** transacción (ADR 0008) vuelve a verificar documentos y correos, crea identidades con `createManyStudentIdentities` y estudiantes con `createMany`; si algo falla, todo se revierte y el lote queda `FAILED` con un mensaje claro. Si sale bien: `IMPORTED`, `imported_count`, borra `import_rows`, emite tokens y encola las invitaciones (respetan el límite diario), audita `IMPORT_CONFIRMED`. `ImportBatchSummary.invitationsPending` dice cuántas salen otro día. e2e: confirmar dos veces no duplica; un documento que aparece entre validar y confirmar revierte todo.
+- **Depende de:** T2.1, T2.13, T2.3. **Cómo:** `POST /imports/:id/confirm` (IA): exige lote `VALID` del mismo colegio; pasa a `IMPORTING`; en **una** transacción (ADR 0008) vuelve a verificar documentos y correos y hace **upsert por documento** (ADR 0014): las filas nuevas crean identidad con `createManyStudentIdentities` y estudiante con `createMany`; las de documentos que ya están en el colegio actualizan al estudiante y dejan cada campo cambiado en `data_change_history` con `source = IMPORT` y el valor anterior. Los estudiantes que no vienen en el archivo no se tocan; si algo falla, todo se revierte y el lote queda `FAILED` con un mensaje claro. Si sale bien: `IMPORTED`, `imported_count`, borra `import_rows`, emite tokens y encola las invitaciones (respetan el límite diario), audita `IMPORT_CONFIRMED`. `ImportBatchSummary.invitationsPending` dice cuántas salen otro día. e2e: confirmar dos veces no duplica; un documento que aparece entre validar y confirmar revierte todo.
 
 ### T2.15 — HU-40 Pantalla de carga masiva (José) · NEXOEDU-52 · 3 pts
 
-- **Cómo:** `/admin/imports`: pasos "1. Descarga la plantilla · 2. Sube tu archivo · 3. Revisa · 4. Confirma". Zona para soltar el archivo (valida tamaño en el navegador también), tabla de errores (fila, columna, mensaje) con paginación en cliente, botón "Descargar errores" (`errors.csv`), botón "Confirmar importación" solo si `VALID` con un `Dialog` de confirmación, aviso de invitaciones pendientes, historial de cargas debajo.
+- **Cómo:** `/admin/imports`: pasos "1. Descarga la plantilla · 2. Sube tu archivo · 3. Revisa · 4. Confirma". Zona para soltar el archivo (valida tamaño en el navegador también), tabla de errores (fila, columna, mensaje) con paginación en cliente, botón "Descargar errores" (`errors.csv`), botón "Confirmar importación" solo si `VALID` con un `Dialog` de confirmación que muestra una advertencia fija (ADR 0014): la carga sobrescribe los datos de los estudiantes que ya existen, incluso los que ellos actualizaron en campañas, aviso de invitaciones pendientes, historial de cargas debajo.
 
 ### T2.16 — HU-24 Gestión de admins del colegio (Daniel back, Oscar front) · NEXOEDU-36 · 3 pts
 
@@ -132,7 +138,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 21 | HU-33 (PR) · historial base · HU-36 | HU-49 | HU-31 front (con datos falsos) | HU-14 front (con datos falsos) | **ADR 0008 (mañana)** · HU-04 (PR) |
+| Lun 21 | HU-33 (PR) · historial base · HU-36 | **T2.0 (temprano)** · HU-49 | HU-31 front (con datos falsos) | HU-14 front (con datos falsos) | **ADR 0008 (mañana)** · HU-04 (PR) |
 | Mar 22 | Historial (PR) · HU-36 (PR) · revisión ADR 0007 | HU-49 (PR) · HU-31 back | HU-31 front · HU-30 front | HU-14 front · HU-27 form | HU-14 back (PR) · HU-30 back (PR) |
 | Mié 23 | HU-41 (PR) · HU-73 | HU-31 back (PR) · HU-37 | HU-31 front (PR) · HU-30 front | HU-27 form (PR) | HU-27 back (PR) |
 | Jue 24 (mañana) | HU-73 | HU-37 | HU-30 front (PR) | HU-28 front | HU-28 back (PR) · HU-24 back |
@@ -140,7 +146,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 | Sáb 26 | HU-73 (PR) | HU-37 (PR) | HU-24 front (PR) | HU-40 | HU-38 |
 | Dom 27 | Review + retro + release | Correcciones | Prueba de punta a punta | HU-40 (PR) | HU-38 (PR) |
 
-Orden de merge: **T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.6 → T2.7 → T2.8 → T2.9 → T2.10 → T2.17 → T2.13 → T2.16 → T2.14 → T2.15 → T2.18.**
+Orden de merge: **T2.0 → T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.6 → T2.7 → T2.8 → T2.9 → T2.10 → T2.17 → T2.13 → T2.16 → T2.14 → T2.15 → T2.18.**
 
 ## Prueba de punta a punta del sprint (domingo 27, en Vercel + Render + Brevo)
 

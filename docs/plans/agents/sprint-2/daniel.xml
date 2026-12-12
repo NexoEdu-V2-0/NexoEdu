@@ -11,7 +11,7 @@
     <task order="1" id="T2.1" story="HU-38 (ADR)" jira="NEXOEDU-50" branch="docs/50-adr-public-tenant-transaction" pr-title="docs(api): add adr for public and tenant transaction [NEXOEDU-50]" due="2026-12-21 mediodía">
       <goal>Decidir y documentar cómo se crean a la vez identidad en public y estudiante en el colegio sin quedar a medias.</goal>
       <steps>
-        <step>ADR docs/decisions/0008-transaccion-public-tenant.md. Recomendación: una transacción con forCurrentTenant().$transaction escribiendo users, tenant_memberships y student_profiles con $executeRaw etiquetado a public.* (misma conexión = atómico). Alternativa descartada: compensación.</step>
+        <step>ADR docs/decisions/0008-transaccion-public-tenant.md. Recomendación: una transacción con forCurrentTenant().$transaction escribiendo users, tenant_memberships y student_profiles con $executeRaw etiquetado a public.* (misma conexión = atómico). Alternativa descartada: compensación. Debe seguir el ADR 0014 (staging en import_rows, validación completa y upsert por documento).</step>
         <step>src/modules/students/public-identity.writer.ts: PublicIdentityWriter.createStudentIdentity(tx, input) y createManyStudentIdentities(tx, inputs) con JSDoc que explique por qué hay SQL a mano. Pruebas e2e: si falla el insert del colegio, no queda nada en public.</step>
       </steps>
       <handoff>Avisar a Jorge (HU-37 usa StudentIdentityService) y a Habith.</handoff>
@@ -75,10 +75,10 @@
     <task order="9" id="T2.14" story="HU-38" jira="NEXOEDU-50" points="5" branch="feat/50-import-all-or-nothing" pr-title="feat(api): add all-or-nothing import confirmation [NEXOEDU-50]" due="2026-12-27">
       <depends-on>T2.13 de Jorge (lotes VALID con import_rows).</depends-on>
       <steps>
-        <step>POST /imports/:id/confirm (IA): lote VALID del mismo colegio → IMPORTING; una transacción (ADR 0008): re-verifica documentos y correos, createManyStudentIdentities, students.createMany en bloques de 500.</step>
+        <step>POST /imports/:id/confirm (IA): lote VALID del mismo colegio → IMPORTING; una transacción (ADR 0008): re-verifica documentos y correos y hace upsert por documento (ADR 0014): filas nuevas → createManyStudentIdentities + students.createMany en bloques de 500; documentos que ya están en el colegio → actualizar el estudiante y guardar cada campo cambiado en data_change_history con source IMPORT y el valor anterior. Los que no vienen en el archivo no se tocan.</step>
         <step>Si algo falla: rollback total, lote FAILED con mensaje claro. Si sale bien: IMPORTED, imported_count, borra import_rows, tokens y STUDENT_INVITATION encolados (respetan límite diario), invitationsPending en el resumen, auditar IMPORT_CONFIRMED.</step>
       </steps>
-      <tests>Confirmar dos veces no duplica; documento que aparece entre validar y confirmar revierte todo; medir 5.000 filas en Supabase y anotarlo en el PR.</tests>
+      <tests>Confirmar dos veces no duplica; un documento existente en el colegio se actualiza y deja historial IMPORT; documento que aparece entre validar y confirmar revierte todo; medir 5.000 filas en Supabase y anotarlo en el PR.</tests>
       <acceptance source="Jira HU-38">Una sola transacción; si falla no queda nada; invitaciones encoladas y resumen guardado.</acceptance>
     </task>
   </tasks>

@@ -535,6 +535,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |
 | 0012 | Almacenamiento de archivos (imágenes de campañas en Azure Blob Storage) | HU-76 | Habith | S3 (ya escrita) |
 | 0013 | Tipografía y paleta del sistema de diseño (MIV 2024) | HU-58 | Habith/José | S0 |
+| 0014 | Integridad de datos: staging, upsert y marcas de agua (migraciones, carga masiva y métricas) | — | Habith/Jorge | S1 (ya escrita) |
 
 ---
 

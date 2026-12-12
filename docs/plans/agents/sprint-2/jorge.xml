@@ -7,6 +7,16 @@
     <file>docs/plans/contratos.md (§3.3, §5.1 ConsentGuard, §7 MailService)</file>
   </read-first>
   <tasks>
+    <task order="0" id="T2.0" story="ADR 0014" due="2026-12-21 temprano">
+      <goal>Saber si prisma migrate deploy envuelve cada migración tenant en una transacción (todo o nada por colegio).</goal>
+      <steps>
+        <step>Migración de prueba de dos sentencias donde la segunda falla. Si la primera quedó aplicada, no la envuelve.</step>
+        <step>Si no la envuelve: desde ahí cada SQL de migración tenant lleva BEGIN; al inicio y COMMIT; al final, y se revisa en el PR igual que la regla de no poner el nombre del schema.</step>
+        <step>Anotar el resultado y la regla final en contratos.md §4.2.</step>
+      </steps>
+      <acceptance source="docs/decisions/0014-integridad-de-datos.md">Regla en contratos.md §4.2 antes de mergear cualquier migración tenant nueva del sprint.</acceptance>
+      <handoff>Avisar a todo el equipo: bloquea las migraciones tenant de S2.</handoff>
+    </task>
     <task order="1" id="T2.3" story="HU-49" jira="NEXOEDU-61" points="5" branch="feat/61-mail-service" pr-title="feat(api): add swappable mail service with brevo and smtp [NEXOEDU-61]" due="2026-12-22">
       <depends-on>T2.2 de Daniel (QueueModule).</depends-on>
       <steps>
@@ -37,7 +47,7 @@
         <step>Migración tenant import_batches, import_errors, import_rows.</step>
         <step>POST /imports (IA, @SensitiveThrottle): FileInterceptor con límite IMPORT_MAX_FILE_MB, solo .xlsx/.csv verificando extensión Y firma (xlsx empieza por PK). Nunca a disco.</step>
         <step>readers/xlsx.reader.ts con exceljs (PROHIBIDO el paquete xlsx) y readers/csv.reader.ts con csv-parse. Más de IMPORT_MAX_ROWS → 400 IMPORT_TOO_MANY_ROWS antes de validar. Encabezados distintos → 400 IMPORT_INVALID_TEMPLATE.</step>
-        <step>import.rules.ts (funciones puras): normalizeRow, validateRow(row, catalogs), findDuplicatesInFile. Después, una consulta por documentos y una por correos (findTakenDocuments/findTakenEmails).</step>
+        <step>import.rules.ts (funciones puras): normalizeRow, validateRow(row, catalogs), findDuplicatesInFile. Después, una consulta por documentos y una por correos (findTakenDocuments/findTakenEmails). ADR 0014: documento que ya existe en este colegio no es error (la fila queda como actualización); en otro colegio sí es error de la fila.</step>
         <step>Con errores: lote INVALID + import_errors (fila, columna, código, mensaje en español), sin guardar filas. Sin errores: lote VALID + import_rows normalizadas. Respuesta ImportBatchSummary (tipos en shared/imports.ts).</step>
         <step>GET /imports, GET /imports/:id, GET /imports/:id/errors.csv con src/common/utils/csv-escape.ts (escapa = + - @ tab y retorno) y sus pruebas.</step>
       </steps>
