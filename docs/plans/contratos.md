@@ -300,7 +300,15 @@ export interface TenantPrismaFactory {
 
 Orden en cada despliegue (GitHub Actions en pruebas, runbook en la Alcaldía): **1) migrate core → 2) seed → 3) migrate tenants → 4) desplegar la API.** En Docker y en la Alcaldía, la etapa `migrator` del Dockerfile corre los tres primeros pasos con `apps/api/scripts/migrate-all.sh`. El candado del runner es `pg_try_advisory_lock(TENANT_MIGRATIONS_LOCK_KEY)` (constante en `tenant-migration-runner.ts`), reintentado hasta 10 s. La API nunca migra al arrancar.
 
-Reglas de migraciones: nunca editar una migración ya mergeada; cambios destructivos en dos pasos (expand-contract); los SQL de tenant **no** llevan el nombre del schema (sin `"tenant_x".`), el schema lo pone el runner.
+Reglas de migraciones: nunca editar una migración ya mergeada (salvo una tenant que no se aplicó en ningún colegio, ver abajo); cambios destructivos en dos pasos (expand-contract); los SQL de tenant **no** llevan el nombre del schema (sin `"tenant_x".`), el schema lo pone el runner.
+
+**Transacción y prueba previa en las migraciones tenant (T2.0, ADR 0015).** `prisma migrate deploy` no envuelve cada migración en una transacción (probado con Prisma 7.10.1): si una sentencia falla, las anteriores quedan aplicadas. Por eso:
+
+- Todo `migration.sql` tenant nuevo va dentro de `DO $migration$ BEGIN … END $migration$;`. Se genera con `db:migrate:tenant:new <nombre>`, que lo envuelve solo. El CI y el runner rechazan una migración tenant nueva sin el `DO`. Excepción: lo que no puede ir en una transacción (`CREATE INDEX CONCURRENTLY`) va solo en su propia migración, con `-- no-transaction: <motivo>` en la primera línea. `tenant_init` no se toca.
+- Dentro del `DO`, un `SELECT` suelto se cambia por `PERFORM`; agregar un valor a un enum y usarlo van en dos migraciones.
+- Antes de aplicar, el runner ensaya cada migración pendiente en todos los colegios con `ROLLBACK`. Si falla en uno, no se aplica en ninguno y el runner sale con código ≠ 0.
+- Si un colegio falla en la pasada real, el siguiente despliegue le corre `prisma migrate resolve --rolled-back` y reintenta, solo si la migración tiene el `DO`. Si no lo tiene, se revisa a mano.
+- Una migración tenant mergeada que falló se puede corregir en un PR nuevo solo si no se aplicó en ningún colegio (`tenant_migration_runs`). Si se aplicó en alguno, se hace una migración nueva.
 
 ---
 
@@ -516,6 +524,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `pnpm --filter api db:migrate:core` | api | S0 · HU-06 (reemplaza a `db:migrate:deploy`) |
 | `pnpm --filter api db:migrate:tenant:dev` | api | S1 · HU-08 |
 | `pnpm --filter api db:migrate:tenants` | api | S1 · HU-08 |
+| `pnpm --filter api db:migrate:tenant:new <nombre>` | api | S2 · T2.0 (ADR 0015) |
 | `pnpm --filter api db:seed` | api | S0 · HU-07 |
 | `pnpm --filter api db:seed:demo` | api | S3 · HU-09 |
 | `pnpm --filter api metrics:run` | api | S3 · HU-53 |
@@ -536,6 +545,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0012 | Almacenamiento de archivos (imágenes de campañas en Azure Blob Storage) | HU-76 | Habith | S3 (ya escrita) |
 | 0013 | Tipografía y paleta del sistema de diseño (MIV 2024) | HU-58 | Habith/José | S0 |
 | 0014 | Integridad de datos: staging, upsert y marcas de agua (migraciones, carga masiva y métricas) | — | Habith/Jorge | S1 (ya escrita) |
+| 0015 | Transacción y prueba previa en las migraciones de los colegios | T2.0 | Habith/Jorge | S2 (ya escrita) |
 
 ---
 

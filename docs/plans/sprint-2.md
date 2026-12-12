@@ -24,6 +24,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 - **Lunes 21 a primera hora, antes de la primera migración tenant del sprint.** Comprobar si `prisma migrate deploy` envuelve cada migración en una transacción: una migración de prueba de dos sentencias donde la segunda falla. Si la primera quedó aplicada, no la envuelve, y desde ahí cada SQL de migración tenant lleva `BEGIN;` al inicio y `COMMIT;` al final (se revisa en el PR igual que la regla de no poner el nombre del schema).
 - **Hecho cuando:** el resultado y la regla final están en `contratos.md §4.2`. Hasta entonces no se mergea ninguna migración tenant nueva.
+- **Resultado (12 dic):** Prisma no envuelve las migraciones. En lugar de `BEGIN;`/`COMMIT;` se usa un bloque `DO`, más una prueba previa en todos los colegios y `resolve` automático ([ADR 0015](../decisions/0015-transaccion-en-migraciones-tenant.md), `contratos.md §4.2`). Queda para Jorge en S2: el script `db:migrate:tenant:new`, el chequeo del `DO` en el CI y en el runner, la prueba previa y el `resolve` automático. Hasta que esté el chequeo, sigue sin mergearse ninguna migración tenant nueva.
 
 ### T2.1 — ADR 0008: transacción entre `public` y el colegio (Daniel) · parte de HU-38 · NEXOEDU-50
 
