@@ -20,7 +20,7 @@ RUN pnpm --filter web... build
 
 # ---------- runtime ----------
 # nginx sin root: escucha en el puerto 3000 y corre con un usuario sin privilegios.
-FROM nginxinc/nginx-unprivileged:1.29.8-alpine3.23 AS runtime
+FROM nginxinc/nginx-unprivileged:1.31.2-alpine3.23 AS runtime
 ENV API_URL=http://api:3001
 # Las plantillas de /etc/nginx/templates se procesan con envsubst al arrancar.
 COPY apps/web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
