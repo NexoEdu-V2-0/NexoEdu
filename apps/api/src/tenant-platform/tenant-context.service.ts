@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Role } from '@nexoedu/shared';
 import type { RequestContextData } from '../common/context/request-context';
+import { TENANT_SCHEMA_PATTERN } from './migrations/tenant-migration.rules';
 import { TenantContextRepository } from './tenant-context.repository';
 
 type TenantContext = NonNullable<RequestContextData['tenant']>;
@@ -9,7 +10,6 @@ type CachedTenant = { tenant: TenantContext; role: Role; expiresAt: number };
 
 const CACHE_TTL_MS = 30_000;
 const CACHE_MAX_ENTRIES = 1_000;
-const SCHEMA_NAME_PATTERN = /^tenant_[0-9a-f]{12}$/;
 
 /** Resuelve el colegio a partir de la membresía activa y conserva los resultados válidos por 30 s. */
 @Injectable()
@@ -38,7 +38,7 @@ export class TenantContextService {
     if (
       !membership ||
       membership.tenant.status !== 'ACTIVE' ||
-      !SCHEMA_NAME_PATTERN.test(membership.tenant.schemaName)
+      !TENANT_SCHEMA_PATTERN.test(membership.tenant.schemaName)
     ) {
       return null;
     }
