@@ -9,6 +9,12 @@ Este folder define **qué significa cada número** de los tableros antes de cons
 
 Si una ficha y el código no coinciden, manda la ficha (y se corrige el código o se actualiza la ficha en un PR con aprobación de Habith).
 
+> **Decisión del 11 de diciembre de 2026 (Habith): las fichas se revisan al usarlas.** HU-52 se cerró sin la revisión previa con Jorge, José y Oscar que pedía el plan del Sprint 1, para no frenar el sprint. Esa revisión se hace al arrancar cada historia que usa las fichas: Jorge en HU-53 (S3) y José y Oscar en HU-54 y HU-55 (S4).
+>
+> - **Antes de escribir código**, quien toma la historia lee las fichas que le tocan y confirma que puede sacar o pintar cada número con las tablas y endpoints que existen.
+> - **Si algo no cuadra** (un dato que no existe, una fórmula ambigua, un corte que el tablero no necesita), se arregla la ficha en un PR aparte con aprobación de Habith, **antes** del PR de la historia. No se resuelve solo en el código.
+> - **Si aparece un problema con un indicador más adelante**, empieza por aquí: puede venir de una ficha que nadie revisó antes de implementarla.
+
 ## Índice
 
 | `metric_key` | Indicador | Lo ve | Ficha |

@@ -45,6 +45,7 @@
     </task>
     <task order="7" id="T3.13" story="HU-53" jira="NEXOEDU-65" points="8" branch="feat/65-metrics-aggregation" pr-title="feat(api): add metrics aggregation and indicator endpoints [NEXOEDU-65]" due="2027-01-03">
       <steps>
+        <step>Antes de empezar: revisar las fichas de docs/indicators (HU-52 se cerró sin esa revisión, ver la decisión en su README). Si una fórmula o un dato no cuadra con las tablas reales, se corrige la ficha en un PR aparte aprobado por Habith, antes del PR de esta historia.</step>
         <step>Migración Core school_metrics_daily y district_metrics_daily (contratos.md §3.5).</step>
         <step>src/modules/indicators/metrics: una función por metric_key de docs/indicators (HU-52) con $queryRaw etiquetado + tenantSql. MetricsRunner.runForDate(date): colegios ACTIVE → upsert school_metrics_daily → district_metrics_daily; un colegio que falla no detiene a los demás. ADR 0014: las filas de cada colegio se publican en una sola transacción, y cada colegio guarda una marca de agua (fecha del último cálculo exitoso) para volver a correr solo los atrasados; no se usa para contar solo los cambios. Definir dónde se guarda y agregarlo a contratos.md §3.</step>
         <step>Tres entradas que llaman runForDate: script metrics:run, cron @nestjs/schedule si METRICS_CRON tiene valor, POST /indicators/recalculate (SA). En pruebas no hay workflow programado: como Render Free se duerme, las métricas se recalculan a mano (endpoint o script).</step>
