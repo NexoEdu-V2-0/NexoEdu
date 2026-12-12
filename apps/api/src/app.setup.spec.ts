@@ -69,7 +69,8 @@ class TestController {
     throw prismaError('P2025');
   }
 
-  // TODO(T1.3): cuando exista POST /auth/login, esta prueba puede apuntar al real.
+  // Ruta falsa a propósito: esta prueba unitaria corre sin base de datos, así que no
+  // usa el POST /auth/login real. Aquí solo probamos el decorador @LoginThrottle.
   @Post('login')
   @HttpCode(200)
   @LoginThrottle()
