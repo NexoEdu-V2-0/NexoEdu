@@ -1,30 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTenant, fetchTenant, fetchTenants, retryProvisioning } from './api';
 
-// Respuesta ficticia de POST /tenants.
-const createdTenant = {
+// Colegio ficticio que "responde" la API.
+const tenant = {
   id: '00000000-0000-4000-8000-000000000099',
   name: 'Colegio Demo Nuevo',
   daneCode: '108001000099',
   status: 'PROVISIONING',
-  // Suroccidente y no Riomar: el colegio queda en la lista simulada y no
-  // debe cambiar lo que esperan las pruebas de filtros de abajo.
   locality: { id: 3, name: 'Suroccidente' },
   createdAt: '2026-12-12T13:00:00.000Z',
 };
 
-const newSchool = {
-  name: 'Colegio Demo Nuevo',
-  daneCode: '108001000099',
-  neighborhoodId: 12,
-  adminEmail: 'nuevo@colegio-demo.edu.co',
-};
+// Devuelve la URL, el método y el cuerpo de la única llamada a fetch.
+function lastRequest() {
+  const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+  return { url, method: init.method ?? 'GET', body: init.body };
+}
 
-describe('createTenant', () => {
+describe('API de colegios', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(Response.json(createdTenant, { status: 202 }))),
+      vi.fn(() => Promise.resolve(Response.json(tenant, { status: 200 }))),
     );
   });
 
@@ -32,49 +29,41 @@ describe('createTenant', () => {
     vi.unstubAllGlobals();
   });
 
-  it('manda POST /api/tenants con los datos del formulario', async () => {
-    const result = await createTenant(newSchool);
+  it('createTenant manda POST /api/tenants con los datos del formulario', async () => {
+    const request = {
+      name: 'Colegio Demo Nuevo',
+      daneCode: '108001000099',
+      neighborhoodId: 12,
+      adminEmail: 'nuevo@colegio-demo.edu.co',
+    };
 
-    expect(result).toEqual(createdTenant);
-    const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('/api/tenants');
-    expect(init.method).toBe('POST');
-    expect(JSON.parse(String(init.body))).toEqual(newSchool);
+    await expect(createTenant(request)).resolves.toEqual(tenant);
+    const { url, method, body } = lastRequest();
+    expect([url, method]).toEqual(['/api/tenants', 'POST']);
+    expect(JSON.parse(String(body))).toEqual(request);
   });
 
-  it('el colegio recién creado tiene detalle mientras llega GET /tenants/:id', async () => {
-    await createTenant(newSchool);
+  it('fetchTenants manda solo los filtros que tienen valor', async () => {
+    await fetchTenants({ page: 2, pageSize: 20, status: 'ERROR', localityId: 5 });
 
-    const detail = await fetchTenant(createdTenant.id);
-    expect(detail.status).toBe('PROVISIONING');
-    expect(detail.admins[0].email).toBe('nuevo@colegio-demo.edu.co');
-  });
-});
-
-describe('lista y detalle (simulados hasta T1.13 back)', () => {
-  it('filtra por estado y localidad y ordena por nombre', async () => {
-    const page = await fetchTenants({ page: 1, pageSize: 20, status: 'ACTIVE' });
-    expect(page.items.map((t) => t.status)).toEqual(['ACTIVE', 'ACTIVE']);
-
-    const riomar = await fetchTenants({ page: 1, pageSize: 20, localityId: 5 });
-    expect(riomar.items.map((t) => t.locality.name)).toEqual(['Riomar']);
+    expect(lastRequest()).toMatchObject({
+      url: '/api/tenants?page=2&pageSize=20&status=ERROR&localityId=5',
+      method: 'GET',
+    });
   });
 
-  it('busca por nombre o por código DANE', async () => {
-    const byName = await fetchTenants({ page: 1, pageSize: 20, search: 'prado' });
-    expect(byName.items).toHaveLength(1);
+  it('fetchTenant pide GET /api/tenants/:id', async () => {
+    await fetchTenant(tenant.id);
 
-    const byDane = await fetchTenants({ page: 1, pageSize: 20, search: '108001000003' });
-    expect(byDane.items[0].status).toBe('ERROR');
+    expect(lastRequest().url).toBe(`/api/tenants/${tenant.id}`);
   });
 
-  it('el detalle de un id que no existe responde 404', async () => {
-    await expect(fetchTenant('no-existe')).rejects.toMatchObject({ status: 404 });
-  });
+  it('retryProvisioning manda POST /api/tenants/:id/retry-provisioning', async () => {
+    await retryProvisioning(tenant.id);
 
-  it('solo reintenta colegios en ERROR', async () => {
-    const [failed] = (await fetchTenants({ page: 1, pageSize: 20, status: 'ERROR' })).items;
-    await expect(retryProvisioning(failed.id)).resolves.toMatchObject({ status: 'PROVISIONING' });
-    await expect(retryProvisioning(failed.id)).rejects.toMatchObject({ status: 409 });
+    expect(lastRequest()).toMatchObject({
+      url: `/api/tenants/${tenant.id}/retry-provisioning`,
+      method: 'POST',
+    });
   });
 });
