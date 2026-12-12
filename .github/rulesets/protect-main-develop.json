@@ -39,7 +39,9 @@
           { "context": "Lint, typecheck, test and build", "integration_id": 15368 },
           { "context": "Conventional PR title", "integration_id": 15368 },
           { "context": "Analyze (JavaScript/TypeScript)", "integration_id": 15368 },
-          { "context": "Review new dependencies", "integration_id": 15368 }
+          { "context": "Review new dependencies", "integration_id": 15368 },
+          { "context": "API e2e and isolation tests", "integration_id": 15368 },
+          { "context": "No AI marks in commits", "integration_id": 15368 }
         ]
       }
     }
