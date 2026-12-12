@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 3 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md -->
+<!-- Sprint 3 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md. Una HU, un dueño: tus HU F arrancan el lunes 28 contra el contrato publicado por el back, con datos simulados. -->
 <assignment sprint="3" name="Campañas + graduados" person="José" role="Frontend" start="2026-12-28" end="2027-01-03">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
@@ -7,19 +7,45 @@
     <file>packages/shared/src/campaigns.ts</file>
   </read-first>
   <tasks>
-    <task order="1" id="T3.3f" story="HU-43 (front)" jira="NEXOEDU-55" branch="feat/55-campaign-forms" pr-title="feat(web): add campaign management screens [NEXOEDU-55]" due="2026-12-30">
+    <task order="1" id="T3.3F" story="HU-43F" jira="NEXOEDU-367" branch="feat/367-campaign-forms" pr-title="feat(web): add campaign management screens [NEXOEDU-367]" due="2026-12-30">
+      <depends-on>Contrato de T3.3 (Daniel, lunes 28) y su back (martes 29); antes, datos simulados con TODO(T3.3).</depends-on>
       <steps>
-        <step>/admin/campaigns y /superadmin/campaigns: lista con chip "Distrital · Alcaldía" o "Institucional"; Graduados fija arriba en la del admin.</step>
+        <step>/admin/campaigns y /superadmin/campaigns: lista con chip "Distrital · Alcaldía" o "Institucional".</step>
         <step>Formulario con vista previa de la tarjeta; selector de criterios (grados, estados, localidad → barrio, edades, por graduarse) y de campos a actualizar; en distritales, selector de alcance. Entradas en nav-items.ts.</step>
       </steps>
     </task>
-    <task order="2" id="T3.4f" story="HU-44 (front)" jira="NEXOEDU-56" points="5" branch="feat/56-my-campaigns" pr-title="feat(web): add my campaigns and enrollment [NEXOEDU-56]" due="2027-01-02">
+    <task order="2" id="T3.5F" story="HU-46F" jira="NEXOEDU-369" branch="feat/369-graduates-campaign-ui" pr-title="feat(web): add graduates campaign card [NEXOEDU-369]" due="2027-01-02">
+      <depends-on>T3.3F (lista de campañas) y el contrato de T3.5 (Daniel); antes, datos simulados con TODO(T3.5).</depends-on>
       <steps>
-        <step>/student/campaigns: tarjetas con origen, fechas y estado (Nueva, Inscrito, Actualizado).</step>
-        <step>Inscribirse abre el formulario SOLO con los campos pedidos, precargado; al guardar la tarjeta pasa a Actualizado.</step>
+        <step>En /admin/campaigns, la campaña Graduados aparece fija arriba con su avance y el botón "Enviar recordatorio".</step>
       </steps>
     </task>
-    <task order="3" id="T3.19f" story="HU-76 (front)" jira="NEXOEDU-343" branch="feat/343-campaign-image-ui" pr-title="feat(web): add campaign card image [NEXOEDU-343]" due="2027-01-03">
+    <task order="3" id="T3.9F" story="HU-47F" jira="NEXOEDU-370" branch="feat/370-campaign-follow-up-view" pr-title="feat(web): add campaign follow-up view [NEXOEDU-370]" due="2027-01-02">
+      <depends-on>Contrato de T3.9 (Habith, lunes 28) y su back (jueves 31); antes, datos simulados con TODO(T3.9).</depends-on>
+      <steps>
+        <step>Vista de detalle de campaña (admin y superadmin): tarjetas de conteo, barra de avance, tabla filtrable por estado, botón "Exportar CSV".</step>
+      </steps>
+    </task>
+    <task order="4" id="T3.11F" story="HU-39F" jira="NEXOEDU-366" branch="feat/366-import-progress-bar" pr-title="feat(web): add import progress bar [NEXOEDU-366]" due="2027-01-02">
+      <depends-on>T3.11 (Jorge, jueves 31); antes, datos simulados con TODO(T3.11).</depends-on>
+      <steps>
+        <step>Barra de progreso en /admin/imports consultando GET /api/imports/:id cada 2 s mientras VALIDATING o IMPORTING.</step>
+      </steps>
+    </task>
+    <task order="5" id="T3.7F" story="HU-34F" jira="NEXOEDU-364" branch="feat/364-graduate-students-ui" pr-title="feat(web): add graduate students action [NEXOEDU-364]" due="2027-01-03">
+      <depends-on>T3.7 (Daniel, sábado 2); antes, datos simulados con TODO(T3.7).</depends-on>
+      <steps>
+        <step>Selección múltiple en /admin/students y acción "Graduar seleccionados" con confirmación.</step>
+      </steps>
+    </task>
+    <task order="6" id="T3.17F" story="HU-32F" jira="NEXOEDU-363" branch="feat/363-student-history-tab" pr-title="feat(web): add student change history tab [NEXOEDU-363]" due="2027-01-03">
+      <depends-on>Contrato de T3.17 (Habith, lunes 28) y su endpoint (sábado 2); antes, datos simulados con TODO(T3.17).</depends-on>
+      <steps>
+        <step>Pestaña Historial en /admin/students/:id con el endpoint GET /api/students/:id/history, paginado.</step>
+      </steps>
+    </task>
+    <task order="7" id="T3.19F" story="HU-76F" jira="NEXOEDU-372" branch="feat/372-campaign-image-ui" pr-title="feat(web): add campaign card image [NEXOEDU-372]" due="2027-01-03">
+      <depends-on>T3.3F (formulario de campaña) y T3.19 (Jorge, sábado 2); antes, datos simulados con TODO(T3.19).</depends-on>
       <steps>
         <step>Campo de imagen en el formulario de campaña (JPG, PNG o WebP hasta 2 MB) con vista previa y el aviso "No subas fotos de estudiantes ni datos personales". Se envía con apiFetch a PUT /api/campaigns/:id/image (o /district-campaigns) como multipart.</step>
         <step>Mostrar imageUrl en la tarjeta de la lista y de Mis campañas; si es null, un fondo por defecto con los tokens de index.css. La URL vence: no la guardes, pídela de nuevo con la campaña.</step>
@@ -27,17 +53,6 @@
       </steps>
       <acceptance source="Jira HU-76">Criterios 1 y 7 (parte del formulario).</acceptance>
     </task>
-    <task order="4" id="T3.misc" due="2027-01-03">
-      <goal>Fronts pequeños de otras historias (un PR por historia):</goal>
-      <steps>
-        <step>HU-32: pestaña Historial en /admin/students/:id (feat(web): add student change history tab [NEXOEDU-44]).</step>
-        <step>HU-16: /superadmin/audit con fecha en hora de Bogotá, actor, rol, colegio, acción, IP, correlationId [NEXOEDU-28].</step>
-        <step>HU-34: selección múltiple en /admin/students y acción "Graduar seleccionados" con confirmación [NEXOEDU-46].</step>
-        <step>HU-25: edición de colegio y "Desactivar" con Dialog que pide escribir el nombre del colegio [NEXOEDU-37].</step>
-        <step>HU-39: barra de progreso en /admin/imports consultando cada 2 s mientras VALIDATING o IMPORTING [NEXOEDU-51].</step>
-        <step>HU-46: en Graduados, avance y botón "Enviar recordatorio" [NEXOEDU-58].</step>
-      </steps>
-    </task>
   </tasks>
-  <do-not-touch>apps/api; vista de seguimiento, formulario de ocupación, páginas de contraseña y campana de notificaciones (Oscar).</do-not-touch>
+  <do-not-touch>apps/api; Mis campañas, ocupación, contraseña, campana de notificaciones, auditoría y editar colegio (Oscar).</do-not-touch>
 </assignment>

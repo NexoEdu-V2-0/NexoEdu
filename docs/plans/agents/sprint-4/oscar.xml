@@ -1,23 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 4 · Oscar. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md -->
+<!-- Sprint 4 · Oscar. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-55 (con su botón de exportar), HU-56 (mapa, antes de Habith) y HU-17F (pantallas de MFA). HU-61 pasó a José. -->
 <assignment sprint="4" name="Tableros + release" person="Oscar" role="Datos, apoyo frontend" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <tasks>
     <task order="1" id="T4.2" story="HU-55" jira="NEXOEDU-67" points="5" branch="feat/67-district-dashboard" pr-title="feat(web): add district superadmin dashboard [NEXOEDU-67]" due="2027-01-06">
       <steps>
         <step>Antes de empezar: revisar en docs/indicators la sección "cómo se pinta" de cada ficha y tableros.md (HU-52 se cerró sin esa revisión, ver la decisión en su README). Si algo no cuadra, se corrige la ficha en un PR aparte aprobado por Habith, antes del PR de esta historia.</step>
-        <step>/superadmin/dashboard (nueva página de inicio del SA) con GET /indicators/district: totales, tabla comparativa por colegio ordenable, barras por localidad y barrio, filtros de campaña y periodo, botón Exportar (T4.6).</step>
-        <step>Recharts; Skeleton y EmptyState; espacio para el mapa de Habith.</step>
+        <step>/superadmin/dashboard (nueva página de inicio del SA) con GET /indicators/district: totales, tabla comparativa por colegio ordenable, barras por localidad y barrio, filtros de campaña y periodo, botón Exportar CSV (los endpoints de HU-57 de Jorge entran el martes 5; no hay subtarea de endpoint aquí).</step>
+        <step>Recharts; Skeleton y EmptyState; espacio para tu mapa (T4.3).</step>
       </steps>
       <acceptance source="Jira HU-55">Totales y desgloses; los filtros actualizan.</acceptance>
     </task>
-    <task order="2" id="T4.9" story="HU-61" jira="NEXOEDU-73" points="3" branch="fix/73-responsive-accessibility" pr-title="fix(web): improve responsive layout and accessibility [NEXOEDU-73]" due="2027-01-06">
+    <task order="2" id="T4.3" story="HU-56" jira="NEXOEDU-68" points="5" priority="Could" branch="feat/68-neighborhood-map" pr-title="feat(web): add locality and neighborhood map [NEXOEDU-68]" due="2027-01-06">
+      <depends-on>HU-55 (tu tablero distrital, de donde cuelga el mapa) y GET /indicators/district de S3.</depends-on>
       <steps>
-        <step>Recorrer TODAS las pantallas en 360 px, 768 px y escritorio; tablas con scroll horizontal; menú móvil.</step>
-        <step>Contraste AA, foco visible, teclado en formularios, Dialog y menú; aria-label en botones de ícono; lang="es".</step>
-        <step>docs/accessibility.md con la lista de pantallas revisadas.</step>
+        <step>Lunes 4: conseguir GeoJSON de barrios de Barranquilla de fuente abierta; si no hay uno utilizable ese día, HU-56 queda como mapa de calor en tabla (decides tú ese día).</step>
+        <step>Simplificar con mapshaper (&lt; 1 MB) → apps/web/public/geo/barranquilla-barrios.geojson con README de fuente y licencia; correspondencia polígono ↔ neighborhoods.id.</step>
+        <step>NeighborhoodMap con react-leaflet (cargado con React.lazy), color por indicador de GET /indicators/district, leyenda y tooltip. Teselas de OpenStreetMap con atribución visible; anotar en DEBT.md que las teselas se revisan con la Alcaldía antes de producción.</step>
       </steps>
-      <acceptance source="Jira HU-61">Usable en teléfono; contraste y teclado correctos.</acceptance>
+    </task>
+    <task order="3" id="T4.4F" story="HU-17F" jira="NEXOEDU-360" branch="feat/360-mfa-screens" pr-title="feat(web): add mfa setup and login code screens [NEXOEDU-360]" due="2027-01-06">
+      <depends-on>Contrato de T4.4 (Daniel, publicado el lunes 4) y su back (martes 5); antes, datos simulados con TODO(T4.4).</depends-on>
+      <steps>
+        <step>Pantalla de configuración de MFA con el QR (paquete qrcode) a partir del otpauth:// de POST /auth/mfa/setup, y verificación del primer código con POST /auth/mfa/verify.</step>
+        <step>Paso extra en el login: si la respuesta trae mfaRequired, pedir el código de 6 dígitos y enviarlo con el mfaToken a POST /auth/login/mfa.</step>
+      </steps>
+      <acceptance source="Jira HU-17">TOTP requerido tras la contraseña; código errado deniega.</acceptance>
+      <cut-rule>Se corta junto con HU-17 si el martes 5 el back no está mergeado.</cut-rule>
     </task>
   </tasks>
-  <after-freeze>Corregir los hallazgos de la revisión de seguridad y de los ensayos que te asignen.</after-freeze>
+  <after-freeze>Corregir los hallazgos de la revisión de seguridad, los bugs de responsive que José abra sobre tus pantallas y los ensayos que te asignen.</after-freeze>
 </assignment>

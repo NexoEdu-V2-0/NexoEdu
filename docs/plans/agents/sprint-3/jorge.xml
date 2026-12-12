@@ -1,50 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 3 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md -->
+<!-- Sprint 3 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md. Una HU, un dueño: HU-16, HU-39, HU-53, HU-74 y HU-76 (back) son tuyas con todas sus subtareas; sus pantallas son de Oscar y José. -->
 <assignment sprint="3" name="Campañas + graduados" person="Jorge" role="Datos, apoyo backend" start="2026-12-28" end="2027-01-03">
   <tasks>
     <task order="1" id="T3.10" story="HU-16" jira="NEXOEDU-28" points="3" branch="feat/28-audit-log" pr-title="feat(api): complete audit log of sensitive actions [NEXOEDU-28]" due="2026-12-29">
       <steps>
+        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la fila de auditoría (hoy sin nombre ni archivo: acordar con Habith dónde va en contratos.md §2.3) en packages/shared/src y su fila en contratos.md §6.2. HU-16F (Oscar) arranca contra eso con datos simulados.</step>
         <step>Migración Core con trigger plpgsql que lanza excepción ante UPDATE o DELETE en audit_logs.</step>
         <step>Revisar que cada AuditAction se llama desde su servicio (login, colegios, estudiantes, importación, consentimiento, acceso denegado entre colegios) y completar las que falten.</step>
-        <step>GET /audit-logs (SA) paginado con filtros tenantId, action, from, to. Avisar a José para la pantalla.</step>
+        <step>GET /audit-logs (SA) paginado con filtros tenantId, action, from, to. Avisar a Oscar para la pantalla (HU-16F).</step>
       </steps>
       <tests>UPDATE directo falla; login fallido guarda IP y correlationId.</tests>
       <acceptance source="Jira HU-16">Los 4 criterios.</acceptance>
     </task>
-    <task order="2" id="T3.12b" story="HU-50 (back)" jira="NEXOEDU-62" branch="feat/62-notifications-api" pr-title="feat(api): add in-app notifications [NEXOEDU-62]" due="2026-12-30">
-      <steps>
-        <step>Migración Core notifications (id, user_id, tenant_id, type, title, body, link, read_at, created_at; índice (user_id, read_at)).</step>
-        <step>NotificationsService.notify y notifyMany (inserción en bloque; en cola si hay Redis). GET /notifications, GET /notifications/unread-count, POST /notifications/:id/read; cada usuario solo las suyas.</step>
-      </steps>
-      <handoff>Avisar a Daniel, Habith y Oscar (campana).</handoff>
-    </task>
-    <task order="3" id="T3.11" story="HU-39" jira="NEXOEDU-51" points="5" branch="feat/51-import-queue" pr-title="feat(api): process bulk import in bullmq queue [NEXOEDU-51]" due="2026-12-31">
+    <task order="2" id="T3.11" story="HU-39" jira="NEXOEDU-51" points="5" branch="feat/51-import-queue" pr-title="feat(api): process bulk import in bullmq queue [NEXOEDU-51]" due="2026-12-31">
       <steps>
         <step>import_batches: columnas progress (0–100) y file_data bytea (se borra al validar).</step>
         <step>POST /imports guarda el archivo y encola imports:validate → 202 VALIDATING. confirm encola imports:confirm. El worker reusa las funciones de S2 y actualiza progress.</step>
         <step>Worker caído → FAILED; POST /imports/:id/retry reencola. Sin Redis: en línea como en S2 (mismo código). Al terminar, notificación al admin (T3.12).</step>
       </steps>
       <acceptance source="Jira HU-39">Proceso en worker con progreso; fallo marcado y reintentable.</acceptance>
+      <handoff>Avisar a José (barra de progreso HU-39F). Usa NotificationsService de Habith (T3.12).</handoff>
     </task>
-    <task order="4" id="T3.8b" story="HU-35 (back)" jira="NEXOEDU-47" branch="feat/47-alumni-occupation-api" pr-title="feat(api): add alumni occupation endpoint [NEXOEDU-47]" due="2026-12-31">
+    <task order="3" id="T3.19" story="HU-76" jira="NEXOEDU-343" points="5" branch="feat/343-campaign-image-storage" pr-title="feat(api): add campaign image storage [NEXOEDU-343]" due="2027-01-02">
+      <read-first><file>docs/decisions/0012-almacenamiento-de-archivos.md</file></read-first>
       <steps>
-        <step>PUT /me/student/occupation (solo ALUMNI; si no 403) con OccupationRequest {status, place?, since?}; NEITHER sin lugar. Tipo y enum OccupationStatus en shared. Historial STUDENT_PROFILE en la misma transacción.</step>
+        <step>StorageService en src/infrastructure/storage con adaptadores local y azure (STORAGE_PROVIDER). Solo el adaptador azure importa @azure/storage-blob. Variables leídas en src/config/env.ts; con NODE_ENV=production, STORAGE_PROVIDER es obligatoria (la API no arranca si falta).</step>
+        <step>Migración con image_key (null) en campaigns (tenant) y public.district_campaigns. Esperar a que T3.3 (HU-43) de Daniel esté en develop.</step>
+        <step>PUT /campaigns/:id/image (IA) y PUT /district-campaigns/:id/image (SA), multipart image: límite CAMPAIGN_IMAGE_MAX_MB en el interceptor, tipo por contenido con sharp (JPG, PNG, WebP), recodificar a WebP sin EXIF, clave campaigns/&lt;tenantId|district&gt;/&lt;uuid&gt;.webp. Errores FILE_TOO_LARGE y FILE_TYPE_NOT_ALLOWED en shared.</step>
+        <step>Las respuestas de campañas devuelven imageUrl firmada (SAS de solo lectura, STORAGE_SIGNED_URL_TTL_MINUTES). Con local: GET /files/:key?exp&amp;sig firmado con HMAC (STORAGE_SIGNING_SECRET).</step>
+        <step>AuditService.log CAMPAIGN_IMAGE_UPDATED sin datos personales. Variables en .env.example, render.yaml y contratos.md §9; volumen en docker-compose.yml.</step>
+        <step>Crear el contenedor privado campaign-images en Azure (sin acceso anónimo) y poner AZURE_STORAGE_CONNECTION_STRING en Render. Explicar los pasos en el PR.</step>
       </steps>
-      <acceptance source="Jira HU-35">Opciones estudia, trabaja, ambas o ninguna, con dónde y desde cuándo; alimenta alumni_occupation (T3.13).</acceptance>
-      <handoff>Avisar a Oscar (formulario).</handoff>
+      <tests>Archivo .exe renombrado a .png → 400; 3 MB → 400; EXIF borrado; un admin no cambia la imagen de otro colegio (404, caso en isolation.e2e-spec.ts); URL firmada vencida no abre.</tests>
+      <acceptance source="Jira HU-76">Los 8 criterios.</acceptance>
+      <handoff>Avisar a José (campo del formulario y tarjeta, HU-76F).</handoff>
     </task>
-    <task order="5" id="T3.17b" story="HU-32 (endpoint)" jira="NEXOEDU-44" branch="feat/44-history-endpoint" pr-title="feat(api): add student change history endpoint [NEXOEDU-44]" due="2027-01-02">
-      <steps><step>GET /students/:id/history (IA) paginado, más reciente primero, con nombre del autor.</step></steps>
-    </task>
-    <task order="6" id="T3.16" story="HU-74" jira="NEXOEDU-313" points="2" branch="feat/313-security-alerts" pr-title="feat(api): add security event alerts [NEXOEDU-313]" due="2027-01-03">
+    <task order="4" id="T3.16" story="HU-74" jira="NEXOEDU-313" points="2" branch="feat/313-security-alerts" pr-title="feat(api): add security event alerts [NEXOEDU-313]" due="2027-01-03">
       <steps>
         <step>AlertService.recordSecurityEvent(type) con ventana deslizante (Redis o memoria) para LOGIN_FAILED, CROSS_TENANT_DENIED, SERVER_ERROR (el filtro de errores lo llama en 5xx).</step>
         <step>Sobre ALERT_*_THRESHOLD en ALERT_WINDOW_MINUTES → SECURITY_ALERT a ALERT_EMAIL_TO, máximo una por tipo cada 30 min. Variables documentadas.</step>
       </steps>
       <acceptance source="Jira HU-74">Los 3 criterios. El 2 se cumple con el health check de Render y el healthcheck de Docker sobre /health (sin monitor externo).</acceptance>
     </task>
-    <task order="7" id="T3.13" story="HU-53" jira="NEXOEDU-65" points="8" branch="feat/65-metrics-aggregation" pr-title="feat(api): add metrics aggregation and indicator endpoints [NEXOEDU-65]" due="2027-01-03">
+    <task order="5" id="T3.13" story="HU-53" jira="NEXOEDU-65" points="8" branch="feat/65-metrics-aggregation" pr-title="feat(api): add metrics aggregation and indicator endpoints [NEXOEDU-65]" due="2027-01-03">
       <steps>
+        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): SchoolIndicators y DistrictIndicators (series por fecha y desgloses, con la forma que necesitan las gráficas) en packages/shared/src/indicators.ts y su fila en contratos.md §6.2. las pantallas de S4 (HU-54 y HU-55) (José y Oscar) arranca contra eso con datos simulados.</step>
         <step>Antes de empezar: revisar las fichas de docs/indicators (HU-52 se cerró sin esa revisión, ver la decisión en su README). Si una fórmula o un dato no cuadra con las tablas reales, se corrige la ficha en un PR aparte aprobado por Habith, antes del PR de esta historia.</step>
         <step>Migración Core school_metrics_daily y district_metrics_daily (contratos.md §3.5).</step>
         <step>src/modules/indicators/metrics: una función por metric_key de docs/indicators (HU-52) con $queryRaw etiquetado + tenantSql. MetricsRunner.runForDate(date): colegios ACTIVE → upsert school_metrics_daily → district_metrics_daily; un colegio que falla no detiene a los demás. ADR 0014: las filas de cada colegio se publican en una sola transacción, y cada colegio guarda una marca de agua (fecha del último cálculo exitoso) para volver a correr solo los atrasados; no se usa para contar solo los cambios. Definir dónde se guarda y agregarlo a contratos.md §3.</step>
@@ -55,20 +55,6 @@
       <acceptance source="Jira HU-53">Los 5 criterios.</acceptance>
       <handoff>Avisar a José y Oscar: en S4 solo pintan estos endpoints.</handoff>
     </task>
-    <task order="8" id="T3.19b" story="HU-76 (back)" jira="NEXOEDU-343" points="5" branch="feat/343-campaign-image-storage" pr-title="feat(api): add campaign image storage [NEXOEDU-343]" due="2027-01-02">
-      <read-first><file>docs/decisions/0012-almacenamiento-de-archivos.md</file></read-first>
-      <steps>
-        <step>StorageService en src/infrastructure/storage con adaptadores local y azure (STORAGE_PROVIDER). Solo el adaptador azure importa @azure/storage-blob. Variables leídas en src/config/env.ts; con NODE_ENV=production, STORAGE_PROVIDER es obligatoria (la API no arranca si falta).</step>
-        <step>Migración con image_key (null) en campaigns (tenant) y public.district_campaigns. Esperar a que T3.3 de Daniel esté en develop.</step>
-        <step>PUT /campaigns/:id/image (IA) y PUT /district-campaigns/:id/image (SA), multipart image: límite CAMPAIGN_IMAGE_MAX_MB en el interceptor, tipo por contenido con sharp (JPG, PNG, WebP), recodificar a WebP sin EXIF, clave campaigns/&lt;tenantId|district&gt;/&lt;uuid&gt;.webp. Errores FILE_TOO_LARGE y FILE_TYPE_NOT_ALLOWED en shared.</step>
-        <step>Las respuestas de campañas devuelven imageUrl firmada (SAS de solo lectura, STORAGE_SIGNED_URL_TTL_MINUTES). Con local: GET /files/:key?exp&amp;sig firmado con HMAC (STORAGE_SIGNING_SECRET).</step>
-        <step>AuditService.log CAMPAIGN_IMAGE_UPDATED sin datos personales. Variables en .env.example, render.yaml y contratos.md §9; volumen en docker-compose.yml.</step>
-        <step>Crear el contenedor privado campaign-images en Azure (sin acceso anónimo) y poner AZURE_STORAGE_CONNECTION_STRING en Render. Explicar los pasos en el PR.</step>
-      </steps>
-      <tests>Archivo .exe renombrado a .png → 400; 3 MB → 400; EXIF borrado; un admin no cambia la imagen de otro colegio (404, caso en isolation.e2e-spec.ts); URL firmada vencida no abre.</tests>
-      <acceptance source="Jira HU-76">Los 8 criterios.</acceptance>
-      <handoff>Avisar a José (campo del formulario y tarjeta).</handoff>
-    </task>
   </tasks>
-  <do-not-touch>Campañas, elegibilidad y seguimiento (Daniel, Habith), salvo la imagen de campaña (T3.19); apps/web.</do-not-touch>
+  <do-not-touch>Campañas, elegibilidad y seguimiento (Daniel, Habith), salvo la imagen de campaña (T3.19); notificaciones e historial (Habith); apps/web.</do-not-touch>
 </assignment>

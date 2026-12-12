@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 3 · Oscar (datos + apoyo frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md -->
+<!-- Sprint 3 · Oscar (datos + apoyo frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md. Una HU, un dueño: tus HU F arrancan el lunes 28 contra el contrato publicado por el back, con datos simulados. -->
 <assignment sprint="3" name="Campañas + graduados" person="Oscar" role="Datos y analítica, apoyo frontend" start="2026-12-28" end="2027-01-03">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-3.md (T3.15, T3.14, T3.8, T3.9, T3.12)</file>
+    <file>docs/plans/sprint-3.md (T3.15, T3.4F, T3.8F, T3.10F, T3.12F, T3.14F, T3.18F)</file>
     <file>packages/shared/src/campaigns.ts, notifications.ts, students.ts</file>
   </read-first>
   <tasks>
@@ -15,21 +15,41 @@
       <acceptance source="Jira HU-09">Los 3 criterios.</acceptance>
       <handoff>Avisar a Jorge (validación de métricas) y a todos (datos para probar).</handoff>
     </task>
-    <task order="2" id="T3.14f" story="HU-15 (front)" jira="NEXOEDU-27" branch="feat/27-password-recovery-pages" pr-title="feat(web): add password recovery and change pages [NEXOEDU-27]" due="2026-12-30">
+    <task order="2" id="T3.10F" story="HU-16F" jira="NEXOEDU-359" branch="feat/359-audit-screen" pr-title="feat(web): add audit log screen [NEXOEDU-359]" due="2026-12-31">
+      <depends-on>Contrato de T3.10 (Jorge, lunes 28) y su back (martes 29); antes, datos simulados con TODO(T3.10).</depends-on>
+      <steps>
+        <step>/superadmin/audit con la fecha en hora de Bogotá, actor, rol, colegio, acción, IP y correlationId; filtros tenantId, action, from y to; paginación del servidor.</step>
+      </steps>
+    </task>
+    <task order="3" id="T3.12F" story="HU-50F" jira="NEXOEDU-371" branch="feat/371-notification-bell" pr-title="feat(web): add notification bell [NEXOEDU-371]" due="2026-12-31">
+      <depends-on>Contrato de T3.12 (Habith, lunes 28) y su back (martes 29); antes, datos simulados con TODO(T3.12).</depends-on>
+      <steps><step>NotificationBell en la cabecera: contador (consulta cada 60 s), lista desplegable, marcar como leída.</step></steps>
+      <acceptance source="Jira HU-50">Campana con no leídas; contador baja al leer.</acceptance>
+    </task>
+    <task order="4" id="T3.14F" story="HU-15F" jira="NEXOEDU-358" branch="feat/358-password-recovery-pages" pr-title="feat(web): add password recovery and change pages [NEXOEDU-358]" due="2026-12-31">
+      <depends-on>T3.14 (Daniel, miércoles 30); antes, datos simulados con TODO(T3.14).</depends-on>
       <steps>
         <step>/forgot-password (mismo mensaje siempre: "Si el correo existe, te enviamos un enlace"), /reset-password/:token (contraseña dos veces, mínimo 10) y "Cambiar contraseña" en el menú de usuario (pide la actual).</step>
       </steps>
     </task>
-    <task order="3" id="T3.12f" story="HU-50 (front)" jira="NEXOEDU-62" branch="feat/62-notification-bell" pr-title="feat(web): add notification bell [NEXOEDU-62]" due="2026-12-31">
-      <steps><step>NotificationBell en la cabecera: contador (consulta cada 60 s), lista desplegable, marcar como leída.</step></steps>
-      <acceptance source="Jira HU-50">Campana con no leídas; contador baja al leer.</acceptance>
-    </task>
-    <task order="4" id="T3.8f" story="HU-35 (front)" jira="NEXOEDU-47" branch="feat/47-alumni-occupation-form" pr-title="feat(web): add alumni occupation form [NEXOEDU-47]" due="2027-01-02">
+    <task order="5" id="T3.8F" story="HU-35F" jira="NEXOEDU-365" branch="feat/365-alumni-occupation-form" pr-title="feat(web): add alumni occupation form [NEXOEDU-365]" due="2027-01-03">
+      <depends-on>Contrato de T3.8 (Daniel, lunes 28) y su back (sábado 2); antes, datos simulados con TODO(T3.8).</depends-on>
       <steps><step>Formulario en /student/profile visible solo para egresados: estado (estudia, trabaja, ambas, ninguna), dónde y desde cuándo (ocultos si "ninguna").</step></steps>
     </task>
-    <task order="5" id="T3.9f" story="HU-47 (front)" jira="NEXOEDU-59" branch="feat/59-campaign-follow-up-view" pr-title="feat(web): add campaign follow-up view [NEXOEDU-59]" due="2027-01-03">
-      <steps><step>Vista de detalle de campaña (admin y superadmin): tarjetas de conteo, barra de avance, tabla filtrable por estado, botón "Exportar CSV".</step></steps>
+    <task order="6" id="T3.4F" story="HU-44F" jira="NEXOEDU-368" branch="feat/368-my-campaigns" pr-title="feat(web): add my campaigns and enrollment [NEXOEDU-368]" due="2027-01-03">
+      <depends-on>Contrato de T3.4 (Habith, lunes 28) y su back (sábado 2); antes, datos simulados con TODO(T3.4).</depends-on>
+      <steps>
+        <step>/student/campaigns: tarjetas con origen, fechas y estado (Nueva, Inscrito, Actualizado).</step>
+        <step>Inscribirse abre el formulario SOLO con los campos pedidos, precargado; al guardar la tarjeta pasa a Actualizado.</step>
+      </steps>
+      <acceptance source="Jira HU-44">Los 3 criterios.</acceptance>
+    </task>
+    <task order="7" id="T3.18F" story="HU-25F" jira="NEXOEDU-362" branch="feat/362-edit-deactivate-school-ui" pr-title="feat(web): add edit and deactivate school screen [NEXOEDU-362]" due="2027-01-03">
+      <depends-on>T3.18 (Daniel, domingo 3, el mismo día); antes, datos simulados con TODO(T3.18).</depends-on>
+      <steps>
+        <step>Formulario de edición del colegio y botón "Desactivar" con Dialog que pide escribir el nombre del colegio para confirmar; "Activar" cuando está inactivo.</step>
+      </steps>
     </task>
   </tasks>
-  <do-not-touch>apps/api salvo el seed demo (prisma/seed/demo).</do-not-touch>
+  <do-not-touch>apps/api salvo el seed demo (prisma/seed/demo); pantallas del admin del colegio (José).</do-not-touch>
 </assignment>

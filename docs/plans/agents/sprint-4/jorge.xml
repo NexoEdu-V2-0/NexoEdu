@@ -1,26 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 4 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md -->
+<!-- Sprint 4 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-21 (back), HU-57 (solo endpoints CSV), HU-67, HU-51 y HU-64 son tuyas; el banner es HU-21F de José y los botones de exportar van dentro de HU-54 y HU-55. -->
 <assignment sprint="4" name="Tableros + release" person="Jorge" role="Datos, apoyo backend, seguridad" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <tasks>
-    <task order="1" id="T4.5b" story="HU-21" jira="NEXOEDU-33" points="3" priority="Should" branch="feat/33-contextual-access" pr-title="feat(api): add superadmin contextual access [NEXOEDU-33]" due="2027-01-05">
+    <task order="1" id="T4.5" story="HU-21" jira="NEXOEDU-33" points="3" priority="Should" branch="feat/33-contextual-access" pr-title="feat(api): add superadmin contextual access [NEXOEDU-33]" due="2027-01-05">
       <steps>
+        <step>Publicar el contrato (lunes 4, PR pequeño mergeado ese día): tipos de la sesión de acceso contextual en packages/shared/src/tenants.ts y las filas de POST /tenants/:id/contextual-access y DELETE /contextual-access en contratos.md §6.2. HU-21F (José) arranca contra eso con datos simulados.</step>
         <step>Migración Core tenant_access_sessions (id, super_admin_id, tenant_id, reason, expires_at, closed_at, created_at).</step>
         <step>POST /tenants/:id/contextual-access {reason 10–300} (30 min) y DELETE /contextual-access.</step>
         <step>TenantGuard: acepta X-Tenant-Id SOLO de SA con sesión vigente para ese colegio; accessMode CONTEXTUAL_ACCESS; solo GET; auditar CONTEXTUAL_ACCESS_OPENED y cada acción con el SA como actor.</step>
       </steps>
       <tests>Sin sesión → 403; vencida → 403; admin de colegio con X-Tenant-Id → ignorado; método distinto de GET → 403.</tests>
-      <acceptance source="Jira HU-21">Los 3 criterios (el banner lo hace José).</acceptance>
+      <acceptance source="Jira HU-21">Los 3 criterios (el banner es HU-21F, de José).</acceptance>
+      <handoff>Avisar a José (banner HU-21F).</handoff>
     </task>
-    <task order="2" id="T4.7" story="HU-67" jira="NEXOEDU-79" points="2" branch="feat/79-structured-logs" pr-title="feat(api): add structured logs with correlation id [NEXOEDU-79]" due="2027-01-06">
+    <task order="2" id="T4.6" story="HU-57 (solo endpoints CSV)" jira="NEXOEDU-69" points="2" branch="feat/69-export-indicators" pr-title="feat(api): add indicators csv export [NEXOEDU-69]" due="2027-01-05">
+      <steps><step>GET /indicators/school.csv y /indicators/district.csv con los mismos filtros, csvEscape, BOM UTF-8, @SensitiveThrottle. PR el martes 5. Sin botones: el de "Exportar CSV" va dentro de HU-54 (José) y HU-55 (Oscar); avísales cuando esté mergeado.</step></steps>
+      <acceptance source="Jira HU-57">Mismos filtros; celdas escapadas.</acceptance>
+    </task>
+    <task order="3" id="T4.7" story="HU-67" jira="NEXOEDU-79" points="2" branch="feat/79-structured-logs" pr-title="feat(api): add structured logs with correlation id [NEXOEDU-79]" due="2027-01-06">
       <steps>
         <step>nestjs-pino: JSON en producción, legible en local (LOG_LEVEL). correlationId, tenantId y userId desde RequestContext en cada línea.</step>
         <step>Redacción: authorization, cookie, password, token, email, documentNumber, guardian* → [REDACTED]. Cambiar console.log restantes por el logger.</step>
       </steps>
       <tests>Un login no deja contraseña ni correo en el log.</tests>
-    </task>
-    <task order="3" id="T4.6" story="HU-57" jira="NEXOEDU-69" points="2" branch="feat/69-export-indicators" pr-title="feat(api): add indicators csv export [NEXOEDU-69]" due="2027-01-06">
-      <steps><step>GET /indicators/school.csv y /indicators/district.csv con los mismos filtros, csvEscape, BOM UTF-8, @SensitiveThrottle. Avisar a José y Oscar para el botón.</step></steps>
-      <acceptance source="Jira HU-57">Mismos filtros; celdas escapadas.</acceptance>
     </task>
     <task order="4" id="T4.8" story="HU-51" jira="NEXOEDU-63" points="3" priority="Could" branch="feat/63-weekly-reminders" pr-title="feat(api): add weekly reminders [NEXOEDU-63]" due="2027-01-06">
       <steps><step>scripts/run-reminders.ts + cron REMINDERS_CRON; en pruebas se corre a mano (sin workflow programado). Un correo por estudiante por semana con campañas pendientes o semáforo rojo; respeta el límite diario.</step></steps>
@@ -35,4 +37,5 @@
       <acceptance source="Jira HU-64">Los 4 criterios.</acceptance>
     </task>
   </tasks>
+  <do-not-touch>apps/web (los botones de exportar los hacen José y Oscar); hallazgos de HU-64 en código de otros: abre un bug a nombre del dueño de la HU afectada.</do-not-touch>
 </assignment>
