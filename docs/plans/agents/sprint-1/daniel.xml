@@ -80,7 +80,11 @@
       <steps>
         <step>GET /tenants (SA): PageResult&lt;TenantSummary&gt; con search (nombre o DANE), status, localityId; paginación y orden en el servidor.</step>
         <step>GET /tenants/:id (SA): TenantDetail con admins, studentCount (count en el schema del colegio con forSchema, solo si ACTIVE) y schemaVersion.</step>
+        <step>TenantDetail en packages/shared/src/tenants.ts con la forma exacta de contratos.md §2.3 (incluye provisioningError). El front tiene una copia local en apps/web/src/features/tenants/types.ts que Oscar borra después.</step>
+        <step>Todo en src/core/tenants: controller sin lógica, service sin Prisma, repository con Prisma. @Roles(SUPER_ADMIN), @ApiTags y @ApiOperation en español. 404 NOT_FOUND (código base, no hace falta uno nuevo) si el id no existe.</step>
       </steps>
+      <tests>Unitarias del servicio con el repositorio simulado (studentCount solo si ACTIVE). E2e: paginación, search por nombre y DANE, filtros status y localityId, 404 si no existe, 403 si no es superadmin.</tests>
+      <status updated="2026-12-12">Pendiente. Subtarea de Jira NEXOEDU-163 asignada a Daniel. El front ya está en develop con mocks y espera estos dos endpoints.</status>
       <acceptance source="Jira HU-23">Filtro y paginación en el servidor; el detalle muestra admins, número de estudiantes y estado del schema.</acceptance>
       <handoff>Avisar a Oscar (hace el front de HU-23).</handoff>
     </task>
