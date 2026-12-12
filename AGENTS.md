@@ -32,7 +32,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 | `docs/plans/sprint-N.md` | Tareas del sprint (T<sprint>.<n>), dependencias, día a día, **orden de merge** y criterio de salida. |
 | [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
 | [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
-| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0006 y 0011 a 0014). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
+| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0006 y 0011 a 0015). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, PR y definición de terminado. |
 | [`docs/deploy.md`](docs/deploy.md) | Cómo se despliega (Vercel, Render, Supabase) y por qué hay dos URLs de base de datos. |
 
@@ -156,6 +156,7 @@ Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supab
 | `pnpm --filter api db:generate` | Genera los clientes de Prisma. |
 | `pnpm --filter api db:migrate:core` | Migraciones del schema `public` (reemplaza a `db:migrate:deploy` desde HU-06). |
 | `pnpm --filter api db:migrate:tenant:dev` | Crea una migración tenant contra `tenant_000000000000` en local (S1). |
+| `pnpm --filter api db:migrate:tenant:new <nombre>` | Crea una migración tenant ya envuelta en el `DO` (S2, ADR 0015). |
 | `pnpm --filter api db:migrate:tenants` | Runner: aplica migraciones tenant a todos los colegios registrados (S1). |
 | `pnpm --filter api db:seed` | Catálogos y superadmin, idempotente (S0). `db:seed:demo` llega en S3. |
 | `pnpm --filter api test:e2e` | Pruebas e2e con Postgres real, incluida la suite de aislamiento (S1). |
@@ -165,7 +166,8 @@ Algunos scripts aún no existen: nacen en la tarea que indica `contratos.md §10
 
 ### Migraciones
 
-- Nunca edites una migración ya mergeada.
+- Nunca edites una migración ya mergeada. Única excepción: una migración tenant que falló y no se aplicó en ningún colegio (ADR 0015).
+- Cada migración tenant nueva va dentro de `DO $migration$ BEGIN … END $migration$;` (ADR 0015). Créala con `pnpm --filter api db:migrate:tenant:new <nombre>`, que la envuelve sola; el CI rechaza una sin el `DO`. Dentro del bloque no hay `SELECT` suelto (usa `PERFORM`), y agregar un valor a un enum y usarlo van en dos migraciones.
 - Cambios destructivos en dos pasos (expand-contract): agregar, migrar datos y quitar en otro PR.
 - Los SQL de tenant **no** llevan nombre de schema (nada de `"tenant_x".`); el schema lo pone el runner. Revisa el SQL generado antes de subirlo.
 - Si dos PR generan migraciones a la vez, el segundo en mergear regenera la suya sobre `develop` actualizado.
@@ -237,7 +239,7 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 - `.github/rulesets/`, `.github/CODEOWNERS` y la configuración de ramas protegidas.
 - `.claude/settings.json` (apaga la atribución de Claude Code) y el workflow `.github/workflows/no-ai-marks.yml`.
 - Migraciones ya mergeadas.
-- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0007 a 0010 están reservados y 0005, 0006 y 0011 a 0014 ya se usaron; mira `contratos.md §11`).
+- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0007 a 0010 están reservados y 0005, 0006 y 0011 a 0015 ya se usaron; mira `contratos.md §11`).
 - Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `src/router.tsx` de la web, el `index.ts` de shared o `contratos.md`.
 - Versiones de dependencias existentes, salvo que la tarea lo pida.
 
