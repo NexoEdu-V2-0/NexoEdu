@@ -1,0 +1,225 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/jost';
+@import '@fontsource-variable/source-sans-3';
+
+/* ==========================================================================
+   SISTEMA DE DISEÑO NEXOEDU — ALCALDÍA DISTRITAL DE BARRANQUILLA
+   Cumplimiento: Manual de Identidad Visual 2024 (Ley 2345 de 2023)
+   Paleta Oficial MIV 2024:
+     - Azul Institucional:    #142334 (Contenedor / Primario)
+     - Verde Institucional:   #279848 (Acento Principal — corregido de #279B48)
+     - Amarillo Institucional:#FFEA00 (Acento Vibrante / Alerta)
+     - Blanco / Superficies:  #FFFFFF / #F8F9FA
+   ========================================================================== */
+
+@theme {
+  /* --- Azul Institucional (Primario) — Base oficial #142334 --- */
+  --color-baq-blue-50: #f0f3f7;
+  --color-baq-blue-100: #d9e1eb;
+  --color-baq-blue-200: #b3c3d7;
+  --color-baq-blue-300: #8099b8;
+  --color-baq-blue-400: #4d6f96;
+  --color-baq-blue-500: #264363;
+  --color-baq-blue-600: #142334; /* OFICIAL MIV (#142334) */
+  --color-baq-blue-700: #0f1b28;
+  --color-baq-blue-800: #0a121b;
+  --color-baq-blue-900: #05090e;
+
+  /* --- Verde Institucional (Acento) — Base oficial #279848 --- */
+  --color-baq-green-50: #eaf7ee;
+  --color-baq-green-100: #ccebd5;
+  --color-baq-green-200: #99d7ac;
+  --color-baq-green-300: #66c382;
+  --color-baq-green-400: #3eaf60;
+  --color-baq-green-500: #279848; /* OFICIAL MIV (#279848) */
+  --color-baq-green-600: #1f7a3a;
+  --color-baq-green-700: #175b2b;
+  --color-baq-green-800: #103d1d;
+  --color-baq-green-900: #081e0e;
+
+  /* --- Amarillo Institucional (Acento Secundario) — Base oficial #FFEA00 --- */
+  --color-baq-yellow-50: #fffee6;
+  --color-baq-yellow-100: #fffbc2;
+  --color-baq-yellow-200: #fff785;
+  --color-baq-yellow-300: #fff247;
+  --color-baq-yellow-400: #ffea00; /* OFICIAL MIV (#FFEA00) */
+  --color-baq-yellow-500: #e0ce00;
+  --color-baq-yellow-600: #b3a400;
+  --color-baq-yellow-700: #807500;
+  --color-baq-yellow-800: #4d4600;
+  --color-baq-yellow-900: #262300;
+
+  /* --- Tokens Semánticos de Interfaz (Superficies, Bordes y Texto) --- */
+  --color-bg-canvas: #f8f9fa;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f0f3f7;
+  --color-bg-media: #e4e7ec; /* Fallback neutro para cabecera de Campaign Cards */
+  --color-border-subtle: #d9e1eb;
+  --color-border-strong: #b3c3d7;
+
+  --color-text-primary: #142334; /* Contraste 15.8:1 sobre blanco (WCAG AAA) */
+  --color-text-secondary: #3d5168; /* Contraste 8.1:1 sobre blanco (WCAG AAA) */
+  --color-text-muted: #64778d; /* Contraste 4.6:1 sobre blanco (WCAG AA) */
+
+  /* --- Estados Funcionales UI --- */
+  --color-status-success: #279848;
+  --color-status-warning: #ffea00;
+  --color-status-danger: #dc2626;
+  /* Tonos de apoyo para el estado de error (antes se usaban los red-* de Tailwind a mano) */
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-200: #fecaca;
+  --color-danger-700: #b91c1c;
+  --color-status-info: #264363;
+
+  /* --- Tipografía Oficial --- */
+  /* Jost reemplaza a Volkswagen Serial manteniendo su ADN geométrico humanista */
+  --font-display: 'Jost Variable', 'Jost', system-ui, sans-serif;
+  /* Source Sans 3 reemplaza a Arial para legibilidad óptima en tablas y formularios */
+  --font-sans: 'Source Sans 3 Variable', 'Source Sans 3', system-ui, -apple-system, sans-serif;
+
+  /* --- Radios y Elevación (Austeridad Institucional Ley 2345) --- */
+  --radius-sm: 0.375rem; /* 6px */
+  --radius-md: 0.5rem; /* 8px */
+  --radius-lg: 0.75rem; /* 12px */
+  --radius-xl: 1rem; /* 16px */
+
+  --shadow-card: 0 1px 3px rgb(20 35 52 / 0.05), 0 6px 16px -4px rgb(20 35 52 / 0.08);
+  --shadow-card-hover: 0 4px 12px rgb(20 35 52 / 0.08), 0 12px 24px -6px rgb(20 35 52 / 0.12);
+  --shadow-pop: 0 16px 36px -8px rgb(20 35 52 / 0.24);
+}
+
+/* ==========================================================================
+   TOKENS DE shadcn/ui
+   Los componentes de src/components/ui usan nombres genéricos (primary, muted,
+   border…). Aquí los apuntamos a la paleta MIV 2024 para que todo salga con los
+   colores de la Alcaldía sin tocar cada componente.
+   ========================================================================== */
+:root {
+  --radius: 0.75rem;
+  --background: #ffffff;
+  --foreground: #142334;
+  --card: #ffffff;
+  --card-foreground: #142334;
+  --popover: #ffffff;
+  --popover-foreground: #142334;
+  --primary: #142334; /* Azul institucional */
+  --primary-foreground: #ffffff;
+  --secondary: #f0f3f7;
+  --secondary-foreground: #142334;
+  --muted: #f0f3f7;
+  --muted-foreground: #64778d;
+  /* En shadcn "accent" es el fondo suave al pasar el mouse, no el verde de la marca. */
+  --accent: #f0f3f7;
+  --accent-foreground: #142334;
+  --destructive: #dc2626;
+  --border: #d9e1eb;
+  --input: #b3c3d7;
+  --ring: #4d6f96;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* ==========================================================================
+   ESTILOS BASE
+   ========================================================================== */
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  * {
+    /* Sin esto, los bordes de shadcn (filas de tabla, pie de diálogos) salen negros. */
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-baq-blue-200) transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-brand {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  h1 {
+    font-weight: 700;
+  }
+  h2,
+  h3 {
+    font-weight: 600;
+  }
+  h4 {
+    font-weight: 500;
+  }
+
+  /* Números tabulares para códigos DANE, cédulas, métricas y fechas */
+  table,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Utilidad para truncar texto a 2 líneas en las cards. */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   COMPONENTES INSTITUCIONALES REUTILIZABLES
+   ========================================================================== */
+@layer components {
+  /* Botones, cards, campos y badges ya no viven aquí: son componentes de shadcn/ui
+     en src/components/ui y toman sus colores de los tokens de arriba (HU-58). */
+
+  /* --- Sidebar Navigation Menu (Fondo Azul Primario #142334) --- */
+  .sidebar-nav {
+    @apply flex flex-col bg-baq-blue-600 text-white select-none;
+  }
+
+  .sidebar-item {
+    @apply relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5
+           text-sm font-medium text-baq-blue-200 transition-colors
+           hover:bg-white/5 hover:text-white cursor-pointer;
+    font-family: var(--font-display);
+  }
+
+  .sidebar-item-active {
+    @apply bg-white/10 text-white font-semibold;
+  }
+
+  /* --- Franja Tricolor Institucional MIV 2024 --- */
+  .tricolor-bar {
+    @apply flex h-1.5 w-full overflow-hidden;
+  }
+}

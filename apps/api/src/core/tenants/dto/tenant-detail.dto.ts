@@ -1,0 +1,51 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  UserStatus,
+  type PageResult,
+  type TenantAdmin,
+  type TenantDetail,
+  type TenantSummary,
+} from '@nexoedu/shared';
+import { TenantSummaryDto } from './tenant-summary.dto';
+
+/** Administrador de un colegio, para Swagger. */
+class TenantAdminDto implements TenantAdmin {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'email' })
+  email!: string;
+
+  @ApiProperty({ enum: UserStatus })
+  status!: UserStatus;
+}
+
+/** `TenantDetail` publicado en Swagger. */
+export class TenantDetailDto extends TenantSummaryDto implements TenantDetail {
+  @ApiProperty({ type: [TenantAdminDto] })
+  admins!: TenantAdminDto[];
+
+  @ApiProperty({ description: 'Estudiantes del colegio; 0 mientras no esté ACTIVE.' })
+  studentCount!: number;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '20261211220754_tenant_init' })
+  schemaVersion!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  provisioningError!: string | null;
+}
+
+/** Página de colegios publicada en Swagger. */
+export class TenantPageDto implements PageResult<TenantSummary> {
+  @ApiProperty({ type: [TenantSummaryDto] })
+  items!: TenantSummaryDto[];
+
+  @ApiProperty()
+  total!: number;
+
+  @ApiProperty()
+  page!: number;
+
+  @ApiProperty()
+  pageSize!: number;
+}

@@ -1,0 +1,73 @@
+// Esquema de Prisma de un colegio: la misma estructura se repite en cada schema
+// `tenant_<hex>` (contratos.md §3.3). Aquí no va nada de public.
+//
+// Ojo: este archivo no dice en qué schema viven las tablas. Lo decide quien se
+// conecta: el runner con `DIRECT_URL?schema=tenant_<hex>` al migrar y
+// TenantPrismaFactory (HU-19) con el adaptador PrismaPg al consultar (ADR 0006).
+//
+// No hay FK hacia public (Postgres no las cruza entre schemas de forma segura y
+// cada colegio debe poder moverse solo). El vínculo con public.users es por UUID
+// y lo valida el servicio.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/tenant"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// ALUMNI = egresado. Es un estado del estudiante, no un rol (ADR 0004).
+enum StudentStatus {
+  ACTIVE
+  ALUMNI
+  INACTIVE
+}
+
+/// A qué se dedica el egresado. Solo se llena para ALUMNI.
+enum OccupationStatus {
+  STUDYING
+  WORKING
+  BOTH
+  NEITHER
+}
+
+/// Estudiante del colegio. Se crea completa desde S1 aunque se use en S2, para
+/// que la migración inicial no cambie.
+model Student {
+  id               String            @id @default(uuid()) @db.Uuid
+  /// Usuario en public.users (sin FK: está en otro schema).
+  userId           String            @unique @map("user_id") @db.Uuid
+  /// Código del catálogo public.document_types.
+  documentTypeCode String            @map("document_type_code")
+  /// Solo dígitos y letras. También es único en public.student_profiles (todo el sistema).
+  documentNumber   String            @unique @map("document_number")
+  firstNames       String            @map("first_names")
+  lastNames        String            @map("last_names")
+  birthDate        DateTime          @map("birth_date") @db.Date
+  genderCode       String            @map("gender_code")
+  email            String
+  /// Opcionales: si el colegio no los tiene, el estudiante los completa en las campañas.
+  phone            String?
+  address          String?
+  /// Obligatorios: las métricas por localidad y barrio dependen de ellos.
+  localityId       Int               @map("locality_id") @db.SmallInt
+  neighborhoodId   Int               @map("neighborhood_id") @db.SmallInt
+  gradeCode        String            @map("grade_code")
+  groupName        String?           @map("group_name")
+  status           StudentStatus     @default(ACTIVE)
+  /// Grado 11 marcado para la campaña de Graduados.
+  readyToGraduate  Boolean           @default(false) @map("ready_to_graduate")
+  graduatedAt      DateTime?         @map("graduated_at") @db.Timestamptz(3)
+  occupationStatus OccupationStatus? @map("occupation_status")
+  occupationPlace  String?           @map("occupation_place")
+  occupationSince  DateTime?         @map("occupation_since") @db.Date
+  /// Última vez que se actualizaron los datos. Alimenta el semáforo de vigencia (null = nunca).
+  dataUpdatedAt    DateTime?         @map("data_updated_at") @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("students")
+}

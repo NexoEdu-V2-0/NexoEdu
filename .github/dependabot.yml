@@ -12,9 +12,46 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    # Espera 3 días antes de proponer una versión nueva, igual que
+    # minimumReleaseAge en pnpm-workspace.yaml (OWASP A03).
+    cooldown:
+      default-days: 3
     open-pull-requests-limit: 5
     commit-message:
       prefix: build
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Igual que en Docker: un salto de versión mayor (TypeScript 6, @types/node 26)
+    # rompe cosas o no corresponde a nuestro Node 22, así que se decide en equipo.
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+  # Las imágenes base van con versión exacta (HU-71), así que Dependabot es
+  # quien avisa cuando sale un parche de seguridad de Node, nginx o Postgres.
+  - package-ecosystem: docker
+    directories: [/apps/api, /apps/web]
+    target-branch: develop
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: build
+    # Un cambio de versión mayor (Node 24, Postgres 18) se decide en equipo.
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker-compose
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: build
+    # Un cambio de versión mayor (Node 24, Postgres 18) se decide en equipo.
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]

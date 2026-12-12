@@ -1,0 +1,73 @@
+name: Deploy API (pruebas)
+
+# Despliega la API del entorno de pruebas en dos pasos, en este orden:
+#   1. Aplica las migraciones Core a la base (Supabase), carga los catálogos y
+#      aplica las migraciones de cada colegio (schemas tenant_<hex>).
+#   2. Si todo salió bien, pide a Render que despliegue la nueva versión.
+# Así la API nueva nunca arranca contra una base sin sus tablas.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'apps/api/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-api.yml'
+  # Permite lanzarlo a mano desde la pestaña Actions.
+  workflow_dispatch:
+
+# Nunca dos despliegues a la vez; si llega uno nuevo, espera al anterior.
+concurrency:
+  group: deploy-api-pruebas
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Migrate database and deploy API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Los secretos viven en el environment "pruebas" de GitHub, no en el repo.
+    environment: pruebas
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install API dependencies
+        run: pnpm install --frozen-lockfile --filter api...
+
+      - name: Apply database migrations
+        env:
+          # Supabase "Session pooler" (puerto 5432): conexión estable para migrar.
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: pnpm --filter api db:migrate:core
+
+      # Catálogos (localidades, barrios, grados…). Es idempotente: si no cambió
+      # nada en prisma/seed/data, solo reescribe los mismos valores.
+      - name: Seed catalogs and superadmin
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          SEED_SUPERADMIN_EMAIL: ${{ secrets.SEED_SUPERADMIN_EMAIL }}
+          SEED_SUPERADMIN_PASSWORD: ${{ secrets.SEED_SUPERADMIN_PASSWORD }}
+        run: |
+          pnpm --filter api db:generate
+          pnpm --filter api db:seed
+
+      # Después de Core y el seed: el runner lee public.tenants para saber qué
+      # colegios migrar. Si algún colegio falla, el paso falla y Render no despliega.
+      - name: Apply tenant migrations
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: pnpm --filter api db:migrate:tenants
+
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null

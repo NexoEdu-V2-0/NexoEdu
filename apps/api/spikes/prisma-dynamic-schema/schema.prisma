@@ -1,0 +1,23 @@
+// Schema mínimo del spike HU-70: una sola tabla de "colegio".
+// No es el schema real de tenant (ese llega en S1 con HU-08); solo sirve para
+// probar que un mismo cliente generado puede apuntar a varios schemas.
+//
+// La URL no va aquí: Prisma 7 la lee de prisma.config.ts (CLI) y del
+// adaptador PrismaPg en los scripts.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "./generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Student {
+  id   String @id @default(uuid()) @db.Uuid
+  name String
+
+  @@map("students")
+}

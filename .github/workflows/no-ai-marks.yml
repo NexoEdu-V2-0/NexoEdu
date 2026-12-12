@@ -1,0 +1,44 @@
+name: No AI marks
+
+# Revisa que ningún commit del PR traiga una IA como autora o coautora
+# (Co-Authored-By de Claude, "Generated with…", enlaces de sesión).
+# Solo mira los metadatos de los commits, no el contenido de los archivos:
+# por eso AGENTS.md y CLAUDE.md pueden explicar la regla sin romper el check.
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  no-ai-marks:
+    name: No AI marks in commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check commit authors and messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Autor, committer y mensaje completo de cada commit que trae el PR.
+          commits=$(git log --format='commit %h%nAuthor: %an <%ae>%nCommitter: %cn <%ce>%n%B' "$BASE_SHA..$HEAD_SHA")
+
+          # Lo que delata a una IA: su correo o nombre como autor, el trailer
+          # de coautoría, la firma "Generated with" y el enlace de sesión.
+          pattern='noreply@anthropic\.com|^(Author|Committer): Claude |^co-authored-by:.*(claude|anthropic|copilot|cursor|openai|chatgpt|codex|gemini)|generated (with|by) \[?(claude|copilot|cursor|chatgpt|codex|gemini)|^claude-session:|claude\.ai/code/session'
+
+          if echo "$commits" | grep -inE "$pattern"; then
+            echo ""
+            echo "::error::Hay commits con marcas de IA (líneas de arriba). El autor debe ser la persona y sin Co-Authored-By de IA."
+            echo "Corrige tus commits (git commit --amend --reset-author o git rebase -i) y sube con git push --force-with-lease a tu rama."
+            echo "Más detalle en CONTRIBUTING.md, sección 'Sin marcas de IA'."
+            exit 1
+          fi
+          echo "Ningún commit trae marcas de IA."

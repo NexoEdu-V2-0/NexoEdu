@@ -1,7 +1,5 @@
 node_modules/
 .pnpm-store/
-.turbo/
-.next/
 dist/
 build/
 coverage/
@@ -14,3 +12,10 @@ out/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Cliente de Prisma generado (se crea con `prisma generate`)
+apps/api/src/generated/
+*.tsbuildinfo
+
+# Ajustes personales de Claude Code: cada quien los suyos. El .claude/settings.json sí se versiona.
+.claude/settings.local.json

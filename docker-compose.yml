@@ -1,0 +1,75 @@
+# Dos formas de usarlo:
+#   docker compose up -d db   -> solo la base de datos. Es lo normal para desarrollar:
+#                                luego corres `pnpm dev` y tienes recarga en caliente.
+#   docker compose up --build -> NexoEdu completo (base, migraciones, API y web),
+#                                igual que se desplegaría en un servidor propio.
+# Web: http://localhost:3000  ·  API: http://localhost:3001/health
+# Los valores de aquí son solo para desarrollo local; nunca uses estas contraseñas en otro entorno.
+
+services:
+  db:
+    image: postgres:17.12-alpine3.25
+    environment:
+      POSTGRES_USER: nexoedu
+      POSTGRES_PASSWORD: nexoedu
+      POSTGRES_DB: nexoedu
+    ports:
+      - '5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # El servidor temporal del init solo escucha por socket Unix.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'nexoedu', '-d', 'nexoedu']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Paso aparte: migraciones Core, seed de catálogos y migraciones de cada colegio
+  # (scripts/migrate-all.sh), y termina. La API espera a que acabe bien.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrator
+    environment:
+      DIRECT_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: development
+      SWAGGER_ENABLED: 'false'
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-only-nexoedu-example-change-before-deploy}
+      COOKIE_SECURE: 'false'
+      PORT: 3001
+      DATABASE_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
+      # Desde HU-22 la API crea y migra el schema de cada colegio nuevo.
+      DIRECT_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
+      CORS_ORIGINS: http://localhost:3000
+      MAIL_PROVIDER: console
+      WEB_BASE_URL: http://localhost:3000
+    ports:
+      - '3001:3001'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      # nginx reenvía /api a esta URL. Dentro de la red de Docker la API se llama "api".
+      API_URL: http://api:3001
+    ports:
+      - '3000:3000'
+    depends_on:
+      - api
+
+volumes:
+  db-data:

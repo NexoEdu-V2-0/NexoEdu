@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sprint 1 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-1.md -->
+<!-- 11 dic: José está incapacitado y no alcanza a arrancar el sprint. Habith pasó sus tres tareas a Oscar. -->
+<assignment sprint="1" name="Auth + Multitenancy" person="José" role="Frontend" start="2026-12-14" end="2026-12-20">
+  <tasks>
+    <reassigned id="T1.11" story="HU-59" jira="NEXOEDU-71" to="Oscar" file="oscar.xml"/>
+    <reassigned id="T1.10" story="HU-13" jira="NEXOEDU-25" to="Oscar" file="oscar.xml"/>
+    <reassigned id="T1.13f" story="HU-23 (front)" jira="NEXOEDU-35" to="Oscar" file="oscar.xml"/>
+  </tasks>
+  <note>Al volver, coordinar con Habith y Oscar antes de tomar algo, para no pisar trabajo en curso.</note>
+</assignment>

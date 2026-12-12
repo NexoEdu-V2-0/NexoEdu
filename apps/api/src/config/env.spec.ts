@@ -1,0 +1,201 @@
+/**
+ * Pruebas de la configuración por variables de entorno (env.ts).
+ *
+ * Antes estaban en test/env.test.ts con `node:test`, que no entiende los
+ * decoradores de NestJS. Pasaron por Jest y hoy corren con Vitest, el mismo
+ * runner de la web (ver vitest.config.ts). Se corren con: pnpm --filter api test
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  isOriginAllowed,
+  loadAuthConfig,
+  loadConfig,
+  loadMailConfig,
+  loadTenantDbConfig,
+  loadThrottleConfig,
+} from './env';
+
+describe('isOriginAllowed (CORS)', () => {
+  // Los mismos valores que usa el entorno de pruebas en Render.
+  const allowed = ['https://nexoedu-ashen.vercel.app', 'https://nexoedu-*-nexo-edu.vercel.app'];
+
+  it('acepta el dominio exacto del front', () => {
+    expect(isOriginAllowed('https://nexoedu-ashen.vercel.app', allowed)).toBe(true);
+  });
+
+  it('acepta un preview de nuestro equipo de Vercel', () => {
+    expect(isOriginAllowed('https://nexoedu-git-feat-login-nexo-edu.vercel.app', allowed)).toBe(
+      true,
+    );
+  });
+
+  it('rechaza un proyecto de otro equipo de Vercel', () => {
+    expect(isOriginAllowed('https://nexoedu-falso.vercel.app', allowed)).toBe(false);
+    expect(isOriginAllowed('https://nexoedu-app-otro-equipo.vercel.app', allowed)).toBe(false);
+  });
+
+  it('el comodín no acepta puntos ni otros dominios', () => {
+    expect(isOriginAllowed('https://nexoedu-a.evil.com-nexo-edu.vercel.app', allowed)).toBe(false);
+    expect(isOriginAllowed('https://evil.com', allowed)).toBe(false);
+  });
+
+  it('una lista vacía no acepta nada', () => {
+    expect(isOriginAllowed('https://nexoedu-ashen.vercel.app', [])).toBe(false);
+  });
+});
+
+describe('loadConfig (Swagger)', () => {
+  const base = {
+    DATABASE_URL: 'postgresql://localhost/test',
+    JWT_ACCESS_SECRET: 'example-for-swagger-unit-tests-only',
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('en producción, Swagger sin credenciales queda apagado', () => {
+    // loadConfig avisa por consola en este caso; lo callamos para no ensuciar la salida.
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const config = loadConfig({ ...base, NODE_ENV: 'production', SWAGGER_ENABLED: 'true' });
+    expect(config.swaggerEnabled).toBe(false);
+    expect(console.warn).toHaveBeenCalled();
+  });
+
+  it('en producción, Swagger con credenciales queda encendido y protegido', () => {
+    const config = loadConfig({
+      ...base,
+      NODE_ENV: 'production',
+      SWAGGER_ENABLED: 'true',
+      SWAGGER_USER: 'equipo',
+      SWAGGER_PASSWORD: 'una-clave-larga',
+    });
+    expect(config.swaggerEnabled).toBe(true);
+    expect(config.swaggerAuth).toEqual({ user: 'equipo', password: 'una-clave-larga' });
+  });
+
+  it('en desarrollo, Swagger puede quedar abierto', () => {
+    const config = loadConfig({ ...base, NODE_ENV: 'development' });
+    expect(config.swaggerEnabled).toBe(true);
+    expect(config.swaggerAuth).toBeNull();
+  });
+});
+
+describe('loadAuthConfig', () => {
+  const secret = 'test-secret-used-by-unit-tests-only';
+
+  it('exige un secreto largo y rechaza el ejemplo en producción', () => {
+    expect(() => loadAuthConfig({ JWT_ACCESS_SECRET: 'corto' })).toThrow('JWT_ACCESS_SECRET');
+    expect(() =>
+      loadAuthConfig({
+        NODE_ENV: 'production',
+        JWT_ACCESS_SECRET: 'local-only-nexoedu-example-change-before-deploy',
+      }),
+    ).toThrow('JWT_ACCESS_SECRET');
+  });
+
+  it('activa la cookie segura por defecto y solo permite apagarla fuera de producción', () => {
+    expect(loadAuthConfig({ JWT_ACCESS_SECRET: secret }).cookieSecure).toBe(true);
+    expect(loadAuthConfig({ JWT_ACCESS_SECRET: secret, COOKIE_SECURE: 'false' }).cookieSecure).toBe(
+      false,
+    );
+    expect(() =>
+      loadAuthConfig({ NODE_ENV: 'production', JWT_ACCESS_SECRET: secret, COOKIE_SECURE: 'false' }),
+    ).toThrow('COOKIE_SECURE');
+  });
+
+  it('rechaza tiempos de vida inválidos', () => {
+    expect(() =>
+      loadAuthConfig({ JWT_ACCESS_SECRET: secret, JWT_ACCESS_TTL_SECONDS: '0' }),
+    ).toThrow('JWT_ACCESS_TTL_SECONDS');
+    expect(() =>
+      loadAuthConfig({ JWT_ACCESS_SECRET: secret, REFRESH_TOKEN_TTL_DAYS: '1.5' }),
+    ).toThrow('REFRESH_TOKEN_TTL_DAYS');
+  });
+});
+
+describe('loadConfig (proxy y límites)', () => {
+  const base = {
+    DATABASE_URL: 'postgresql://localhost/test',
+    JWT_ACCESS_SECRET: 'example-for-proxy-unit-tests-only-32',
+  };
+
+  it('sin variables usa un proxy y los límites por defecto', () => {
+    const config = loadConfig(base);
+    expect(config.trustProxy).toBe(1);
+    expect(config.throttle).toEqual({ loginPerMinute: 5, sensitivePerMinute: 10 });
+  });
+
+  it('lee TRUST_PROXY y los THROTTLE_* del entorno', () => {
+    const config = loadConfig({
+      ...base,
+      TRUST_PROXY: '0',
+      THROTTLE_LOGIN_PER_MINUTE: '3',
+      THROTTLE_SENSITIVE_PER_MINUTE: '20',
+    });
+    expect(config.trustProxy).toBe(0);
+    expect(config.throttle).toEqual({ loginPerMinute: 3, sensitivePerMinute: 20 });
+  });
+
+  it('falla con un límite que no es un entero positivo', () => {
+    expect(() => loadConfig({ ...base, THROTTLE_LOGIN_PER_MINUTE: '0' })).toThrow(
+      'THROTTLE_LOGIN_PER_MINUTE',
+    );
+    expect(() => loadThrottleConfig({ THROTTLE_SENSITIVE_PER_MINUTE: 'diez' })).toThrow();
+  });
+});
+
+describe('loadTenantDbConfig', () => {
+  const base = { DATABASE_URL: 'postgresql://u:p@localhost:6543/db' };
+
+  it('usa 2 conexiones y 20 colegios en caché si no se definen', () => {
+    expect(loadTenantDbConfig(base)).toEqual({
+      databaseUrl: base.DATABASE_URL,
+      poolMax: 2,
+      clientCacheSize: 20,
+    });
+  });
+
+  it('lee los valores de las variables', () => {
+    const config = loadTenantDbConfig({
+      ...base,
+      TENANT_DB_POOL_MAX: '3',
+      TENANT_CLIENT_CACHE_SIZE: '50',
+    });
+    expect(config).toMatchObject({ poolMax: 3, clientCacheSize: 50 });
+  });
+
+  it('rechaza valores que no son enteros mayores que cero', () => {
+    expect(() => loadTenantDbConfig({ ...base, TENANT_DB_POOL_MAX: '0' })).toThrow();
+    expect(() => loadTenantDbConfig({ ...base, TENANT_CLIENT_CACHE_SIZE: 'diez' })).toThrow();
+  });
+
+  it('exige DATABASE_URL', () => {
+    expect(() => loadTenantDbConfig({})).toThrow(/DATABASE_URL/);
+  });
+});
+
+describe('loadMailConfig', () => {
+  it('en desarrollo usa console y el front local, sin enmascarar', () => {
+    expect(loadMailConfig({})).toEqual({
+      provider: 'console',
+      webBaseUrl: 'http://localhost:3000',
+      maskRecipients: false,
+    });
+  });
+
+  it('quita la barra final de WEB_BASE_URL para no armar enlaces con //', () => {
+    const config = loadMailConfig({ WEB_BASE_URL: 'https://nexoedu.example.co/' });
+    expect(config.webBaseUrl).toBe('https://nexoedu.example.co');
+  });
+
+  it('en producción exige WEB_BASE_URL y enmascara los correos', () => {
+    expect(() => loadMailConfig({ NODE_ENV: 'production' })).toThrow(/WEB_BASE_URL/);
+    const config = loadMailConfig({ NODE_ENV: 'production', WEB_BASE_URL: 'https://a.co' });
+    expect(config.maskRecipients).toBe(true);
+  });
+
+  it('rechaza URLs que no son http(s) y proveedores que aún no existen', () => {
+    expect(() => loadMailConfig({ WEB_BASE_URL: 'javascript:alert(1)' })).toThrow(/http/);
+    expect(() => loadMailConfig({ WEB_BASE_URL: 'no es url' })).toThrow(/WEB_BASE_URL/);
+    expect(() => loadMailConfig({ MAIL_PROVIDER: 'brevo' })).toThrow(/MAIL_PROVIDER/);
+  });
+});

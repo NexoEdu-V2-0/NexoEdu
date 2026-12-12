@@ -18,8 +18,27 @@ jobs:
     name: Lint, typecheck, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Postgres de verdad para el CI: aquí se prueba que las migraciones Core
+    # corren en una base limpia. Las e2e van en su propio job (abajo).
+    services:
+      postgres:
+        image: postgres:17.12-alpine3.25
+        env:
+          POSTGRES_USER: nexoedu
+          POSTGRES_PASSWORD: nexoedu
+          POSTGRES_DB: nexoedu
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexoedu -d nexoedu"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://nexoedu:nexoedu@localhost:5432/nexoedu
+      DIRECT_URL: postgresql://nexoedu:nexoedu@localhost:5432/nexoedu
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -33,10 +52,10 @@ jobs:
             echo "::notice::No package.json yet; skipping Node steps."
           fi
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: steps.detect.outputs.has_node == 'true'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.detect.outputs.has_node == 'true'
         with:
           node-version-file: .nvmrc
@@ -46,18 +65,88 @@ jobs:
         if: steps.detect.outputs.has_node == 'true'
         run: pnpm install --frozen-lockfile
 
+      # Seguridad (OWASP A03): falla si alguna dependencia tiene una
+      # vulnerabilidad conocida de severidad alta o crítica.
+      - name: Audit dependencies
+        if: steps.detect.outputs.has_node == 'true'
+        run: pnpm audit --audit-level high
+
+      # Build va primero: pnpm -r compila los paquetes en orden de dependencias
+      # (packages/shared antes que api y web), y typecheck y test necesitan
+      # ese código ya compilado.
+      - name: Build
+        if: steps.detect.outputs.has_node == 'true'
+        run: pnpm build
+
       - name: Lint
         if: steps.detect.outputs.has_node == 'true'
-        run: pnpm turbo run lint
+        run: pnpm lint
+
+      # Falla si algún archivo no tiene el formato de Prettier. Se arregla con `pnpm format`.
+      - name: Format
+        if: steps.detect.outputs.has_node == 'true'
+        run: pnpm format:check
 
       - name: Typecheck
         if: steps.detect.outputs.has_node == 'true'
-        run: pnpm turbo run typecheck
+        run: pnpm typecheck
+
+      # Si una migración no corre en un Postgres limpio, mejor saberlo aquí
+      # que en el despliegue a Supabase.
+      - name: Apply core migrations
+        if: steps.detect.outputs.has_node == 'true'
+        run: pnpm --filter api db:migrate:core
 
       - name: Test
         if: steps.detect.outputs.has_node == 'true'
-        run: pnpm turbo run test
+        run: pnpm test
 
+  # Pruebas e2e con Postgres real, incluida la suite de aislamiento entre
+  # colegios (HU-20). Va en su propio job para que sea un check aparte que se
+  # pueda exigir en el ruleset y para ver de un vistazo si falló el aislamiento.
+  e2e:
+    name: API e2e and isolation tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.12-alpine3.25
+        env:
+          POSTGRES_USER: nexoedu
+          POSTGRES_PASSWORD: nexoedu
+          POSTGRES_DB: nexoedu
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexoedu -d nexoedu"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://nexoedu:nexoedu@localhost:5432/nexoedu
+      DIRECT_URL: postgresql://nexoedu:nexoedu@localhost:5432/nexoedu
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # La API importa @nexoedu/shared ya compilado, y db:generate crea los clientes de Prisma.
       - name: Build
-        if: steps.detect.outputs.has_node == 'true'
-        run: pnpm turbo run build
+        run: pnpm build
+
+      - name: Apply core migrations
+        run: pnpm --filter api db:migrate:core
+
+      - name: Seed core catalogs
+        run: pnpm --filter api db:seed
+
+      - name: Run API e2e tests
+        run: pnpm --filter api test:e2e

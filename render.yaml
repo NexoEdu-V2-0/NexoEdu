@@ -1,0 +1,69 @@
+# Blueprint de Render: describe la API del entorno de pruebas.
+# Render lo lee al crear el servicio desde "New > Blueprint". Solo define cómo
+# correr el contenedor; la imagen es la misma que usaría la Alcaldía.
+services:
+  - type: web
+    name: nexoedu-api
+    runtime: docker
+    plan: free
+    # Misma región que la base de Supabase (us-east-1) para que las consultas sean rápidas.
+    region: virginia
+    branch: develop
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # Apagado a propósito: GitHub Actions primero migra la base y luego
+    # dispara el despliegue con el Deploy Hook (ver .github/workflows/deploy-api.yml).
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # En pruebas sí publicamos Swagger (/docs) para que el equipo pruebe la API.
+      # En producción (Alcaldía) va en "false" para no exponer las rutas internas.
+      - key: SWAGGER_ENABLED
+        value: 'true'
+      # Usuario y contraseña de Swagger. Sin ellos, Swagger queda apagado en Render.
+      - key: SWAGGER_USER
+        sync: false
+      - key: SWAGGER_PASSWORD
+        sync: false
+      # Render pone un proxy delante de la API: con 1 se lee la IP real del usuario.
+      - key: TRUST_PROXY
+        value: '1'
+      # Límites de peticiones por minuto (HU-12).
+      - key: THROTTLE_LOGIN_PER_MINUTE
+        value: '5'
+      - key: THROTTLE_SENSITIVE_PER_MINUTE
+        value: '10'
+      # Clientes Prisma por colegio (HU-19): conexiones por colegio y colegios en caché.
+      - key: TENANT_DB_POOL_MAX
+        value: '2'
+      - key: TENANT_CLIENT_CACHE_SIZE
+        value: '20'
+      # Valores secretos: Render los pide al crear el servicio y no se guardan en el repo.
+      - key: DATABASE_URL
+        sync: false
+      # Session pooler (5432). Desde HU-22 la API crea y migra el schema de cada
+      # colegio nuevo, y eso no puede ir por el pooler de transacciones.
+      - key: DIRECT_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_ISSUER
+        value: nexoedu-api
+      - key: JWT_AUDIENCE
+        value: nexoedu-web
+      - key: JWT_ACCESS_TTL_SECONDS
+        value: '900'
+      - key: REFRESH_TOKEN_TTL_DAYS
+        value: '7'
+      - key: COOKIE_SECURE
+        value: 'true'
+      # Correo (HU-22): por ahora la invitación sale en el log de Render.
+      - key: MAIL_PROVIDER
+        value: console
+      # URL del front para los enlaces de los correos.
+      - key: WEB_BASE_URL
+        value: https://nexoedu-ashen.vercel.app

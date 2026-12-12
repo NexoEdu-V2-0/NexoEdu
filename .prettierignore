@@ -1,0 +1,13 @@
+# Archivos que Prettier no debe tocar.
+pnpm-lock.yaml
+**/dist/
+**/coverage/
+**/node_modules/
+apps/api/src/generated/
+# Las migraciones ya aplicadas no se editan nunca, ni siquiera para formatearlas.
+**/migrations/
+# Los documentos (Markdown) no se formatean: los ADR aceptados no se pueden tocar
+# y los planes los editan varias personas a mano.
+*.md
+# Reglas de ramas protegidas: no se tocan (AGENTS.md §15).
+.github/rulesets/
