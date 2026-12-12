@@ -1,11 +1,18 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { ErrorCode, type TenantSummary } from '@nexoedu/shared';
+import { ErrorCode, type PageResult, type TenantDetail, type TenantSummary } from '@nexoedu/shared';
 import { AuditService } from '../audit/audit.service';
 import { CatalogService } from '../catalogs/catalog.service';
 import { ProvisioningService } from '../../tenant-platform/provisioning/provisioning.service';
 import type { CreateTenantDto } from './dto/create-tenant.dto';
+import type { ListTenantsQueryDto } from './dto/list-tenants-query.dto';
 import { TenantsRepository } from './tenants.repository';
-import { buildSlug, newSchemaName, toTenantSummary } from './tenants.rules';
+import {
+  buildSlug,
+  newSchemaName,
+  parseTenantSort,
+  toTenantDetail,
+  toTenantSummary,
+} from './tenants.rules';
 
 /**
  * Alta de colegios por el superadmin (HU-22). Registra el colegio y su admin
@@ -68,13 +75,7 @@ export class TenantsService {
    */
   async retryProvisioning(id: string): Promise<TenantSummary> {
     const current = await this.repository.findSummary(id);
-    if (!current) {
-      throw new NotFoundException({
-        statusCode: 404,
-        code: ErrorCode.NOT_FOUND,
-        message: 'No encontramos ese colegio.',
-      });
-    }
+    if (!current) throw tenantNotFound();
     if (this.provisioning.isRunning(id)) {
       throw conflict('El colegio se está preparando en este momento. Espera a que termine.');
     }
@@ -84,6 +85,45 @@ export class TenantsService {
     void this.provisioning.provision(tenant.id);
     return toTenantSummary(tenant);
   }
+
+  /**
+   * Lista paginada de colegios con búsqueda, filtros y orden (HU-23).
+   * @returns la página pedida y el total con esos filtros.
+   */
+  async list(query: ListTenantsQueryDto): Promise<PageResult<TenantSummary>> {
+    const { items, total } = await this.repository.findPage({
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+      search: query.search || undefined,
+      status: query.status,
+      localityId: query.localityId,
+      sort: parseTenantSort(query.sort),
+    });
+    return { items: items.map(toTenantSummary), total, page: query.page, pageSize: query.pageSize };
+  }
+
+  /**
+   * Detalle de un colegio con sus admins, estudiantes y versión del schema (HU-23).
+   * @throws NotFoundException (404) si el colegio no existe.
+   */
+  async getDetail(id: string): Promise<TenantDetail> {
+    const tenant = await this.repository.findDetail(id);
+    if (!tenant) throw tenantNotFound();
+    // Si no está ACTIVE, el schema puede no existir todavía (o estar a medias),
+    // así que ni lo consultamos.
+    const studentCount =
+      tenant.status === 'ACTIVE' ? await this.repository.countStudents(tenant.schemaName) : 0;
+    return toTenantDetail(tenant, studentCount);
+  }
+}
+
+/** 404 con el cuerpo del contrato cuando el colegio no existe. */
+function tenantNotFound(): NotFoundException {
+  return new NotFoundException({
+    statusCode: 404,
+    code: ErrorCode.NOT_FOUND,
+    message: 'No encontramos ese colegio.',
+  });
 }
 
 /** 409 con el cuerpo del contrato y un mensaje claro para el superadmin. */
