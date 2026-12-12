@@ -1,22 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 4 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md -->
+<!-- Sprint 4 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-54 (con su botón de exportar), HU-21F (banner) y HU-61 (responsive, antes de Oscar). -->
 <assignment sprint="4" name="Tableros + release" person="José" role="Frontend" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <tasks>
     <task order="1" id="T4.1" story="HU-54" jira="NEXOEDU-66" points="5" branch="feat/66-school-admin-dashboard" pr-title="feat(web): add school admin dashboard [NEXOEDU-66]" due="2027-01-05">
       <steps>
         <step>Antes de empezar: revisar en docs/indicators la sección "cómo se pinta" de cada ficha y tableros.md (HU-52 se cerró sin esa revisión, ver la decisión en su README). Si algo no cuadra, se corrige la ficha en un PR aparte aprobado por Habith, antes del PR de esta historia.</step>
         <step>/admin/dashboard (nueva página de inicio del admin) con GET /indicators/school.</step>
-        <step>Tarjetas (estudiantes, egresados, % al día, campañas activas); Recharts: participación por campaña, avance de Graduados, semáforo (dona con colores Y texto), ocupación de egresados. Filtro de periodo 30/90/365 días. Botón Exportar (T4.6).</step>
+        <step>Tarjetas (estudiantes, egresados, % al día, campañas activas); Recharts: participación por campaña, avance de Graduados, semáforo (dona con colores Y texto), ocupación de egresados. Filtro de periodo 30/90/365 días. Botón Exportar CSV (los endpoints de HU-57 de Jorge entran el martes 5; no hay subtarea de endpoint aquí).</step>
       </steps>
       <acceptance source="Jira HU-54">Los 3 criterios.</acceptance>
     </task>
-    <task order="2" id="T4.5f" story="HU-21 (front)" jira="NEXOEDU-33" branch="feat/33-contextual-access-banner" pr-title="feat(web): add contextual access banner [NEXOEDU-33]" due="2027-01-06">
+    <task order="2" id="T4.5F" story="HU-21F" jira="NEXOEDU-361" branch="feat/361-contextual-access-banner" pr-title="feat(web): add contextual access banner [NEXOEDU-361]" due="2027-01-06">
+      <depends-on>Contrato de T4.5 (Jorge, publicado el lunes 4) y su back (martes 5); antes, datos simulados con TODO(T4.5).</depends-on>
       <steps>
         <step>Botón "Ver como colegio" en el detalle del colegio con Dialog para el motivo.</step>
         <step>Banner fijo "Estás viendo &lt;colegio&gt; en modo soporte · vence en mm:ss · Salir"; apiFetch agrega X-Tenant-Id mientras dure.</step>
       </steps>
     </task>
-    <!-- T4.10 (HU-62, landing pública) descartada por Habith el 10 dic: no se construye. La ruta / solo redirige (T1.11, contratos.md §5). -->
+    <task order="3" id="T4.9" story="HU-61" jira="NEXOEDU-73" points="3" branch="fix/73-responsive-accessibility" pr-title="fix(web): improve responsive layout and accessibility [NEXOEDU-73]" due="2027-01-06">
+      <steps>
+        <step>Recorrer TODAS las pantallas en 360 px, 768 px y escritorio; tablas con scroll horizontal; menú móvil.</step>
+        <step>Contraste AA, foco visible, teclado en formularios, Dialog y menú; aria-label en botones de ícono; lang="es".</step>
+        <step>Lo menor lo corriges tú; lo que cambie una pantalla de Oscar va como bug a nombre de Oscar.</step>
+        <step>docs/accessibility.md con la lista de pantallas revisadas.</step>
+      </steps>
+      <acceptance source="Jira HU-61">Usable en teléfono; contraste y teclado correctos.</acceptance>
+    </task>
   </tasks>
   <after-freeze>Corregir los hallazgos de la revisión de seguridad, accesibilidad y ensayos que te asignen.</after-freeze>
 </assignment>

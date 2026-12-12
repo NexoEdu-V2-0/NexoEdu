@@ -47,6 +47,7 @@ Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N
 3. Si la tarea depende de algo que aún no está en `develop`, construye contra el contrato de `contratos.md` con datos simulados y deja un TODO con la tarea que lo completa: `// TODO(T1.3): usar AuthService real`.
 4. **Un PR por tarea.** Si pasa de ~400 líneas (sin contar el lockfile ni migraciones generadas), divídelo.
 5. Antes de abrir el PR deben pasar en local: `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`.
+6. **Una HU, un dueño.** Cada historia y todas sus subtareas son de una sola persona. Si una historia tiene back y pantalla, se parte: la HU de back conserva la clave y su pantalla es la HU hermana con sufijo F (por ejemplo HU-14 y HU-14F). La primera subtarea de cada HU de back es publicar el contrato (tipos en `@nexoedu/shared` y fila en `contratos.md`) el primer día del sprint; la HU F arranca contra ese contrato con datos simulados.
 
 ## 4. Stack
 

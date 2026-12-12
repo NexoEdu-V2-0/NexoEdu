@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 4 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md -->
+<!-- Sprint 4 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-17 es tuya en back; las pantallas de MFA son HU-17F de Oscar. -->
 <assignment sprint="4" name="Tableros + release" person="Daniel" role="Backend, despliegue Alcaldía" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
@@ -8,15 +8,16 @@
     <file>docs/decisions/0002, 0009 y docs/security/threat-model.md</file>
   </read-first>
   <tasks>
-    <task order="1" id="T4.4" story="HU-17" jira="NEXOEDU-29" points="5" priority="Should" branch="feat/29-superadmin-mfa" pr-title="feat(api,web): add totp mfa for superadmin [NEXOEDU-29]" due="2027-01-05">
+    <task order="1" id="T4.4" story="HU-17" jira="NEXOEDU-29" points="5" priority="Should" branch="feat/29-superadmin-mfa" pr-title="feat(api): add totp mfa for superadmin [NEXOEDU-29]" due="2027-01-05">
       <steps>
-        <step>otplib. POST /auth/mfa/setup (SA): otpauth:// para QR; secreto cifrado (AES-256-GCM) con MFA_ENCRYPTION_KEY. POST /auth/mfa/verify activa.</step>
+        <step>Publicar el contrato (lunes 4, PR pequeño mergeado ese día): LoginResponse con mfaRequired y mfaToken en packages/shared/src/auth.ts y su fila en contratos.md §6.2. HU-17F (Oscar) arranca contra eso con datos simulados.</step>
+        <step>otplib. POST /auth/mfa/setup (SA): otpauth:// (el QR lo dibuja Oscar en HU-17F); secreto cifrado (AES-256-GCM) con MFA_ENCRYPTION_KEY. POST /auth/mfa/verify activa.</step>
         <step>Login de SA con MFA: /auth/login responde {mfaRequired: true, mfaToken} (JWT 5 min, aud propio); POST /auth/login/mfa {mfaToken, code} emite la sesión. Código errado → 401, cuenta para throttling y alertas.</step>
-        <step>Front: pantalla de configuración con QR (paquete qrcode) y paso extra en el login.</step>
         <step>Documentar la recuperación (script de soporte auditado que desactiva MFA).</step>
       </steps>
       <acceptance source="Jira HU-17">TOTP requerido tras la contraseña; código errado deniega.</acceptance>
-      <cut-rule>Si el martes 5 no está mergeado, se corta y queda como deuda en DEBT.md.</cut-rule>
+      <handoff>Avisar a Oscar (pantallas HU-17F).</handoff>
+      <cut-rule>Si el martes 5 no está mergeado, se corta (HU-17F con ella) y queda como deuda en DEBT.md.</cut-rule>
     </task>
     <task order="2" id="T4.14" story="HU-75" jira="NEXOEDU-314" points="5" branch="feat/314-alcaldia-hardening" pr-title="feat(ci): add alcaldia deployment hardening [NEXOEDU-314]" due="2027-01-07">
       <steps>
@@ -37,4 +38,5 @@
       <acceptance source="Jira HU-66">Los 3 criterios.</acceptance>
     </task>
   </tasks>
+  <do-not-touch>apps/web (las pantallas de MFA son de Oscar); código de Jorge (logs, exportación, acceso contextual).</do-not-touch>
 </assignment>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 3 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md -->
+<!-- Sprint 3 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md. Una HU, un dueño: tus HU de back publican su contrato el lunes 28 y sus pantallas (HU F) son de José y Oscar. -->
 <assignment sprint="3" name="Campañas + graduados" person="Daniel" role="Backend" start="2026-12-28" end="2027-01-03">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-3.md (T3.1, T3.3, T3.5, T3.6, T3.7, T3.14, T3.18)</file>
+    <file>docs/plans/sprint-3.md (T3.1, T3.3, T3.5, T3.6, T3.7, T3.8, T3.14, T3.18)</file>
     <file>docs/decisions/0007-campanas.md</file>
     <file>docs/plans/contratos.md (§3.3, §3.4, §6.2 filas S3)</file>
   </read-first>
@@ -17,51 +17,64 @@
         <step>Quitar el paso vacío createGraduatesCampaign del provisioning con un comentario del porqué.</step>
         <step>Tipos Campaign*, EligibilityCriteria, CampaignOrigin en packages/shared/src/campaigns.ts.</step>
       </steps>
-      <handoff>Avisar a Habith (elegibilidad) y José (formularios) en cuanto se mergee.</handoff>
+      <handoff>Avisar a Habith (elegibilidad) y Jorge (imagen de campaña) en cuanto se mergee.</handoff>
     </task>
-    <task order="2" id="T3.3b" story="HU-43" jira="NEXOEDU-55" points="5" branch="feat/55-campaign-crud-api" pr-title="feat(api): add create and edit campaign endpoints [NEXOEDU-55]" due="2026-12-29">
+    <task order="2" id="T3.3" story="HU-43" jira="NEXOEDU-55" points="5" branch="feat/55-campaign-crud-api" pr-title="feat(api): add create and edit campaign endpoints [NEXOEDU-55]" due="2026-12-29">
       <steps>
+        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): CampaignInput y CampaignDetail en packages/shared/src/campaigns.ts y su fila en contratos.md §6.2. HU-43F (José) arranca contra eso con datos simulados.</step>
         <step>CampaignsModule. Institucionales POST/GET/PATCH /campaigns (IA, TenantScoped). Distritales POST/GET/PATCH /district-campaigns (SA).</step>
         <step>DTO: título, descripción (texto plano ≤ 2000), startsAt/endsAt (fin &gt; inicio; inicio no pasado al crear), criterios, fieldsToUpdate (subconjunto de email, phone, address, localityId, neighborhoodId, occupation*), emailMessage (≤ 1000).</step>
         <step>Campaña iniciada: criterios y alcance no cambian (409 CAMPAIGN_ALREADY_STARTED). Sistema: solo descripción y mensaje. Sin endpoint de borrar.</step>
-        <step>Respuestas con origin para el chip. Auditar CAMPAIGN_CREATED/UPDATED. Al activarse, notificar a elegibles con NotificationsService.notifyMany (T3.12) usando listEligibleStudentIds (T3.2); si aún no existen, TODO con el id.</step>
+        <step>Respuestas con origin para el chip. Auditar CAMPAIGN_CREATED/UPDATED. Al activarse, notificar a elegibles con NotificationsService.notifyMany (T3.12, Habith) usando listEligibleStudentIds (T3.2, Habith); si aún no existen, TODO con el id.</step>
       </steps>
       <acceptance source="Jira HU-43">Los 3 criterios.</acceptance>
+      <handoff>Avisar a José (pantallas HU-43F).</handoff>
     </task>
-    <task order="3" id="T3.6" story="HU-45" jira="NEXOEDU-57" points="3" branch="feat/57-campaign-confirmation-email" pr-title="feat(api): send campaign confirmation email [NEXOEDU-57]" due="2026-12-31">
-      <steps>
-        <step>Al pasar una inscripción a UPDATED, encolar CAMPAIGN_CONFIRMATION con título y emailMessage escapados. Exponer CampaignNotifier.onEnrollmentCompleted(enrollment) para que lo llame el servicio de Habith (T3.4).</step>
-        <step>Si el envío falla, la inscripción ya está guardada; reintenta la cola. Captura de Mailpit en el PR.</step>
-      </steps>
-      <acceptance source="Jira HU-45">Correo con el mensaje del creador; un fallo de correo no bloquea la inscripción.</acceptance>
-    </task>
-    <task order="4" id="T3.14b" story="HU-15 (back)" jira="NEXOEDU-27" points="3" branch="feat/27-password-recovery-api" pr-title="feat(api): add password recovery and change [NEXOEDU-27]" due="2026-12-30">
+    <task order="3" id="T3.14" story="HU-15" jira="NEXOEDU-27" points="3" branch="feat/27-password-recovery-api" pr-title="feat(api): add password recovery and change [NEXOEDU-27]" due="2026-12-30">
       <steps>
         <step>POST /auth/forgot-password (202 idéntico exista o no el correo; @SensitiveThrottle), token PASSWORD_RESET de 1 h con OneTimeTokenService, POST /auth/reset-password, POST /auth/change-password (pide la actual). Al cambiar, revoca las demás sesiones.</step>
         <step>src/core/auth/password-policy.ts: mínimo 10 y no estar en assets/common-passwords.txt (lista pública de 10.000 con su licencia). Aplicarla también en la activación (S2).</step>
       </steps>
       <acceptance source="Jira HU-15">Los 4 criterios.</acceptance>
-      <handoff>Avisar a Oscar (pantallas).</handoff>
+      <handoff>Avisar a Oscar (pantallas HU-15F).</handoff>
     </task>
-    <task order="5" id="T3.5b" story="HU-46" jira="NEXOEDU-58" points="5" branch="feat/58-graduates-campaign" pr-title="feat(api): add graduates campaign follow-up and reminders [NEXOEDU-58]" due="2026-12-31">
+    <task order="4" id="T3.5" story="HU-46" jira="NEXOEDU-58" points="5" branch="feat/58-graduates-campaign" pr-title="feat(api): add graduates campaign follow-up and reminders [NEXOEDU-58]" due="2026-12-31">
       <steps>
         <step>Pruebas: Graduados existe al provisionar y no se puede borrar; solo la ven grado 11 + por graduarse + activo.</step>
-        <step>Filtro "faltan" en el seguimiento (coordinar con Habith, T3.9b).</step>
+        <step>Filtro "faltan" en el seguimiento (coordinar con Habith, T3.9).</step>
         <step>POST /campaigns/:origin/:id/remind (IA; SA en distritales): CAMPAIGN_REMINDER + notificación a quienes faltan; máximo una vez cada 24 h por campaña (409 si se repite).</step>
       </steps>
       <acceptance source="Jira HU-46">Los 3 criterios.</acceptance>
+      <handoff>Avisar a José (HU-46F: Graduados fija en la lista de campañas).</handoff>
     </task>
-    <task order="6" id="T3.7b" story="HU-34" jira="NEXOEDU-46" points="3" branch="feat/46-graduate-students-api" pr-title="feat(api): add graduate students endpoint [NEXOEDU-46]" due="2027-01-02">
+    <task order="5" id="T3.6" story="HU-45" jira="NEXOEDU-57" points="3" branch="feat/57-campaign-confirmation-email" pr-title="feat(api): send campaign confirmation email [NEXOEDU-57]" due="2026-12-31">
+      <steps>
+        <step>Al pasar una inscripción a UPDATED, encolar CAMPAIGN_CONFIRMATION con título y emailMessage escapados. Exponer CampaignNotifier.onEnrollmentCompleted(enrollment) para que lo llame el servicio de Habith (T3.4, Habith).</step>
+        <step>Si el envío falla, la inscripción ya está guardada; reintenta la cola. Captura de Mailpit en el PR.</step>
+      </steps>
+      <acceptance source="Jira HU-45">Correo con el mensaje del creador; un fallo de correo no bloquea la inscripción.</acceptance>
+    </task>
+    <task order="6" id="T3.8" story="HU-35" jira="NEXOEDU-47" branch="feat/47-alumni-occupation-api" pr-title="feat(api): add alumni occupation endpoint [NEXOEDU-47]" due="2027-01-02">
+      <steps>
+        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): OccupationRequest y el enum OccupationStatus en packages/shared/src/students.ts y su fila en contratos.md §6.2. HU-35F (Oscar) arranca contra eso con datos simulados.</step>
+        <step>PUT /me/student/occupation (solo ALUMNI; si no 403) con OccupationRequest {status, place?, since?}; NEITHER sin lugar. Historial STUDENT_PROFILE en la misma transacción.</step>
+      </steps>
+      <acceptance source="Jira HU-35">Opciones estudia, trabaja, ambas o ninguna, con dónde y desde cuándo; alimenta alumni_occupation (T3.13).</acceptance>
+      <handoff>Avisar a Oscar (formulario HU-35F).</handoff>
+    </task>
+    <task order="7" id="T3.7" story="HU-34" jira="NEXOEDU-46" points="3" branch="feat/46-graduate-students-api" pr-title="feat(api): add graduate students endpoint [NEXOEDU-46]" due="2027-01-02">
       <steps>
         <step>POST /students/graduate {studentIds}: solo grado 11 con ready_to_graduate; el resto en skipped con motivo. status ALUMNI, graduated_at, historial ADMIN_EDIT, auditar STUDENTS_GRADUATED. Cuenta y datos se conservan.</step>
       </steps>
+      <handoff>Avisar a José (pantalla HU-34F).</handoff>
     </task>
-    <task order="7" id="T3.18b" story="HU-25 (back)" jira="NEXOEDU-37" points="2" branch="feat/37-edit-deactivate-school-api" pr-title="feat(api): add edit and deactivate school [NEXOEDU-37]" due="2027-01-03">
+    <task order="8" id="T3.18" story="HU-25" jira="NEXOEDU-37" points="2" branch="feat/37-edit-deactivate-school-api" pr-title="feat(api): add edit and deactivate school [NEXOEDU-37]" due="2027-01-03">
       <steps>
         <step>PATCH /tenants/:id (UpdateTenantRequest de contratos §6.2: nombre, barrio y datos de contacto; DANE no cambia), POST /tenants/:id/deactivate y /activate. Desactivar: INACTIVE y revoca todas las sesiones de sus usuarios; datos intactos. Auditar.</step>
       </steps>
       <acceptance source="Jira HU-25">Los 3 criterios.</acceptance>
+      <handoff>Avisar a Oscar (pantalla HU-25F).</handoff>
     </task>
   </tasks>
-  <do-not-touch>Elegibilidad y endpoints /me/campaigns (Habith); métricas (Jorge); apps/web.</do-not-touch>
+  <do-not-touch>Elegibilidad, /me/campaigns, seguimiento y notificaciones (Habith); métricas, auditoría e imagen de campaña (Jorge); apps/web (las pantallas de tus HU son de José y Oscar).</do-not-touch>
 </assignment>

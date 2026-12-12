@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 2 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md -->
+<!-- Sprint 2 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño: HU-32 es tuya completa (base en S2, endpoint en S3). -->
 <assignment sprint="2" name="Estudiantes + carga masiva" person="Habith" role="Scrum Master, datos" start="2026-12-21" end="2026-12-27">
   <tasks>
     <task order="1" id="T2.11" story="HU-33" jira="NEXOEDU-45" points="2" branch="feat/45-freshness-light" pr-title="feat(shared): add data freshness light function [NEXOEDU-45]" due="2026-12-21">
@@ -16,7 +16,7 @@
         <step>StudentHistoryService.recordChanges(tx, studentId, before, after, source): inserta filas y actualiza students.data_updated_at.</step>
       </steps>
       <tests>diffStudent: sin cambios, un cambio, fechas, nulos.</tests>
-      <handoff>Avisar a Daniel (HU-29 la usa).</handoff>
+      <handoff>Avisar a Daniel (HU-29 la usa para guardar el historial).</handoff>
     </task>
     <task order="3" id="T2.12" story="HU-36" jira="NEXOEDU-48" points="2" branch="feat/48-import-template" pr-title="feat(api): add official import template [NEXOEDU-48]" due="2026-12-22">
       <steps>
@@ -34,7 +34,7 @@
     <task order="5" id="T2.18" story="HU-73" jira="NEXOEDU-312" points="3" branch="feat/312-least-privilege-db-roles" pr-title="feat(data): add least-privilege database roles [NEXOEDU-312]" due="2026-12-26">
       <steps>
         <step>apps/api/prisma/sql/roles.sql con variables de psql (:runtime_password, :migrator_role), solo SQL estándar: nexoedu_runtime (CRUD en public y tenant_*, sin DDL; solo INSERT/SELECT en audit_logs y consent_records), nexoedu_backup (solo lectura). Migrador: postgres en Supabase, nexoedu_migrator en la Alcaldía. ALTER DEFAULT PRIVILEGES FOR ROLE &lt;migrador&gt;.</step>
-        <step>Paso grantRuntimeAccess en el provisioning (GRANT USAGE ON SCHEMA) y bloque del script para colegios existentes.</step>
+        <step>Paso grantRuntimeAccess en el provisioning (GRANT USAGE ON SCHEMA) y bloque del script para colegios existentes. El provisioning es código de Jorge: tú haces el cambio y Jorge revisa el PR.</step>
         <step>e2e conectando como runtime: CREATE TABLE, DROP SCHEMA y UPDATE audit_logs fallan.</step>
         <step>ADR 0009. Cambiar DATABASE_URL de Render al rol runtime (usuario nexoedu_runtime.&lt;project-ref&gt;) y verificar /health.</step>
       </steps>

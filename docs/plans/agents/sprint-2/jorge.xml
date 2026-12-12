@@ -1,49 +1,52 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 2 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md -->
+<!-- Sprint 2 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño: HU-77, HU-04, HU-49 y HU-37 son tuyas con todas sus subtareas. -->
 <assignment sprint="2" name="Estudiantes + carga masiva" person="Jorge" role="Datos, apoyo backend" start="2026-12-21" end="2026-12-27">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-2.md (T2.3, T2.6, T2.13)</file>
-    <file>docs/plans/contratos.md (§3.3, §5.1 ConsentGuard, §7 MailService)</file>
+    <file>docs/plans/sprint-2.md (T2.0, T2.2, T2.3, T2.13)</file>
+    <file>docs/plans/contratos.md (§3.3, §4.2, §7 MailService)</file>
+    <file>docs/decisions/0015-transaccion-en-migraciones-tenant.md</file>
   </read-first>
   <tasks>
-    <task order="0" id="T2.0" story="ADR 0014" due="2026-12-21 temprano">
-      <goal>Saber si prisma migrate deploy envuelve cada migración tenant en una transacción (todo o nada por colegio).</goal>
+    <task order="1" id="T2.0" story="HU-77 (ADR 0015 en código)" jira="NEXOEDU-357" branch="feat/357-tenant-migration-do-block" pr-title="feat(api): add tenant migration do-block check [NEXOEDU-357]" due="2026-12-21 temprano">
+      <goal>Dejar en código lo que decide el ADR 0015: Prisma no envuelve las migraciones tenant en una transacción, así que cada una va dentro de un bloque DO.</goal>
       <steps>
-        <step>Migración de prueba de dos sentencias donde la segunda falla. Si la primera quedó aplicada, no la envuelve.</step>
-        <step>Si no la envuelve: desde ahí cada SQL de migración tenant lleva BEGIN; al inicio y COMMIT; al final, y se revisa en el PR igual que la regla de no poner el nombre del schema.</step>
-        <step>Anotar el resultado y la regla final en contratos.md §4.2.</step>
+        <step>Script db:migrate:tenant:new &lt;nombre&gt;, que crea la migración tenant ya envuelta en DO $migration$ BEGIN … END $migration$;.</step>
+        <step>Chequeo del DO en el CI y en el runner: rechazan una migración tenant nueva sin el bloque.</step>
+        <step>Prueba previa del runner: ensaya cada migración pendiente en todos los colegios con ROLLBACK; si falla en uno, no se aplica en ninguno y sale con código distinto de 0.</step>
+        <step>resolve automático: si un colegio falla en la pasada real, el siguiente despliegue corre prisma migrate resolve --rolled-back y reintenta, solo si la migración tiene el DO.</step>
+        <step>Contrato de la regla ya está en contratos.md §4.2; ajustarlo solo si el código cambia algo.</step>
       </steps>
-      <acceptance source="docs/decisions/0014-integridad-de-datos.md">Regla en contratos.md §4.2 antes de mergear cualquier migración tenant nueva del sprint.</acceptance>
-      <handoff>Avisar a todo el equipo: bloquea las migraciones tenant de S2.</handoff>
+      <acceptance source="docs/decisions/0015-transaccion-en-migraciones-tenant.md">Hasta que esté el chequeo no se mergea ninguna migración tenant nueva (HU-31, HU-32, HU-37 y los índices de HU-28 esperan por esto).</acceptance>
+      <handoff>Avisar a todo el equipo: es el cuello de botella del sprint.</handoff>
     </task>
-    <task order="1" id="T2.3" story="HU-49" jira="NEXOEDU-61" points="5" branch="feat/61-mail-service" pr-title="feat(api): add swappable mail service with brevo and smtp [NEXOEDU-61]" due="2026-12-22">
-      <depends-on>T2.2 de Daniel (QueueModule).</depends-on>
+    <task order="2" id="T2.2" story="HU-04" jira="NEXOEDU-16" points="2" branch="feat/16-redis-bullmq" pr-title="feat(api): add redis and bullmq base module [NEXOEDU-16]" due="2026-12-21">
+      <steps>
+        <step>redis:7-alpine en docker-compose.yml.</step>
+        <step>src/infrastructure/queue: QueueModule con @nestjs/bullmq desde REDIS_URL; sin REDIS_URL o sin conexión al arrancar → modo sin cola con aviso claro en el log; QueueService.isEnabled(); constantes QUEUES.MAIL, IMPORTS, METRICS, REMINDERS.</step>
+        <step>REDIS_URL en .env.example, render.yaml y contratos.md §9. Pedir a Habith la instancia Key Value en Render (Virginia).</step>
+      </steps>
+      <acceptance source="Jira HU-04">Redis local; Render conecta por REDIS_URL; sin Redis la API arranca y avisa.</acceptance>
+      <handoff>Es la base de tu propia cola de correo (HU-49).</handoff>
+    </task>
+    <task order="3" id="T2.3" story="HU-49" jira="NEXOEDU-61" points="5" branch="feat/61-mail-service" pr-title="feat(api): add swappable mail service with brevo and smtp [NEXOEDU-61]" due="2026-12-22">
+      <depends-on>T2.2 (tu HU-04, QueueModule).</depends-on>
       <steps>
         <step>Adaptadores en src/infrastructure/mail/adapters: SmtpMailAdapter (nodemailer → Mailpit) y BrevoMailAdapter (fetch a https://api.brevo.com/v3/smtp/email, cabecera api-key, AbortSignal.timeout(10000), sin SDK). Selección por MAIL_PROVIDER. Mailpit en docker-compose (UI 8025).</step>
         <step>Plantillas como funciones TS → {subject, html, text} con escapeHtml() en todo dato del usuario: ADMIN_INVITATION, STUDENT_INVITATION, PASSWORD_RESET, CAMPAIGN_CONFIRMATION, CAMPAIGN_REMINDER, SECURITY_ALERT. HTML simple, color de marca, sin imágenes externas.</step>
         <step>MailService.send encola en QUEUES.MAIL (worker en el mismo proceso, 3 reintentos exponenciales); sin Redis envía directo.</step>
         <step>Límite diario MAIL_DAILY_LIMIT con contador Redis mail:sent:&lt;fecha Bogotá&gt;; si se pasa, reprograma para el día siguiente 00:05 Bogotá. MailService.getPendingCount().</step>
         <step>Variables MAIL_FROM, SMTP_HOST, SMTP_PORT, BREVO_API_KEY, MAIL_DAILY_LIMIT documentadas.</step>
+        <step>Cuando entre Brevo, quitar de los logs de Render el enlace de activación con token.</step>
       </steps>
       <tests>Cada plantilla escapa &lt;script&gt;; Brevo con fetch simulado (200, 500 con reintento, timeout); límite diario reprograma.</tests>
-      <acceptance source="Jira HU-49">Los 5 criterios; un correo real llega desde Render.</acceptance>
-      <handoff>Avisar a Daniel (activación) y Habith (cuenta Brevo, remitente, variables en Render).</handoff>
+      <acceptance source="Jira HU-49">Los 5 criterios; un correo real llega desde Render y los logs de Render ya no muestran enlaces de activación con token.</acceptance>
+      <handoff>Avisar a Daniel (activación) y Habith (cuenta Brevo, remitente, variables en Render). El back de HU-14 y HU-27 de Daniel usa la interfaz MailService que ya existe, así que no espera.</handoff>
     </task>
-    <task order="2" id="T2.6b" story="HU-31 (back)" jira="NEXOEDU-43" points="5" branch="feat/43-data-consent-api" pr-title="feat(api): add digital data consent with guardian data [NEXOEDU-43]" due="2026-12-23">
+    <task order="4" id="T2.13" story="HU-37" jira="NEXOEDU-49" points="8" branch="feat/49-import-upload-validation" pr-title="feat(api): add bulk import upload and pre-validation [NEXOEDU-49]" due="2026-12-26">
+      <depends-on>T2.12 de Habith (IMPORT_COLUMNS), StudentIdentityService de Daniel (T2.7, jueves 24).</depends-on>
       <steps>
-        <step>Migración Core consent_policies + semilla versión 2026-12-v1 con texto de Habith marcado "Pendiente de revisión jurídica de la Alcaldía". Migración tenant consent_records (contratos.md §3.3).</step>
-        <step>GET /consents/current-policy, POST /consents (ConsentRequest: menor → givenBy GUARDIAN con nombre, tipo y número de documento y parentesco obligatorios; mayor → STUDENT sin datos de acudiente), GET /consents/me. Guarda versión, fecha, IP, user agent.</step>
-        <step>ConsentGuard global para STUDENT; @AllowWithoutConsent() en /auth/*, /me, /consents/*. Error CONSENT_REQUIRED. SessionUser.mustConsent real (también cuando cambia la versión vigente).</step>
-        <step>Repositorio sin métodos de editar o borrar. Auditar CONSENT_GIVEN sin datos del acudiente en metadata.</step>
-      </steps>
-      <tests>Menor sin datos de acudiente → 400; mayor consiente solo; sin consentimiento → 403 CONSENT_REQUIRED en otras rutas; nueva versión exige consentir de nuevo; un estudiante no ve el consentimiento de otro (aislamiento).</tests>
-      <acceptance source="Jira HU-31">Los 5 criterios.</acceptance>
-      <handoff>Avisar a Oscar (pantalla).</handoff>
-    </task>
-    <task order="3" id="T2.13" story="HU-37" jira="NEXOEDU-49" points="8" branch="feat/49-import-upload-validation" pr-title="feat(api): add bulk import upload and pre-validation [NEXOEDU-49]" due="2026-12-26">
-      <depends-on>T2.12 de Habith (IMPORT_COLUMNS), StudentIdentityService de Daniel (T2.7b).</depends-on>
-      <steps>
+        <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): ImportBatchSummary e ImportRowError en packages/shared/src/imports.ts y sus filas en contratos.md §6.2. HU-40 (José) arranca contra eso con datos simulados.</step>
         <step>Migración tenant import_batches, import_errors, import_rows.</step>
         <step>POST /imports (IA, @SensitiveThrottle): FileInterceptor con límite IMPORT_MAX_FILE_MB, solo .xlsx/.csv verificando extensión Y firma (xlsx empieza por PK). Nunca a disco.</step>
         <step>readers/xlsx.reader.ts con exceljs (PROHIBIDO el paquete xlsx) y readers/csv.reader.ts con csv-parse. Más de IMPORT_MAX_ROWS → 400 IMPORT_TOO_MANY_ROWS antes de validar. Encabezados distintos → 400 IMPORT_INVALID_TEMPLATE.</step>
@@ -56,5 +59,5 @@
       <handoff>Avisar a Daniel (confirmación) y José (pantalla).</handoff>
     </task>
   </tasks>
-  <do-not-touch>Transacción y escritura de identidad (Daniel); plantilla (Habith); apps/web.</do-not-touch>
+  <do-not-touch>Transacción y escritura de identidad (Daniel); consentimiento (Daniel); plantilla (Habith); apps/web.</do-not-touch>
 </assignment>

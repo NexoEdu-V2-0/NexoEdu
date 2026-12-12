@@ -435,7 +435,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `ProvisioningService` | `provision(tenantId): Promise<void>` idempotente; pasos: `createSchema → migrate → createGraduatesCampaign (vacío; se quita en S3 porque Graduados la crea la migración tenant) → inviteAdmin → markActive`. Nunca lanza: si un paso falla deja `status=ERROR` y en `provisioning_error` un mensaje fijo por paso (`PROVISIONING_ERROR_MESSAGES`, sin SQL ni URLs); el detalle va al log. `inviteAdmin` se salta si el admin ya activó su cuenta o ya tiene un enlace vigente, así el reintento no manda otro correo. Crea el schema con `DIRECT_URL` | S1 · HU-22 | tenants |
 | `CatalogService` | `getAll()` (cacheado en memoria) · `assertValid({documentTypeCode?, genderCode?, gradeCode?, localityId?, neighborhoodId?})` lanza 400 si un código no existe o el barrio no es de la localidad | S0 · HU-07 (Daniel; datos de Oscar) | students, imports, tenants |
 | `StudentIdentityService` | `reserveDocument(tx, {documentNumber, …})` · `isDocumentTaken(documentNumber)` · `findTakenDocuments(numbers[])` | S2 · HU-27 | students, imports |
-| `StudentHistoryService` | `recordChanges(tx, studentId, before, after, source)` usando la función pura `diffStudent(before, after): FieldChange[]` | S2 · HU-29 | students, campaigns, imports |
+| `StudentHistoryService` | `recordChanges(tx, studentId, before, after, source)` usando la función pura `diffStudent(before, after): FieldChange[]` | S2 · HU-32 | students, campaigns, imports |
 | `getFreshnessLight(lastUpdate: Date \| null, today: Date): 'GREEN' \| 'YELLOW' \| 'RED'` | función pura en `@nexoedu/shared` (≤90 verde, 91–180 amarillo, >180 o nunca rojo) | S2 · HU-33 | students, indicators, web |
 | `QueueService` / colas BullMQ | colas `mail`, `imports`, `metrics`, `reminders`. Si Redis no está, la API arranca, avisa en el log y el correo se envía directo. | S2 · HU-04 · S3 · HU-39 | mail, imports, indicators |
 | `NotificationsService` | `notify(userId, { type, title, body, link? })` · `notifyMany(userIds, …)` | S3 · HU-50 | campaigns, imports |
@@ -539,7 +539,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0006 | Estrategia de Prisma para schemas por colegio | HU-70 | Jorge | S0 |
 | 0007 | Campañas distritales e institucionales | HU-41 | Habith | S2 |
 | 0008 | Transacción de la carga masiva entre public y tenant | HU-38 | Daniel | S2 |
-| 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Jorge/Habith | S2 |
+| 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Habith | S2 |
 | 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
 | 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |
 | 0012 | Almacenamiento de archivos (imágenes de campañas en Azure Blob Storage) | HU-76 | Habith | S3 (ya escrita) |

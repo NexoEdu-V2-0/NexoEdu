@@ -8,23 +8,25 @@
 
 Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los días necesarios. El plan deja el jueves 24 por la tarde y el viernes 25 por la mañana sin entregas obligatorias.
 
-## Reparto (aprobado por Habith: equilibrado y respetando el rol de cada uno)
+## Reparto (una HU, un dueño; aprobado por Habith el 12 dic)
+
+Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se parten: la HU de back conserva su clave de Jira y la pantalla pasa a una HU hermana con sufijo F (HU-14 y HU-14F). La primera subtarea de cada HU de back es publicar el contrato (tipos en `@nexoedu/shared` y fila en `contratos.md`), mergeado el primer día del sprint; la HU F arranca contra ese contrato con datos simulados.
 
 | Persona | Trabajo | Historias |
 |---|---|---|
-| Daniel | Redis/BullMQ, back de activación, crear/editar/listar estudiantes, perfil y admins (back), inserción todo o nada + ADR 0008 | HU-04, HU-14 (back), HU-27 (back), HU-28 (back), HU-29 (back), HU-30 (back), HU-24 (back), HU-38 |
-| Jorge | Correo, consentimiento (back), validación de la carga | HU-49, HU-31 (back), HU-37 |
-| Habith | Semáforo, plantilla, historial (base: tabla y diff), ADR de campañas, roles de BD | HU-33, HU-36, HU-32 (base, adelantada), HU-41, HU-73 |
-| Oscar | Pantallas de consentimiento, perfil del estudiante y admins del colegio; prueba de punta a punta | HU-31 (front), HU-30 (front), HU-24 (front) |
-| José | Pantallas de activación, formulario y lista de estudiantes, edición, carga masiva | HU-14 (front), HU-27 (front), HU-28 (front), HU-29 (front), HU-40 |
+| Jorge | ADR 0015 en código, Redis/BullMQ, correo, validación de la carga | HU-77, HU-04, HU-49, HU-37 |
+| Daniel | ADR 0008, inserción todo o nada, y el back de activación, consentimiento, estudiantes (crear, listar, editar), perfil y admins del colegio | HU-38, HU-14, HU-31, HU-27, HU-28, HU-29, HU-30, HU-24 |
+| Habith | Semáforo, plantilla, historial (toda la HU-32 es suya: base en S2, endpoint en S3), ADR de campañas, roles de BD | HU-33, HU-36, HU-32, HU-41, HU-73 |
+| Oscar | Pantallas del recorrido del estudiante (activación, consentimiento, perfil) y de admins del colegio; prueba de punta a punta | HU-14F, HU-31F, HU-30F, HU-24F |
+| José | Pantallas del admin del colegio: formulario, lista, detalle y edición de estudiantes, carga masiva | HU-27F, HU-28F, HU-29F, HU-40 |
 
 ## Tareas
 
-### T2.0 — Transacción en las migraciones tenant (Jorge) · ADR 0014 · bloqueante
+### T2.0 — HU-77 ADR 0015 en código (Jorge) · NEXOEDU-357 · bloqueante
 
 - **Lunes 21 a primera hora, antes de la primera migración tenant del sprint.** Comprobar si `prisma migrate deploy` envuelve cada migración en una transacción: una migración de prueba de dos sentencias donde la segunda falla. Si la primera quedó aplicada, no la envuelve, y desde ahí cada SQL de migración tenant lleva `BEGIN;` al inicio y `COMMIT;` al final (se revisa en el PR igual que la regla de no poner el nombre del schema).
 - **Hecho cuando:** el resultado y la regla final están en `contratos.md §4.2`. Hasta entonces no se mergea ninguna migración tenant nueva.
-- **Resultado (12 dic):** Prisma no envuelve las migraciones. En lugar de `BEGIN;`/`COMMIT;` se usa un bloque `DO`, más una prueba previa en todos los colegios y `resolve` automático ([ADR 0015](../decisions/0015-transaccion-en-migraciones-tenant.md), `contratos.md §4.2`). Queda para Jorge en S2: el script `db:migrate:tenant:new`, el chequeo del `DO` en el CI y en el runner, la prueba previa y el `resolve` automático. Hasta que esté el chequeo, sigue sin mergearse ninguna migración tenant nueva.
+- **Resultado (12 dic):** Prisma no envuelve las migraciones. En lugar de `BEGIN;`/`COMMIT;` se usa un bloque `DO`, más una prueba previa en todos los colegios y `resolve` automático ([ADR 0015](../decisions/0015-transaccion-en-migraciones-tenant.md), `contratos.md §4.2`). Queda para Jorge en S2: el script `db:migrate:tenant:new`, el chequeo del `DO` en el CI y en el runner, la prueba previa y el `resolve` automático. Hasta que esté el chequeo, sigue sin mergearse ninguna migración tenant nueva (HU-31, HU-32, HU-37 y los índices de HU-28 esperan por esto).
 
 ### T2.1 — ADR 0008: transacción entre `public` y el colegio (Daniel) · parte de HU-38 · NEXOEDU-50
 
@@ -33,7 +35,7 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 - **ADR 0014:** la carga masiva usa staging (`import_rows`), validación completa y **upsert por documento**. El ADR 0008 diseña la transacción sobre esa base.
 - **Contrato:** `PublicIdentityWriter.createStudentIdentity(tx, input): Promise<{ userId: string }>` y `createManyStudentIdentities(tx, inputs[])` que usan HU-27 y HU-38.
 
-### T2.2 — HU-04 Redis para trabajos en segundo plano (Daniel) · NEXOEDU-16 · 2 pts
+### T2.2 — HU-04 Redis para trabajos en segundo plano (Jorge) · NEXOEDU-16 · 2 pts
 
 - **Lunes 21.** Bloquea T2.3 (cola de correo).
 - **Cómo:** servicio `redis:7-alpine` en `docker-compose.yml`. `src/infrastructure/queue/`: `QueueModule` con `@nestjs/bullmq`, conexión desde `REDIS_URL`; si no hay `REDIS_URL` o no conecta en el arranque, el módulo queda en modo "sin cola" y escribe un aviso claro en el log (la API arranca igual). Helper `QueueService.isEnabled()`. Nombres de colas como constantes (`QUEUES.MAIL`, `QUEUES.IMPORTS`, `QUEUES.METRICS`, `QUEUES.REMINDERS`). En Render: crear una instancia **Key Value** (gratis) en Virginia y poner `REDIS_URL` (Habith). Documentar en `render.yaml` y `.env.example`.
@@ -48,7 +50,8 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
   4. Límite diario (`MAIL_DAILY_LIMIT`): contador en Redis `mail:sent:<fecha Bogotá>`; si se pasa, el trabajo se reprograma para el día siguiente a las 00:05 de Bogotá. `MailService.getPendingCount()` devuelve cuántos esperan.
   5. Pruebas: cada plantilla escapa `<script>`; Brevo con `fetch` simulado (OK, 500 con reintento, timeout); límite diario reprograma.
   6. Habith crea la cuenta de Brevo, verifica el remitente y carga `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_PROVIDER=brevo` en Render.
-- **Hecho cuando:** los 5 criterios de HU-49 se cumplen y un correo real llega desde Render.
+  7. Cuando entre Brevo, quitar de los logs de Render el enlace de activación con token (hoy sale por el adaptador de consola).
+- **Hecho cuando:** los 5 criterios de HU-49 se cumplen, un correo real llega desde Render y los logs de Render ya no muestran enlaces de activación con token.
 
 ### T2.4 — Historial de cambios (base) (Habith) · subtareas de HU-32 adelantadas · NEXOEDU-44
 
@@ -56,41 +59,73 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 - **Cómo:** migración tenant `0002_data_change_history` (`contratos.md §3.3`). Función pura `diffStudent(before, after, fields)` en `src/modules/students/student-history.rules.ts` que devuelve `[{ field, oldValue, newValue }]` solo para campos que cambiaron (normaliza fechas a `YYYY-MM-DD` y `null` vs vacío). `StudentHistoryService.recordChanges(tx, studentId, before, after, source)` inserta las filas y actualiza `students.data_updated_at`. Pruebas unitarias de `diffStudent` (sin cambios, un cambio, fechas, nulos).
 - **Contrato:** cualquier código que modifique un estudiante (edición, campañas, perfil) llama `recordChanges` dentro de la misma transacción. La pantalla del historial y su endpoint quedan para S3.
 
-### T2.5 — HU-14 Activación de cuenta por correo (Daniel back, José front) · NEXOEDU-26 · 5 pts
+### T2.5 — HU-14 Activación de cuenta por correo (back) (Daniel) · NEXOEDU-26 · 5 pts
 
-- **Depende de:** T2.3 (correo), `OneTimeTokenService` (S1). **Bloquea:** el flujo completo del estudiante y del admin.
+- **Depende de:** T2.3 (correo; la interfaz `MailService` ya existe), `OneTimeTokenService` (S1). **Bloquea:** el flujo completo del estudiante y del admin.
+- **Primera subtarea, publicar el contrato (lun 21):** tipos de la respuesta de `GET /auth/activation/:token` (`{ email, requiresGuardianConsent }`) y de `POST /auth/activate` en `@nexoedu/shared/auth.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-14F arranca contra eso.
 - **Back (Daniel):** `GET /auth/activation/:token` (`@Public`, `@SensitiveThrottle`) → `{ email, requiresGuardianConsent }` (menor de 18 según `birth_date` y la fecha de Bogotá; para admins `false`) o 410 `TOKEN_EXPIRED_OR_USED`. `POST /auth/activate { token, password }`: valida contraseña (mínimo 10, la lista común llega en S3), guarda hash, `status=ACTIVE`, consume el token y responde como un login (cookie incluida). `POST /students/:id/resend-invitation` (IA) y el de admins (HU-24) emiten un token nuevo; el anterior deja de servir. Cambiar el `ConsoleMailAdapter` de S1 por `MailService` real en el provisioning (ya es la misma interfaz).
-- **Front (José):** `src/pages/public/ActivatePage.tsx` (ruta `/activate/:token`, el token sale de `useParams`): muestra el correo, pide contraseña dos veces con indicador de fuerza, al terminar entra a la app; si `mustConsent`, va a `/consent`. Mensaje claro si el enlace venció ("Pide a tu colegio que te reenvíe la invitación").
 
-### T2.6 — HU-31 Consentimiento digital (Jorge back, Oscar front) · NEXOEDU-43 · 5 pts
+### T2.5F — HU-14F Pantalla de activación (Oscar) · NEXOEDU-350
 
-- **Depende de:** T2.5. **Bloquea:** todo lo que hace el estudiante (S3: campañas).
-- **Back (Jorge):** migración Core `consent_policies` + semilla con la versión `2026-12-v1` y un texto base marcado "Pendiente de revisión jurídica de la Alcaldía" (Habith entrega el texto). Migración tenant `consent_records`. `GET /consents/current-policy`, `POST /consents` (`ConsentRequest`: si el estudiante es menor, exige `givenBy=GUARDIAN` y nombre, tipo y número de documento y parentesco del acudiente; si es mayor, `givenBy=STUDENT` sin datos del acudiente), `GET /consents/me`. Guarda versión, fecha, IP y user agent. `ConsentGuard` global para `STUDENT` con `@AllowWithoutConsent()` en `/auth/*`, `/me`, `/consents/*`. `SessionUser.mustConsent` real. La tabla solo admite INSERT (el repositorio no tiene métodos de editar ni borrar; HU-73 lo refuerza con permisos). Auditoría `CONSENT_GIVEN` sin datos del acudiente en `metadata`.
-- **Front (Oscar):** `src/pages/ConsentPage.tsx` (ruta `/consent`): muestra la política (texto plano con saltos de línea, **sin** HTML), formulario del acudiente si es menor, casilla "He leído y acepto", al enviar va a `/student/profile`. `RequireAuth` redirige aquí a todo estudiante con `mustConsent`.
+- **Depende de:** el contrato de T2.5 (lun 21); antes de que entre el back, datos simulados con `// TODO(T2.5)`.
+- **Front (Oscar):** `src/pages/public/ActivatePage.tsx` (ruta `/activate/:token`, el token sale de `useParams`): muestra el correo, pide contraseña dos veces con indicador de fuerza, al terminar entra a la app; si `mustConsent`, va a `/consent`. Mensaje claro si el enlace venció ("Pide a tu colegio que te reenvíe la invitación").
+
+### T2.6 — HU-31 Consentimiento digital (back) (Daniel) · NEXOEDU-43 · 5 pts
+
+- **Depende de:** T2.5 y del chequeo de T2.0 (lleva migraciones). **Bloquea:** todo lo que hace el estudiante (S3: campañas).
+- **Primera subtarea, publicar el contrato (lun 21):** `ConsentRequest`, `ConsentStatus` y el tipo de la política vigente en `@nexoedu/shared/consents.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-31F arranca contra eso.
+- **Back (Daniel):** migración Core `consent_policies` + semilla con la versión `2026-12-v1` y un texto base marcado "Pendiente de revisión jurídica de la Alcaldía" (Habith entrega el texto). Migración tenant `consent_records`. `GET /consents/current-policy`, `POST /consents` (`ConsentRequest`: si el estudiante es menor, exige `givenBy=GUARDIAN` y nombre, tipo y número de documento y parentesco del acudiente; si es mayor, `givenBy=STUDENT` sin datos del acudiente), `GET /consents/me`. Guarda versión, fecha, IP y user agent. `ConsentGuard` global para `STUDENT` con `@AllowWithoutConsent()` en `/auth/*`, `/me`, `/consents/*`. `SessionUser.mustConsent` real. La tabla solo admite INSERT (el repositorio no tiene métodos de editar ni borrar; HU-73 lo refuerza con permisos). Auditoría `CONSENT_GIVEN` sin datos del acudiente en `metadata`.
 - **Prueba de aislamiento:** un estudiante no puede ver el consentimiento de otro.
 
-### T2.7 — HU-27 Crear estudiante con formulario individual (Daniel back, José front) · NEXOEDU-39 · 5 pts
+### T2.6F — HU-31F Pantalla de consentimiento (Oscar) · NEXOEDU-356
 
-- **Depende de:** T2.1, T2.3, catálogos. **Bloquea:** T2.13 (reusa validaciones y la escritura).
+- **Depende de:** el contrato de T2.6 (lun 21); antes de que entre el back, datos simulados con `// TODO(T2.6)`.
+- **Front (Oscar):** `src/pages/ConsentPage.tsx` (ruta `/consent`): muestra la política (texto plano con saltos de línea, **sin** HTML), formulario del acudiente si es menor, casilla "He leído y acepto", al enviar va a `/student/profile`. `RequireAuth` redirige aquí a todo estudiante con `mustConsent`.
+
+### T2.7 — HU-27 Crear estudiante con formulario individual (back) (Daniel) · NEXOEDU-39 · 5 pts
+
+- **Depende de:** T2.1, T2.3, catálogos. **Bloquea:** T2.13 (reusa `StudentIdentityService`) y T2.7F.
+- **Primera subtarea, publicar el contrato (lun 21):** `CreateStudentRequest` y `StudentDetail` en `@nexoedu/shared/students.ts`, con sus filas en `contratos.md §6.2`. Mergeado el lunes; HU-27F arranca contra eso.
 - **Back (Daniel):**
   1. `StudentIdentityService` (`contratos.md §7`) en `src/modules/students/`: `isDocumentTaken`, `findTakenDocuments`, `isEmailTaken`, `findTakenEmails` (consultan `public.student_profiles` y `public.users`).
   2. `CreateStudentDto implements CreateStudentRequest` con `class-validator`: tipo y número de documento (normalizado: sin puntos ni espacios, mayúsculas), nombres, apellidos, fecha de nacimiento (no futura, edad entre 4 y 25), género, correo (obligatorio, se usa para activar), teléfono, dirección, localidad, barrio, grado, grupo opcional, `readyToGraduate` (solo permitido si el grado es 11).
   3. `StudentsService.create()`: `CatalogService.assertValid`, verifica documento y correo libres (409 `STUDENT_DOCUMENT_TAKEN` / `EMAIL_TAKEN`), transacción ADR 0008: identidad en `public` + `tenant.students` con `data_updated_at = now()`; después de confirmar, emite token de activación y envía `STUDENT_INVITATION`. Si el `UNIQUE` falla por carrera, igual responde 409.
   4. Auditoría `STUDENT_CREATED`. Caso en la suite de aislamiento (el estudiante queda solo en el schema de su colegio).
+
+### T2.7F — HU-27F Formulario de estudiante (José) · NEXOEDU-352
+
+- **Depende de:** el contrato de T2.7 (lun 21); antes de que entre el back, datos simulados con `// TODO(T2.7)`.
 - **Front (José):** `/admin/students/new` con `react-hook-form` + `zod` tipado con `CreateStudentRequest`, selector localidad → barrio, la casilla "por graduarse" solo aparece en grado 11. Al guardar: toast "Estudiante creado. Se envió la invitación a <correo>" y va al detalle.
 
-### T2.8 — HU-28 Lista de estudiantes con filtros (José front, Daniel back) · NEXOEDU-40 · 3 pts
+### T2.8 — HU-28 Lista de estudiantes con filtros (back) (Daniel) · NEXOEDU-40 · 3 pts
 
-- **Back (Daniel):** ampliar `GET /students` del S1: `search` (nombre, apellido o documento, `ILIKE` con índice), `grade`, `status`, `freshness` (`GREEN|YELLOW|RED`, traducido a rangos de `data_updated_at` en SQL), orden con egresados al final y luego por apellidos. Cada ítem trae `freshness` calculado con `getFreshnessLight` (T2.11). Índices en la migración tenant correspondiente.
+- **Primera subtarea, publicar el contrato (lun 21):** `StudentListItem` (con `freshness`) y la query de filtros de `GET /students` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-28F arranca contra eso.
+- **Back (Daniel):** ampliar `GET /students` del S1: `search` (nombre, apellido o documento, `ILIKE` con índice), `grade`, `status`, `freshness` (`GREEN|YELLOW|RED`, traducido a rangos de `data_updated_at` en SQL), orden con egresados al final y luego por apellidos. Cada ítem trae `freshness` calculado con `getFreshnessLight` (T2.11). Índices en la migración tenant correspondiente (necesita el chequeo de T2.0).
+
+### T2.8F — HU-28F Lista de estudiantes (José) · NEXOEDU-353
+
+- **Depende de:** el contrato de T2.8 (lun 21) y T2.11 (`FreshnessChip`); antes de que entre el back, datos simulados con `// TODO(T2.8)`.
 - **Front (José):** `/admin/students`: tabla con búsqueda (300 ms), filtros, paginación del servidor, `FreshnessChip`, sección "Egresados" al final, acciones "Ver", "Editar", "Reenviar invitación" (si no ha activado).
 
-### T2.9 — HU-29 Editar datos académicos (Daniel back, José front) · NEXOEDU-41 · 2 pts
+### T2.9 — HU-29 Editar datos académicos (back) (Daniel) · NEXOEDU-41 · 2 pts
 
-- **Depende de:** T2.4. **Back:** `PATCH /students/:id` con `UpdateStudentAcademicDto` (`gradeCode`, `status`, `groupName`, `readyToGraduate`). El DTO **no** tiene campo de colegio; si alguien lo manda, `forbidNonWhitelisted` responde 400. En una transacción: actualiza y llama `recordChanges(…, 'ADMIN_EDIT')`. Auditoría `STUDENT_UPDATED`. **Front:** `/admin/students/:id` (detalle con datos y botón "Editar datos académicos" en un `Dialog`).
+- **Depende de:** T2.4 (Habith, martes 22). **Primera subtarea, publicar el contrato (lun 21):** `UpdateStudentAcademicRequest` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-29F arranca contra eso.
+- **Back (Daniel):** `PATCH /students/:id` con `UpdateStudentAcademicDto` (`gradeCode`, `status`, `groupName`, `readyToGraduate`). El DTO **no** tiene campo de colegio; si alguien lo manda, `forbidNonWhitelisted` responde 400. En una transacción: actualiza y llama `recordChanges(…, 'ADMIN_EDIT')`. Auditoría `STUDENT_UPDATED`.
 
-### T2.10 — HU-30 Perfil del estudiante (Daniel back, Oscar front) · NEXOEDU-42 · 3 pts
+### T2.9F — HU-29F Detalle y edición de estudiante (José) · NEXOEDU-354
 
-- **Back:** `GET /me/student` (ST, `@TenantScoped`): busca por `user_id` del contexto; si no existe → 404. Egresados también entran (el login de S1 permite `ALUMNI`; verificarlo con prueba). **Front:** `/student/profile` con datos personales, de contacto y académicos, y el semáforo con explicación ("Tus datos se actualizaron hace 120 días"). La edición de datos por el estudiante llega con las campañas (S3).
+- **Depende de:** el contrato de T2.9 (lun 21); antes de que entre el back, datos simulados con `// TODO(T2.9)`.
+- **Front (José):** `/admin/students/:id` (detalle con datos y botón "Editar datos académicos" en un `Dialog`).
+
+### T2.10 — HU-30 Perfil del estudiante (back) (Daniel) · NEXOEDU-42 · 3 pts
+
+- **Depende de:** T2.11 (semáforo, Habith, lunes 21). **Primera subtarea, publicar el contrato (lun 21):** confirmar `StudentDetail` con `freshness` en `@nexoedu/shared/students.ts` (lo publica HU-27) y la fila de `GET /me/student` en `contratos.md §6.2`. HU-30F arranca contra eso.
+- **Back (Daniel):** `GET /me/student` (ST, `@TenantScoped`): busca por `user_id` del contexto; si no existe → 404. Egresados también entran (el login de S1 permite `ALUMNI`; verificarlo con prueba).
+
+### T2.10F — HU-30F Perfil del estudiante (Oscar) · NEXOEDU-355
+
+- **Depende de:** el contrato de T2.10 (lun 21); antes de que entre el back, datos simulados con `// TODO(T2.10)`.
+- **Front (Oscar):** `/student/profile` con datos personales, de contacto y académicos, y el semáforo con explicación ("Tus datos se actualizaron hace 120 días"). La edición de datos por el estudiante llega con las campañas (S3).
 
 ### T2.11 — HU-33 Semáforo de vigencia (Habith) · NEXOEDU-45 · 2 pts
 
@@ -103,9 +138,10 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 ### T2.13 — HU-37 Carga y validación previa (Jorge) · NEXOEDU-49 · 8 pts
 
-- **Depende de:** T2.12, T2.7 (`StudentIdentityService`), catálogos. **Bloquea:** T2.14, T2.15.
+- **Depende de:** T2.12, T2.7 (`StudentIdentityService`, jueves 24), catálogos. **Bloquea:** T2.14, T2.15.
 - **Cómo:**
-  1. Migración tenant `import_batches`, `import_errors`, `import_rows` (`contratos.md §3.3`).
+  0. **Primera subtarea, publicar el contrato (lun 21):** `ImportBatchSummary` e `ImportRowError` en `@nexoedu/shared/imports.ts`, con sus filas en `contratos.md §6.2`. Mergeado el lunes; HU-40 (José) arranca contra eso.
+  1. Migración tenant `import_batches, `import_errors`, `import_rows` (`contratos.md §3.3`).
   2. `POST /imports` (IA, `@SensitiveThrottle`) con `FileInterceptor` de Nest, `limits.fileSize = IMPORT_MAX_FILE_MB`, solo `.xlsx` y `.csv` (por extensión **y** firma del archivo). El archivo nunca se guarda en disco.
   3. Lector en `src/modules/imports/readers/`: `xlsx.reader.ts` con `exceljs` (prohibido el paquete npm `xlsx`), `csv.reader.ts` (`csv-parse`). Si hay más de `IMPORT_MAX_ROWS` filas → 400 `IMPORT_TOO_MANY_ROWS` antes de validar. Encabezados distintos a la plantilla → 400 `IMPORT_INVALID_TEMPLATE`.
   4. Reglas como funciones puras en `import.rules.ts`: `normalizeRow`, `validateRow(row, catalogs)` (obligatorios, formatos, catálogos, barrio de la localidad, edad, `por_graduarse` solo en grado 11), `findDuplicatesInFile(rows)` (documento y correo). Luego una sola consulta a la BD por documentos y correos ya usados (`findTakenDocuments`, `findTakenEmails`). Por el ADR 0014, un documento que ya existe **en este mismo colegio** no es error: la fila queda marcada como actualización. Si existe en otro colegio, es error de la fila (los traslados son otro flujo).
@@ -120,11 +156,18 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 ### T2.15 — HU-40 Pantalla de carga masiva (José) · NEXOEDU-52 · 3 pts
 
+- **Depende de:** T2.13 y T2.14 (Jorge y Daniel); antes, datos simulados con `ImportBatchSummary`.
 - **Cómo:** `/admin/imports`: pasos "1. Descarga la plantilla · 2. Sube tu archivo · 3. Revisa · 4. Confirma". Zona para soltar el archivo (valida tamaño en el navegador también), tabla de errores (fila, columna, mensaje) con paginación en cliente, botón "Descargar errores" (`errors.csv`), botón "Confirmar importación" solo si `VALID` con un `Dialog` de confirmación que muestra una advertencia fija (ADR 0014): la carga sobrescribe los datos de los estudiantes que ya existen, incluso los que ellos actualizaron en campañas, aviso de invitaciones pendientes, historial de cargas debajo.
 
-### T2.16 — HU-24 Gestión de admins del colegio (Daniel back, Oscar front) · NEXOEDU-36 · 3 pts
+### T2.16 — HU-24 Gestión de admins del colegio (back) (Daniel) · NEXOEDU-36 · 3 pts
 
-- **Back (Daniel, en su módulo `tenants`):** `POST /tenants/:id/admins` (crea usuario + membresía + invitación), `PATCH /tenants/:id/admins/:userId { status }` (al desactivar revoca todos sus refresh tokens), `POST …/resend-invitation`. **Front:** sección "Administradores" en `/superadmin/schools/:id` con tabla, alta en `Dialog`, activar/desactivar con confirmación. Pruebas: admin desactivado no puede entrar ni refrescar.
+- **Primera subtarea, publicar el contrato (lun 21):** tipos de alta de admin y cambio de estado (`TenantDetail.admins` ya existe desde S1) en `@nexoedu/shared/tenants.ts`, con sus filas en `contratos.md §6.2`. Mergeado el lunes; HU-24F arranca contra eso.
+- **Back (Daniel, en su módulo `tenants`):** `POST /tenants/:id/admins` (crea usuario + membresía + invitación), `PATCH /tenants/:id/admins/:userId { status }` (al desactivar revoca todos sus refresh tokens), `POST …/resend-invitation`. Pruebas: admin desactivado no puede entrar ni refrescar.
+
+### T2.16F — HU-24F Pantalla de admins del colegio (Oscar) · NEXOEDU-351
+
+- **Depende de:** el contrato de T2.16 (lun 21); antes de que entre el back, datos simulados con `// TODO(T2.16)`.
+- **Front (Oscar):** sección "Administradores" en `/superadmin/schools/:id` con tabla, alta en `Dialog`, activar/desactivar con confirmación y reenviar invitación.
 
 ### T2.17 — HU-41 Modelo de campañas distritales e institucionales (Habith) · NEXOEDU-53 · 3 pts
 
@@ -133,21 +176,32 @@ Nota de calendario: el 24 y 25 son festivos; el equipo acordó trabajar los día
 
 ### T2.18 — HU-73 Roles de base de datos con mínimo privilegio (Habith) · NEXOEDU-312 · 3 pts
 
-- **Cómo:** `apps/api/prisma/sql/roles.sql` parametrizado con variables de `psql` (`:runtime_password`, `:migrator_role`), solo SQL estándar: `nexoedu_runtime` (CONNECT, USAGE y CRUD en `public` y en cada `tenant_*`, sin DDL; solo `INSERT, SELECT` en `audit_logs` y `consent_records`), `nexoedu_backup` (solo lectura para `pg_dump`). El migrador es `postgres` en Supabase y `nexoedu_migrator` (dueño de los schemas) en la Alcaldía. `ALTER DEFAULT PRIVILEGES FOR ROLE <migrador>` para tablas nuevas. El provisioning agrega el paso `grantRuntimeAccess` (`GRANT USAGE ON SCHEMA "<schema>" TO nexoedu_runtime`), y el script tiene un bloque que lo aplica a los colegios existentes. Pruebas e2e conectando como runtime: `CREATE TABLE`, `DROP SCHEMA` y `UPDATE audit_logs` fallan. ADR 0009. Cambiar `DATABASE_URL` de Render al rol runtime (usuario con el formato de Supavisor `nexoedu_runtime.<ref>`) y verificar `/health`.
+- **Cómo:** `apps/api/prisma/sql/roles.sql` parametrizado con variables de `psql` (`:runtime_password`, `:migrator_role`), solo SQL estándar: `nexoedu_runtime` (CONNECT, USAGE y CRUD en `public` y en cada `tenant_*`, sin DDL; solo `INSERT, SELECT` en `audit_logs` y `consent_records`), `nexoedu_backup` (solo lectura para `pg_dump`). El migrador es `postgres` en Supabase y `nexoedu_migrator` (dueño de los schemas) en la Alcaldía. `ALTER DEFAULT PRIVILEGES FOR ROLE <migrador>` para tablas nuevas. El provisioning (código de Jorge; Habith lo hace y Jorge revisa el PR) agrega el paso `grantRuntimeAccess` (`GRANT USAGE ON SCHEMA "<schema>" TO nexoedu_runtime`), y el script tiene un bloque que lo aplica a los colegios existentes. Pruebas e2e conectando como runtime: `CREATE TABLE`, `DROP SCHEMA` y `UPDATE audit_logs` fallan. ADR 0009. Cambiar `DATABASE_URL` de Render al rol runtime (usuario con el formato de Supavisor `nexoedu_runtime.<ref>`) y verificar `/health`.
 
 ## Calendario y orden de merge
 
+Cada back entra antes o el mismo día que su pantalla. El lunes 21 se mergean los PR pequeños de contrato (tipos en `@nexoedu/shared` y fila en `contratos.md`) de cada HU de back.
+
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 21 | HU-33 (PR) · historial base · HU-36 | **T2.0 (temprano)** · HU-49 | HU-31 front (con datos falsos) | HU-14 front (con datos falsos) | **ADR 0008 (mañana)** · HU-04 (PR) |
-| Mar 22 | Historial (PR) · HU-36 (PR) · revisión ADR 0007 | HU-49 (PR) · HU-31 back | HU-31 front · HU-30 front | HU-14 front · HU-27 form | HU-14 back (PR) · HU-30 back (PR) |
-| Mié 23 | HU-41 (PR) · HU-73 | HU-31 back (PR) · HU-37 | HU-31 front (PR) · HU-30 front | HU-27 form (PR) | HU-27 back (PR) |
-| Jue 24 (mañana) | HU-73 | HU-37 | HU-30 front (PR) | HU-28 front | HU-28 back (PR) · HU-24 back |
-| Vie 25 (tarde) | Revisión | HU-37 | HU-24 front | HU-28 (PR) · HU-29 front | HU-24 back (PR) · HU-29 back (PR) |
-| Sáb 26 | HU-73 (PR) | HU-37 (PR) | HU-24 front (PR) | HU-40 | HU-38 |
+| Lun 21 | HU-33 · HU-36 · base HU-32 (trabajo) | **HU-77 (PR temprano, bloquea toda migración tenant)** · HU-04 (PR) · contrato de HU-37 · HU-49 | HU-14F y HU-31F (con datos simulados) | HU-27F (con datos simulados) | **ADR 0008 (PR mañana)** · contratos de HU-14, 31, 27, 28, 29, 30 y 24 (PR) |
+| Mar 22 | Base HU-32 (PR) · HU-36 (PR) · revisión ADR 0007 | HU-49 (PR) · HU-37 | HU-14F · HU-31F | HU-27F · HU-28F | HU-14 back (PR) · HU-31 back |
+| Mié 23 | HU-41 (PR) · HU-73 | HU-37 | HU-14F (PR) · HU-31F · HU-30F | HU-27F · HU-28F | HU-31 back (PR) · HU-30 back (PR) · HU-27 back |
+| Jue 24 (mañana) | HU-73 | HU-37 | HU-31F (PR) · HU-30F | HU-27F (PR) · HU-28F | HU-27 back (PR) · HU-24, HU-28 y HU-29 back |
+| Vie 25 (tarde) | Revisión | HU-37 | HU-30F (PR) · HU-24F | HU-28F · HU-29F | HU-24, HU-28 y HU-29 back (PR) |
+| Sáb 26 | HU-73 (PR) | HU-37 (PR) | HU-24F (PR) | HU-28F y HU-29F (PR) · HU-40 | HU-38 |
 | Dom 27 | Review + retro + release | Correcciones | Prueba de punta a punta | HU-40 (PR) | HU-38 (PR) |
 
-Orden de merge: **T2.0 → T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.6 → T2.7 → T2.8 → T2.9 → T2.10 → T2.17 → T2.13 → T2.16 → T2.14 → T2.15 → T2.18.**
+Orden de merge: **T2.0 → T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.5F → T2.6 → T2.10 → T2.17 → T2.6F → T2.7 → T2.7F → T2.10F → T2.16 → T2.8 → T2.9 → T2.16F → T2.8F → T2.9F → T2.13 → T2.18 → T2.14 → T2.15.**
+
+## HU que tocan código de otros
+
+Cada HU tiene un solo dueño, pero estas dos usan o modifican código de otra persona. Se maneja así:
+
+| HU | Dueño | Toca código de | Cómo se maneja |
+|---|---|---|---|
+| HU-73 Roles de BD | Habith | El provisioning de Jorge (`grantRuntimeAccess`) | Habith lo hace y Jorge revisa el PR. |
+| HU-38 Todo o nada | Daniel | Las reglas y el staging de HU-37 (Jorge) | Se respeta el orden de merge; si HU-37 se atrasa, HU-38 se prueba con un lote `VALID` armado a mano. |
 
 ## Prueba de punta a punta del sprint (domingo 27, en Vercel + Render + Brevo)
 
@@ -175,3 +229,7 @@ Orden de merge: **T2.0 → T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 �
 | Supavisor no acepta el rol nuevo | Verificar el formato `rol.<project-ref>`; si falla, dejar el rol runtime solo para la Alcaldía y documentarlo como riesgo aceptado en pruebas. |
 | Archivos de Excel grandes congelan la API | El límite de filas y tamaño lo evita; S3 (HU-39) mueve el proceso a la cola. |
 | Transacción grande en Supabase (5.000 filas) | `createMany` en bloques de 500 dentro de la misma transacción; medir con 5.000 filas el sábado. |
+| José tiene poco historial de entregas (en S1 sus tareas pasaron a Oscar). | Si al miércoles 23 no hay PR de HU-27F, HU-29F pasa a Oscar. |
+| Daniel queda con 8 HU de back en S2 (endpoints cortos sobre el mismo módulo `students`). | Si se atrasa, HU-24 (back) pasa a Jorge, que hizo el provisioning y la invitación del admin. |
+| HU-77 (ADR 0015 en código) es el cuello de botella del sprint. | Si el lunes 21 no está el chequeo del `DO`, se retrasan cuatro HU de tres personas (HU-31, HU-32, HU-37 y los índices de HU-28). Jorge la hace primero y nadie mergea migraciones tenant antes. |
+| La cadena más larga es la de la carga masiva: HU-27 (Daniel) → HU-37 (Jorge) → HU-38 (Daniel) → HU-40 (José). | Respetar el orden de merge; el viernes 25 de Daniel queda cargado (tres PR pequeños). |

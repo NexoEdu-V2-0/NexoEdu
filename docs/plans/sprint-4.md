@@ -8,44 +8,57 @@
 
 **Deja (entrega final):** `main` con el release `v2.0.0`, entorno de pruebas estable para la demo, `deploy/alcaldia/` listo para instalar, runbook, revisión OWASP documentada, backup y restauración probados, demo y pitch.
 
-## Reparto (aprobado por Habith: equilibrado y respetando el rol de cada uno)
+## Reparto (una HU, un dueño; aprobado por Habith el 12 dic)
+
+Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se parten: la HU de back conserva su clave de Jira y la pantalla pasa a una HU hermana con sufijo F (HU-17 y HU-17F). La primera subtarea de cada HU de back es publicar el contrato (tipos en `@nexoedu/shared` y fila en `contratos.md`), mergeado el primer día del sprint; la HU F arranca contra ese contrato con datos simulados.
 
 | Persona | Trabajo | Historias |
 |---|---|---|
-| Daniel | MFA del superadmin, runbook y hardening para la Alcaldía | HU-17, HU-66, HU-75 |
-| Jorge | Acceso contextual, exportar, logs estructurados, recordatorios, revisión de seguridad | HU-21, HU-57, HU-67, HU-51, HU-64 |
-| Habith | Mapa, backups, credenciales v1, demo y pitch, release | HU-56, HU-65, HU-69, HU-68 |
-| Oscar | Tablero distrital, responsive y accesibilidad | HU-55, HU-61 |
-| José | Tablero del colegio, banner del acceso contextual | HU-54, HU-21 (front) |
+| Daniel | MFA del superadmin (back), runbook y hardening para la Alcaldía | HU-17, HU-66, HU-75 |
+| Jorge | Acceso contextual (back), endpoints CSV de exportación, logs estructurados, recordatorios, revisión de seguridad | HU-21, HU-57, HU-67, HU-51, HU-64 |
+| Habith | Backups, credenciales v1, demo y pitch, release `v2.0.0` | HU-65, HU-69, HU-68, release |
+| Oscar | Tablero distrital (con su botón de exportar), mapa, pantallas de MFA (QR y código) | HU-55, HU-56, HU-17F |
+| José | Tablero del colegio (con su botón de exportar), banner del modo soporte, responsive y accesibilidad | HU-54, HU-21F, HU-61 |
 
-> HU-21 pasa de Daniel a Jorge para equilibrar. HU-75 queda con Daniel (ya estaba pensada para él).
+> HU-56 (mapa) pasa de Habith a Oscar porque es casi todo front con Leaflet y va dentro del tablero distrital que ya es suyo; para compensar, HU-61 (responsive) pasa de Oscar a José. HU-57 queda solo con los endpoints CSV (PR el martes 5); los botones de exportar van dentro de HU-54 y HU-55. HU-75 queda con Daniel. **Lunes 4:** Daniel publica `LoginResponse` con `mfaRequired` y Oscar consigue el GeoJSON.
 
 ## Tareas
 
 ### T4.1 — HU-54 Tablero del admin del colegio (José) · NEXOEDU-66 · 5 pts
 
-- **Depende de:** `GET /indicators/school` (S3). **Cómo:** `/admin/dashboard` (pasa a ser la página de inicio del admin). Tarjetas (estudiantes, egresados, % datos al día, campañas activas), gráficas con **Recharts**: participación por campaña (barras), avance de Graduados (barra de progreso), semáforo (dona con los tres colores **y** etiquetas de texto), ocupación de egresados (barras). Filtro de periodo (30, 90, 365 días) que cambia la consulta. Estados de carga con `Skeleton` y vacío con `EmptyState`. La prueba de aislamiento del endpoint ya existe desde S3; verificar que sigue verde.
+- **Depende de:** `GET /indicators/school` (S3). **Cómo:** `/admin/dashboard` (pasa a ser la página de inicio del admin). Tarjetas (estudiantes, egresados, % datos al día, campañas activas), gráficas con **Recharts**: participación por campaña (barras), avance de Graduados (barra de progreso), semáforo (dona con los tres colores **y** etiquetas de texto), ocupación de egresados (barras). Filtro de periodo (30, 90, 365 días) que cambia la consulta. Botón "Exportar CSV" que llama a los endpoints de T4.6 (no hay subtarea aparte de endpoint: `GET /indicators/school` ya existe desde S3). Estados de carga con `Skeleton` y vacío con `EmptyState`. La prueba de aislamiento del endpoint ya existe desde S3; verificar que sigue verde.
 
 ### T4.2 — HU-55 Tablero distrital del superadmin (Oscar) · NEXOEDU-67 · 5 pts
 
-- **Depende de:** `GET /indicators/district` (S3). **Cómo:** `/superadmin/dashboard` (página de inicio del superadmin). Totales del distrito, comparación por colegio (tabla ordenable), por localidad y por barrio (barras), filtros de campaña y periodo, botón "Exportar" (T4.6). Espacio reservado para el mapa (T4.3).
+- **Depende de:** `GET /indicators/district` (S3). **Cómo:** `/superadmin/dashboard` (página de inicio del superadmin). Totales del distrito, comparación por colegio (tabla ordenable), por localidad y por barrio (barras), filtros de campaña y periodo, botón "Exportar CSV" que llama a los endpoints de T4.6 (no hay subtarea aparte de endpoint: `GET /indicators/district` ya existe desde S3). Espacio reservado para el mapa (T4.3, también de Oscar).
 
-### T4.3 — HU-56 Mapa por localidad y barrio (Habith) · NEXOEDU-68 · 5 pts · Could
+### T4.3 — HU-56 Mapa por localidad y barrio (Oscar) · NEXOEDU-68 · 5 pts · Could
 
-- **Cómo:** conseguir el GeoJSON de barrios de Barranquilla de una fuente abierta (datos abiertos de la Alcaldía o IDE); simplificarlo (mapshaper) a menos de 1 MB; guardarlo en `apps/web/public/geo/barranquilla-barrios.geojson` con su fuente y licencia en un `README` al lado; relacionar cada polígono con el `id` de `neighborhoods` (tabla de correspondencia si los nombres no coinciden). Componente `NeighborhoodMap` con **react-leaflet** (cargado aparte con `React.lazy` para no pesar en el resto de la app), colores por el indicador elegido desde `GET /indicators/district`, leyenda y tooltip. Teselas de OpenStreetMap (ya permitidas en la CSP de S1) con la atribución visible abajo a la derecha, como exige su [política de uso](https://operations.osmfoundation.org/policies/tiles/); anotar en `docs/context/DEBT.md` que antes de producción se revisa con la Alcaldía si usa sus propias teselas. **Si el lunes 4 no hay GeoJSON utilizable, se reemplaza por un mapa de calor en tabla por localidad y barrio** (decisión de Habith ese día).
+- **Cómo:** conseguir el GeoJSON de barrios de Barranquilla de una fuente abierta (datos abiertos de la Alcaldía o IDE); simplificarlo (mapshaper) a menos de 1 MB; guardarlo en `apps/web/public/geo/barranquilla-barrios.geojson` con su fuente y licencia en un `README` al lado; relacionar cada polígono con el `id` de `neighborhoods` (tabla de correspondencia si los nombres no coinciden). Componente `NeighborhoodMap` con **react-leaflet** (cargado aparte con `React.lazy` para no pesar en el resto de la app), colores por el indicador elegido desde `GET /indicators/district`, leyenda y tooltip. Teselas de OpenStreetMap (ya permitidas en la CSP de S1) con la atribución visible abajo a la derecha, como exige su [política de uso](https://operations.osmfoundation.org/policies/tiles/); anotar en `docs/context/DEBT.md` que antes de producción se revisa con la Alcaldía si usa sus propias teselas. **Si el lunes 4 no hay GeoJSON utilizable, se reemplaza por un mapa de calor en tabla por localidad y barrio** (decisión de Oscar ese día).
 
-### T4.4 — HU-17 MFA para el superadmin (Daniel) · NEXOEDU-29 · 5 pts · Should
+### T4.4 — HU-17 MFA para el superadmin (back) (Daniel) · NEXOEDU-29 · 5 pts · Should
 
-- **Cómo:** `otplib` (TOTP). `POST /auth/mfa/setup` (SA, devuelve `otpauth://` para mostrar QR con `qrcode` en el front, guarda el secreto cifrado con una clave de `MFA_ENCRYPTION_KEY`), `POST /auth/mfa/verify` (activa). Login de un superadmin con MFA: `POST /auth/login` responde `{ mfaRequired: true, mfaToken }` (JWT de 5 min con `aud` propio) y `POST /auth/login/mfa { mfaToken, code }` emite la sesión. Código errado → 401 y cuenta para el throttling y las alertas. Front: pantalla de configuración con QR y paso extra en el login. Documentar la recuperación (otro superadmin o script de soporte que desactiva MFA, auditado). **Va primero del sprint; si el martes 5 no está, se corta y queda documentada como deuda.**
+- **Primera subtarea, publicar el contrato (lun 4):** `LoginResponse` con `mfaRequired` (y `mfaToken`) en `@nexoedu/shared/auth.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-17F arranca contra eso.
+- **Cómo (Daniel):** `otplib` (TOTP). `POST /auth/mfa/setup` (SA, devuelve `otpauth://` para mostrar el QR en el front, guarda el secreto cifrado con una clave de `MFA_ENCRYPTION_KEY`), `POST /auth/mfa/verify` (activa). Login de un superadmin con MFA: `POST /auth/login` responde `{ mfaRequired: true, mfaToken }` (JWT de 5 min con `aud` propio) y `POST /auth/login/mfa { mfaToken, code }` emite la sesión. Código errado → 401 y cuenta para el throttling y las alertas. Documentar la recuperación (otro superadmin o script de soporte que desactiva MFA, auditado). **Va primero del sprint; si el martes 5 no está, se corta y queda documentada como deuda.**
 
-### T4.5 — HU-21 Acceso contextual del superadmin (Jorge back, José front) · NEXOEDU-33 · 3 pts · Should
+### T4.4F — HU-17F Pantallas de MFA: QR y código (Oscar) · NEXOEDU-360
 
-- **Back:** migración Core `tenant_access_sessions` (`id`, `super_admin_id`, `tenant_id`, `reason`, `expires_at`, `closed_at`, `created_at`). `POST /tenants/:id/contextual-access { reason }` (motivo de 10 a 300 caracteres, duración 30 min) y `DELETE /contextual-access`. El `TenantGuard` acepta `X-Tenant-Id` **solo** si el usuario es SA y tiene una sesión vigente para ese colegio; pone `accessMode=CONTEXTUAL_ACCESS`; cada acción queda auditada con el SA como actor. Solo lectura (el guard rechaza métodos distintos de GET en modo contextual). Pruebas de aislamiento: sin sesión → 403; sesión vencida → 403; admin de colegio mandando `X-Tenant-Id` → ignorado.
+- **Depende de:** el contrato de T4.4 (lun 4); antes de que entre el back (martes 5), datos simulados con `// TODO(T4.4)`.
+- **Front (Oscar):** pantalla de configuración con el QR (paquete `qrcode`) y paso extra en el login para el código.
+
+### T4.5 — HU-21 Acceso contextual del superadmin (back) (Jorge) · NEXOEDU-33 · 3 pts · Should
+
+- **Primera subtarea, publicar el contrato (lun 4):** tipos de la sesión de acceso contextual en `@nexoedu/shared/tenants.ts`, con las filas de `POST /tenants/:id/contextual-access` y `DELETE /contextual-access` en `contratos.md §6.2`. Mergeado el lunes; HU-21F arranca contra eso.
+- **Back (Jorge):** migración Core `tenant_access_sessions` (`id`, `super_admin_id`, `tenant_id`, `reason`, `expires_at`, `closed_at`, `created_at`). `POST /tenants/:id/contextual-access { reason }` (motivo de 10 a 300 caracteres, duración 30 min) y `DELETE /contextual-access`. El `TenantGuard` acepta `X-Tenant-Id` **solo** si el usuario es SA y tiene una sesión vigente para ese colegio; pone `accessMode=CONTEXTUAL_ACCESS`; cada acción queda auditada con el SA como actor. Solo lectura (el guard rechaza métodos distintos de GET en modo contextual). Pruebas de aislamiento: sin sesión → 403; sesión vencida → 403; admin de colegio mandando `X-Tenant-Id` → ignorado.
+
+### T4.5F — HU-21F Banner de modo soporte (José) · NEXOEDU-361
+
+- **Depende de:** T4.5 (Jorge, martes 5); antes, datos simulados con `// TODO(T4.5)`.
 - **Front (José):** botón "Ver como colegio" en el detalle del colegio con `Dialog` para el motivo; banner fijo arriba "Estás viendo <colegio> en modo soporte · vence en mm:ss · Salir"; `apiFetch` agrega `X-Tenant-Id` mientras dure.
 
-### T4.6 — HU-57 Exportar indicadores (Jorge) · NEXOEDU-69 · 2 pts
+### T4.6 — HU-57 Exportar indicadores (solo endpoints CSV) (Jorge) · NEXOEDU-69 · 2 pts
 
-- **Cómo:** `GET /indicators/school.csv` y `/indicators/district.csv` con los mismos filtros que la vista, usando `csvEscape` y BOM UTF-8 para que Excel muestre bien las tildes. `@SensitiveThrottle`. Botón "Exportar CSV" en ambos tableros (lo conecta quien hace cada tablero).
+- **Cómo:** `GET /indicators/school.csv` y `/indicators/district.csv` con los mismos filtros que la vista, usando `csvEscape` y BOM UTF-8 para que Excel muestre bien las tildes. `@SensitiveThrottle`. **PR el martes 5**, para que los tableros lo usen. Esta HU no incluye los botones: el de "Exportar CSV" va dentro de HU-54 (José) y de HU-55 (Oscar).
 
 ### T4.7 — HU-67 Logs con correlationId (Jorge) · NEXOEDU-79 · 2 pts
 
@@ -55,9 +68,9 @@
 
 - **Cómo:** `scripts/run-reminders.ts` + cron en la API (`REMINDERS_CRON`). En pruebas se corre a mano con el script, igual que las métricas. Por colegio: estudiantes con campañas pendientes o semáforo rojo → un solo correo `CAMPAIGN_REMINDER` por estudiante a la semana, respetando el límite diario de correo. **Se corta primero si hay atraso.**
 
-### T4.9 — HU-61 Responsive y accesibilidad básica (Oscar) · NEXOEDU-73 · 3 pts
+### T4.9 — HU-61 Responsive y accesibilidad básica (José) · NEXOEDU-73 · 3 pts
 
-- **Cómo:** recorrer **todas** las pantallas en 360 px, 768 px y escritorio; arreglar desbordes (tablas con scroll horizontal, menú móvil). Contraste AA con la herramienta del navegador; foco visible; navegación con teclado en formularios, `Dialog` y menú; `aria-label` en botones de solo ícono; `lang="es"`. Lista de pantallas revisadas en `docs/accessibility.md`. Se hace martes y miércoles para que las correcciones entren antes del freeze.
+- **Cómo:** recorrer **todas** las pantallas en 360 px, 768 px y escritorio; arreglar desbordes (tablas con scroll horizontal, menú móvil). Contraste AA con la herramienta del navegador; foco visible; navegación con teclado en formularios, `Dialog` y menú; `aria-label` en botones de solo ícono; `lang="es"`. Lista de pantallas revisadas en `docs/accessibility.md`. Se hace martes y miércoles para que las correcciones entren antes del freeze. Lo menor lo corrige José; lo que cambie una pantalla de Oscar va como bug a nombre de Oscar.
 
 ### T4.10 — Descartada (era HU-62 Landing pública · NEXOEDU-74)
 
@@ -100,14 +113,31 @@
 
 ## Calendario
 
+Cada back entra antes o el mismo día que su pantalla. El botón de exportar va dentro de los tableros, así que los CSV de HU-57 suben al martes 5.
+
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 4 | GeoJSON (decide mapa o tabla) · HU-69 | HU-21 back · HU-67 | HU-55 | HU-54 | HU-17 |
-| Mar 5 | HU-56 | HU-21 (PR) · HU-57 | HU-55 · HU-61 | HU-54 (PR) · banner contextual | HU-17 (PR) · HU-75 |
-| Mié 6 **freeze** | HU-56 (PR) · HU-65 | HU-57 (PR) · HU-67 (PR) · HU-51 | HU-55 (PR) · HU-61 (PR) | Banner contextual (PR) | HU-75 |
+| Lun 4 | HU-69 · HU-65 | HU-21 back · HU-67 · contrato de HU-21 (PR) | GeoJSON (decide mapa o tabla) · HU-55 | HU-54 | HU-17 · publica `LoginResponse` con `mfaRequired` (PR) |
+| Mar 5 | HU-65 · guion de HU-68 | HU-57 CSV (PR) · HU-21 back (PR) | HU-55 · HU-56 · HU-17F | HU-54 (PR) · HU-21F · HU-61 | HU-17 back (PR) · HU-75 |
+| Mié 6 **freeze** | HU-65 | HU-67 (PR) · HU-51 (PR) | HU-17F, HU-55 y HU-56 (PR) | HU-21F y HU-61 (PR) | HU-75 |
 | Jue 7 | Ensayo 1 · HU-65 (PR) | HU-64 | Correcciones de la revisión | Correcciones | HU-75 (PR) · HU-66 |
 | Vie 8 | Ensayo 2 · video | HU-64 (PR) · fixes | Correcciones | Correcciones | Ensayo del runbook (PR) |
 | Sáb 9 | Release `v2.0.0` · pitch | Verificación final | Verificación final | Verificación final | Verificación final |
+
+Si el lunes 4 el GeoJSON no está listo, HU-56 queda como tabla (primer corte del plan). Oscar llega al freeze con tres PR (HU-55, HU-56 y HU-17F).
+
+Orden de merge: **T4.15 → T4.6 → T4.5 → T4.4 → T4.1 → T4.7 → T4.8 → T4.5F → T4.9 → T4.4F → T4.2 → T4.3 → T4.14 → T4.12 → T4.13 → T4.11 → T4.17.**
+
+## HU que tocan código de otros
+
+Cada HU tiene un solo dueño, pero estas cuatro tocan código o pantallas de otros. Se maneja así:
+
+| HU | Dueño | Por qué no es de una sola persona | Cómo se maneja |
+|---|---|---|---|
+| HU-64 Revisión de seguridad | Jorge | Los hallazgos caen en código de todos | Jorge revisa y abre un bug por hallazgo a nombre del dueño de la HU afectada. |
+| HU-61 Responsive y accesibilidad | José | Revisa también las pantallas de Oscar | José corrige lo menor; lo que cambie una pantalla de Oscar va como bug a Oscar. |
+| HU-68 Demo y pitch | Habith | Participa todo el equipo | Las subtareas son todas de Habith; los ensayos son reuniones, no subtareas. |
+| HU-75 Hardening Alcaldía | Daniel | El proxy y la CSP también tocan la plantilla de nginx de la web | Daniel la hace completa; es configuración, no pantallas. |
 
 ## Orden de corte si hay atraso (de primero a último)
 
@@ -122,3 +152,11 @@ HU-51 → HU-56 (queda la tabla) → HU-17 (queda como deuda documentada) → HU
 - [ ] Backup restaurado con éxito.
 - [ ] Demo ensayada dos veces y video de respaldo.
 - [ ] Credenciales de la v1 revocadas.
+
+## Riesgos
+
+| Riesgo | Acción |
+|---|---|
+| Oscar llega al freeze con tres PR (HU-55, HU-56 y HU-17F). | Si el lunes 4 el GeoJSON no está listo, HU-56 queda como tabla. Si Daniel corta HU-17, HU-17F se corta con ella. |
+| José tiene poco historial de entregas (en S1 sus tareas pasaron a Oscar) y cierra HU-54, HU-21F y HU-61. | HU-54 va primero (lunes y martes). De HU-61 lo menor lo corrige José el miércoles; lo que cambie una pantalla de Oscar va como bug a Oscar. |
+| Los botones de exportar dependen de HU-57 (martes 5). | Jorge mergea los CSV el martes 5; los tableros llaman a esos endpoints. |
