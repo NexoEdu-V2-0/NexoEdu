@@ -1,21 +1,53 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTenant, fetchTenant, fetchTenants, retryProvisioning } from './api';
 
-describe('createTenant (simulado hasta T1.8 back)', () => {
-  it('devuelve el colegio en PROVISIONING con los datos enviados', async () => {
-    const result = await createTenant({
-      name: 'Colegio Demo A',
-      daneCode: '108001000001',
-      neighborhoodId: 12,
-      adminEmail: 'admin@colegio-demo.edu.co',
-    });
+// Respuesta ficticia de POST /tenants.
+const createdTenant = {
+  id: '00000000-0000-4000-8000-000000000099',
+  name: 'Colegio Demo Nuevo',
+  daneCode: '108001000099',
+  status: 'PROVISIONING',
+  // Suroccidente y no Riomar: el colegio queda en la lista simulada y no
+  // debe cambiar lo que esperan las pruebas de filtros de abajo.
+  locality: { id: 3, name: 'Suroccidente' },
+  createdAt: '2026-12-12T13:00:00.000Z',
+};
 
-    expect(result).toMatchObject({
-      name: 'Colegio Demo A',
-      daneCode: '108001000001',
-      status: 'PROVISIONING',
-    });
-    expect(result.id).toMatch(/^[0-9a-f-]{36}$/);
+const newSchool = {
+  name: 'Colegio Demo Nuevo',
+  daneCode: '108001000099',
+  neighborhoodId: 12,
+  adminEmail: 'nuevo@colegio-demo.edu.co',
+};
+
+describe('createTenant', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json(createdTenant, { status: 202 }))),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('manda POST /api/tenants con los datos del formulario', async () => {
+    const result = await createTenant(newSchool);
+
+    expect(result).toEqual(createdTenant);
+    const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/tenants');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual(newSchool);
+  });
+
+  it('el colegio recién creado tiene detalle mientras llega GET /tenants/:id', async () => {
+    await createTenant(newSchool);
+
+    const detail = await fetchTenant(createdTenant.id);
+    expect(detail.status).toBe('PROVISIONING');
+    expect(detail.admins[0].email).toBe('nuevo@colegio-demo.edu.co');
   });
 });
 
@@ -38,18 +70,6 @@ describe('lista y detalle (simulados hasta T1.13 back)', () => {
 
   it('el detalle de un id que no existe responde 404', async () => {
     await expect(fetchTenant('no-existe')).rejects.toMatchObject({ status: 404 });
-  });
-
-  it('el colegio recién creado tiene detalle en PROVISIONING', async () => {
-    const created = await createTenant({
-      name: 'Colegio Demo Nuevo',
-      daneCode: '108001000099',
-      neighborhoodId: 12,
-      adminEmail: 'nuevo@colegio-demo.edu.co',
-    });
-    const detail = await fetchTenant(created.id);
-    expect(detail.status).toBe('PROVISIONING');
-    expect(detail.admins[0].email).toBe('nuevo@colegio-demo.edu.co');
   });
 
   it('solo reintenta colegios en ERROR', async () => {
