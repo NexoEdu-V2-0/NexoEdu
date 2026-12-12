@@ -7,7 +7,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ErrorCode, type ApiErrorBody } from '@nexoedu/shared';
+import { ErrorCode, Role, type ApiErrorBody } from '@nexoedu/shared';
 import { RequestContext, type RequestContextData } from '../common/context/request-context';
 import { TENANT_SCOPED_KEY } from '../common/decorators/tenant-scoped.decorator';
 import { AuditService } from '../core/audit/audit.service';
@@ -46,7 +46,10 @@ export class TenantGuard implements CanActivate {
       // Si Core no responde, la ruta protegida debe seguir cerrada.
     }
 
-    if (context?.user) {
+    // Solo auditamos cuando alguien con colegio intenta entrar a uno que ya no es suyo
+    // (membresía o colegio inactivo, o una sesión vieja). El superadmin sin acceso
+    // contextual no es un cruce de colegios: se le niega igual, pero no llena la auditoría.
+    if (context?.user && context.user.role !== Role.SUPER_ADMIN) {
       try {
         await this.audit.log({ action: 'CROSS_TENANT_DENIED' });
       } catch {

@@ -133,7 +133,16 @@ describe('Contexto de colegio', () => {
     await db.tenant.update({ where: { id: inactive.tenant.id }, data: { status: 'INACTIVE' } });
     await scoped(disabled.authorization).expect(403);
     await scoped(inactive.authorization).expect(403);
-    await scoped(identity(randomUUID(), Role.SUPER_ADMIN, null)).expect(403);
+    const superAdmin = await scoped(identity(randomUUID(), Role.SUPER_ADMIN, null)).expect(403);
+    // Al superadmin se le niega, pero no es un cruce de colegios: no se audita.
+    expect(
+      await db.auditLog.count({
+        where: {
+          action: 'CROSS_TENANT_DENIED',
+          correlationId: superAdmin.headers['x-correlation-id'],
+        },
+      }),
+    ).toBe(0);
   });
 
   it('deniega una sesión cuyo colegio o rol ya no coincide con la membresía', async () => {
