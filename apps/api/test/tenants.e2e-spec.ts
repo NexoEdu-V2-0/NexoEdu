@@ -401,6 +401,155 @@ describe('Validaciones y conflictos', () => {
   }, 60_000);
 });
 
+describe('GET /tenants y GET /tenants/:id (HU-23)', () => {
+  // Marca única de esta corrida: la base puede tener colegios de otras suites,
+  // así que todas las búsquedas filtran por ella.
+  const tag = randomUUID().slice(0, 8);
+  const rows: { id: string; daneCode: string; localityId: number }[] = [];
+
+  /** Lista como superadmin con los filtros indicados. */
+  const list = (query: Record<string, string | number>) =>
+    api().get('/tenants').set('Authorization', superAdmin).query(query);
+
+  beforeAll(async () => {
+    // Dos barrios de localidades distintas, para probar el filtro por localidad.
+    const first = await db.neighborhood.findFirstOrThrow({ where: { isActive: true } });
+    const second = await db.neighborhood.findFirstOrThrow({
+      where: { isActive: true, localityId: { not: first.localityId } },
+    });
+    // Se insertan directo en public (sin schema): la lista solo lee public, y
+    // así el detalle de un colegio no ACTIVE prueba que no se toca su schema.
+    const seeds = [
+      { name: `Lista ${tag} Alfa`, status: 'ACTIVE', neighborhood: first },
+      { name: `Lista ${tag} Beta`, status: 'ERROR', neighborhood: second },
+      { name: `Lista ${tag} Gamma`, status: 'INACTIVE', neighborhood: first },
+    ] as const;
+    for (const seed of seeds) {
+      const suffix = randomUUID().replace(/-/g, '').slice(0, 12);
+      const tenant = await db.tenant.create({
+        data: {
+          name: seed.name,
+          daneCode: randomDane(),
+          slug: `lista-${suffix}`,
+          schemaName: `tenant_${suffix}`,
+          neighborhoodId: seed.neighborhood.id,
+          status: seed.status,
+          provisioningError: seed.status === 'ERROR' ? 'No se pudo crear el schema.' : null,
+        },
+      });
+      createdTenants.push(tenant.id);
+      rows.push({
+        id: tenant.id,
+        daneCode: tenant.daneCode,
+        localityId: seed.neighborhood.localityId,
+      });
+    }
+  });
+
+  it('pagina en el servidor, ordena por nombre y devuelve el total', async () => {
+    const first = await list({ search: tag, pageSize: 2 }).expect(200);
+    expect(first.body).toMatchObject({ total: 3, page: 1, pageSize: 2 });
+    expect(first.body.items.map((t: { name: string }) => t.name)).toEqual([
+      `Lista ${tag} Alfa`,
+      `Lista ${tag} Beta`,
+    ]);
+    expect(first.body.items[0]).toEqual({
+      id: rows[0]?.id,
+      name: `Lista ${tag} Alfa`,
+      daneCode: rows[0]?.daneCode,
+      status: 'ACTIVE',
+      locality: { id: rows[0]?.localityId, name: expect.any(String) },
+      createdAt: expect.any(String),
+    });
+
+    const second = await list({ search: tag, pageSize: 2, page: 2 }).expect(200);
+    expect(second.body.items.map((t: { name: string }) => t.name)).toEqual([`Lista ${tag} Gamma`]);
+  });
+
+  it('ordena con "-campo" y busca también por el inicio del DANE', async () => {
+    const desc = await list({ search: tag, sort: '-name' }).expect(200);
+    expect(desc.body.items[0].name).toBe(`Lista ${tag} Gamma`);
+
+    const byDane = await list({ search: rows[1]?.daneCode ?? '' }).expect(200);
+    expect(byDane.body.items.map((t: { id: string }) => t.id)).toEqual([rows[1]?.id]);
+  });
+
+  it('filtra por estado y por localidad', async () => {
+    const errors = await list({ search: tag, status: 'ERROR' }).expect(200);
+    expect(errors.body.items.map((t: { id: string }) => t.id)).toEqual([rows[1]?.id]);
+
+    const byLocality = await list({ search: tag, localityId: rows[0]?.localityId ?? 0 }).expect(
+      200,
+    );
+    expect(byLocality.body.items.map((t: { id: string }) => t.id)).toEqual([
+      rows[0]?.id,
+      rows[2]?.id,
+    ]);
+  });
+
+  it('rechaza filtros inválidos o desconocidos (400)', async () => {
+    await list({ pageSize: 101 }).expect(400);
+    await list({ page: 0 }).expect(400);
+    await list({ sort: 'schemaName' }).expect(400);
+    await list({ status: 'BORRADO' }).expect(400);
+    await list({ tenantId: rows[0]?.id ?? '' }).expect(400);
+  });
+
+  it('el detalle de un colegio recién preparado trae su admin, 0 estudiantes y la versión del schema', async () => {
+    const adminEmail = uniqueEmail();
+    const created = await createSchool({
+      name: `Detalle ${tag}`,
+      daneCode: randomDane(),
+      neighborhoodId,
+      adminEmail,
+    });
+    expect(created.status).toBe(202);
+    await waitUntilSettled(created.body.id);
+
+    const detail = await api()
+      .get(`/tenants/${created.body.id}`)
+      .set('Authorization', superAdmin)
+      .expect(200);
+    expect(detail.body).toMatchObject({
+      id: created.body.id,
+      status: 'ACTIVE',
+      admins: [{ id: expect.any(String), email: adminEmail, status: 'PENDING_ACTIVATION' }],
+      studentCount: 0,
+      schemaVersion: expect.stringMatching(/_tenant_init$/),
+      provisioningError: null,
+    });
+    // El nombre del schema es interno: no sale en la respuesta.
+    const { schemaName } = await db.tenant.findUniqueOrThrow({ where: { id: created.body.id } });
+    expect(JSON.stringify(detail.body)).not.toContain(schemaName);
+  }, 60_000);
+
+  it('un colegio en ERROR muestra su mensaje y no consulta un schema que no existe', async () => {
+    const detail = await api()
+      .get(`/tenants/${rows[1]?.id}`)
+      .set('Authorization', superAdmin)
+      .expect(200);
+    expect(detail.body).toMatchObject({
+      status: 'ERROR',
+      admins: [],
+      studentCount: 0,
+      schemaVersion: null,
+      provisioningError: 'No se pudo crear el schema.',
+    });
+  });
+
+  it('id inexistente → 404 e id que no es UUID → 400', async () => {
+    const missing = await api()
+      .get(`/tenants/${randomUUID()}`)
+      .set('Authorization', superAdmin)
+      .expect(404);
+    expect(missing.body).toMatchObject({
+      code: 'NOT_FOUND',
+      message: 'No encontramos ese colegio.',
+    });
+    await api().get('/tenants/no-es-uuid').set('Authorization', superAdmin).expect(400);
+  });
+});
+
 describe('Permisos', () => {
   const body = () => ({
     name: 'Colegio',
@@ -412,6 +561,8 @@ describe('Permisos', () => {
   it('sin sesión → 401', async () => {
     await api().post('/tenants').send(body()).expect(401);
     await api().post(`/tenants/${randomUUID()}/retry-provisioning`).expect(401);
+    await api().get('/tenants').expect(401);
+    await api().get(`/tenants/${randomUUID()}`).expect(401);
   });
 
   it('admin de colegio o estudiante → 403, aunque mande un token con otro colegio', async () => {
@@ -423,6 +574,11 @@ describe('Permisos', () => {
         .expect(403);
       await api()
         .post(`/tenants/${randomUUID()}/retry-provisioning`)
+        .set('Authorization', bearer(role, randomUUID()))
+        .expect(403);
+      await api().get('/tenants').set('Authorization', bearer(role, randomUUID())).expect(403);
+      await api()
+        .get(`/tenants/${randomUUID()}`)
         .set('Authorization', bearer(role, randomUUID()))
         .expect(403);
     }

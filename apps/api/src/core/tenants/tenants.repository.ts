@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import type { TenantStatus } from '@nexoedu/shared';
+import type { Prisma } from '../../generated/core/client';
+import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { CorePrismaService } from '../prisma/core-prisma.service';
-import type { TenantWithLocality } from './tenants.rules';
+import type { TenantSort, TenantWithDetail, TenantWithLocality } from './tenants.rules';
 
 /** Datos que se guardan al dar de alta un colegio con su primer admin. */
 export interface NewTenantWithAdmin {
@@ -22,10 +25,23 @@ const SUMMARY_SELECT = {
   neighborhood: { select: { locality: { select: { id: true, name: true } } } },
 } as const;
 
+/** Filtros y página que pide la lista de colegios. */
+export interface TenantPageFilter {
+  skip: number;
+  take: number;
+  search?: string;
+  status?: TenantStatus;
+  localityId?: number;
+  sort: TenantSort;
+}
+
 /** Acceso a `public.tenants` para el superadmin. Solo consultas, sin reglas. */
 @Injectable()
 export class TenantsRepository {
-  constructor(private readonly prisma: CorePrismaService) {}
+  constructor(
+    private readonly prisma: CorePrismaService,
+    private readonly tenantDb: TenantPrismaFactory,
+  ) {}
 
   /** Indica si ya hay un colegio con ese código DANE. */
   async daneCodeExists(daneCode: string): Promise<boolean> {
@@ -84,5 +100,63 @@ export class TenantsRepository {
       data: { status: 'PROVISIONING', provisioningError: null },
     });
     return updated.count === 1 ? this.findSummary(id) : null;
+  }
+
+  /**
+   * Una página de colegios y el total con los mismos filtros. Las dos consultas
+   * van en una transacción para que el total cuadre con la página.
+   */
+  async findPage(
+    filter: TenantPageFilter,
+  ): Promise<{ items: TenantWithLocality[]; total: number }> {
+    const where: Prisma.TenantWhereInput = {
+      status: filter.status,
+      // La localidad no está en tenants: se llega a ella por el barrio.
+      neighborhood: filter.localityId ? { localityId: filter.localityId } : undefined,
+      OR: filter.search
+        ? [
+            { name: { contains: filter.search, mode: 'insensitive' } },
+            { daneCode: { startsWith: filter.search } },
+          ]
+        : undefined,
+    };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.tenant.findMany({
+        where,
+        select: SUMMARY_SELECT,
+        // El id desempata: sin él, dos colegios con el mismo nombre podrían
+        // saltar de una página a otra entre peticiones.
+        orderBy: [{ [filter.sort.field]: filter.sort.direction }, { id: 'asc' }],
+        skip: filter.skip,
+        take: filter.take,
+      }),
+      this.prisma.tenant.count({ where }),
+    ]);
+    return { items, total };
+  }
+
+  /** Colegio con sus admins activos y los datos de su schema; null si no existe. */
+  findDetail(id: string): Promise<TenantWithDetail | null> {
+    return this.prisma.tenant.findUnique({
+      where: { id },
+      select: {
+        ...SUMMARY_SELECT,
+        schemaName: true,
+        schemaVersion: true,
+        provisioningError: true,
+        memberships: {
+          where: { role: 'INSTITUTION_ADMIN', status: 'ACTIVE' },
+          select: { user: { select: { id: true, email: true, status: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+  }
+
+  /** Cuenta los estudiantes en el schema del colegio. */
+  countStudents(schemaName: string): Promise<number> {
+    // forSchema y no forCurrentTenant: el superadmin no tiene colegio en la
+    // petición, y el schema sale de public.tenants, nunca del cliente.
+    return this.tenantDb.forSchema(schemaName).student.count();
   }
 }

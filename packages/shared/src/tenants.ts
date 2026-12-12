@@ -1,3 +1,5 @@
+import type { UserStatus } from './auth';
+
 /**
  * Estados de un colegio (tenant). Espeja el enum `TenantStatus` de Prisma.
  *
@@ -45,4 +47,23 @@ export interface TenantSummary {
   locality: { id: number; name: string };
   /** Fecha de creación en ISO 8601 (UTC). */
   createdAt: string;
+}
+
+/** Administrador de un colegio, como aparece en el detalle. */
+export interface TenantAdmin {
+  id: string;
+  email: string;
+  /** `PENDING_ACTIVATION` hasta que acepta la invitación. */
+  status: UserStatus;
+}
+
+/** Detalle de un colegio (`GET /tenants/:id`, solo superadmin). */
+export interface TenantDetail extends TenantSummary {
+  admins: TenantAdmin[];
+  /** Estudiantes en el schema del colegio; 0 mientras no esté `ACTIVE`. */
+  studentCount: number;
+  /** Última migración tenant aplicada; `null` si aún no tiene. */
+  schemaVersion: string | null;
+  /** Mensaje corto de por qué falló la preparación; solo con estado `ERROR`. */
+  provisioningError: string | null;
 }

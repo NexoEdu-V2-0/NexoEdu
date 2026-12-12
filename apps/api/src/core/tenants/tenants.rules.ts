@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { TenantStatus, TenantSummary } from '@nexoedu/shared';
+import type { TenantDetail, TenantStatus, TenantSummary, UserStatus } from '@nexoedu/shared';
 
 /**
  * Nombre del schema de un colegio nuevo: `tenant_` + 12 hexadecimales
@@ -50,5 +50,59 @@ export function toTenantSummary(tenant: TenantWithLocality): TenantSummary {
     status: tenant.status,
     locality: { id: tenant.neighborhood.locality.id, name: tenant.neighborhood.locality.name },
     createdAt: tenant.createdAt.toISOString(),
+  };
+}
+
+/** Campos por los que se puede ordenar la lista de colegios. */
+export const TENANT_SORT_FIELDS = ['name', 'daneCode', 'createdAt'] as const;
+
+/** Valores aceptados en `sort`: el campo, o el campo con `-` delante para orden descendente. */
+export const TENANT_SORT_VALUES = TENANT_SORT_FIELDS.flatMap((field) => [field, `-${field}`]);
+
+/** Orden ya interpretado, listo para el repositorio. */
+export interface TenantSort {
+  field: (typeof TENANT_SORT_FIELDS)[number];
+  direction: 'asc' | 'desc';
+}
+
+/**
+ * Interpreta el `sort` de la lista (contratos §6.1: `campo` o `-campo`).
+ * Sin `sort` se ordena por nombre. El DTO ya validó el valor, pero si llega
+ * algo desconocido también se cae al orden por nombre en vez de fallar.
+ * @example parseTenantSort('-createdAt') // { field: 'createdAt', direction: 'desc' }
+ */
+export function parseTenantSort(sort?: string): TenantSort {
+  const descending = sort?.startsWith('-') ?? false;
+  const field = descending ? sort?.slice(1) : sort;
+  const known = TENANT_SORT_FIELDS.find((candidate) => candidate === field);
+  if (!known) return { field: 'name', direction: 'asc' };
+  return { field: known, direction: descending ? 'desc' : 'asc' };
+}
+
+/** Colegio con lo que pide el detalle, tal como lo trae el repositorio. */
+export interface TenantWithDetail extends TenantWithLocality {
+  schemaName: string;
+  schemaVersion: string | null;
+  provisioningError: string | null;
+  memberships: { user: { id: string; email: string; status: UserStatus } }[];
+}
+
+/**
+ * Convierte la fila del repositorio en el `TenantDetail` del contrato.
+ * @param studentCount estudiantes del schema; el servicio pasa 0 si no está ACTIVE.
+ */
+export function toTenantDetail(tenant: TenantWithDetail, studentCount: number): TenantDetail {
+  return {
+    ...toTenantSummary(tenant),
+    admins: tenant.memberships.map(({ user }) => ({
+      id: user.id,
+      email: user.email,
+      status: user.status,
+    })),
+    studentCount,
+    schemaVersion: tenant.schemaVersion,
+    // El mensaje solo tiene sentido mientras el colegio está en ERROR; si quedó
+    // uno viejo de un intento anterior, no lo mostramos.
+    provisioningError: tenant.status === 'ERROR' ? tenant.provisioningError : null,
   };
 }
