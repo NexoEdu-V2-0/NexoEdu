@@ -1,4 +1,5 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { AuthGuardsModule } from './common/guards/auth-guards.module';
 import { HealthController } from './health/health.controller';
 import { CatalogsModule } from './core/catalogs/catalogs.module';
 import { AuditModule } from './core/audit/audit.module';
@@ -17,6 +18,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     AuditModule,
     CatalogsModule,
     AuthModule,
+    AuthGuardsModule,
   ],
   controllers: [HealthController],
 })
