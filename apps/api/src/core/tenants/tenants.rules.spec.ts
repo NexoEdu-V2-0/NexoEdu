@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { TENANT_SCHEMA_PATTERN } from '../../tenant-platform/migrations/tenant-migration.rules';
+import { buildSlug, newSchemaName, toTenantSummary } from './tenants.rules';
+
+describe('newSchemaName', () => {
+  it('siempre cumple la regex de los schemas de colegio', () => {
+    for (let i = 0; i < 50; i++) expect(newSchemaName()).toMatch(TENANT_SCHEMA_PATTERN);
+  });
+
+  it('no repite nombres', () => {
+    const names = new Set(Array.from({ length: 200 }, newSchemaName));
+    expect(names.size).toBe(200);
+  });
+});
+
+describe('buildSlug', () => {
+  it('quita tildes, mayúsculas y símbolos, y agrega el DANE', () => {
+    expect(buildSlug('IED Simón Bolívar (Sede #2)', '108001000001')).toBe(
+      'ied-simon-bolivar-sede-2-108001000001',
+    );
+  });
+
+  it('con un nombre sin letras ni números queda solo el DANE', () => {
+    expect(buildSlug('¡¿!!', '108001000001')).toBe('108001000001');
+  });
+
+  it('no deja crecer el slug sin límite ni con guiones colgando', () => {
+    const slug = buildSlug('a '.repeat(100), '108001000001');
+    expect(slug.length).toBeLessThanOrEqual(60 + 13);
+    expect(slug).not.toContain('--');
+  });
+
+  it('ignora intentos de meter rutas o comillas', () => {
+    expect(buildSlug('../../etc"; DROP', '1')).toBe('etc-drop-1');
+  });
+});
+
+describe('toTenantSummary', () => {
+  it('arma la localidad desde el barrio y la fecha en ISO', () => {
+    const summary = toTenantSummary({
+      id: 't-1',
+      name: 'IED Prueba',
+      daneCode: '108001000001',
+      status: 'PROVISIONING',
+      createdAt: new Date('2026-12-11T10:00:00Z'),
+      neighborhood: { locality: { id: 3, name: 'Norte-Centro Histórico' } },
+    });
+    expect(summary).toEqual({
+      id: 't-1',
+      name: 'IED Prueba',
+      daneCode: '108001000001',
+      status: 'PROVISIONING',
+      locality: { id: 3, name: 'Norte-Centro Histórico' },
+      createdAt: '2026-12-11T10:00:00.000Z',
+    });
+  });
+});
