@@ -1,6 +1,6 @@
 # Modelo de amenazas (HU-72)
 
-- **Estado:** borrador para la sesión con el equipo del sábado 19 de diciembre (30 min). Lo que se cambie ahí se actualiza en este archivo.
+- **Estado:** revisado por Habith y Jorge el 11 de diciembre de 2026. Se actualiza cuando entre una historia que cambie el riesgo (campañas en S3, mapa en S4).
 - **Método:** STRIDE simple. S = suplantación, T = alteración, R = repudio, I = fuga de información, D = denegación de servicio, E = elevación de privilegios.
 - **Regla:** cada amenaza dice qué historia o criterio la cierra. Si no la cierra ninguna, queda como **riesgo aceptado** con su motivo.
 
@@ -64,8 +64,7 @@ Datos personales de estudiantes, la mayoría **menores de edad** (Ley 1581 de 20
 | I | En las pruebas (Vercel, Render, Supabase) los datos quedan en proveedores externos. | Solo datos ficticios en pruebas; los datos reales viven solo en los servidores de la Alcaldía. | **Riesgo aceptado** para pruebas (ADR 0002) |
 | D/T | Servidor de la Alcaldía sin endurecer o sin respaldo. | Hardening, Nginx, respaldo y restauración probados, y un runbook. | HU-75, HU-65, HU-66 (ADR 0010) |
 
-## Para la sesión del sábado
+## Pendientes
 
-1. ¿Falta alguna amenaza? En especial de campañas (S3) y del mapa (S4).
-2. ¿Estamos de acuerdo con los tres riesgos aceptados?
-3. Quién lleva la pregunta de retención de datos a la Alcaldía, y para cuándo.
+- **Retención de datos de menores:** Habith lleva la pregunta a la Alcaldía.
+- Revisar este documento al cerrar S3 (campañas) y S4 (mapa), y en la revisión OWASP de HU-64.
