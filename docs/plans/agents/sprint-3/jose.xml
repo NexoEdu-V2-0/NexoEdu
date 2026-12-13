@@ -12,6 +12,7 @@
       <steps>
         <step>/admin/campaigns y /superadmin/campaigns: lista con chip "Distrital · Alcaldía" o "Institucional".</step>
         <step>Formulario con vista previa de la tarjeta; selector de criterios (grados, estados, localidad → barrio, edades, por graduarse) y de campos a actualizar; en distritales, selector de alcance. Entradas en nav-items.ts.</step>
+        <step>Si la API responde 409 CAMPAIGN_LIMIT_REACHED o CAMPAIGN_CLOSED, mostrar el mensaje con toastApiError. Una campaña cerrada se ve en solo lectura (no se reabre ni se extiende).</step>
       </steps>
     </task>
     <task order="2" id="T3.5F" story="HU-46F" jira="NEXOEDU-369" branch="feat/369-graduates-campaign-ui" pr-title="feat(web): add graduates campaign card [NEXOEDU-369]" due="2027-01-02">
