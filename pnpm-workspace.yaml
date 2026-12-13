@@ -21,3 +21,6 @@ overrides:
   # Prisma 7.10.1 trae effect 3.20.0, con un ReDoS de severidad alta
   # (GHSA-7589-6fvf-x4pw). La versión corregida es 3.22.1 o superior.
   effect: ^3.22.1
+  # exceljs 4.4.0 (HU-36) trae unzipper 0.10.14, con un Zip Slip de severidad
+  # alta (GHSA-2756-j7rr-9464). La versión corregida es 0.12.5 o superior.
+  unzipper: ^0.12.5
