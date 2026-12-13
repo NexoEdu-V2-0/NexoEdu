@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import type { FreshnessLight } from '@/types/freshness';
+import type { FreshnessLight } from '@nexoedu/shared';
 
 /** Propiedades del indicador de vigencia. */
 export interface FreshnessChipProps {
