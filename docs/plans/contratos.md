@@ -551,7 +551,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 |---|---|---|---|---|
 | 0005 | Modelo de datos Core y tenant (ERD) | HU-05 | Jorge | S0 |
 | 0006 | Estrategia de Prisma para schemas por colegio | HU-70 | Jorge | S0 |
-| 0007 | Campañas distritales e institucionales | HU-41 | Habith | S2 |
+| 0007 | Campañas distritales e institucionales | HU-41 | Habith | S2 (propuesta el 13 dic; se acepta tras la revisión con Daniel y Jorge) |
 | 0008 | Transacción de la carga masiva entre public y tenant | HU-38 | Daniel | S2 |
 | 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Habith | S2 |
 | 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
