@@ -31,7 +31,7 @@
   </working-method>
 
   <stack>
-    <item>Monorepo pnpm 10 (workspaces), sin Turborepo: los scripts de la raíz usan pnpm -r. Node 22. Nunca npm ni yarn. Agregar dependencias con: pnpm --filter &lt;app&gt; add &lt;paquete&gt;.</item>
+    <item>Monorepo pnpm 10 (workspaces), sin Turborepo: los scripts de la raíz usan pnpm -r. Node 24. Nunca npm ni yarn. Agregar dependencias con: pnpm --filter &lt;app&gt; add &lt;paquete&gt;.</item>
     <item>API: NestJS 12, TypeScript 6.0 strict, Prisma 7 con @prisma/adapter-pg, PostgreSQL 17, class-validator, @nestjs/swagger, Vitest (con unplugin-swc) + supertest.</item>
     <item>Web: React 19 + Vite (SPA, ADR 0011), React Router (createBrowserRouter en src/router.tsx), Tailwind v4 con @tailwindcss/vite, componentes de shadcn/ui en src/components/ui, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4.</item>
     <item>Compartido: packages/shared (@nexoedu/shared): solo tipos, enums, constantes y funciones puras. Sin dependencias.</item>

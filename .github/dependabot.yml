@@ -23,7 +23,7 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     # Igual que en Docker: un salto de versión mayor (TypeScript 7, @types/node 26)
-    # rompe cosas o no corresponde a nuestro Node 22, así que se decide en equipo.
+    # rompe cosas o no corresponde a nuestro Node 24, así que se decide en equipo.
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
@@ -38,7 +38,7 @@ updates:
       default-days: 3
     commit-message:
       prefix: build
-    # Un cambio de versión mayor (Node 24, Postgres 18) se decide en equipo.
+    # Un cambio de versión mayor (Node 26, Postgres 18) se decide en equipo.
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
@@ -51,7 +51,7 @@ updates:
       default-days: 3
     commit-message:
       prefix: build
-    # Un cambio de versión mayor (Node 24, Postgres 18) se decide en equipo.
+    # Un cambio de versión mayor (Node 26, Postgres 18) se decide en equipo.
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
