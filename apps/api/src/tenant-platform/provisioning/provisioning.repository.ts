@@ -70,6 +70,51 @@ export class ProvisioningRepository {
     }
   }
 
+  /**
+   * Deja que el rol de la API (`nexoedu_runtime`, HU-73) entre al schema del colegio.
+   *
+   * Solo hace falta `USAGE` en el schema: los permisos sobre las tablas llegan
+   * solos por los `ALTER DEFAULT PRIVILEGES` de `prisma/sql/roles.sql`. Lo único
+   * que se corrige aquí es lo que esos permisos por defecto dejan de más hasta
+   * el próximo `roles.sql`: la API no debe tocar `_prisma_migrations` ni editar
+   * las tablas de solo-agregar (`consent_records`, Ley 1581).
+   *
+   * Si el rol no existe (local o pruebas sin `roles.sql`) no hace nada: la API
+   * usa entonces el mismo rol que migra y no hay nada que conceder. Sin esta
+   * revisión, el GRANT fallaría y ningún colegio podría crearse en esos entornos.
+   * Usa una conexión corta con DIRECT_URL, igual que `createSchema`, porque
+   * dar permisos es de quien migra.
+   * @throws Error si el nombre no cumple la regex (antes de tocar la base).
+   */
+  async grantRuntimeAccess(schemaName: string): Promise<void> {
+    const schema = tenantSql(schemaName);
+    const client = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: this.directUrl, max: 1 }),
+    });
+    try {
+      const roles = await client.$queryRaw<{ found: number }[]>`
+        SELECT 1 AS found FROM pg_roles WHERE rolname = 'nexoedu_runtime'`;
+      if (roles.length === 0) return;
+
+      await client.$executeRaw`GRANT USAGE ON SCHEMA ${schema} TO nexoedu_runtime`;
+
+      // to_regclass devuelve NULL si la tabla no existe todavía (por ejemplo,
+      // consent_records antes de la migración de HU-31).
+      const migrations = await client.$queryRaw<{ found: boolean }[]>`
+        SELECT to_regclass(${`${schemaName}._prisma_migrations`}) IS NOT NULL AS found`;
+      if (migrations[0]?.found) {
+        await client.$executeRaw`REVOKE ALL ON TABLE ${schema}."_prisma_migrations" FROM nexoedu_runtime`;
+      }
+      const consents = await client.$queryRaw<{ found: boolean }[]>`
+        SELECT to_regclass(${`${schemaName}.consent_records`}) IS NOT NULL AS found`;
+      if (consents[0]?.found) {
+        await client.$executeRaw`REVOKE UPDATE, DELETE, TRUNCATE ON TABLE ${schema}."consent_records" FROM nexoedu_runtime`;
+      }
+    } finally {
+      await client.$disconnect();
+    }
+  }
+
   /** Deja el colegio listo para usarse y limpia el error anterior. */
   async markActive(id: string): Promise<void> {
     await this.db.tenant.update({
