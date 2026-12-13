@@ -42,9 +42,10 @@
     </task>
     <task order="4" id="T3.5" story="HU-46" jira="NEXOEDU-58" points="3" branch="feat/58-graduates-campaign" pr-title="feat(api): add graduates campaign follow-up and reminders [NEXOEDU-58]" due="2026-12-31">
       <steps>
+        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): la fila de POST /campaigns/:origin/:id/remind en contratos.md §6.2 y el ErrorCode del 409 por reenviar antes de 24 h (por ejemplo REMINDER_TOO_SOON) en packages/shared/src/errors.ts. HU-46F (José) lo usa para deshabilitar el botón.</step>
         <step>Pruebas: Graduados existe al provisionar y no se puede borrar; solo la ven grado 11 + por graduarse + activo.</step>
         <step>Usar el seguimiento de Habith (T3.9) con state=missing para saber quiénes faltan; el filtro lo hace Habith, no se toca su código.</step>
-        <step>POST /campaigns/:origin/:id/remind (IA; SA en distritales): CAMPAIGN_REMINDER + notificación a quienes faltan; máximo una vez cada 24 h por campaña (409 si se repite).</step>
+        <step>POST /campaigns/:origin/:id/remind (IA; SA en distritales): CAMPAIGN_REMINDER + notificación a quienes faltan; máximo una vez cada 24 h por campaña (409 con el ErrorCode del contrato si se repite).</step>
       </steps>
       <acceptance source="Jira HU-46">Los 3 criterios.</acceptance>
       <handoff>Avisar a José (HU-46F: Graduados fija en la lista de campañas).</handoff>
