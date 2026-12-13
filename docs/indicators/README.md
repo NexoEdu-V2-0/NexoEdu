@@ -80,9 +80,9 @@ Ejemplo: el colegio A tiene 37 estudiantes en rojo que viven en el barrio 45.
 - En pruebas Render Free se duerme, así que antes de revisar un tablero o de la demo alguien corre el recálculo a mano.
 - Cada ficha tiene su pseudo-SQL **para un colegio**. Las tablas del colegio van sin nombre de schema (el schema lo pone `tenantSql`); las de `public` van con `public.`. `:metric_date` es el parámetro de la fecha de corte. En el código real todo va con `$queryRaw` y plantilla etiquetada, nunca `$queryRawUnsafe`.
 
-## Retención (propuesta, a confirmar con la Alcaldía)
+## Retención (decidido por Habith, 13 dic 2026)
 
-Con 2 colegios de demo el volumen no importa. En la Alcaldía (más de 150 colegios) son unas 300 filas por colegio y día, unos 20 millones de filas al año. Propuesta para S4/HU-65: guardar las filas **diarias de los últimos 90 días** y, de ahí para atrás, **solo la del primer día de cada mes**. El filtro de 365 días del tablero usaría esos cortes mensuales. Queda anotado como pregunta para la Alcaldía.
+Las filas **diarias se guardan siempre**, sin compactar ni borrar, por trazabilidad (la misma regla de `contratos.md §3`): así se puede ver qué pasó cualquier día, aunque sea de hace un año. En la Alcaldía (más de 150 colegios) son unas 300 filas por colegio y día, unos 20 millones de filas al año: es un volumen que PostgreSQL maneja bien con los índices por colegio y fecha. El filtro de 365 días del tablero lee esas filas diarias.
 
 ---
 
@@ -183,7 +183,7 @@ En el tablero distrital, el mapa y sus CSV, cualquier conteo **entre 1 y 4** se 
 
 ## Preguntas abiertas
 
-1. **Retención** (arriba): confirmar con la Alcaldía.
+1. ~~**Retención**~~: cerrada, las filas diarias se guardan siempre (arriba).
 
 ## Indicadores que no están en el mínimo (para decidir)
 
