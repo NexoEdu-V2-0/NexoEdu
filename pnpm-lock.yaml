@@ -78,11 +78,11 @@ importers:
         specifier: ^1.4.7
         version: 1.4.7
       dotenv:
-        specifier: ^17.0.0
-        version: 17.4.2
+        specifier: ^18.0.10
+        version: 18.0.10
       helmet:
-        specifier: ^8.3.1
-        version: 8.3.1
+        specifier: ^9.0.0
+        version: 9.0.0
       prisma:
         specifier: 7.10.1
         version: 7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
@@ -2150,6 +2150,11 @@ packages:
     resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
     engines: {node: '>=12'}
 
+  dotenv@18.0.10:
+    resolution: {integrity: sha512-89FAA1xchzK2mxVWdr5F/0rldwiueXs6zJM86rO66EzekR1iBdiXRthyG+m5GvkJaFH3C2LESzamTkgndmLT2A==}
+    engines: {node: '>=12'}
+    hasBin: true
+
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
     engines: {node: '>= 0.4'}
@@ -2473,9 +2478,9 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  helmet@8.3.1:
-    resolution: {integrity: sha512-lanF8Fty4Q28Mg8A6FVPhBTgtEb+grzFhwLyc2VzWqHUN7/i1BAeObw7ChDB4aN+hSQJmF+w+53wYpuEV851lg==}
-    engines: {node: '>=18.0.0'}
+  helmet@9.0.0:
+    resolution: {integrity: sha512-qUB7OsI+3U0xCSYLJZE10TwIwG+I87WtJYUhSc/A/uEiWMYW8y425Ey8OODnZXm+P8WCr8qdtWEMHnH2D/bgfg==}
+    engines: {node: '>=22.0.0'}
 
   hermes-estree@0.25.1:
     resolution: {integrity: sha512-0wUoCcLp+5Ev5pDW2OriHC2MJCbwLwuRx+gAqMTOkGKJJiBCLjtrvy4PWUGn6MIVefecRpzoOZ/UV6iGdOr+Cw==}
@@ -5380,6 +5385,8 @@ snapshots:
 
   dotenv@17.4.2: {}
 
+  dotenv@18.0.10: {}
+
   dunder-proto@1.0.1:
     dependencies:
       call-bind-apply-helpers: 1.0.2
@@ -5765,7 +5772,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  helmet@8.3.1: {}
+  helmet@9.0.0: {}
 
   hermes-estree@0.25.1: {}
 

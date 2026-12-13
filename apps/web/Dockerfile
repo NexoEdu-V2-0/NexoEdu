@@ -19,8 +19,16 @@ COPY packages/shared packages/shared
 RUN pnpm --filter web... build
 
 # ---------- runtime ----------
-# nginx sin root: escucha en el puerto 3000 y corre con un usuario sin privilegios.
-FROM nginxinc/nginx-unprivileged:1.31.2-alpine3.23 AS runtime
+# nginx oficial (estable) corriendo sin root: escucha en el puerto 3000 con el usuario nginx (uid 101).
+FROM nginx:1.30.9-alpine3.24 AS runtime
+# La imagen oficial arranca como root. Para no serlo: quitamos la directiva "user" (solo
+# sirve cuando nginx arranca como root) y movemos el pid a /tmp, que sí puede escribir el
+# usuario nginx. Además le damos al usuario nginx la caché y conf.d, donde el script de
+# arranque escribe default.conf al procesar la plantilla con envsubst (-R porque ya trae
+# un default.conf de root que hay que poder sobrescribir).
+RUN sed -i -e '/^user /d' -e 's#/run/nginx.pid#/tmp/nginx.pid#' /etc/nginx/nginx.conf \
+    && chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d
+USER nginx
 ENV API_URL=http://api:3001
 # Las plantillas de /etc/nginx/templates se procesan con envsubst al arrancar.
 COPY apps/web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
