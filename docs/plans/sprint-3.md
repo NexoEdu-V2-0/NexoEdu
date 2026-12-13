@@ -6,7 +6,7 @@
 
 **Deja para S4:** endpoints de indicadores listos y validados (S4 solo pinta), datos demo, auditoría consultable, notificaciones, alertas, recuperación de contraseña. **S4 no agrega tablas nuevas salvo `tenant_access_sessions` (HU-21).**
 
-Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el jueves 1.
+Nota de calendario: el 1 de enero es festivo. Ninguna entrega obligatoria el viernes 1.
 
 ## Reparto (una HU, un dueño; aprobado por Habith el 12 dic)
 
@@ -29,7 +29,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T3.1 — Tablas de campañas (Daniel) · primera parte de HU-43 · NEXOEDU-55
 
 - **Lunes 28 por la mañana. Bloquea todo el sprint.**
-- **Cómo (según ADR 0007):** migración Core `district_campaigns` (con `scope` y criterios, `contratos.md §3.4`). Migración tenant `campaigns` + `campaign_enrollments` con `UNIQUE(system_key)` parcial y `UNIQUE(student_id, campaign_origin, campaign_id)`. **En la misma migración tenant**, un `INSERT … ON CONFLICT DO NOTHING` de la campaña Graduados (`is_system_campaign=true`, `system_key='GRADUATES'`, `criteria_grades={'11'}`, `criteria_ready_to_graduate=true`, `criteria_statuses={'ACTIVE'}`, sin fecha de cierre, campos a actualizar: correo, teléfono, dirección, localidad, barrio). Así los colegios existentes la reciben con el runner y los nuevos con el provisioning. Quitar el paso vacío `createGraduatesCampaign` del provisioning y dejar un comentario que explique por qué ya no hace falta. Tipos `Campaign*`, `EligibilityCriteria`, `CampaignOrigin` en `@nexoedu/shared/campaigns.ts`.
+- **Cómo (según ADR 0007):** migración Core `district_campaigns` (con `scope` y criterios, `contratos.md §3.4`). Migración tenant `campaigns` + `campaign_enrollments` con `UNIQUE(system_key)` parcial y `UNIQUE(student_id, campaign_origin, campaign_id)`. **En la misma migración tenant**, un `INSERT … ON CONFLICT DO NOTHING` de la campaña Graduados (`is_system_campaign=true`, `system_key='GRADUATES'`, `criteria_grades={'11'}`, `criteria_ready_to_graduate=true`, `criteria_statuses={'ACTIVE'}`, sin fecha de cierre, `created_by_user_id` null porque la crea la migración, campos a actualizar: correo, teléfono, dirección, localidad, barrio). Así los colegios existentes la reciben con el runner y los nuevos con el provisioning. Quitar el paso vacío `createGraduatesCampaign` del provisioning y dejar un comentario que explique por qué ya no hace falta. Tipos `Campaign*`, `EligibilityCriteria`, `CampaignOrigin` en `@nexoedu/shared/campaigns.ts`.
 
 ### T3.2 — HU-42 Elegibilidad de campañas (Habith) · NEXOEDU-54 · 8 pts
 
@@ -50,6 +50,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Depende de:** el contrato de T3.3 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.3)`.
 - **Front (José):** `/admin/campaigns` y `/superadmin/campaigns` (lista con chip "Distrital · Alcaldía" o "Institucional"), formulario con vista previa de la tarjeta, selector de criterios (grados, estados, localidad → barrio, edades, "por graduarse") y de campos a actualizar; para distritales, el selector de alcance. Agregar entradas en `nav-items.ts`. Botón "Reabrir o extender" en el detalle de una campaña institucional (no en Graduados) que pide la nueva fecha de cierre. Si la API responde 409 `CAMPAIGN_LIMIT_REACHED` (al crear o al reabrir), se muestra el mensaje con `toastApiError`.
+- **Tipo local de S1:** usar `CampaignStatus` de `@nexoedu/shared` (llega en T3.1) y borrar `apps/web/src/types/campaign.ts`.
 
 ### T3.4 — HU-44 Mis campañas e inscripción (back) (Habith) · NEXOEDU-56 · 3 pts
 
