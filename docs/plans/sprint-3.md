@@ -41,31 +41,31 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
   4. Pruebas e2e con datos fijos: estudiantes que cumplen y que no, por cada criterio, en dos colegios, con una distrital por localidad.
   5. Medir el tiempo con los datos demo (T3.15): objetivo < 200 ms por estudiante. Anotarlo en el PR.
 
-### T3.3 — HU-43 Crear y editar campaña (back) (Daniel) · NEXOEDU-55 · 5 pts
+### T3.3 — HU-43 Crear y editar campaña (back) (Daniel) · NEXOEDU-55 · 3 pts
 
 - **Primera subtarea, publicar el contrato (lun 28):** `CampaignInput` y `CampaignDetail` en `@nexoedu/shared/campaigns.ts`, con sus filas en `contratos.md §6.2`. Mergeado el lunes; HU-43F arranca contra eso.
 - **Back (Daniel):** `CampaignsModule`. Institucionales: `POST/GET/PATCH /campaigns` (IA, `@TenantScoped`). Distritales: `POST/GET/PATCH /district-campaigns` (SA). DTO con título, descripción (texto plano, máx. 2.000), fechas (`endsAt > startsAt`, inicio no en el pasado al crear), criterios, `fieldsToUpdate` (subconjunto de los campos editables por el estudiante: `email`, `phone`, `address`, `localityId`, `neighborhoodId`, `occupation*`), `emailMessage` (texto plano, máx. 1.000). Si la campaña ya empezó, criterios y alcance no se pueden cambiar (409 `CAMPAIGN_ALREADY_STARTED`). Las campañas del sistema no se pueden eliminar. Son inmutables `is_system_campaign`, `system_key`, `criteria_*`, `fields_to_update`, `starts_at`, `ends_at` y `status`; solo se pueden editar `title`, `description` y `email_message`. Un intento de modificar un campo protegido responde 409 `SYSTEM_CAMPAIGN_LOCKED` y se registra en auditoría. La migración incluye `COMMENT ON COLUMN campaigns.is_system_campaign` con la descripción contractual. Cada respuesta trae `origin` para el chip. Auditoría `CAMPAIGN_CREATED`/`CAMPAIGN_UPDATED`. Al pasar a activa, avisar a los elegibles (T3.12, Habith). **Tope:** máximo 20 campañas institucionales abiertas por colegio (cuentan borradores, programadas y activas; no cuentan Graduados ni distritales), validado al crear y al reabrir con `campaigns.rules.ts` dentro de una transacción con `pg_advisory_xact_lock` → 409 `CAMPAIGN_LIMIT_REACHED`; `POST /campaigns` con `@SensitiveThrottle()`. Se puede extender una campaña o reabrir una cerrada con un `PATCH` que trae el nuevo `endsAt` (futuro); criterios y alcance no cambian y Graduados no se reabre. Detalle en `contratos.md §3.4`.
 
-### T3.3F — HU-43F Pantallas de campañas del admin y del superadmin (José) · NEXOEDU-367
+### T3.3F — HU-43F Pantallas de campañas del admin y del superadmin (José) · NEXOEDU-367 · 2 pts
 
 - **Depende de:** el contrato de T3.3 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.3)`.
 - **Front (José):** `/admin/campaigns` y `/superadmin/campaigns` (lista con chip "Distrital · Alcaldía" o "Institucional"), formulario con vista previa de la tarjeta, selector de criterios (grados, estados, localidad → barrio, edades, "por graduarse") y de campos a actualizar; para distritales, el selector de alcance. Agregar entradas en `nav-items.ts`. Botón "Reabrir o extender" en el detalle de una campaña institucional (no en Graduados) que pide la nueva fecha de cierre. Si la API responde 409 `CAMPAIGN_LIMIT_REACHED` (al crear o al reabrir), se muestra el mensaje con `toastApiError`.
 
-### T3.4 — HU-44 Mis campañas e inscripción (back) (Habith) · NEXOEDU-56 · 5 pts
+### T3.4 — HU-44 Mis campañas e inscripción (back) (Habith) · NEXOEDU-56 · 3 pts
 
 - **Depende de:** T3.2 y T3.6 (`CampaignNotifier`, Daniel). **Primera subtarea, publicar el contrato (lun 28):** el tipo de la tarjeta de Mis campañas en `@nexoedu/shared/campaigns.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-44F arranca contra eso.
 - **Back (Habith):** `GET /me/campaigns` (ST) usa `listEligibleCampaigns`. `POST /me/campaigns/:origin/:id/enroll` (vuelve a verificar elegibilidad; idempotente; `@SensitiveThrottle`). `PUT /me/campaigns/:origin/:id/data`: acepta **solo** los campos de `fieldsToUpdate` (documento, fecha de nacimiento y colegio nunca, aunque los manden); en una transacción actualiza el estudiante, `recordChanges(…, 'STUDENT_CAMPAIGN')`, marca `data_updated_at = now()` aunque no cambie nada (confirmar también cuenta como actualizar) y pasa la inscripción a `UPDATED`. Después dispara el correo de T3.6. Pruebas de aislamiento: un estudiante no puede inscribirse en la campaña institucional de otro colegio ni en una distrital fuera de su alcance (404).
 
-### T3.4F — HU-44F Pantalla de Mis campañas (Oscar) · NEXOEDU-368
+### T3.4F — HU-44F Pantalla de Mis campañas (Oscar) · NEXOEDU-368 · 2 pts
 
 - **Depende de:** el contrato de T3.4 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.4)`.
 - **Front (Oscar):** `/student/campaigns`: tarjetas con origen, fechas, estado (Nueva, Inscrito, Actualizado); al inscribirse abre el formulario solo con los campos pedidos, precargado con sus datos actuales; al guardar, la tarjeta pasa a "Actualizado".
 
-### T3.5 — HU-46 Campaña Graduados (back) (Daniel) · NEXOEDU-58 · 5 pts
+### T3.5 — HU-46 Campaña Graduados (back) (Daniel) · NEXOEDU-58 · 3 pts
 
 - **Depende de:** T3.1, T3.2, T3.9 (ambas de Habith). **Back (Daniel):** verificar con prueba que la campaña existe al provisionar y que no se puede borrar; visibilidad por criterios (grado 11 + por graduarse + activo). `GET /campaigns/INSTITUTIONAL/:id/follow-up` sirve también para Graduados (lo hace Habith en T3.9; Daniel agrega el filtro "faltan"). `POST /campaigns/:origin/:id/remind` (IA; SA para distritales): correo `CAMPAIGN_REMINDER` + notificación a los que faltan, como máximo una vez cada 24 h por campaña (409 si se repite).
 
-### T3.5F — HU-46F Graduados en la lista de campañas del admin (José) · NEXOEDU-369
+### T3.5F — HU-46F Graduados en la lista de campañas del admin (José) · NEXOEDU-369 · 2 pts
 
 - **Depende de:** T3.3F (lista de campañas) y el contrato de T3.5; antes de que entre el back, datos simulados con `// TODO(T3.5)`.
 - **Front (José):** en `/admin/campaigns` la campaña Graduados aparece fija arriba, con su avance y el botón "Enviar recordatorio".
@@ -74,61 +74,61 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Cómo:** al pasar una inscripción a `UPDATED`, encolar `CAMPAIGN_CONFIRMATION` con el título y el `emailMessage` de la campaña (escapados). Si el envío falla, la inscripción ya está guardada; el reintento es de la cola. Prueba con Mailpit en local (captura del correo en el PR).
 
-### T3.7 — HU-34 Graduar estudiantes (back) (Daniel) · NEXOEDU-46 · 3 pts
+### T3.7 — HU-34 Graduar estudiantes (back) (Daniel) · NEXOEDU-46 · 2 pts
 
 - **Back (Daniel):** `POST /students/graduate { studentIds }` (IA): solo pasan los de grado 11 con `ready_to_graduate`; los demás se devuelven en `skipped` con el motivo. Cambia `status=ALUMNI`, `graduated_at`, historial `ADMIN_EDIT`, auditoría `STUDENTS_GRADUATED`. La cuenta y los datos se conservan.
 
-### T3.7F — HU-34F Pantalla para graduar (José) · NEXOEDU-364
+### T3.7F — HU-34F Pantalla para graduar (José) · NEXOEDU-364 · 1 pt
 
 - **Depende de:** T3.7; antes de que entre el back, datos simulados con `// TODO(T3.7)`.
 - **Front (José):** selección múltiple en `/admin/students` con la acción "Graduar seleccionados" y confirmación.
 
-### T3.8 — HU-35 Ocupación de egresados (back) (Daniel) · NEXOEDU-47 · 3 pts
+### T3.8 — HU-35 Ocupación de egresados (back) (Daniel) · NEXOEDU-47 · 2 pts
 
 - **Primera subtarea, publicar el contrato (lun 28):** `OccupationRequest` y `OccupationStatus` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-35F arranca contra eso.
 - **Back (Daniel):** las columnas ya existen desde S1. `PUT /me/student/occupation` (solo `ALUMNI`; si no, 403) con `OccupationRequest { status, place?, since? }` (si `NEITHER`, sin lugar). Historial `STUDENT_PROFILE`. El indicador `alumni_occupation` lo calcula T3.13.
 
-### T3.8F — HU-35F Formulario de ocupación del egresado (Oscar) · NEXOEDU-365
+### T3.8F — HU-35F Formulario de ocupación del egresado (Oscar) · NEXOEDU-365 · 1 pt
 
 - **Depende de:** el contrato de T3.8 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.8)`.
 - **Front (Oscar):** formulario en `/student/profile` visible solo para egresados.
 
-### T3.9 — HU-47 Seguimiento de campañas (back) (Habith) · NEXOEDU-59 · 3 pts
+### T3.9 — HU-47 Seguimiento de campañas (back) (Habith) · NEXOEDU-59 · 2 pts
 
 - **Depende de:** T3.2. **Primera subtarea, publicar el contrato (lun 28):** el tipo de la fila de seguimiento en `@nexoedu/shared/campaigns.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-47F arranca contra eso.
 - **Back (Habith):** `GET /campaigns/:origin/:id/follow-up` → `{ eligible, enrolled, updated, missing, percentUpdated, students: PageResult<…> }` con filtro `state=missing|enrolled|updated`. Institucional: del colegio del admin. Distrital (SA): recorre los colegios del alcance con `forSchema` y suma (aceptable para una campaña; los tableros usan métricas). `GET …/follow-up.csv` con `csvEscape` y `@SensitiveThrottle`.
 
-### T3.9F — HU-47F Pantalla de seguimiento de campañas (José) · NEXOEDU-370
+### T3.9F — HU-47F Pantalla de seguimiento de campañas (José) · NEXOEDU-370 · 1 pt
 
 - **Depende de:** el contrato de T3.9 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.9)`.
 - **Front (José):** vista de detalle de campaña con tarjetas de conteo, barra de avance y tabla con filtro y "Exportar CSV".
 
-### T3.10 — HU-16 Auditoría de acciones sensibles (back) (Jorge) · NEXOEDU-28 · 3 pts
+### T3.10 — HU-16 Auditoría de acciones sensibles (back) (Jorge) · NEXOEDU-28 · 2 pts
 
 - **Primera subtarea, publicar el contrato (lun 28):** el tipo de la fila de auditoría en `@nexoedu/shared`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-16F arranca contra eso.
 - **Cómo:** migración Core con trigger `plpgsql` que lanza excepción ante `UPDATE` o `DELETE` en `audit_logs` (además de los permisos de HU-73). Revisar que todas las acciones de `AuditAction` se llaman desde sus servicios (login, alta y cambios de colegio, cambios de estudiante, importación, consentimiento, acceso denegado entre colegios, accesos contextuales en S4) y completar las que falten. `GET /audit-logs` (SA) paginado con filtros. Pruebas: `UPDATE` directo falla; un login fallido queda con IP y correlationId.
 
-### T3.10F — HU-16F Pantalla de auditoría (Oscar) · NEXOEDU-359
+### T3.10F — HU-16F Pantalla de auditoría (Oscar) · NEXOEDU-359 · 1 pt
 
 - **Depende de:** el contrato de T3.10 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.10)`.
 - **Front (Oscar):** pantalla `/superadmin/audit`: tabla con fecha (hora de Bogotá), actor, rol, colegio, acción, IP, correlationId.
 
-### T3.11 — HU-39 Carga masiva en cola con BullMQ (back) (Jorge) · NEXOEDU-51 · 5 pts
+### T3.11 — HU-39 Carga masiva en cola con BullMQ (back) (Jorge) · NEXOEDU-51 · 4 pts
 
 - **Depende de:** HU-04 (S2) y T3.12 (`NotificationsService`, Habith).
 - **Cómo:** columna `progress` (0–100) y `file_data bytea` (se borra al terminar la validación) en `import_batches`. `POST /imports` guarda el archivo y encola `imports:validate` → responde 202 con el lote en `VALIDATING`. `POST /imports/:id/confirm` encola `imports:confirm`. El worker reusa exactamente las funciones de S2 y actualiza `progress`. Si el worker cae, el lote queda `FAILED` y `POST /imports/:id/retry` lo reencola. Sin Redis, se procesa en línea como en S2 (mismo código). Al terminar, notificación al admin (T3.12).
 
-### T3.11F — HU-39F Barra de progreso de la carga masiva (José) · NEXOEDU-366
+### T3.11F — HU-39F Barra de progreso de la carga masiva (José) · NEXOEDU-366 · 1 pt
 
 - **Depende de:** `ImportBatchSummary` de S2 con `progress`; antes de que entre el back, datos simulados con `// TODO(T3.11)`.
 - **Front (José):** barra de progreso en `/admin/imports` con consulta cada 2 s a `GET /imports/:id` mientras esté en proceso.
 
-### T3.12 — HU-50 Notificaciones in-app (back) (Habith) · NEXOEDU-62 · 3 pts
+### T3.12 — HU-50 Notificaciones in-app (back) (Habith) · NEXOEDU-62 · 2 pts
 
 - **Primera subtarea, publicar el contrato (lun 28):** el tipo de la notificación en `@nexoedu/shared/notifications.ts`, con sus filas en `contratos.md §6.2`. Mergeado el lunes; HU-50F arranca contra eso.
 - **Back (Habith):** migración Core `notifications` (`id`, `user_id`, `tenant_id`, `type`, `title`, `body`, `link`, `read_at`, `created_at`, índice `(user_id, read_at)`). `NotificationsService.notify` y `notifyMany` (inserción en bloque). Endpoints de `contratos.md §6.2`; cada usuario solo ve las suyas. Eventos: campaña nueva para elegibles (T3.3, usa `listEligibleStudentIds` de su T3.2), recordatorio de Graduados (T3.5), importación terminada (T3.11). Los eventos se conectan cuando entren HU-43, HU-46 y HU-39.
 
-### T3.12F — HU-50F Campana de notificaciones (Oscar) · NEXOEDU-371
+### T3.12F — HU-50F Campana de notificaciones (Oscar) · NEXOEDU-371 · 1 pt
 
 - **Depende de:** el contrato de T3.12 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.12)`.
 - **Front (Oscar):** `NotificationBell` en la cabecera, contador con consulta cada 60 s, lista desplegable, marcar como leída.
@@ -144,11 +144,11 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
   4. Endpoints de lectura que S4 solo pinta: `GET /indicators/school` (IA, su colegio) y `GET /indicators/district` (SA, con filtros de localidad y campaña), ambos leyendo **solo** las tablas de métricas. Tipos `SchoolIndicators`, `DistrictIndicators` en shared, con la forma que necesitan las gráficas (series por fecha y desgloses).
   5. Validación: con los datos demo, una hoja de cálculo manual (Habith) contra el resultado; adjuntar la comparación al PR. Prueba de aislamiento: `GET /indicators/school` del admin A no incluye nada de B.
 
-### T3.14 — HU-15 Recuperación y cambio de contraseña (back) (Daniel) · NEXOEDU-27 · 3 pts
+### T3.14 — HU-15 Recuperación y cambio de contraseña (back) (Daniel) · NEXOEDU-27 · 2 pts
 
 - **Depende de:** HU-49 (S2). **Back (Daniel):** `POST /auth/forgot-password` (respuesta 202 idéntica exista o no el correo; `@SensitiveThrottle`), token `PASSWORD_RESET` de 1 h, `POST /auth/reset-password`, `POST /auth/change-password` (pide la actual). Tras cambiar, revoca todas las demás sesiones. Validador de contraseña común en `src/core/auth/password-policy.ts`: mínimo 10 y no estar en `assets/common-passwords.txt` (lista pública de 10.000, con su licencia en el encabezado); aplicarlo también a la activación (S2).
 
-### T3.14F — HU-15F Pantallas de recuperación y cambio de contraseña (Oscar) · NEXOEDU-358
+### T3.14F — HU-15F Pantallas de recuperación y cambio de contraseña (Oscar) · NEXOEDU-358 · 1 pt
 
 - **Depende de:** T3.14; antes de que entre el back, datos simulados con `// TODO(T3.14)`.
 - **Front (Oscar):** `/forgot-password`, `/reset-password/:token`, "Cambiar contraseña" en el menú de usuario.
@@ -161,32 +161,32 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Cómo:** `AlertService.recordSecurityEvent(type)` con ventana deslizante (Redis; en memoria si no hay Redis) para `LOGIN_FAILED`, `CROSS_TENANT_DENIED`, `SERVER_ERROR` (el filtro de errores lo llama en 5xx). Al pasar `ALERT_*_THRESHOLD` en `ALERT_WINDOW_MINUTES`, envía `SECURITY_ALERT` a `ALERT_EMAIL_TO` (como máximo una por tipo cada 30 min). Documentar todo en `.env.example` y `render.yaml`. Para la caída de la API no hay monitor externo: se verifica que el health check de Render y el `healthcheck` de Docker sobre `/health` reinician la API cuando falla (criterio 2 de HU-74).
 
-### T3.17 — HU-32 Historial de cambios (endpoint) (Habith) · NEXOEDU-44
+### T3.17 — HU-32 Historial de cambios (endpoint) (Habith) · NEXOEDU-44 · 2 pts
 
 - **Depende de:** la base de S2 (T2.4, también de Habith). **Primera subtarea, publicar el contrato (lun 28):** `ChangeHistoryItem` en `@nexoedu/shared/students.ts`, con la fila en `contratos.md §6.2`. Mergeado el lunes; HU-32F arranca contra eso.
 - `GET /students/:id/history` (IA) paginado, más reciente primero, con nombre del autor (desde `public.users`).
 
-### T3.17F — HU-32F Pestaña de historial del estudiante (José) · NEXOEDU-363
+### T3.17F — HU-32F Pestaña de historial del estudiante (José) · NEXOEDU-363 · 1 pt
 
 - **Depende de:** el contrato de T3.17 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.17)`.
 - **Front (José):** pestaña "Historial" en `/admin/students/:id`.
 
-### T3.18 — HU-25 Editar y desactivar colegio (back) (Daniel) · NEXOEDU-37 · 2 pts
+### T3.18 — HU-25 Editar y desactivar colegio (back) (Daniel) · NEXOEDU-37 · 1 pt
 
 - **Back (Daniel):** `PATCH /tenants/:id` (nombre y barrio; la localidad sale del barrio; el DANE no cambia), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría.
 
-### T3.18F — HU-25F Pantalla de editar y desactivar colegio (Oscar) · NEXOEDU-362
+### T3.18F — HU-25F Pantalla de editar y desactivar colegio (Oscar) · NEXOEDU-362 · 1 pt
 
 - **Depende de:** T3.18; antes de que entre el back, datos simulados con `// TODO(T3.18)`.
 - **Front (Oscar):** formulario de edición y botón "Desactivar" con `Dialog` que pide escribir el nombre del colegio para confirmar.
 
-### T3.19 — HU-76 Imagen de la tarjeta de campaña (back) (Jorge) · NEXOEDU-343 · 5 pts
+### T3.19 — HU-76 Imagen de la tarjeta de campaña (back) (Jorge) · NEXOEDU-343 · 3 pts
 
 - **Depende de:** T3.3 (back de campañas, Daniel). **Decisión:** ADR 0012 (Azure Blob Storage en pruebas, disco local en Docker y en la Alcaldía).
 - **Back (Jorge):** `StorageService` en `src/infrastructure/storage/` con adaptadores `local` y `azure` según `STORAGE_PROVIDER`; solo el adaptador `azure` importa `@azure/storage-blob`. Migración que agrega `image_key` a `campaigns` (tenant) y a `public.district_campaigns`. `PUT /campaigns/:id/image` (IA) y `PUT /district-campaigns/:id/image` (SA) con `multipart` `image`: límite de tamaño en el interceptor, tipo detectado con `sharp` por el contenido (JPG, PNG o WebP), se vuelve a codificar a WebP sin EXIF y se guarda como `campaigns/<tenantId|district>/<uuid>.webp`. Las respuestas de campañas traen `imageUrl` firmada (SAS de solo lectura, `STORAGE_SIGNED_URL_TTL_MINUTES`). Con `local`, `GET /files/:key?exp&sig` (HMAC). Auditoría `CAMPAIGN_IMAGE_UPDATED` sin datos personales. Errores `FILE_TOO_LARGE` y `FILE_TYPE_NOT_ALLOWED`. Variables en `.env.example`, `render.yaml` y `contratos.md §9`; volumen en `docker-compose.yml`. Caso de aislamiento: un admin no puede cambiar la imagen de una campaña de otro colegio (404).
 - **Configurar Azure (Jorge):** cuenta de almacenamiento, contenedor privado `campaign-images` (sin acceso anónimo) y la cadena de conexión en Render. Explicar los pasos en el PR.
 
-### T3.19F — HU-76F Imagen en el formulario y en la tarjeta de campaña (José) · NEXOEDU-372
+### T3.19F — HU-76F Imagen en el formulario y en la tarjeta de campaña (José) · NEXOEDU-372 · 2 pts
 
 - **Depende de:** T3.3F (formulario de campaña) y el contrato de T3.19; antes de que entre el back, datos simulados con `// TODO(T3.19)`.
 - **Front (José):** campo de imagen en el formulario de campaña (vista previa, aviso "No subas fotos de estudiantes ni datos personales") y la imagen en la tarjeta de la lista y de "Mis campañas", con un fondo por defecto si no hay imagen. Agregar el dominio de Azure en `img-src` de la CSP (`vercel.json` y plantilla de nginx).

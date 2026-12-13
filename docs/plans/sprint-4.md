@@ -36,22 +36,22 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Cómo:** conseguir el GeoJSON de barrios de Barranquilla de una fuente abierta (datos abiertos de la Alcaldía o IDE); simplificarlo (mapshaper) a menos de 1 MB; guardarlo en `apps/web/public/geo/barranquilla-barrios.geojson` con su fuente y licencia en un `README` al lado; relacionar cada polígono con el `id` de `neighborhoods` (tabla de correspondencia si los nombres no coinciden). Componente `NeighborhoodMap` con **react-leaflet** (cargado aparte con `React.lazy` para no pesar en el resto de la app), colores por el indicador elegido desde `GET /indicators/district`, leyenda y tooltip. Teselas de OpenStreetMap (ya permitidas en la CSP de S1) con la atribución visible abajo a la derecha, como exige su [política de uso](https://operations.osmfoundation.org/policies/tiles/); anotar en `docs/context/DEBT.md` que antes de producción se revisa con la Alcaldía si usa sus propias teselas. **Si el lunes 4 no hay GeoJSON utilizable, se reemplaza por un mapa de calor en tabla por localidad y barrio** (decisión de Oscar ese día).
 
-### T4.4 — HU-17 MFA para el superadmin (back) (Daniel) · NEXOEDU-29 · 5 pts · Should
+### T4.4 — HU-17 MFA para el superadmin (back) (Daniel) · NEXOEDU-29 · 3 pts · Should
 
 - **Primera subtarea, publicar el contrato (lun 4):** `LoginResponse` con `mfaRequired` (y `mfaToken`) en `@nexoedu/shared/auth.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-17F arranca contra eso.
 - **Cómo (Daniel):** `otplib` (TOTP). `POST /auth/mfa/setup` (SA, devuelve `otpauth://` para mostrar el QR en el front, guarda el secreto cifrado con una clave de `MFA_ENCRYPTION_KEY`), `POST /auth/mfa/verify` (activa). Login de un superadmin con MFA: `POST /auth/login` responde `{ mfaRequired: true, mfaToken }` (JWT de 5 min con `aud` propio) y `POST /auth/login/mfa { mfaToken, code }` emite la sesión. Código errado → 401 y cuenta para el throttling y las alertas. Documentar la recuperación (otro superadmin o script de soporte que desactiva MFA, auditado). **Va primero del sprint; si el martes 5 no está, se corta y queda documentada como deuda.**
 
-### T4.4F — HU-17F Pantallas de MFA: QR y código (Oscar) · NEXOEDU-360
+### T4.4F — HU-17F Pantallas de MFA: QR y código (Oscar) · NEXOEDU-360 · 2 pts
 
 - **Depende de:** el contrato de T4.4 (lun 4); antes de que entre el back (martes 5), datos simulados con `// TODO(T4.4)`.
 - **Front (Oscar):** pantalla de configuración con el QR (paquete `qrcode`) y paso extra en el login para el código.
 
-### T4.5 — HU-21 Acceso contextual del superadmin (back) (Jorge) · NEXOEDU-33 · 3 pts · Should
+### T4.5 — HU-21 Acceso contextual del superadmin (back) (Jorge) · NEXOEDU-33 · 2 pts · Should
 
 - **Primera subtarea, publicar el contrato (lun 4):** tipos de la sesión de acceso contextual en `@nexoedu/shared/tenants.ts`, con las filas de `POST /tenants/:id/contextual-access` y `DELETE /contextual-access` en `contratos.md §6.2`. Mergeado el lunes; HU-21F arranca contra eso.
 - **Back (Jorge):** migración Core `tenant_access_sessions` (`id`, `super_admin_id`, `tenant_id`, `reason`, `expires_at`, `closed_at`, `created_at`). `POST /tenants/:id/contextual-access { reason }` (motivo de 10 a 300 caracteres, duración 30 min) y `DELETE /contextual-access`. El `TenantGuard` acepta `X-Tenant-Id` **solo** si el usuario es SA y tiene una sesión vigente para ese colegio; pone `accessMode=CONTEXTUAL_ACCESS`; cada acción queda auditada con el SA como actor. Solo lectura (el guard rechaza métodos distintos de GET en modo contextual). Pruebas de aislamiento: sin sesión → 403; sesión vencida → 403; admin de colegio mandando `X-Tenant-Id` → ignorado.
 
-### T4.5F — HU-21F Banner de modo soporte (José) · NEXOEDU-361
+### T4.5F — HU-21F Banner de modo soporte (José) · NEXOEDU-361 · 1 pt
 
 - **Depende de:** T4.5 (Jorge, martes 5); antes, datos simulados con `// TODO(T4.5)`.
 - **Front (José):** botón "Ver como colegio" en el detalle del colegio con `Dialog` para el motivo; banner fijo arriba "Estás viendo <colegio> en modo soporte · vence en mm:ss · Salir"; `apiFetch` agrega `X-Tenant-Id` mientras dure.
