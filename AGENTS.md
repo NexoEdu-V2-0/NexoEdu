@@ -32,7 +32,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 | `docs/plans/sprint-N.md` | Tareas del sprint (T<sprint>.<n>), dependencias, día a día, **orden de merge** y criterio de salida. |
 | [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
 | [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
-| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0007 y 0011 a 0015). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
+| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0007, 0009 y 0011 a 0015). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, PR y definición de terminado. |
 | [`docs/deploy.md`](docs/deploy.md) | Cómo se despliega (Vercel, Render, Supabase) y por qué hay dos URLs de base de datos. |
 
@@ -160,7 +160,7 @@ Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supab
 | `pnpm --filter api db:migrate:tenant:new <nombre>` | Crea una migración tenant ya envuelta en el `DO` (S2, ADR 0015). |
 | `pnpm --filter api db:migrate:tenants` | Runner: aplica migraciones tenant a todos los colegios registrados (S1). |
 | `pnpm --filter api db:seed` | Catálogos y superadmin, idempotente (S0). `db:seed:demo` llega en S3. |
-| `pnpm --filter api test:e2e` | Pruebas e2e con Postgres real, incluida la suite de aislamiento (S1). |
+| `pnpm --filter api test:e2e` | Pruebas e2e con Postgres real, incluida la suite de aislamiento (S1). Desde HU-73 necesita el cliente `psql`. |
 | `pnpm --filter api metrics:run` | Calcula las métricas a mano, igual que el cron de la API (S3). |
 
 Algunos scripts aún no existen: nacen en la tarea que indica `contratos.md §10`. Si un script no está en el `package.json`, no lo reemplaces con otro comando sin preguntar.
@@ -241,7 +241,7 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 - `.github/rulesets/`, `.github/CODEOWNERS` y la configuración de ramas protegidas.
 - `.claude/settings.json` (apaga la atribución de Claude Code) y el workflow `.github/workflows/no-ai-marks.yml`.
 - Migraciones ya mergeadas.
-- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0008 a 0010 están reservados y 0005 a 0007 y 0011 a 0015 ya se usaron; mira `contratos.md §11`).
+- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0008 y 0010 están reservados y 0005 a 0007, 0009 y 0011 a 0015 ya se usaron; mira `contratos.md §11`).
 - Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `src/router.tsx` de la web, el `index.ts` de shared o `contratos.md`.
 - Versiones de dependencias existentes, salvo que la tarea lo pida.
 

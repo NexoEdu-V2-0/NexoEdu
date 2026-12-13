@@ -67,6 +67,23 @@ jobs:
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
         run: pnpm --filter api db:migrate:tenants
 
+      # Permisos del rol de la API (HU-73, ADR 0009). Va después de migrar para
+      # cubrir los colegios y las tablas nuevas. Mientras no exista el secreto
+      # RUNTIME_DB_PASSWORD (antes de configurar el rol) se salta con un aviso,
+      # para no romper los despliegues de quien todavía no lo tiene.
+      - name: Apply database roles
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          RUNTIME_DB_PASSWORD: ${{ secrets.RUNTIME_DB_PASSWORD }}
+        run: |
+          if [ -z "$RUNTIME_DB_PASSWORD" ]; then
+            echo "::warning::Falta el secreto RUNTIME_DB_PASSWORD; no se aplicó roles.sql (ver docs/deploy.md)."
+            exit 0
+          fi
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 \
+            -v runtime_password="$RUNTIME_DB_PASSWORD" -v migrator_role=postgres \
+            -f apps/api/prisma/sql/roles.sql
+
       - name: Trigger Render deploy
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}

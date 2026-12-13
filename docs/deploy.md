@@ -47,7 +47,8 @@ o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
 1. `pnpm --filter api db:migrate:core` (`prisma migrate deploy` del schema `public`) aplica las migraciones pendientes con `DIRECT_URL`.
 2. `pnpm --filter api db:seed` carga los catálogos (idempotente).
 3. `pnpm --filter api db:migrate:tenants` aplica las migraciones pendientes al schema de cada colegio (ACTIVE, PROVISIONING y ERROR) y muestra una tabla con el resultado de cada uno. Si un colegio falla, el paso falla (después de intentar con todos) y no se despliega. Tiene un candado: si otra ejecución está corriendo, espera 10 s y sale con error.
-4. Si todo salió bien, llama al Deploy Hook de Render, que construye la imagen y la publica.
+4. `psql "$DIRECT_URL" -f apps/api/prisma/sql/roles.sql` deja al día los permisos de `nexoedu_runtime` (ADR 0009): colegios y tablas nuevas, y tablas de solo agregar. Solo corre si existe el secreto `RUNTIME_DB_PASSWORD`.
+5. Si todo salió bien, llama al Deploy Hook de Render, que construye la imagen y la publica.
 
 En Render el auto-deploy está **apagado** a propósito: si Render desplegara solo,
 la API nueva podría arrancar antes de que existan las tablas que necesita.
@@ -105,6 +106,33 @@ La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
 3. No hace falta ninguna variable. `apps/web/vercel.json` reenvía `/api/*` a la URL de Render y manda el resto de rutas a `index.html`. Si cambia la URL de la API, se cambia ahí con un commit.
 4. *Settings → Environments → Production*: rama `develop`.
 
+### 5. Rol de la API con mínimo privilegio (HU-73, ADR 0009)
+
+La API no usa el usuario `postgres`: usa `nexoedu_runtime`, que no puede crear ni borrar tablas y solo puede agregar filas a la auditoría y a los consentimientos. Se configura una sola vez, en este orden:
+
+1. Generar una contraseña larga (por ejemplo `openssl rand -base64 32 | tr -d '/+='`) y guardarla en el gestor de contraseñas.
+2. Correr el script contra Supabase con la cadena de `DIRECT_URL` (session pooler, usuario `postgres.<ref>`), desde una máquina con `psql`:
+
+   ```bash
+   psql "$DIRECT_URL" -v ON_ERROR_STOP=1 \
+     -v runtime_password='<contraseña>' -v migrator_role=postgres \
+     -f apps/api/prisma/sql/roles.sql
+   ```
+
+   El editor SQL de Supabase no sirve porque no entiende las variables de `psql`.
+3. Probar la conexión antes de tocar Render. El usuario lleva el ref del proyecto (formato de Supavisor) y se usa el *Transaction pooler* (6543):
+
+   ```bash
+   psql "postgresql://nexoedu_runtime.<ref>:<contraseña>@<host-del-pooler>:6543/postgres" -c 'SELECT count(*) FROM public.tenants'
+   ```
+
+   También debe fallar `CREATE TABLE public.x (id int)` con `permission denied`.
+4. GitHub → *Settings → Environments → pruebas*: crear el secreto `RUNTIME_DB_PASSWORD` con la misma contraseña, para que cada despliegue vuelva a correr `roles.sql`.
+5. Render → servicio de la API → *Environment*: cambiar `DATABASE_URL` por la cadena del paso 3. `DIRECT_URL` se queda como está. Guardar y esperar el redespliegue.
+6. Verificar `GET /health` y un login en la web. Si algo falla, se vuelve a poner la `DATABASE_URL` anterior en Render y la API queda como antes; el rol no estorba.
+
+Para rotar la contraseña: se corre el paso 2 con la nueva y se actualizan el secreto y Render.
+
 ## Llevarlo a otro servidor (Alcaldía)
 
 Sin cambiar código:
@@ -112,7 +140,8 @@ Sin cambiar código:
 1. Base: `pg_dump` de Supabase y `pg_restore` en su PostgreSQL (todos los schemas).
 2. Migraciones: `docker build -f apps/api/Dockerfile --target migrator -t nexoedu-migrate .`
    y correrla con `DIRECT_URL` (y `SEED_SUPERADMIN_*` si aplica). Corre `scripts/migrate-all.sh`:
-   migraciones Core, seed y migraciones de cada colegio, en ese orden.
+   migraciones Core, seed y migraciones de cada colegio, en ese orden. Después, `roles.sql`
+   con `-v migrator_role=nexoedu_migrator` (ADR 0009), y la API con `DATABASE_URL` como `nexoedu_runtime`.
 3. API y web: construir las imágenes con sus Dockerfiles y correrlas con sus variables.
    La imagen de la web es nginx con el build de Vite: sirve la app en el puerto 3000 y
    reenvía `/api/` a la URL de `API_URL` (por ejemplo `http://api:3001`, sin barra final).
