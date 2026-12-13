@@ -244,6 +244,16 @@ Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
 
 **Campaña del sistema (Graduados):** cada colegio recibe automáticamente una campaña institucional con `is_system_campaign = true` y `system_key = 'GRADUATES'`. El administrador del colegio no la crea ni la elimina. Los campos protegidos son `is_system_campaign`, `system_key`, `criteria_*`, `fields_to_update`, `starts_at`, `ends_at` y `status`; solo puede editar `title`, `description` y `email_message`. Un intento de modificar un campo protegido responde 409 `SYSTEM_CAMPAIGN_LOCKED` y genera auditoría.
 
+**Tope de campañas por colegio [S3 · HU-43, decidido por Habith el 12 dic]:** un colegio puede tener como máximo **20 campañas institucionales abiertas** (constante `MAX_OPEN_CAMPAIGNS_PER_SCHOOL = 20` en `@nexoedu/shared/campaigns.ts`).
+
+- **Cuentan** las campañas con `is_system_campaign = false` y `status` `DRAFT` o `ACTIVE` cuya fecha de cierre (`ends_at`) no ha pasado. Eso incluye los borradores, las programadas (activas que aún no empiezan) y las activas en curso. **No cuentan** Graduados ni las distritales (`public.district_campaigns`, que no son del colegio).
+- **Reabrir o extender:** el admin puede extender una campaña (mover `ends_at` a una fecha futura) o reabrir una cerrada con un `PATCH` que trae el nuevo `endsAt` (debe ser posterior a hoy en Bogotá; la campaña vuelve a `ACTIVE`). Criterios, alcance y `starts_at` no cambian (sigue valiendo 409 `CAMPAIGN_ALREADY_STARTED`), y Graduados no se reabre ni se extiende porque sus fechas son protegidas. Reabrir una cerrada la vuelve a contar, así que el tope se valida al **crear** y al **reabrir**, con el mismo candado y el mismo 409 `CAMPAIGN_LIMIT_REACHED`. Extender una que sigue abierta no cambia el conteo. Publicar un borrador tampoco, porque los borradores ya cuentan. Se audita como `CAMPAIGN_UPDATED`.
+- La regla es una función pura en `campaigns.rules.ts` (`isCampaignLimitReached(openCount)`) con pruebas unitarias en el límite (19, 20 y 21).
+- `POST /campaigns` (y el `PATCH` que reabre) cuenta y guarda dentro de una sola transacción que primero toma `pg_advisory_xact_lock(hashtextextended('campaign-limit:' || <tenantId>, 0))` con `$queryRaw` (plantilla etiquetada). Así dos creaciones simultáneas del mismo colegio no pasan las dos con 19 abiertas. El candado se suelta solo al terminar la transacción y no bloquea a otros colegios.
+- Si se llega al tope: 409 `CAMPAIGN_LIMIT_REACHED` con el mensaje "El colegio ya tiene 20 campañas abiertas (borradores, programadas o activas). Espera a que alguna cierre para crear o reabrir otra." y sin guardar nada.
+- `POST /campaigns` lleva `@SensitiveThrottle()`.
+- Índice parcial en `tenant.campaigns` para el conteo: `(ends_at) WHERE status IN ('DRAFT', 'ACTIVE') AND is_system_campaign = false`. El índice solo acelera el conteo; el tope lo garantiza el servicio con el candado.
+
 ### 3.5 Tablas de métricas (public) [S1 · HU-52 define · S3 · HU-53 crea]
 
 `school_metrics_daily(metric_date, tenant_id, metric_key, category varchar NOT NULL DEFAULT 'all', dimension_key, dimension_value, value numeric)` y `district_metrics_daily(metric_date, metric_key, category varchar NOT NULL DEFAULT 'all', dimension_key, dimension_value, value numeric)`, con `UNIQUE(metric_date, [tenant_id,] metric_key, category, dimension_key, dimension_value)`. Índices: `(tenant_id, metric_key, metric_date)` en colegio y `(metric_key, metric_date)` en distrito. Ninguna columna de la llave es nula: `'all'` para "sin división" y `'unknown'` para "sin dato". `metric_date` es fecha de Bogotá. `value` es siempre un **conteo**; los porcentajes se calculan al leer, y el distrito es la suma de los colegios. Los tableros **solo leen estas tablas**. Definición completa de cada indicador: [`docs/indicators/`](../indicators/README.md).
@@ -363,7 +373,7 @@ export const RequestContext = {
 { "statusCode": 409, "code": "STUDENT_DOCUMENT_TAKEN", "message": "Ya existe un estudiante con ese documento.", "correlationId": "…", "details": [{ "field": "documentNumber", "message": "…" }] }
 ```
 
-`code` es un valor de `ErrorCode` en `@nexoedu/shared/errors.ts`. Códigos base [S0]: `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`. Cada historia agrega los suyos en el mismo PR (ej. `INVALID_CREDENTIALS`, `TENANT_NOT_ACTIVE`, `STUDENT_DOCUMENT_TAKEN`, `CONSENT_REQUIRED`, `IMPORT_FILE_TOO_LARGE`, `CAMPAIGN_NOT_ELIGIBLE`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`). Prisma `P2002` → 409 `CONFLICT` genérico; `P2025` → 404.
+`code` es un valor de `ErrorCode` en `@nexoedu/shared/errors.ts`. Códigos base [S0]: `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`. Cada historia agrega los suyos en el mismo PR (ej. `INVALID_CREDENTIALS`, `TENANT_NOT_ACTIVE`, `STUDENT_DOCUMENT_TAKEN`, `CONSENT_REQUIRED`, `IMPORT_FILE_TOO_LARGE`, `CAMPAIGN_NOT_ELIGIBLE`, `CAMPAIGN_LIMIT_REACHED`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`). Prisma `P2002` → 409 `CONFLICT` genérico; `P2025` → 404.
 - **Estudiante pidiendo datos ajenos** → **404** (no 403): los servicios filtran por dueño.
 - **Swagger**: cada endpoint con `@ApiTags`, `@ApiOperation` y tipos de respuesta. `/docs` protegido con usuario y contraseña (`SWAGGER_USER`/`SWAGGER_PASSWORD`) en pruebas y apagado en producción.
 
@@ -402,7 +412,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S3 · HU-32 | `GET /students/:id/history` | IA, T | → `PageResult<ChangeHistoryItem>` |
 | S3 · HU-34 | `POST /students/graduate` | IA, T | `{studentIds: string[]}` → `{graduated: number}` |
 | S3 · HU-35 | `PUT /me/student/occupation` | ST (egresado), T | `OccupationRequest` → `StudentDetail` |
-| S3 · HU-43 | `POST/GET/PATCH /campaigns` (institucional) | IA, T | `CampaignInput` → `CampaignDetail` |
+| S3 · HU-43 | `POST/GET/PATCH /campaigns` (institucional) | IA, T | `CampaignInput` → `CampaignDetail`. `POST` con `@SensitiveThrottle()`; 409 `CAMPAIGN_LIMIT_REACHED` si el colegio ya tiene 20 abiertas al crear o al reabrir una cerrada con `PATCH` (§3.4) |
 | S3 · HU-43 | `POST/GET/PATCH /district-campaigns` | SA | `DistrictCampaignInput` → `CampaignDetail` |
 | S3 · HU-76 | `PUT /campaigns/:id/image` · `PUT /district-campaigns/:id/image` (multipart `image`) | IA, T · SA | → `CampaignDetail` con `imageUrl` firmada (o `null`) |
 | S3 · HU-76 | `GET /files/:key?exp&sig` (solo con `STORAGE_PROVIDER=local`) | P (la firma es la autorización) | → la imagen |
