@@ -445,7 +445,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `MailTemplate` | `'ADMIN_INVITATION' \| 'STUDENT_INVITATION' \| 'PASSWORD_RESET' \| 'CAMPAIGN_CONFIRMATION' \| 'CAMPAIGN_REMINDER' \| 'SECURITY_ALERT'` | S1/S2 | |
 | `OneTimeTokenService` | `issue(userId, purpose, ttl): Promise<string>` (devuelve el token en claro una sola vez; invalida los anteriores del mismo propósito) · `consume(token, purpose): Promise<userId>` | S1 · HU-22 | activación, recuperación |
 | `TenantMigrator` | `migrateSchema(schemaName): Promise<MigrationReport>` · `migrateAll(): Promise<MigrationReport[]>`, con `MigrationReport = { schemaName, result: 'APPLIED' \| 'SKIPPED' \| 'FAILED', appliedMigrations: string[], error: string \| null }`. Si la migración falla, **devuelve** `result: 'FAILED'` (no lanza); solo lanza si el nombre es inválido o ningún colegio tiene ese schema. Se obtiene importando `TenantMigrationsModule` (`src/tenant-platform/migrations/`), que no está en `AppModule` y necesita `DIRECT_URL` | S1 · HU-08 | provisioning, runner CLI |
-| `ProvisioningService` | `provision(tenantId): Promise<void>` idempotente; pasos: `createSchema → migrate → createGraduatesCampaign (vacío; se quita en S3 porque Graduados la crea la migración tenant) → inviteAdmin → markActive`. Nunca lanza: si un paso falla deja `status=ERROR` y en `provisioning_error` un mensaje fijo por paso (`PROVISIONING_ERROR_MESSAGES`, sin SQL ni URLs); el detalle va al log. `inviteAdmin` se salta si el admin ya activó su cuenta o ya tiene un enlace vigente, así el reintento no manda otro correo. Crea el schema con `DIRECT_URL` | S1 · HU-22 | tenants |
+| `ProvisioningService` | `provision(tenantId): Promise<void>` idempotente; pasos: `createSchema → migrate → grantRuntimeAccess (da `USAGE` al rol `nexoedu_runtime` si existe; HU-73) → createGraduatesCampaign (vacío; se quita en S3 porque Graduados la crea la migración tenant) → inviteAdmin → markActive`. Nunca lanza: si un paso falla deja `status=ERROR` y en `provisioning_error` un mensaje fijo por paso (`PROVISIONING_ERROR_MESSAGES`, sin SQL ni URLs); el detalle va al log. `inviteAdmin` se salta si el admin ya activó su cuenta o ya tiene un enlace vigente, así el reintento no manda otro correo. Crea el schema con `DIRECT_URL` | S1 · HU-22 | tenants |
 | `CatalogService` | `getAll()` (cacheado en memoria) · `assertValid({documentTypeCode?, genderCode?, gradeCode?, localityId?, neighborhoodId?})` lanza 400 si un código no existe o el barrio no es de la localidad | S0 · HU-07 (Daniel; datos de Oscar) | students, imports, tenants |
 | `StudentIdentityService` | `isDocumentTaken(documentNumber)` · `findTakenDocuments(numbers[])` · `isEmailTaken(email)` · `findTakenEmails(emails[])`. Solo lectura: consultan `public.student_profiles` y `public.users`. La escritura la hace `PublicIdentityWriter` | S2 · HU-27 | students, imports |
 | `PublicIdentityWriter` | `createStudentIdentity(tx, input): Promise<{ userId: string }>` · `createManyStudentIdentities(tx, inputs[])`. Escribe `users`, `tenant_memberships` y `student_profiles` con `$executeRaw` (plantilla etiquetada) dentro de la transacción del cliente del colegio (ADR 0008). Vive en `src/modules/students/public-identity.writer.ts` | S2 · HU-38 (T2.1) | students (HU-27), imports (HU-38) |
@@ -486,7 +486,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `PORT` | api | S0 | `3001` | |
 | `NODE_ENV` | api (la web es estática y solo lo usa Vite al compilar) | S0 | `production` en Render y Alcaldía | |
 | `DATABASE_URL` | api | S0 | pooler de transacciones (6543) en Supabase | En S2 (HU-73) usa el rol `nexoedu_runtime` |
-| `DIRECT_URL` | api (CLI y provisioning) | S0 | pooler de sesión (5432) en Supabase | Lo usan las migraciones y, desde S1, `TenantMigrator`/provisioning dentro de la API (crear schemas). Nunca para clientes de colegio (el pooler de sesión de Supabase solo admite 15 conexiones). Rol `nexoedu_migrator` desde S2 (HU-73) |
+| `DIRECT_URL` | api (CLI y provisioning) | S0 | pooler de sesión (5432) en Supabase | Lo usan las migraciones y, desde S1, `TenantMigrator`/provisioning dentro de la API (crear schemas). Nunca para clientes de colegio (el pooler de sesión de Supabase solo admite 15 conexiones). Es el rol que migra: `postgres` en Supabase y `nexoedu_migrator` en la Alcaldía (HU-73, ADR 0009) |
 | `CORS_ORIGINS` | api | S0 | `https://nexoedu-ashen.vercel.app` | Comodín `*` solo cubre `[a-z0-9-]` (HU-12) |
 | `SWAGGER_ENABLED` | api | S0 | `true` en pruebas, `false` en producción | |
 | `SWAGGER_USER`, `SWAGGER_PASSWORD` | api | S0 · HU-02 | — | Obligatorias si Swagger está encendido en `production` |
@@ -534,6 +534,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `pnpm dev` / `build` / `lint` / `typecheck` / `test` | raíz (`pnpm -r`, en orden de dependencias) | S0 |
 | `pnpm format` / `format:check` | raíz (Prettier; `format:check` corre en el CI) | S0 · HU-03 |
 | `pnpm --filter api test:e2e` | api | S1 · HU-20 |
+| `psql "$DIRECT_URL" -v runtime_password=… -v migrator_role=… -f apps/api/prisma/sql/roles.sql` (no es script `pnpm`: necesita `psql`) | despliegue, después de `db:migrate:tenants` | S2 · HU-73 |
 | `pnpm --filter api db:generate` | api (ambos clientes) | S0/S1 |
 | `pnpm --filter api db:migrate:core` | api | S0 · HU-06 (reemplaza a `db:migrate:deploy`) |
 | `pnpm --filter api db:migrate:tenant:dev` | api | S1 · HU-08 |
@@ -553,7 +554,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0006 | Estrategia de Prisma para schemas por colegio | HU-70 | Jorge | S0 |
 | 0007 | Campañas distritales e institucionales | HU-41 | Habith | S2 (ya escrita) |
 | 0008 | Transacción de la carga masiva entre public y tenant | HU-38 | Daniel | S2 |
-| 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Habith | S2 |
+| 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Habith | S2 (ya escrita) |
 | 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
 | 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |
 | 0012 | Almacenamiento de archivos (imágenes de campañas en Azure Blob Storage) | HU-76 | Habith | S3 (ya escrita) |

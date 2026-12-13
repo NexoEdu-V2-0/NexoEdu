@@ -26,6 +26,7 @@ function setup() {
     findTenant: vi.fn().mockResolvedValue(tenant),
     findFirstAdmin: vi.fn().mockResolvedValue(admin),
     createSchema: vi.fn().mockResolvedValue(undefined),
+    grantRuntimeAccess: vi.fn().mockResolvedValue(undefined),
     markActive: vi.fn().mockResolvedValue(undefined),
     markError: vi.fn().mockResolvedValue(undefined),
   };
@@ -62,6 +63,7 @@ describe('ProvisioningService', () => {
 
     expect(repository.createSchema).toHaveBeenCalledWith('tenant_aaaaaaaaaaaa');
     expect(migrator.migrateSchema).toHaveBeenCalledWith('tenant_aaaaaaaaaaaa');
+    expect(repository.grantRuntimeAccess).toHaveBeenCalledWith('tenant_aaaaaaaaaaaa');
     expect(mail.send).toHaveBeenCalledWith({
       to: 'rectoria@colegio.edu.co',
       template: 'ADMIN_INVITATION',
@@ -79,10 +81,26 @@ describe('ProvisioningService', () => {
     const order = [
       repository.createSchema.mock.invocationCallOrder[0],
       migrator.migrateSchema.mock.invocationCallOrder[0],
+      repository.grantRuntimeAccess.mock.invocationCallOrder[0],
       mail.send.mock.invocationCallOrder[0],
       repository.markActive.mock.invocationCallOrder[0],
     ];
     expect([...order].sort((a = 0, b = 0) => a - b)).toEqual(order);
+  });
+
+  it('si falla dar los permisos al rol de la API, marca ERROR y no invita', async () => {
+    const { service, repository, mail } = setup();
+    repository.grantRuntimeAccess.mockRejectedValue(
+      new Error('permission denied for schema tenant_aaaaaaaaaaaa'),
+    );
+    await service.provision('t-1');
+
+    expect(repository.markError).toHaveBeenCalledWith(
+      't-1',
+      PROVISIONING_ERROR_MESSAGES.GRANT_RUNTIME_ACCESS,
+    );
+    expect(mail.send).not.toHaveBeenCalled();
+    expect(repository.markActive).not.toHaveBeenCalled();
   });
 
   it('no hace nada si el colegio no existe o ya no está en PROVISIONING', async () => {
