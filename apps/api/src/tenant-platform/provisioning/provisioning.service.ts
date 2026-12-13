@@ -17,7 +17,7 @@ import {
 
 /**
  * Deja listo un colegio recién creado (HU-22, contratos.md §7):
- * `createSchema → migrate → createGraduatesCampaign → inviteAdmin → markActive`.
+ * `createSchema → migrate → grantRuntimeAccess → createGraduatesCampaign → inviteAdmin → markActive`.
  *
  * Cada paso revisa si ya está hecho antes de hacerlo. Así, si algo falla a
  * mitad, `POST /tenants/:id/retry-provisioning` vuelve a llamar a `provision`
@@ -69,6 +69,9 @@ export class ProvisioningService {
 
     await this.step('CREATE_SCHEMA', () => this.repository.createSchema(tenant.schemaName));
     await this.step('MIGRATE', () => this.migrate(tenant.schemaName));
+    await this.step('GRANT_RUNTIME_ACCESS', () =>
+      this.repository.grantRuntimeAccess(tenant.schemaName),
+    );
     await this.step('GRADUATES_CAMPAIGN', () => this.createGraduatesCampaign());
     await this.step('INVITE_ADMIN', () => this.inviteAdmin(tenant));
     await this.step('MARK_ACTIVE', () => this.repository.markActive(tenant.id));
