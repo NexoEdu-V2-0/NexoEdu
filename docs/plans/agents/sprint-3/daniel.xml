@@ -43,7 +43,7 @@
     <task order="4" id="T3.5" story="HU-46" jira="NEXOEDU-58" points="3" branch="feat/58-graduates-campaign" pr-title="feat(api): add graduates campaign follow-up and reminders [NEXOEDU-58]" due="2026-12-31">
       <steps>
         <step>Pruebas: Graduados existe al provisionar y no se puede borrar; solo la ven grado 11 + por graduarse + activo.</step>
-        <step>Filtro "faltan" en el seguimiento (coordinar con Habith, T3.9).</step>
+        <step>Usar el seguimiento de Habith (T3.9) con state=missing para saber quiénes faltan; el filtro lo hace Habith, no se toca su código.</step>
         <step>POST /campaigns/:origin/:id/remind (IA; SA en distritales): CAMPAIGN_REMINDER + notificación a quienes faltan; máximo una vez cada 24 h por campaña (409 si se repite).</step>
       </steps>
       <acceptance source="Jira HU-46">Los 3 criterios.</acceptance>

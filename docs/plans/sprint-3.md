@@ -63,7 +63,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T3.5 — HU-46 Campaña Graduados (back) (Daniel) · NEXOEDU-58 · 3 pts
 
-- **Depende de:** T3.1, T3.2, T3.9 (ambas de Habith). **Back (Daniel):** verificar con prueba que la campaña existe al provisionar y que no se puede borrar; visibilidad por criterios (grado 11 + por graduarse + activo). `GET /campaigns/INSTITUTIONAL/:id/follow-up` sirve también para Graduados (lo hace Habith en T3.9; Daniel agrega el filtro "faltan"). `POST /campaigns/:origin/:id/remind` (IA; SA para distritales): correo `CAMPAIGN_REMINDER` + notificación a los que faltan, como máximo una vez cada 24 h por campaña (409 si se repite).
+- **Depende de:** T3.1, T3.2, T3.9 (ambas de Habith). **Back (Daniel):** verificar con prueba que la campaña existe al provisionar y que no se puede borrar; visibilidad por criterios (grado 11 + por graduarse + activo). `GET /campaigns/INSTITUTIONAL/:id/follow-up` sirve también para Graduados (lo hace Habith en T3.9, incluido el filtro `state=missing`; Daniel solo lo usa). `POST /campaigns/:origin/:id/remind` (IA; SA para distritales): correo `CAMPAIGN_REMINDER` + notificación a los que faltan, como máximo una vez cada 24 h por campaña (409 si se repite).
 
 ### T3.5F — HU-46F Graduados en la lista de campañas del admin (José) · NEXOEDU-369 · 2 pts
 

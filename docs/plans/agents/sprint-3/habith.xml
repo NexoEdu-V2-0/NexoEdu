@@ -30,7 +30,7 @@
       <steps>
         <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la fila de seguimiento en packages/shared/src/campaigns.ts y su fila en contratos.md §6.2. HU-47F (José) arranca contra eso con datos simulados.</step>
         <step>GET /campaigns/:origin/:id/follow-up → {eligible, enrolled, updated, missing, percentUpdated, students: PageResult} con filtro state=missing|enrolled|updated, usando countEligible y listEligibleStudentIds (T3.2). Institucional: colegio del admin. Distrital (SA): recorre los colegios del alcance con forSchema y suma.</step>
-        <step>GET …/follow-up.csv con csvEscape y @SensitiveThrottle. Coordinar con Daniel el filtro "faltan" de Graduados (T3.5).</step>
+        <step>GET …/follow-up.csv con csvEscape y @SensitiveThrottle. El filtro state=missing también lo usa Daniel en Graduados (T3.5): es tuyo, Daniel solo lo consume.</step>
       </steps>
       <acceptance source="Jira HU-47">Conteos y porcentajes correctos; CSV descargable.</acceptance>
       <handoff>Avisar a José (vista de detalle HU-47F).</handoff>
