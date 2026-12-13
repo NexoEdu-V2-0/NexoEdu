@@ -32,7 +32,7 @@
 
   <stack>
     <item>Monorepo pnpm 10 (workspaces), sin Turborepo: los scripts de la raíz usan pnpm -r. Node 22. Nunca npm ni yarn. Agregar dependencias con: pnpm --filter &lt;app&gt; add &lt;paquete&gt;.</item>
-    <item>API: NestJS 12, TypeScript 5.9 strict, Prisma 7 con @prisma/adapter-pg, PostgreSQL 17, class-validator, @nestjs/swagger, Vitest (con unplugin-swc) + supertest.</item>
+    <item>API: NestJS 12, TypeScript 6.0 strict, Prisma 7 con @prisma/adapter-pg, PostgreSQL 17, class-validator, @nestjs/swagger, Vitest (con unplugin-swc) + supertest.</item>
     <item>Web: React 19 + Vite (SPA, ADR 0011), React Router (createBrowserRouter en src/router.tsx), Tailwind v4 con @tailwindcss/vite, componentes de shadcn/ui en src/components/ui, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y react-leaflet solo en S4.</item>
     <item>Compartido: packages/shared (@nexoedu/shared): solo tipos, enums, constantes y funciones puras. Sin dependencias.</item>
     <item>Colas: BullMQ + Redis (opcional: la API debe arrancar sin Redis). Correo: MailService (console | smtp/Mailpit | brevo).</item>
@@ -65,6 +65,7 @@ const taken = await this.identity.findTakenDocuments(numbers);]]></good>
 // adivinar qué ids existen preguntando por los de otros.]]></good>
     </comment-examples>
     <rule>Código simple: funciones cortas, nombres claros, sin abstracciones genéricas, sin patrones avanzados innecesarios, sin any (usa unknown y valida).</rule>
+    <rule>TypeScript 6.0, no 7. En tsconfig: moduleResolution bundler o nodenext (nunca node/node10), sin baseUrl (alias en paths), sin ignoreDeprecations, outFile ni target es5, y types declarados a mano. namespace en vez de module Foo {}; imports JSON con with { type: 'json' }.</rule>
     <rule>Base de datos: snake_case con @@map/@map; modelos Prisma en PascalCase; JSON de la API en camelCase; fechas ISO 8601 en UTC; IDs uuid.</rule>
     <rule>Prettier y ESLint del repo sin desactivar reglas. pnpm lint, pnpm typecheck, pnpm test y pnpm build deben pasar en local antes del PR.</rule>
   </code-style>
