@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Sprint 4 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-21 (back), HU-57 (solo endpoints CSV), HU-67, HU-51 y HU-64 son tuyas; el banner es HU-21F de José y los botones de exportar van dentro de HU-54 y HU-55. -->
 <assignment sprint="4" name="Tableros + release" person="Jorge" role="Datos, apoyo backend, seguridad" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-4.md (T4.5, T4.6, T4.7, T4.8, T4.11)</file>
+    <file>docs/plans/contratos.md (§5.1 X-Tenant-Id, §6.2 filas S4, §9)</file>
+    <file>docs/security/threat-model.md</file>
+  </read-first>
   <tasks>
-    <task order="1" id="T4.5" story="HU-21" jira="NEXOEDU-33" points="3" priority="Should" branch="feat/33-contextual-access" pr-title="feat(api): add superadmin contextual access [NEXOEDU-33]" due="2027-01-05">
+    <task order="1" id="T4.5" story="HU-21" jira="NEXOEDU-33" points="2" priority="Should" branch="feat/33-contextual-access" pr-title="feat(api): add superadmin contextual access [NEXOEDU-33]" due="2027-01-05">
       <steps>
         <step>Publicar el contrato (lunes 4, PR pequeño mergeado ese día): tipos de la sesión de acceso contextual en packages/shared/src/tenants.ts y las filas de POST /tenants/:id/contextual-access y DELETE /contextual-access en contratos.md §6.2. HU-21F (José) arranca contra eso con datos simulados.</step>
         <step>Migración Core tenant_access_sessions (id, super_admin_id, tenant_id, reason, expires_at, closed_at, created_at).</step>
@@ -23,9 +29,11 @@
         <step>Redacción: authorization, cookie, password, token, email, documentNumber, guardian* → [REDACTED]. Cambiar console.log restantes por el logger.</step>
       </steps>
       <tests>Un login no deja contraseña ni correo en el log.</tests>
+      <acceptance source="Jira HU-67">Cada línea de log lleva correlationId (generado o propagado); los logs no tienen datos personales.</acceptance>
     </task>
     <task order="4" id="T4.8" story="HU-51" jira="NEXOEDU-63" points="3" priority="Could" branch="feat/63-weekly-reminders" pr-title="feat(api): add weekly reminders [NEXOEDU-63]" due="2027-01-06">
       <steps><step>scripts/run-reminders.ts + cron REMINDERS_CRON; en pruebas se corre a mano (sin workflow programado). Un correo por estudiante por semana con campañas pendientes o semáforo rojo; respeta el límite diario.</step></steps>
+      <acceptance source="Jira HU-51">Un correo semanal a quien tenga campañas pendientes o semáforo rojo; en pruebas se corre el script a mano y en la Alcaldía con REMINDERS_CRON.</acceptance>
       <cut-rule>Primera historia que se corta si hay atraso.</cut-rule>
     </task>
     <task order="5" id="T4.11" story="HU-64" jira="NEXOEDU-76" points="3" branch="docs/76-owasp-review" pr-title="docs(api): add owasp top 10 security review [NEXOEDU-76]" due="2027-01-08">

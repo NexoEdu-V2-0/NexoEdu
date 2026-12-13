@@ -7,45 +7,51 @@
     <file>packages/shared/src/campaigns.ts</file>
   </read-first>
   <tasks>
-    <task order="1" id="T3.3F" story="HU-43F" jira="NEXOEDU-367" branch="feat/367-campaign-forms" pr-title="feat(web): add campaign management screens [NEXOEDU-367]" due="2026-12-30">
+    <task order="1" id="T3.3F" story="HU-43F" jira="NEXOEDU-367" points="2" branch="feat/367-campaign-forms" pr-title="feat(web): add campaign management screens [NEXOEDU-367]" due="2026-12-30">
       <depends-on>Contrato de T3.3 (Daniel, lunes 28) y su back (martes 29); antes, datos simulados con TODO(T3.3).</depends-on>
       <steps>
         <step>/admin/campaigns y /superadmin/campaigns: lista con chip "Distrital · Alcaldía" o "Institucional".</step>
         <step>Formulario con vista previa de la tarjeta; selector de criterios (grados, estados, localidad → barrio, edades, por graduarse) y de campos a actualizar; en distritales, selector de alcance. Entradas en nav-items.ts.</step>
         <step>Botón "Reabrir o extender" en el detalle de una campaña institucional (no en Graduados) que pide la nueva fecha de cierre y hace PATCH. Si la API responde 409 CAMPAIGN_LIMIT_REACHED (al crear o al reabrir), mostrar el mensaje con toastApiError.</step>
       </steps>
+      <acceptance source="Jira HU-43">Formulario con título, descripción, fechas, alcance, criterios, campos a actualizar y mensaje del correo; chip "Distrital · Alcaldía" o "Institucional"; botón "Reabrir o extender" y el 409 del tope con toastApiError.</acceptance>
     </task>
-    <task order="2" id="T3.5F" story="HU-46F" jira="NEXOEDU-369" branch="feat/369-graduates-campaign-ui" pr-title="feat(web): add graduates campaign card [NEXOEDU-369]" due="2027-01-02">
+    <task order="2" id="T3.5F" story="HU-46F" jira="NEXOEDU-369" points="2" branch="feat/369-graduates-campaign-ui" pr-title="feat(web): add graduates campaign card [NEXOEDU-369]" due="2027-01-02">
       <depends-on>T3.3F (lista de campañas) y el contrato de T3.5 (Daniel); antes, datos simulados con TODO(T3.5).</depends-on>
       <steps>
         <step>En /admin/campaigns, la campaña Graduados aparece fija arriba con su avance y el botón "Enviar recordatorio".</step>
       </steps>
+      <acceptance source="Jira HU-46">El admin ve quién actualizó y quién falta en Graduados y puede enviar un recordatorio.</acceptance>
     </task>
-    <task order="3" id="T3.9F" story="HU-47F" jira="NEXOEDU-370" branch="feat/370-campaign-follow-up-view" pr-title="feat(web): add campaign follow-up view [NEXOEDU-370]" due="2027-01-02">
+    <task order="3" id="T3.9F" story="HU-47F" jira="NEXOEDU-370" points="1" branch="feat/370-campaign-follow-up-view" pr-title="feat(web): add campaign follow-up view [NEXOEDU-370]" due="2027-01-02">
       <depends-on>Contrato de T3.9 (Habith, lunes 28) y su back (jueves 31); antes, datos simulados con TODO(T3.9).</depends-on>
       <steps>
         <step>Vista de detalle de campaña (admin y superadmin): tarjetas de conteo, barra de avance, tabla filtrable por estado, botón "Exportar CSV".</step>
       </steps>
+      <acceptance source="Jira HU-47">Muestra elegibles, inscritos, actualizados y faltantes con porcentajes; el CSV se descarga.</acceptance>
     </task>
-    <task order="4" id="T3.11F" story="HU-39F" jira="NEXOEDU-366" branch="feat/366-import-progress-bar" pr-title="feat(web): add import progress bar [NEXOEDU-366]" due="2027-01-02">
+    <task order="4" id="T3.11F" story="HU-39F" jira="NEXOEDU-366" points="1" branch="feat/366-import-progress-bar" pr-title="feat(web): add import progress bar [NEXOEDU-366]" due="2027-01-02">
       <depends-on>T3.11 (Jorge, jueves 31); antes, datos simulados con TODO(T3.11).</depends-on>
       <steps>
         <step>Barra de progreso en /admin/imports consultando GET /api/imports/:id cada 2 s mientras VALIDATING o IMPORTING.</step>
       </steps>
+      <acceptance source="Jira HU-39">El admin ve el avance mientras la carga se procesa en el worker; si falla, ve el estado y puede reintentar.</acceptance>
     </task>
-    <task order="5" id="T3.7F" story="HU-34F" jira="NEXOEDU-364" branch="feat/364-graduate-students-ui" pr-title="feat(web): add graduate students action [NEXOEDU-364]" due="2027-01-03">
+    <task order="5" id="T3.7F" story="HU-34F" jira="NEXOEDU-364" points="1" branch="feat/364-graduate-students-ui" pr-title="feat(web): add graduate students action [NEXOEDU-364]" due="2027-01-03">
       <depends-on>T3.7 (Daniel, sábado 2); antes, datos simulados con TODO(T3.7).</depends-on>
       <steps>
         <step>Selección múltiple en /admin/students y acción "Graduar seleccionados" con confirmación.</step>
       </steps>
+      <acceptance source="Jira HU-34">Graduar uno o varios marcados por graduarse; los que no cumplen se muestran con su motivo.</acceptance>
     </task>
-    <task order="6" id="T3.17F" story="HU-32F" jira="NEXOEDU-363" branch="feat/363-student-history-tab" pr-title="feat(web): add student change history tab [NEXOEDU-363]" due="2027-01-03">
+    <task order="6" id="T3.17F" story="HU-32F" jira="NEXOEDU-363" points="1" branch="feat/363-student-history-tab" pr-title="feat(web): add student change history tab [NEXOEDU-363]" due="2027-01-03">
       <depends-on>Contrato de T3.17 (Habith, lunes 28) y su endpoint (sábado 2); antes, datos simulados con TODO(T3.17).</depends-on>
       <steps>
         <step>Pestaña Historial en /admin/students/:id con el endpoint GET /api/students/:id/history, paginado.</step>
       </steps>
+      <acceptance source="Jira HU-32">Cada cambio con campo, valor anterior, valor nuevo, autor y fecha.</acceptance>
     </task>
-    <task order="7" id="T3.19F" story="HU-76F" jira="NEXOEDU-372" branch="feat/372-campaign-image-ui" pr-title="feat(web): add campaign card image [NEXOEDU-372]" due="2027-01-03">
+    <task order="7" id="T3.19F" story="HU-76F" jira="NEXOEDU-372" points="2" branch="feat/372-campaign-image-ui" pr-title="feat(web): add campaign card image [NEXOEDU-372]" due="2027-01-03">
       <depends-on>T3.3F (formulario de campaña) y T3.19 (Jorge, sábado 2); antes, datos simulados con TODO(T3.19).</depends-on>
       <steps>
         <step>Campo de imagen en el formulario de campaña (JPG, PNG o WebP hasta 2 MB) con vista previa y el aviso "No subas fotos de estudiantes ni datos personales". Se envía con apiFetch a PUT /api/campaigns/:id/image (o /district-campaigns) como multipart.</step>

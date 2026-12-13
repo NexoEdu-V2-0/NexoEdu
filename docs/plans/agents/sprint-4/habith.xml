@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Sprint 4 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-56 (mapa) pasó a Oscar; tuyas son HU-65, HU-69, HU-68 y el release. -->
 <assignment sprint="4" name="Tableros + release" person="Habith" role="Scrum Master, datos, demo" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-4.md (T4.12, T4.15, T4.16, T4.17)</file>
+    <file>docs/deploy.md</file>
+    <file>CONTRIBUTING.md (release develop → main)</file>
+  </read-first>
   <tasks>
     <task order="1" id="T4.15" story="HU-69" jira="NEXOEDU-81" points="1" due="2027-01-04">
       <steps><step>Cambiar las contraseñas expuestas en el repo público de la v1, confirmar que las viejas fallan, listar los archivos v1 que aún las contienen.</step></steps>
@@ -17,6 +23,7 @@
         <step>docs/demo-script.md (10 min, tres roles, dos colegios). db:seed:demo la noche anterior; despertar Render antes.</step>
         <step>Ensayos jueves 7 y viernes 8 cronometrados; video de respaldo el viernes 8; presentación comercial.</step>
       </steps>
+      <acceptance source="Jira HU-68">Guion ensayado al menos dos veces con los dos colegios; video de respaldo grabado; presentación comercial lista.</acceptance>
     </task>
     <task order="4" id="T4.17" story="Release" due="2027-01-09">
       <steps><step>PR chore(release): v2.0.0 develop → main, etiqueta v2.0.0, CHANGELOG.md y notas por sprint.</step></steps>

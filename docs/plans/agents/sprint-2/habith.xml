@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Sprint 2 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño: HU-32 es tuya completa (base en S2, endpoint en S3). -->
 <assignment sprint="2" name="Estudiantes + carga masiva" person="Habith" role="Scrum Master, datos" start="2026-12-21" end="2026-12-27">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-2.md (T2.4, T2.11, T2.12, T2.17, T2.18)</file>
+    <file>docs/plans/contratos.md (§3.3, §3.4, §7 StudentHistoryService y getFreshnessLight)</file>
+    <file>docs/decisions/0014-integridad-de-datos.md</file>
+  </read-first>
   <tasks>
     <task order="1" id="T2.11" story="HU-33" jira="NEXOEDU-45" points="2" branch="feat/45-freshness-light" pr-title="feat(shared): add data freshness light function [NEXOEDU-45]" due="2026-12-21">
       <steps>
@@ -16,6 +22,7 @@
         <step>StudentHistoryService.recordChanges(tx, studentId, before, after, source): inserta filas y actualiza students.data_updated_at.</step>
       </steps>
       <tests>diffStudent: sin cambios, un cambio, fechas, nulos.</tests>
+      <acceptance source="Jira HU-32">El historial guarda campo, valor anterior, valor nuevo, usuario y fecha; data_updated_at alimenta el semáforo (criterio 2). El endpoint queda para T3.17.</acceptance>
       <handoff>Avisar a Daniel (HU-29 la usa para guardar el historial).</handoff>
     </task>
     <task order="3" id="T2.12" story="HU-36" jira="NEXOEDU-48" points="2" branch="feat/48-import-template" pr-title="feat(api): add official import template [NEXOEDU-48]" due="2026-12-22">
@@ -24,12 +31,14 @@
         <step>src/modules/imports/template.builder.ts con exceljs: hoja Estudiantes con encabezados fijos y validaciones de lista desde una hoja oculta Listas (catálogos), hoja Instrucciones. GET /imports/template?format=xlsx|csv.</step>
         <step>docs/imports.md con la descripción de cada columna.</step>
       </steps>
+      <acceptance source="Jira HU-36">Columnas fijas, hoja de instrucciones y listas desplegables (barrio, grado, tipo de documento); se descarga desde la pantalla y se acepta también el CSV con las mismas columnas.</acceptance>
     </task>
     <task order="4" id="T2.17" story="HU-41" jira="NEXOEDU-53" points="3" branch="docs/53-adr-campaigns" pr-title="docs(api): add adr for district and institutional campaigns [NEXOEDU-53]" due="2026-12-23">
       <steps>
         <step>ADR 0007-campanas.md desde contratos.md §3.4: institucionales en el colegio, distritales en public con scope, inscripciones siempre en el colegio (campaign_enrollments con campaign_origin), criterios estructurados, Graduados is_system_campaign con system_key GRADUATES, consolidación distrital por métricas.</step>
         <step>Revisar con Daniel y Jorge el martes 22. Actualizar contratos.md si cambia algo.</step>
       </steps>
+      <acceptance source="Jira HU-41">Institucionales en el schema del colegio y distritales en public con alcance (todos, por localidad o lista de colegios); criterios estructurados (grado, estado, localidad, barrio, edad); ADR en el repo.</acceptance>
     </task>
     <task order="5" id="T2.18" story="HU-73" jira="NEXOEDU-312" points="3" branch="feat/312-least-privilege-db-roles" pr-title="feat(data): add least-privilege database roles [NEXOEDU-312]" due="2026-12-26">
       <steps>
@@ -43,7 +52,7 @@
   </tasks>
   <scrum-master>
     <item>Crear cuenta de Brevo, verificar remitente, cargar BREVO_API_KEY, MAIL_FROM, MAIL_PROVIDER=brevo, REDIS_URL (Key Value de Render).</item>
-    <item>Entregar a Jorge el texto base de la política de datos (versión 2026-12-v1).</item>
+    <item>Entregar a Daniel el texto base de la política de datos (versión 2026-12-v1).</item>
     <item>Domingo 27: prueba de punta a punta de sprint-2.md, review, retro, release.</item>
   </scrum-master>
 </assignment>

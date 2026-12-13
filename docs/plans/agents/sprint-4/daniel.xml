@@ -8,7 +8,7 @@
     <file>docs/decisions/0002, 0009 y docs/security/threat-model.md</file>
   </read-first>
   <tasks>
-    <task order="1" id="T4.4" story="HU-17" jira="NEXOEDU-29" points="5" priority="Should" branch="feat/29-superadmin-mfa" pr-title="feat(api): add totp mfa for superadmin [NEXOEDU-29]" due="2027-01-05">
+    <task order="1" id="T4.4" story="HU-17" jira="NEXOEDU-29" points="3" priority="Should" branch="feat/29-superadmin-mfa" pr-title="feat(api): add totp mfa for superadmin [NEXOEDU-29]" due="2027-01-05">
       <steps>
         <step>Publicar el contrato (lunes 4, PR pequeño mergeado ese día): LoginResponse con mfaRequired y mfaToken en packages/shared/src/auth.ts y su fila en contratos.md §6.2. HU-17F (Oscar) arranca contra eso con datos simulados.</step>
         <step>otplib. POST /auth/mfa/setup (SA): otpauth:// (el QR lo dibuja Oscar en HU-17F); secreto cifrado (AES-256-GCM) con MFA_ENCRYPTION_KEY. POST /auth/mfa/verify activa.</step>

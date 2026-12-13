@@ -16,7 +16,7 @@
       </steps>
       <handoff>Avisar a Jorge (HU-37 usa StudentIdentityService) y a Habith.</handoff>
     </task>
-    <task order="2" id="T2.5" story="HU-14" jira="NEXOEDU-26" points="5" branch="feat/26-account-activation-api" pr-title="feat(api): add account activation by email [NEXOEDU-26]" due="2026-12-22">
+    <task order="2" id="T2.5" story="HU-14" jira="NEXOEDU-26" points="3" branch="feat/26-account-activation-api" pr-title="feat(api): add account activation by email [NEXOEDU-26]" due="2026-12-22">
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): tipos de la respuesta de GET /auth/activation/:token ({email, requiresGuardianConsent}) y de POST /auth/activate en packages/shared/src/auth.ts, y su fila en contratos.md §6.2. HU-14F (Oscar) arranca contra eso con datos simulados.</step>
         <step>GET /auth/activation/:token (@Public, @SensitiveThrottle) → {email, requiresGuardianConsent} (menor de 18 por birth_date con fecha de Bogotá; admins false) o 410 TOKEN_EXPIRED_OR_USED.</step>
@@ -27,7 +27,7 @@
       <acceptance source="Jira HU-14">Token de un uso y 72 h enviado al crear; con token válido define contraseña y sigue al consentimiento; al reenviar, el enlace viejo no sirve.</acceptance>
       <handoff>Avisar a Oscar (pantalla HU-14F).</handoff>
     </task>
-    <task order="3" id="T2.6" story="HU-31" jira="NEXOEDU-43" points="5" branch="feat/43-data-consent-api" pr-title="feat(api): add digital data consent with guardian data [NEXOEDU-43]" due="2026-12-23">
+    <task order="3" id="T2.6" story="HU-31" jira="NEXOEDU-43" points="3" branch="feat/43-data-consent-api" pr-title="feat(api): add digital data consent with guardian data [NEXOEDU-43]" due="2026-12-23">
       <depends-on>T2.5 (activación) y el chequeo del DO de HU-77 (Jorge, lunes 21), porque lleva migraciones.</depends-on>
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): ConsentRequest, ConsentStatus y el tipo de la política vigente en packages/shared/src/consents.ts, y su fila en contratos.md §6.2. HU-31F (Oscar) arranca contra eso con datos simulados.</step>
@@ -40,16 +40,17 @@
       <acceptance source="Jira HU-31">Los 5 criterios.</acceptance>
       <handoff>Avisar a Oscar (pantalla HU-31F).</handoff>
     </task>
-    <task order="4" id="T2.10" story="HU-30" jira="NEXOEDU-42" branch="feat/42-me-student-api" pr-title="feat(api): add my student profile endpoint [NEXOEDU-42]" due="2026-12-23">
+    <task order="4" id="T2.10" story="HU-30" jira="NEXOEDU-42" points="1" branch="feat/42-me-student-api" pr-title="feat(api): add my student profile endpoint [NEXOEDU-42]" due="2026-12-22">
       <depends-on>T2.11 de Habith (getFreshnessLight, lunes 21).</depends-on>
       <steps>
         <step>Publicar el contrato (lunes 21): confirmar StudentDetail con freshness en packages/shared/src/students.ts (lo publica HU-27) y la fila de GET /me/student en contratos.md §6.2. HU-30F (Oscar) arranca contra eso.</step>
         <step>GET /me/student (STUDENT, TenantScoped): busca por user_id del contexto; 404 si no existe. Respuesta StudentDetail con freshness.</step>
         <step>Prueba: un egresado (ALUMNI) también entra; un estudiante no puede pedir otro id (no hay parámetro de id).</step>
       </steps>
+      <acceptance source="Jira HU-30">Ve sus datos personales, de contacto y académicos con su semáforo; un egresado sigue entrando.</acceptance>
       <handoff>Avisar a Oscar (pantalla HU-30F).</handoff>
     </task>
-    <task order="5" id="T2.7" story="HU-27" jira="NEXOEDU-39" points="5" branch="feat/39-create-student-api" pr-title="feat(api): add create student endpoint [NEXOEDU-39]" due="2026-12-24">
+    <task order="5" id="T2.7" story="HU-27" jira="NEXOEDU-39" points="3" branch="feat/39-create-student-api" pr-title="feat(api): add create student endpoint [NEXOEDU-39]" due="2026-12-23">
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): CreateStudentRequest y StudentDetail en packages/shared/src/students.ts, y sus filas en contratos.md §6.2. HU-27F (José) arranca contra eso con datos simulados.</step>
         <step>StudentIdentityService: isDocumentTaken, findTakenDocuments, isEmailTaken, findTakenEmails (una consulta cada uno contra public).</step>
@@ -60,7 +61,7 @@
       <acceptance source="Jira HU-27">Campos v1 + por graduarse; documento repetido en todo el sistema rechazado con respaldo UNIQUE; invitación enviada.</acceptance>
       <handoff>Avisar a José (pantalla HU-27F) y a Jorge (HU-37 usa StudentIdentityService).</handoff>
     </task>
-    <task order="6" id="T2.16" story="HU-24" jira="NEXOEDU-36" points="3" branch="feat/36-school-admins-api" pr-title="feat(api): add school admin management endpoints [NEXOEDU-36]" due="2026-12-25">
+    <task order="6" id="T2.16" story="HU-24" jira="NEXOEDU-36" points="2" branch="feat/36-school-admins-api" pr-title="feat(api): add school admin management endpoints [NEXOEDU-36]" due="2026-12-26">
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): tipos de alta de admin y cambio de estado en packages/shared/src/tenants.ts (TenantDetail.admins ya existe) y sus filas en contratos.md §6.2. HU-24F (Oscar) arranca contra eso con datos simulados.</step>
         <step>En el módulo tenants: POST /tenants/:id/admins (usuario + membresía ACTIVE + invitación), PATCH /tenants/:id/admins/:userId {status} (al desactivar: membresía DISABLED con ended_at y end_reason DEACTIVATED, y revoca todos sus refresh tokens), POST …/resend-invitation.</step>
@@ -69,21 +70,23 @@
       <acceptance source="Jira HU-24">Los 3 criterios.</acceptance>
       <handoff>Avisar a Oscar (pantalla HU-24F). Si al miércoles 23 no tienes los PR de HU-27 y HU-31 back, HU-24 pasa a Jorge.</handoff>
     </task>
-    <task order="7" id="T2.8" story="HU-28" jira="NEXOEDU-40" branch="feat/40-student-list-filters-api" pr-title="feat(api): add student list filters [NEXOEDU-40]" due="2026-12-25">
+    <task order="7" id="T2.8" story="HU-28" jira="NEXOEDU-40" points="1" branch="feat/40-student-list-filters-api" pr-title="feat(api): add student list filters [NEXOEDU-40]" due="2026-12-26">
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): StudentListItem (con freshness) y la query de filtros de GET /students en packages/shared/src/students.ts, y su fila en contratos.md §6.2. HU-28F (José) arranca contra eso con datos simulados.</step>
         <step>Ampliar GET /students: search (nombres, apellidos o documento, ILIKE), grade, status, freshness (GREEN/YELLOW/RED → rangos de data_updated_at en SQL), orden egresados al final y luego apellidos. Cada ítem con freshness de getFreshnessLight.</step>
         <step>Índices necesarios en una migración tenant nueva (después del chequeo del DO de HU-77).</step>
       </steps>
+      <acceptance source="Jira HU-28">Búsqueda por nombre o documento, filtros de grado, estado y semáforo y paginación, todo en el servidor; egresados agrupados al final.</acceptance>
       <handoff>Avisar a José (pantalla HU-28F).</handoff>
     </task>
-    <task order="8" id="T2.9" story="HU-29" jira="NEXOEDU-41" points="2" branch="feat/41-edit-academic-data-api" pr-title="feat(api): add edit academic data endpoint [NEXOEDU-41]" due="2026-12-25">
+    <task order="8" id="T2.9" story="HU-29" jira="NEXOEDU-41" points="1" branch="feat/41-edit-academic-data-api" pr-title="feat(api): add edit academic data endpoint [NEXOEDU-41]" due="2026-12-26">
       <depends-on>T2.4 de Habith (StudentHistoryService, martes 22).</depends-on>
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): UpdateStudentAcademicRequest en packages/shared/src/students.ts y su fila en contratos.md §6.2. HU-29F (José) arranca contra eso con datos simulados.</step>
         <step>PATCH /students/:id con UpdateStudentAcademicDto (gradeCode, status, groupName, readyToGraduate). Sin campo de colegio: forbidNonWhitelisted lo rechaza; prueba que lo demuestre.</step>
         <step>En una transacción: update + StudentHistoryService.recordChanges(..., 'ADMIN_EDIT'). Auditar STUDENT_UPDATED.</step>
       </steps>
+      <acceptance source="Jira HU-29">El back rechaza cambiar el colegio; cada cambio queda en el historial (HU-32).</acceptance>
       <handoff>Avisar a José (pantalla HU-29F).</handoff>
     </task>
     <task order="9" id="T2.14" story="HU-38" jira="NEXOEDU-50" points="5" branch="feat/50-import-all-or-nothing" pr-title="feat(api): add all-or-nothing import confirmation [NEXOEDU-50]" due="2026-12-27">
@@ -93,7 +96,7 @@
         <step>Si algo falla: rollback total, lote FAILED con mensaje claro. Si sale bien: IMPORTED, imported_count, borra import_rows, tokens y STUDENT_INVITATION encolados (respetan límite diario), invitationsPending en el resumen, auditar IMPORT_CONFIRMED.</step>
       </steps>
       <tests>Confirmar dos veces no duplica; un documento existente en el colegio se actualiza y deja historial IMPORT; documento que aparece entre validar y confirmar revierte todo; medir 5.000 filas en Supabase y anotarlo en el PR.</tests>
-      <acceptance source="Jira HU-38">Una sola transacción; si falla no queda nada; invitaciones encoladas y resumen guardado.</acceptance>
+      <acceptance source="Jira HU-38 y ADR 0014">Una sola transacción que crea las filas nuevas y actualiza (upsert) las de documentos que ya están en el colegio; si falla no queda nada; invitaciones encoladas y resumen guardado. Donde el criterio 1 de Jira dice "se insertan", manda el ADR 0014.</acceptance>
       <handoff>Avisar a José (pantalla HU-40).</handoff>
     </task>
   </tasks>

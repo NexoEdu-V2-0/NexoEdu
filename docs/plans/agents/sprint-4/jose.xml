@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Sprint 4 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-54 (con su botón de exportar), HU-21F (banner) y HU-61 (responsive, antes de Oscar). -->
 <assignment sprint="4" name="Tableros + release" person="José" role="Frontend" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-4.md (T4.1, T4.5F, T4.9)</file>
+    <file>docs/plans/contratos.md (§6.2 filas S3 y S4 de indicadores, §8)</file>
+    <file>docs/indicators/README.md</file>
+    <file>packages/shared/src/indicators.ts, tenants.ts</file>
+  </read-first>
   <tasks>
     <task order="1" id="T4.1" story="HU-54" jira="NEXOEDU-66" points="5" branch="feat/66-school-admin-dashboard" pr-title="feat(web): add school admin dashboard [NEXOEDU-66]" due="2027-01-05">
       <steps>
@@ -10,12 +17,13 @@
       </steps>
       <acceptance source="Jira HU-54">Los 3 criterios.</acceptance>
     </task>
-    <task order="2" id="T4.5F" story="HU-21F" jira="NEXOEDU-361" branch="feat/361-contextual-access-banner" pr-title="feat(web): add contextual access banner [NEXOEDU-361]" due="2027-01-06">
+    <task order="2" id="T4.5F" story="HU-21F" jira="NEXOEDU-361" points="1" branch="feat/361-contextual-access-banner" pr-title="feat(web): add contextual access banner [NEXOEDU-361]" due="2027-01-06">
       <depends-on>Contrato de T4.5 (Jorge, publicado el lunes 4) y su back (martes 5); antes, datos simulados con TODO(T4.5).</depends-on>
       <steps>
         <step>Botón "Ver como colegio" en el detalle del colegio con Dialog para el motivo.</step>
         <step>Banner fijo "Estás viendo &lt;colegio&gt; en modo soporte · vence en mm:ss · Salir"; apiFetch agrega X-Tenant-Id mientras dure.</step>
       </steps>
+      <acceptance source="Jira HU-21">Mientras dura el acceso contextual hay un banner visible con el colegio y el tiempo que queda.</acceptance>
     </task>
     <task order="3" id="T4.9" story="HU-61" jira="NEXOEDU-73" points="3" branch="fix/73-responsive-accessibility" pr-title="fix(web): improve responsive layout and accessibility [NEXOEDU-73]" due="2027-01-06">
       <steps>
