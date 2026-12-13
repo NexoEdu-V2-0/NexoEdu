@@ -44,7 +44,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Lunes 21 a martes 22.** Bloquea T2.5 (activación), T2.7 (alta de estudiante), T2.13 (invitaciones de la carga).
 - **Cómo:**
-  1. Adaptadores en `src/infrastructure/mail/adapters/`: `ConsoleMailAdapter` (ya existe), `SmtpMailAdapter` (`nodemailer`, para Mailpit) y `BrevoMailAdapter` (`fetch` a `https://api.brevo.com/v3/smtp/email` con cabecera `api-key`, `AbortSignal.timeout(10_000)`, sin SDK). Se elige con `MAIL_PROVIDER`. Mailpit en `docker-compose.yml` (UI en `localhost:8025`).
+  1. Adaptadores en `src/infrastructure/mail/adapters/`: `ConsoleMailAdapter` (ya existe en `mail/console-mail.adapter.ts`; se mueve a `adapters/` en este mismo PR), `SmtpMailAdapter` (`nodemailer`, para Mailpit) y `BrevoMailAdapter` (`fetch` a `https://api.brevo.com/v3/smtp/email` con cabecera `api-key`, `AbortSignal.timeout(10_000)`, sin SDK). Se elige con `MAIL_PROVIDER`. Mailpit en `docker-compose.yml` (UI en `localhost:8025`).
   2. Plantillas en `src/infrastructure/mail/templates/` como funciones TypeScript que devuelven `{ subject, html, text }`, con un `escapeHtml()` aplicado a **todo** dato del usuario. Plantillas: `ADMIN_INVITATION`, `STUDENT_INVITATION`, `PASSWORD_RESET`, `CAMPAIGN_CONFIRMATION`, `CAMPAIGN_REMINDER`, `SECURITY_ALERT`. HTML simple con el color de marca, sin imágenes externas.
   3. `MailService.send()` encola en `QUEUES.MAIL` si hay Redis (worker en el mismo proceso, 3 reintentos con espera exponencial); sin Redis envía directo.
   4. Límite diario (`MAIL_DAILY_LIMIT`): contador en Redis `mail:sent:<fecha Bogotá>`; si se pasa, el trabajo se reprograma para el día siguiente a las 00:05 de Bogotá. `MailService.getPendingCount()` devuelve cuántos esperan.
@@ -56,14 +56,14 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T2.4 — Historial de cambios (base) (Habith) · subtareas de HU-32 adelantadas · NEXOEDU-44
 
 - **Lunes 21 a martes 22.** Bloquea T2.9 (edición).
-- **Cómo:** migración tenant `0002_data_change_history` (`contratos.md §3.3`). Función pura `diffStudent(before, after, fields)` en `src/modules/students/student-history.rules.ts` que devuelve `[{ field, oldValue, newValue }]` solo para campos que cambiaron (normaliza fechas a `YYYY-MM-DD` y `null` vs vacío). `StudentHistoryService.recordChanges(tx, studentId, before, after, source)` inserta las filas y actualiza `students.data_updated_at`. Pruebas unitarias de `diffStudent` (sin cambios, un cambio, fechas, nulos).
+- **Cómo:** migración tenant `data_change_history` creada con `pnpm --filter api db:migrate:tenant:new data_change_history` (HU-77 le pone la fecha al nombre y el bloque `DO`; `contratos.md §3.3`). Función pura `diffStudent(before, after, fields)` en `src/modules/students/student-history.rules.ts` que devuelve `[{ field, oldValue, newValue }]` solo para campos que cambiaron (normaliza fechas a `YYYY-MM-DD` y `null` vs vacío). `StudentHistoryService.recordChanges(tx, studentId, before, after, source)` inserta las filas y actualiza `students.data_updated_at`. Pruebas unitarias de `diffStudent` (sin cambios, un cambio, fechas, nulos).
 - **Contrato:** cualquier código que modifique un estudiante (edición, campañas, perfil) llama `recordChanges` dentro de la misma transacción. La pantalla del historial y su endpoint quedan para S3.
 
 ### T2.5 — HU-14 Activación de cuenta por correo (back) (Daniel) · NEXOEDU-26 · 3 pts
 
 - **Depende de:** T2.3 (correo; la interfaz `MailService` ya existe), `OneTimeTokenService` (S1). **Bloquea:** el flujo completo del estudiante y del admin.
 - **Primera subtarea, publicar el contrato (lun 21):** tipos de la respuesta de `GET /auth/activation/:token` (`{ email, requiresGuardianConsent }`) y de `POST /auth/activate` en `@nexoedu/shared/auth.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-14F arranca contra eso.
-- **Back (Daniel):** `GET /auth/activation/:token` (`@Public`, `@SensitiveThrottle`) → `{ email, requiresGuardianConsent }` (menor de 18 según `birth_date` y la fecha de Bogotá; para admins `false`) o 410 `TOKEN_EXPIRED_OR_USED`. `POST /auth/activate { token, password }`: valida contraseña (mínimo 10, la lista común llega en S3), guarda hash, `status=ACTIVE`, consume el token y responde como un login (cookie incluida). `POST /students/:id/resend-invitation` (IA) y el de admins (HU-24) emiten un token nuevo; el anterior deja de servir. Cambiar el `ConsoleMailAdapter` de S1 por `MailService` real en el provisioning (ya es la misma interfaz).
+- **Back (Daniel):** `GET /auth/activation/:token` (`@Public`, `@SensitiveThrottle`) → `{ email, requiresGuardianConsent }` (menor de 18 según `birth_date` y la fecha de Bogotá; para admins `false`) o 410 `TOKEN_EXPIRED_OR_USED`. `POST /auth/activate { token, password }`: valida contraseña (mínimo 10, la lista común llega en S3), guarda hash, `status=ACTIVE`, consume el token y responde como un login (cookie incluida). `POST /students/:id/resend-invitation` (IA) y el de admins (HU-24) emiten un token nuevo; el anterior deja de servir.
 
 ### T2.5F — HU-14F Pantalla de activación (Oscar) · NEXOEDU-350 · 2 pts
 
@@ -80,7 +80,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T2.6F — HU-31F Pantalla de consentimiento (Oscar) · NEXOEDU-356 · 2 pts
 
 - **Depende de:** el contrato de T2.6 (lun 21); antes de que entre el back, datos simulados con `// TODO(T2.6)`.
-- **Front (Oscar):** `src/pages/ConsentPage.tsx` (ruta `/consent`): muestra la política (texto plano con saltos de línea, **sin** HTML), formulario del acudiente si es menor, casilla "He leído y acepto", al enviar va a `/student/profile`. `RequireAuth` redirige aquí a todo estudiante con `mustConsent`.
+- **Front (Oscar):** `src/pages/student/ConsentPage.tsx` (ruta `/consent`): muestra la política (texto plano con saltos de línea, **sin** HTML), formulario del acudiente si es menor, casilla "He leído y acepto", al enviar va a `/student/profile`. `RequireAuth` redirige aquí a todo estudiante con `mustConsent`.
 
 ### T2.7 — HU-27 Crear estudiante con formulario individual (back) (Daniel) · NEXOEDU-39 · 3 pts
 
@@ -101,11 +101,13 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Primera subtarea, publicar el contrato (lun 21):** `StudentListItem` (con `freshness`) y la query de filtros de `GET /students` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-28F arranca contra eso.
 - **Back (Daniel):** ampliar `GET /students` del S1: `search` (nombre, apellido o documento, `ILIKE` con índice), `grade`, `status`, `freshness` (`GREEN|YELLOW|RED`, traducido a rangos de `data_updated_at` en SQL), orden con egresados al final y luego por apellidos. Cada ítem trae `freshness` calculado con `getFreshnessLight` (T2.11). Índices en la migración tenant correspondiente (necesita el chequeo de T2.0).
+- **Tipo local de S1:** `StudentSummary` de `src/modules/students/students.types.ts` se reemplaza por `StudentListItem` de `@nexoedu/shared` (sin quitar campos) y se borra.
 
 ### T2.8F — HU-28F Lista de estudiantes (José) · NEXOEDU-353 · 2 pts
 
 - **Depende de:** el contrato de T2.8 (lun 21) y T2.11 (`FreshnessChip`); antes de que entre el back, datos simulados con `// TODO(T2.8)`.
 - **Front (José):** `/admin/students`: tabla con búsqueda (300 ms), filtros, paginación del servidor, `FreshnessChip`, sección "Egresados" al final, acciones "Ver", "Editar", "Reenviar invitación" (si no ha activado).
+- **Tipo local de S1:** cuando entre `FreshnessLight` en shared (HU-33), `FreshnessChip` lo importa de ahí y se borra `apps/web/src/types/freshness.ts`.
 
 ### T2.9 — HU-29 Editar datos académicos (back) (Daniel) · NEXOEDU-41 · 1 pt
 

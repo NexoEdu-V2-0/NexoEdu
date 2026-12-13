@@ -21,6 +21,7 @@
       <steps>
         <step>/admin/students: búsqueda (300 ms), filtros grado, estado y semáforo, paginación del servidor, FreshnessChip, sección Egresados al final.</step>
         <step>Acciones por fila: Ver, Editar, Reenviar invitación (si no ha activado). Registrar en nav-items.ts.</step>
+        <step>Cuando entre FreshnessLight en @nexoedu/shared (HU-33, Habith, lunes 21): FreshnessChip lo importa de shared y se borra apps/web/src/types/freshness.ts (tiene el TODO(T2.11) que lo pide).</step>
       </steps>
       <acceptance source="Jira HU-28">Búsqueda y filtros en el servidor; egresados agrupados al final.</acceptance>
     </task>

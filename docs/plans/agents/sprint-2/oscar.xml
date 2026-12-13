@@ -19,7 +19,7 @@
     <task order="2" id="T2.6F" story="HU-31F" jira="NEXOEDU-356" points="2" branch="feat/356-consent-screen" pr-title="feat(web): add data consent screen [NEXOEDU-356]" due="2026-12-23">
       <depends-on>Contrato de T2.6 (Daniel, lunes 21) y su back (miércoles 23); antes, datos simulados con TODO(T2.6).</depends-on>
       <steps>
-        <step>src/pages/ConsentPage.tsx (ruta /consent): política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
+        <step>src/pages/student/ConsentPage.tsx (ruta /consent): política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
         <step>El layout redirige a /consent a todo estudiante con mustConsent.</step>
       </steps>
       <acceptance source="Jira HU-31">Menor: el acudiente llena nombre completo, tipo y número de documento y parentesco y acepta la política; mayor de 18: acepta solo, sin datos de acudiente; sin consentimiento no puede usar el sistema.</acceptance>
