@@ -2,7 +2,7 @@
   "name": "nexoedu",
   "private": true,
   "description": "NexoEdu v2: monorepo con la API (NestJS) y la web (React + Vite)",
-  "packageManager": "pnpm@10.28.0",
+  "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": "24.x"
   },

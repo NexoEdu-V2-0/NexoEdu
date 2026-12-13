@@ -22,7 +22,7 @@
 | Herramienta | Versión |
 |---|---|
 | Node.js | 24 |
-| pnpm | 10.28 (workspaces) |
+| pnpm | 10.34 (workspaces) |
 | TypeScript | 6.0 |
 | NestJS | 12.6 |
 | Prisma | 7.10.1 con `@prisma/adapter-pg` |
@@ -41,7 +41,7 @@ Antes de entregar a la Alcaldía, todo debe quedar en una versión con soporte v
 | Node.js 24 | 30 abr 2028 | Hecho (antes Node 22, que muere el 30 abr 2027), NEXOEDU-406. No se pasa a 26 por decisión del equipo (12 dic) |
 | TypeScript 6.0 | Rama actual de 6.x | TS 7 cuando typescript-eslint lo soporte, no antes |
 | PostgreSQL 17 | Nov 2029 | Sin cambios; Supabase ya está en 17 |
-| nginx (imagen de la web) | Sale un parche casi cada mes | Mantener la imagen al día, NEXOEDU-405 |
+| nginx (imagen de la web) | Sale un parche casi cada mes | Imagen oficial `nginx` 1.30.x (rama estable), corriendo sin root. Se dejó `nginx-unprivileged` porque su última versión (1.31.7) ya no recibe los parches de seguridad. Mantenerla al día, NEXOEDU-405 |
 
 `@types/node` va siempre con el mismo major que Node (por eso no se sube a 26 mientras estemos en 22 o 24).
 
