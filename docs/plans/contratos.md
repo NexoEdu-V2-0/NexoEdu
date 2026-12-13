@@ -195,6 +195,8 @@ Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest`
 
 **Política general de claves foráneas:** todas las FK usan `ON DELETE RESTRICT` y `ON UPDATE RESTRICT`, excepto `refresh_tokens.replaced_by_id`, que usa `ON DELETE SET NULL` y `ON UPDATE RESTRICT` para permitir limpiar tokens vencidos sin borrar otros registros. No se permite `CASCADE`; cualquier otra excepción requiere justificación y aprobación explícita en un ADR. Las entidades referenciadas se desactivan o conservan; las eliminaciones excepcionales requieren procesos explícitos.
 
+**Retención de datos (Habith, 13 dic 2026):** los datos se conservan siempre, por trazabilidad. No hay borrado por tiempo ni purga automática de estudiantes, egresados, colegios, historial, consentimientos ni auditoría; lo que deja de usarse queda `INACTIVE`.
+
 | Tabla | Columnas clave | Restricciones |
 |---|---|---|
 | `users` | `id`, `email`, `password_hash` (null hasta activar), `status` UserStatus, `is_super_admin` bool, `password_changed_at`, `last_login_at`, `mfa_secret` text null (S4), `created_at`, `updated_at` | `UNIQUE(email)` |
