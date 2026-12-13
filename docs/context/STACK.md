@@ -21,7 +21,7 @@
 ## Versiones fijadas (esqueleto del 8 dic 2026)
 | Herramienta | Versión |
 |---|---|
-| Node.js | 22 |
+| Node.js | 24 |
 | pnpm | 10.28 (workspaces) |
 | TypeScript | 6.0 |
 | NestJS | 12.6 |
@@ -38,7 +38,7 @@ Antes de entregar a la Alcaldía, todo debe quedar en una versión con soporte v
 
 | Herramienta | Soporte hasta | Plan |
 |---|---|---|
-| Node.js 22 | 30 abr 2027 (ya solo parches de seguridad) | Pasar a Node 24 (soporte hasta 30 abr 2028) en S2, NEXOEDU-406 |
+| Node.js 24 | 30 abr 2028 | Hecho (antes Node 22, que muere el 30 abr 2027), NEXOEDU-406. No se pasa a 26 por decisión del equipo (12 dic) |
 | TypeScript 6.0 | Rama actual de 6.x | TS 7 cuando typescript-eslint lo soporte, no antes |
 | PostgreSQL 17 | Nov 2029 | Sin cambios; Supabase ya está en 17 |
 | nginx (imagen de la web) | Sale un parche casi cada mes | Mantener la imagen al día, NEXOEDU-405 |
