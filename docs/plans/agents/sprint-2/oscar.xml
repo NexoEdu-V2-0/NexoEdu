@@ -17,7 +17,7 @@
       </steps>
     </task>
     <task order="3" id="T2.10F" story="HU-30F" jira="NEXOEDU-355" branch="feat/355-student-profile-page" pr-title="feat(web): add student profile page [NEXOEDU-355]" due="2026-12-25">
-      <depends-on>Contrato de T2.10 (Daniel, lunes 21) y GET /me/student (miércoles 23); antes, datos simulados con TODO(T2.10).</depends-on>
+      <depends-on>Contrato de T2.10 (Daniel, lunes 21) y GET /me/student (martes 22); antes, datos simulados con TODO(T2.10).</depends-on>
       <steps>
         <step>/student/profile: datos personales, de contacto y académicos con FreshnessChip y el texto "Tus datos se actualizaron hace N días".</step>
         <step>Hook useMyStudent en features/students/api.ts. Skeleton, EmptyState y toastApiError. Funciona en 360 px.</step>
@@ -25,7 +25,7 @@
       <acceptance source="Jira HU-30">El estudiante ve sus datos y su semáforo; un egresado sigue entrando.</acceptance>
     </task>
     <task order="4" id="T2.16F" story="HU-24F" jira="NEXOEDU-351" branch="feat/351-school-admins-ui" pr-title="feat(web): add school admin management section [NEXOEDU-351]" due="2026-12-26">
-      <depends-on>Contrato de T2.16 (Daniel, lunes 21) y sus endpoints (viernes 25); antes, datos simulados con TODO(T2.16).</depends-on>
+      <depends-on>Contrato de T2.16 (Daniel, lunes 21) y sus endpoints (sábado 26 en la mañana); antes, datos simulados con TODO(T2.16).</depends-on>
       <steps>
         <step>Sección Administradores en /superadmin/schools/:id: tabla, alta en Dialog (correo), activar/desactivar con confirmación, reenviar invitación.</step>
       </steps>

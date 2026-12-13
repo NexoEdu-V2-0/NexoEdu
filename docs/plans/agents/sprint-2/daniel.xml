@@ -67,7 +67,7 @@
       </steps>
       <tests>Admin desactivado no entra ni refresca; reenviar invalida el enlace anterior; varios admins por colegio; un usuario con membresía activa en otro colegio no puede ser admin aquí (índice parcial).</tests>
       <acceptance source="Jira HU-24">Los 3 criterios.</acceptance>
-      <handoff>Avisar a Oscar (pantalla HU-24F). Si el viernes 25 vas atrasado, HU-24 pasa a Jorge.</handoff>
+      <handoff>Avisar a Oscar (pantalla HU-24F). Si al miércoles 23 no tienes los PR de HU-27 y HU-31 back, HU-24 pasa a Jorge.</handoff>
     </task>
     <task order="7" id="T2.8" story="HU-28" jira="NEXOEDU-40" branch="feat/40-student-list-filters-api" pr-title="feat(api): add student list filters [NEXOEDU-40]" due="2026-12-25">
       <steps>

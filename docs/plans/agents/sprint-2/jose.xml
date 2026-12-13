@@ -9,14 +9,14 @@
   </read-first>
   <tasks>
     <task order="1" id="T2.7F" story="HU-27F" jira="NEXOEDU-352" branch="feat/352-create-student-form" pr-title="feat(web): add create student form [NEXOEDU-352]" due="2026-12-24">
-      <depends-on>Contrato de T2.7 (Daniel, lunes 21); el back entra el jueves 24, el mismo día; antes, datos simulados con TODO(T2.7).</depends-on>
+      <depends-on>Contrato de T2.7 (Daniel, lunes 21); el back entra el miércoles 23, el mismo día; antes, datos simulados con TODO(T2.7).</depends-on>
       <steps>
         <step>/admin/students/new con react-hook-form + zod tipado con CreateStudentRequest; localidad → barrio con useCatalogs; casilla "Por graduarse" solo si grado 11.</step>
         <step>Éxito: toast "Estudiante creado. Se envió la invitación a &lt;correo&gt;" y navega al detalle. 409 con mensaje del backend en el campo correspondiente.</step>
       </steps>
     </task>
     <task order="2" id="T2.8F" story="HU-28F" jira="NEXOEDU-353" points="3" branch="feat/353-student-list" pr-title="feat(web): add student list with filters [NEXOEDU-353]" due="2026-12-26">
-      <depends-on>Contrato de T2.8 (Daniel, lunes 21) y su back (viernes 25); antes, datos simulados con TODO(T2.8).</depends-on>
+      <depends-on>Contrato de T2.8 (Daniel, lunes 21) y su back (sábado 26 en la mañana); antes, datos simulados con TODO(T2.8).</depends-on>
       <steps>
         <step>/admin/students: búsqueda (300 ms), filtros grado, estado y semáforo, paginación del servidor, FreshnessChip, sección Egresados al final.</step>
         <step>Acciones por fila: Ver, Editar, Reenviar invitación (si no ha activado). Registrar en nav-items.ts.</step>
@@ -24,7 +24,7 @@
       <acceptance source="Jira HU-28">Búsqueda y filtros en el servidor; egresados agrupados al final.</acceptance>
     </task>
     <task order="3" id="T2.9F" story="HU-29F" jira="NEXOEDU-354" branch="feat/354-student-detail-edit" pr-title="feat(web): add student detail and academic edit [NEXOEDU-354]" due="2026-12-26">
-      <depends-on>Contrato de T2.9 (Daniel, lunes 21) y su back (viernes 25); antes, datos simulados con TODO(T2.9).</depends-on>
+      <depends-on>Contrato de T2.9 (Daniel, lunes 21) y su back (sábado 26 en la mañana); antes, datos simulados con TODO(T2.9).</depends-on>
       <steps>
         <step>/admin/students/:id: datos del estudiante y botón "Editar datos académicos" que abre un Dialog (grado, estado, grupo, por graduarse).</step>
       </steps>

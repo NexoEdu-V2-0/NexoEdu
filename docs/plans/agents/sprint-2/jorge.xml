@@ -44,7 +44,7 @@
       <handoff>Avisar a Daniel (activación) y Habith (cuenta Brevo, remitente, variables en Render). El back de HU-14 y HU-27 de Daniel usa la interfaz MailService que ya existe, así que no espera.</handoff>
     </task>
     <task order="4" id="T2.13" story="HU-37" jira="NEXOEDU-49" points="8" branch="feat/49-import-upload-validation" pr-title="feat(api): add bulk import upload and pre-validation [NEXOEDU-49]" due="2026-12-26">
-      <depends-on>T2.12 de Habith (IMPORT_COLUMNS), StudentIdentityService de Daniel (T2.7, jueves 24).</depends-on>
+      <depends-on>T2.12 de Habith (IMPORT_COLUMNS), StudentIdentityService de Daniel (T2.7, miércoles 23).</depends-on>
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): ImportBatchSummary e ImportRowError en packages/shared/src/imports.ts y sus filas en contratos.md §6.2. HU-40 (José) arranca contra eso con datos simulados.</step>
         <step>Migración tenant import_batches, import_errors, import_rows.</step>
