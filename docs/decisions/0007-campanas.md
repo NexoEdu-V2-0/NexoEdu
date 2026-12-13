@@ -1,8 +1,8 @@
 # 0007 — Campañas distritales e institucionales
 
-- **Estado:** Propuesta (se revisa con Daniel y Jorge el martes 22 de diciembre)
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-13
-- **Decide:** Habith (Scrum Master), con Daniel y Jorge
+- **Decide:** Habith (Scrum Master). Daniel y Jorge lo implementan en S3; si al construirlo aparece un problema, se corrige con un ADR nuevo.
 - **¿Se aparta del PDF de arquitectura?:** No
 - **Parte de:** ADR 0003 (multitenant por schema), ADR 0005 (modelo de datos) y `contratos.md §3.4`. Este ADR junta en un solo lugar las reglas de campañas que estaban repartidas y explica por qué son así.
 
