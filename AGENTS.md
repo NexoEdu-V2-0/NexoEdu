@@ -53,7 +53,7 @@ Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N
 
 | Capa | Tecnología |
 |---|---|
-| Monorepo | pnpm 10 (workspaces), **sin Turborepo**: los scripts de la raíz usan `pnpm -r`. Node 22, TypeScript 5.9 strict. **Nunca `npm` ni `yarn`.** |
+| Monorepo | pnpm 10 (workspaces), **sin Turborepo**: los scripts de la raíz usan `pnpm -r`. Node 24, TypeScript 5.9 strict. **Nunca `npm` ni `yarn`.** |
 | API (`apps/api`) | NestJS 12, Prisma 7 con `@prisma/adapter-pg`, PostgreSQL 17, class-validator, `@nestjs/swagger`, Vitest + supertest (Vitest con `unplugin-swc` porque NestJS 12 es solo ESM y Jest no lo carga; reemplazó a Jest en S0). JWT con `@nestjs/jwt` y guards propios, Argon2id. |
 | Web (`apps/web`) | SPA con Vite + React 19 + TypeScript, React Router (`createBrowserRouter`), desplegada en Vercel (ADR 0011; no agregues Next.js). Tailwind v4 con `@tailwindcss/vite`, componentes shadcn/ui en `src/components/ui`, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y Leaflet + react-leaflet (GeoJSON local y teselas de OpenStreetMap) solo en S4. |
 | Compartido (`packages/shared`, `@nexoedu/shared`) | Solo tipos, enums, constantes y funciones puras. **Sin dependencias** (ni Nest, ni React, ni Prisma). |
@@ -149,7 +149,7 @@ Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supab
 
 | Comando | Qué hace |
 |---|---|
-| `pnpm install` | Instala todo el workspace (Node 22, pnpm 10). |
+| `pnpm install` | Instala todo el workspace (Node 24, pnpm 10). |
 | `pnpm dev` | Levanta API (puerto 3001) y web (puerto 3000) en paralelo con `pnpm -r`. |
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build` | Lo mismo que corre el CI (`pnpm -r` en cada paquete). Deben pasar antes del PR. |
 | `pnpm format` · `pnpm format:check` | Prettier: formatea el código o solo revisa el formato (el CI corre `format:check`). Los `.md` no se formatean. |

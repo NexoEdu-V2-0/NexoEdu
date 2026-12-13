@@ -21,7 +21,7 @@
 ## Versiones fijadas (esqueleto del 8 dic 2026)
 | Herramienta | Versión |
 |---|---|
-| Node.js | 22 |
+| Node.js | 24 |
 | pnpm | 10.28 (workspaces) |
 | TypeScript | 5.9 |
 | NestJS | 12.6 |

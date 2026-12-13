@@ -6,7 +6,7 @@
 # Variables al correr el contenedor:
 #   API_URL  URL interna de la API, sin barra final (por defecto http://api:3001)
 
-FROM node:22.24.0-alpine3.25 AS build
+FROM node:24.24.0-alpine3.25 AS build
 RUN corepack enable
 WORKDIR /repo
 # packages/shared entra aquí porque la web lo usa como dependencia de workspace (@nexoedu/shared).

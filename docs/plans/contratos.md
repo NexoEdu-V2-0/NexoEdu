@@ -18,7 +18,7 @@ Cada contrato indica el sprint y la historia que lo crea: `[S1 · HU-10]`.
 | Correo | Se guarda en minúsculas y sin espacios (`trim().toLowerCase()`), único en `public.users`. |
 | Documento del estudiante | Solo dígitos y letras, sin puntos ni espacios. **Único en todo el sistema** (`UNIQUE` en `public.student_profiles.document_number`). |
 | SQL | PostgreSQL estándar (17 en local). Prohibido: extensiones no incluidas en Postgres, funciones o APIs de Supabase (Auth, Storage, RLS de Supabase, Data API), `$queryRawUnsafe`. Permitido: `plpgsql` para triggers, `gen_random_uuid()`, arreglos, `jsonb`. |
-| Paquetes | `pnpm` (workspaces), sin Turborepo: los scripts de la raíz usan `pnpm -r`. Node 22. Nunca `npm install` ni `yarn`. |
+| Paquetes | `pnpm` (workspaces), sin Turborepo: los scripts de la raíz usan `pnpm -r`. Node 24. Nunca `npm install` ni `yarn`. |
 
 ---
 

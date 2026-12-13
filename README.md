@@ -3,7 +3,7 @@
 **A multi-school platform that keeps student and graduate records up to date, runs data-collection campaigns and turns that data into indicators for the city's education office.**
 
 [![CI](https://github.com/NexoEdu-V2-0/NexoEdu/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/NexoEdu-V2-0/NexoEdu/actions/workflows/ci.yml)
-![Node](https://img.shields.io/badge/node-22-339933?logo=node.js&logoColor=white)
+![Node](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)
 ![NestJS](https://img.shields.io/badge/API-NestJS-E0234E?logo=nestjs&logoColor=white)
 ![React](https://img.shields.io/badge/web-React%20%2B%20Vite-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/db-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
@@ -98,7 +98,7 @@ Read more in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) and th
 | Auth | Short-lived JWT + rotating refresh token in an httpOnly cookie, Argon2id |
 | Email | [Brevo](https://www.brevo.com/) HTTP API in the test environment, Mailpit locally |
 | Monorepo | pnpm 10 workspaces |
-| Language | TypeScript 5.9 on Node.js 22 |
+| Language | TypeScript 5.9 on Node.js 24 |
 | Containers | Docker and Docker Compose |
 | CI/CD | GitHub Actions |
 
@@ -134,7 +134,7 @@ A shared `packages/shared` package (types and DTOs used by both apps) will be ad
 
 ### Prerequisites
 
-- [Node.js 22](https://nodejs.org/) (see `.nvmrc`)
+- [Node.js 24](https://nodejs.org/) (see `.nvmrc`)
 - [pnpm](https://pnpm.io/) through Corepack: `corepack enable`
 - [Docker](https://www.docker.com/) with Docker Compose
 
