@@ -151,7 +151,7 @@ packages/shared/src/
 ├── students.ts         # StudentStatus, Student*                [S2]
 ├── freshness.ts        # FreshnessLight, getFreshnessLight()    [S2 · HU-33]
 ├── consents.ts         # ConsentRequest, ConsentStatus         [S2]
-├── imports.ts          # ImportRowError, ImportBatch*          [S2]
+├── imports.ts          # IMPORT_COLUMNS, ImportRowError, ImportBatch* [S2]
 ├── campaigns.ts        # Campaign*, EligibilityCriteria        [S3]
 ├── notifications.ts    #                                       [S3]
 └── indicators.ts       # *Indicators, MetricPoint              [S3]
