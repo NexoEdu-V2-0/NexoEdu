@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Sprint 3 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md. Una HU, un dueño: HU-16, HU-39, HU-53, HU-74 y HU-76 (back) son tuyas con todas sus subtareas; sus pantallas son de Oscar y José. -->
 <assignment sprint="3" name="Campañas + graduados" person="Jorge" role="Datos, apoyo backend" start="2026-12-28" end="2027-01-03">
+  <read-first>
+    <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/sprint-3.md (T3.10, T3.11, T3.13, T3.16, T3.19)</file>
+    <file>docs/plans/contratos.md (§3.2 audit_logs, §3.3 import_batches, §3.5, §6.2 filas S3, §7 StorageService y AlertService, §9)</file>
+    <file>docs/indicators/README.md</file>
+  </read-first>
   <tasks>
-    <task order="1" id="T3.10" story="HU-16" jira="NEXOEDU-28" points="3" branch="feat/28-audit-log" pr-title="feat(api): complete audit log of sensitive actions [NEXOEDU-28]" due="2026-12-29">
+    <task order="1" id="T3.10" story="HU-16" jira="NEXOEDU-28" points="2" branch="feat/28-audit-log" pr-title="feat(api): complete audit log of sensitive actions [NEXOEDU-28]" due="2026-12-29">
       <steps>
         <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la fila de auditoría (hoy sin nombre ni archivo: acordar con Habith dónde va en contratos.md §2.3) en packages/shared/src y su fila en contratos.md §6.2. HU-16F (Oscar) arranca contra eso con datos simulados.</step>
         <step>Migración Core con trigger plpgsql que lanza excepción ante UPDATE o DELETE en audit_logs.</step>
@@ -12,7 +18,7 @@
       <tests>UPDATE directo falla; login fallido guarda IP y correlationId.</tests>
       <acceptance source="Jira HU-16">Los 4 criterios.</acceptance>
     </task>
-    <task order="2" id="T3.11" story="HU-39" jira="NEXOEDU-51" points="5" branch="feat/51-import-queue" pr-title="feat(api): process bulk import in bullmq queue [NEXOEDU-51]" due="2026-12-31">
+    <task order="2" id="T3.11" story="HU-39" jira="NEXOEDU-51" points="4" branch="feat/51-import-queue" pr-title="feat(api): process bulk import in bullmq queue [NEXOEDU-51]" due="2026-12-31">
       <steps>
         <step>import_batches: columnas progress (0–100) y file_data bytea (se borra al validar).</step>
         <step>POST /imports guarda el archivo y encola imports:validate → 202 VALIDATING. confirm encola imports:confirm. El worker reusa las funciones de S2 y actualiza progress.</step>
@@ -21,7 +27,7 @@
       <acceptance source="Jira HU-39">Proceso en worker con progreso; fallo marcado y reintentable.</acceptance>
       <handoff>Avisar a José (barra de progreso HU-39F). Usa NotificationsService de Habith (T3.12).</handoff>
     </task>
-    <task order="3" id="T3.19" story="HU-76" jira="NEXOEDU-343" points="5" branch="feat/343-campaign-image-storage" pr-title="feat(api): add campaign image storage [NEXOEDU-343]" due="2027-01-02">
+    <task order="3" id="T3.19" story="HU-76" jira="NEXOEDU-343" points="3" branch="feat/343-campaign-image-storage" pr-title="feat(api): add campaign image storage [NEXOEDU-343]" due="2027-01-02">
       <read-first><file>docs/decisions/0012-almacenamiento-de-archivos.md</file></read-first>
       <steps>
         <step>StorageService en src/infrastructure/storage con adaptadores local y azure (STORAGE_PROVIDER). Solo el adaptador azure importa @azure/storage-blob. Variables leídas en src/config/env.ts; con NODE_ENV=production, STORAGE_PROVIDER es obligatoria (la API no arranca si falta).</step>
@@ -44,7 +50,7 @@
     </task>
     <task order="5" id="T3.13" story="HU-53" jira="NEXOEDU-65" points="8" branch="feat/65-metrics-aggregation" pr-title="feat(api): add metrics aggregation and indicator endpoints [NEXOEDU-65]" due="2027-01-03">
       <steps>
-        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): SchoolIndicators y DistrictIndicators (series por fecha y desgloses, con la forma que necesitan las gráficas) en packages/shared/src/indicators.ts y su fila en contratos.md §6.2. las pantallas de S4 (HU-54 y HU-55) (José y Oscar) arranca contra eso con datos simulados.</step>
+        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): SchoolIndicators y DistrictIndicators (series por fecha y desgloses, con la forma que necesitan las gráficas) en packages/shared/src/indicators.ts y su fila en contratos.md §6.2. Las pantallas de S4 (HU-54 de José y HU-55 de Oscar) arrancan contra eso con datos simulados.</step>
         <step>Antes de empezar: revisar las fichas de docs/indicators (HU-52 se cerró sin esa revisión, ver la decisión en su README). Si una fórmula o un dato no cuadra con las tablas reales, se corrige la ficha en un PR aparte aprobado por Habith, antes del PR de esta historia.</step>
         <step>Migración Core school_metrics_daily y district_metrics_daily (contratos.md §3.5).</step>
         <step>src/modules/indicators/metrics: una función por metric_key de docs/indicators (HU-52) con $queryRaw etiquetado + tenantSql. MetricsRunner.runForDate(date): colegios ACTIVE → upsert school_metrics_daily → district_metrics_daily; un colegio que falla no detiene a los demás. ADR 0014: las filas de cada colegio se publican en una sola transacción, y cada colegio guarda una marca de agua (fecha del último cálculo exitoso) para volver a correr solo los atrasados; no se usa para contar solo los cambios. Definir dónde se guarda y agregarlo a contratos.md §3.</step>

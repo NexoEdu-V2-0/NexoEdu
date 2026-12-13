@@ -8,7 +8,7 @@
     <file>docs/decisions/0015-transaccion-en-migraciones-tenant.md</file>
   </read-first>
   <tasks>
-    <task order="1" id="T2.0" story="HU-77 (ADR 0015 en código)" jira="NEXOEDU-357" branch="feat/357-tenant-migration-do-block" pr-title="feat(api): add tenant migration do-block check [NEXOEDU-357]" due="2026-12-21 temprano">
+    <task order="1" id="T2.0" story="HU-77 (ADR 0015 en código)" jira="NEXOEDU-357" points="3" branch="feat/357-tenant-migration-do-block" pr-title="feat(api): add tenant migration do-block check [NEXOEDU-357]" due="2026-12-21 temprano">
       <goal>Dejar en código lo que decide el ADR 0015: Prisma no envuelve las migraciones tenant en una transacción, así que cada una va dentro de un bloque DO.</goal>
       <steps>
         <step>Script db:migrate:tenant:new &lt;nombre&gt;, que crea la migración tenant ya envuelta en DO $migration$ BEGIN … END $migration$;.</step>
@@ -55,7 +55,7 @@
         <step>GET /imports, GET /imports/:id, GET /imports/:id/errors.csv con src/common/utils/csv-escape.ts (escapa = + - @ tab y retorno) y sus pruebas.</step>
       </steps>
       <tests>Unitarias por regla; e2e con test/fixtures/imports/ (válido, con errores, duplicados internos, documento existente, demasiadas filas, archivo falso con extensión .xlsx).</tests>
-      <acceptance source="Jira HU-37">Los 5 criterios.</acceptance>
+      <acceptance source="Jira HU-37 y ADR 0014">Los 5 criterios. El 1 se lee con el ADR 0014: un documento que ya existe en este colegio no es error (la fila queda como actualización); solo es error si está en otro colegio.</acceptance>
       <handoff>Avisar a Daniel (confirmación) y José (pantalla).</handoff>
     </task>
   </tasks>
