@@ -3,7 +3,7 @@
 ## Decisiones abiertas (cada una se cierra con un ADR)
 1. ~~Estrategia Prisma para schemas dinámicos~~ → ADR 0006 (S0).
 2. ~~Qué tablas van en Core y cuáles en tenant~~ → ADR 0005 (S0).
-3. Campañas distritales: cómo llegan a varios colegios y cómo se consolidan las respuestas. Se cierra con el ADR 0007 (HU-41, S2).
+3. ~~Campañas distritales: cómo llegan a varios colegios y cómo se consolidan las respuestas~~ → ADR 0007 (HU-41, S2).
 4. Traslado de un estudiante entre colegios, ahora que el documento es único en todo el sistema (ADR 0004).
 5. Carga masiva todo o nada: escribe en `public` (registro de documentos, usuarios) y en el schema del colegio, y dos clientes Prisma no comparten transacción. Se cierra con el ADR 0008 (T2.1, lunes 21 de diciembre), sobre el ADR 0014.
 6. Credenciales de base de datos: el provisioning crea schemas desde la API y el PDF pide que el usuario de la API no tenga `CREATE SCHEMA`. Se cierra con el ADR 0009 (HU-73, S2).
