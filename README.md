@@ -98,7 +98,7 @@ Read more in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md) and th
 | Auth | Short-lived JWT + rotating refresh token in an httpOnly cookie, Argon2id |
 | Email | [Brevo](https://www.brevo.com/) HTTP API in the test environment, Mailpit locally |
 | Monorepo | pnpm 10 workspaces |
-| Language | TypeScript 5.9 on Node.js 24 |
+| Language | TypeScript 6.0 on Node.js 24 |
 | Containers | Docker and Docker Compose |
 | CI/CD | GitHub Actions |
 

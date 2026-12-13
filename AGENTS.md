@@ -53,7 +53,7 @@ Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N
 
 | Capa | Tecnología |
 |---|---|
-| Monorepo | pnpm 10 (workspaces), **sin Turborepo**: los scripts de la raíz usan `pnpm -r`. Node 24, TypeScript 5.9 strict. **Nunca `npm` ni `yarn`.** |
+| Monorepo | pnpm 10 (workspaces), **sin Turborepo**: los scripts de la raíz usan `pnpm -r`. Node 24, TypeScript 6.0 strict. **Nunca `npm` ni `yarn`.** |
 | API (`apps/api`) | NestJS 12, Prisma 7 con `@prisma/adapter-pg`, PostgreSQL 17, class-validator, `@nestjs/swagger`, Vitest + supertest (Vitest con `unplugin-swc` porque NestJS 12 es solo ESM y Jest no lo carga; reemplazó a Jest en S0). JWT con `@nestjs/jwt` y guards propios, Argon2id. |
 | Web (`apps/web`) | SPA con Vite + React 19 + TypeScript, React Router (`createBrowserRouter`), desplegada en Vercel (ADR 0011; no agregues Next.js). Tailwind v4 con `@tailwindcss/vite`, componentes shadcn/ui en `src/components/ui`, TanStack Query, react-hook-form + zod, sonner, lucide-react, Vitest. Recharts y Leaflet + react-leaflet (GeoJSON local y teselas de OpenStreetMap) solo en S4. |
 | Compartido (`packages/shared`, `@nexoedu/shared`) | Solo tipos, enums, constantes y funciones puras. **Sin dependencias** (ni Nest, ni React, ni Prisma). |
@@ -192,6 +192,7 @@ Algunos scripts aún no existen: nacen en la tarea que indica `contratos.md §10
   ```
 
 - Sin `any` (usa `unknown` y valida).
+- **TypeScript 6.0** (no 7 todavía: typescript-eslint necesita la API de TS 6). En los `tsconfig` usa `moduleResolution: "bundler"` (o `nodenext`), nunca `node`/`node10`; no uses `baseUrl` (los alias van en `paths`), `ignoreDeprecations`, `outFile` ni `target: es5`. Declara `types` a mano, porque TS 6 ya no carga solos todos los `@types`. Usa `namespace`, nunca `module Foo {}`, e imports JSON con `with { type: 'json' }`, no `assert`.
 - Base de datos en `snake_case` con `@@map`/`@map`; modelos Prisma en `PascalCase`, campos en `camelCase`; IDs `uuid`.
 - Respeta Prettier y ESLint del repo sin desactivar reglas.
 

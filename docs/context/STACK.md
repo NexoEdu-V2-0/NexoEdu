@@ -23,7 +23,7 @@
 |---|---|
 | Node.js | 24 |
 | pnpm | 10.28 (workspaces) |
-| TypeScript | 5.9 |
+| TypeScript | 6.0 |
 | NestJS | 12.6 |
 | Prisma | 7.10.1 con `@prisma/adapter-pg` |
 | React / Vite | 19.3 / 8.4 |
@@ -32,6 +32,18 @@
 | PostgreSQL | 17 en local; Supabase en pruebas |
 
 El spike de schemas dinámicos (Anexo B del PDF) confirma si esta versión de Prisma sirve para el patrón de tenants.
+
+## Soporte de versiones (revisado el 12 dic 2026)
+Antes de entregar a la Alcaldía, todo debe quedar en una versión con soporte vigente. El plan está en Jira (NEXOEDU-403).
+
+| Herramienta | Soporte hasta | Plan |
+|---|---|---|
+| Node.js 24 | 30 abr 2028 | Hecho (antes Node 22, que muere el 30 abr 2027), NEXOEDU-406. No se pasa a 26 por decisión del equipo (12 dic) |
+| TypeScript 6.0 | Rama actual de 6.x | TS 7 cuando typescript-eslint lo soporte, no antes |
+| PostgreSQL 17 | Nov 2029 | Sin cambios; Supabase ya está en 17 |
+| nginx (imagen de la web) | Sale un parche casi cada mes | Mantener la imagen al día, NEXOEDU-405 |
+
+`@types/node` va siempre con el mismo major que Node (por eso no se sube a 26 mientras estemos en 22 o 24).
 
 ## Pendiente de fijar
 - Estilos del frontend: la v1 usaba Tailwind v4 con tokens propios; la idea es conservar esa identidad visual.
