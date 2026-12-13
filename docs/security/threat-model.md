@@ -66,5 +66,5 @@ Datos personales de estudiantes, la mayoría **menores de edad** (Ley 1581 de 20
 
 ## Pendientes
 
-- **Retención de datos de menores:** Habith lleva la pregunta a la Alcaldía.
+- ~~**Retención de datos de menores:** Habith lleva la pregunta a la Alcaldía.~~ **Cerrada (13 dic 2026, Habith):** los datos se conservan siempre, por trazabilidad. No hay borrado por tiempo: un estudiante retirado, trasladado o egresado y un colegio desactivado quedan `INACTIVE` con sus datos, y el historial de cambios, el consentimiento y la auditoría solo se agregan (`contratos.md §3`).
 - Revisar este documento al cerrar S3 (campañas) y S4 (mapa), y en la revisión OWASP de HU-64.
