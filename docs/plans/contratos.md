@@ -405,7 +405,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-28 | `GET /students/:id` | IA, T | → `StudentDetail`. Versión mínima desde S1 · HU-20 con los mismos campos de la lista; 404 si el estudiante no es del colegio |
 | S2 · HU-29 | `PATCH /students/:id` | IA, T | `UpdateStudentAcademicRequest {gradeCode?, status?, groupName?, readyToGraduate?}` → `StudentDetail` |
 | S2 · HU-14 | `POST /students/:id/resend-invitation` | IA, T | → 204 |
-| S2 · HU-30 | `GET /me/student` | ST, T | → `StudentDetail` (propio) |
+| S2 · HU-30 | `GET /me/student` | ST, T | → `StudentDetail` de `@nexoedu/shared/students.ts` con datos personales, de contacto y académicos propios, `dataUpdatedAt` y `freshness`. Incluye egresados. 404 si no hay perfil para el usuario autenticado en su colegio |
 | S2 · HU-31 | `GET /consents/current-policy` · `POST /consents` · `GET /consents/me` | ST, T | `ConsentRequest {givenBy, guardian?}` → `ConsentStatus` |
 | S2 · HU-36 | `GET /imports/template?format=xlsx|csv` | IA, T | → archivo |
 | S2 · HU-37 | `POST /imports` (multipart `file`) | IA, T | → `ImportBatchSummary` (VALID o INVALID con errores). **Desde S3 · HU-39** responde 202 con el lote en `VALIDATING` y la validación corre en la cola `imports` (sin Redis se procesa en línea, igual que en S2) |
