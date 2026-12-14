@@ -9,6 +9,7 @@ import { CorePrismaModule } from './core/prisma/core-prisma.module';
 import { TenantPrismaModule } from './tenant-platform/tenant-prisma.module';
 import { TenantContextModule } from './tenant-platform/tenant-context.module';
 import { MailModule } from './infrastructure/mail/mail.module';
+import { QueueModule } from './infrastructure/queue/queue.module';
 import { TenantsModule } from './core/tenants/tenants.module';
 import { StudentsModule } from './modules/students/students.module';
 import { ImportsModule } from './modules/imports/imports.module';
@@ -27,6 +28,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     // Va después de AuthGuardsModule: los APP_GUARD corren en el orden en que se registran
     // sus módulos, y TenantGuard necesita el usuario que deja JwtAuthGuard.
     TenantContextModule,
+    QueueModule,
     MailModule,
     TenantsModule,
     StudentsModule,

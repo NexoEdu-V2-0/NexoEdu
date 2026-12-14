@@ -14,8 +14,8 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 | Persona | Trabajo | Historias |
 |---|---|---|
-| Jorge | ADR 0015 en código, Redis/BullMQ, correo, validación de la carga | HU-77, HU-04, HU-49, HU-37 |
-| Daniel | ADR 0008, inserción todo o nada, y el back de activación, consentimiento, estudiantes (crear, listar, editar), perfil y admins del colegio | HU-38, HU-14, HU-31, HU-27, HU-28, HU-29, HU-30, HU-24 |
+| Jorge | ADR 0015 en código, correo, validación de la carga | HU-77, HU-49, HU-37 |
+| Daniel | ADR 0008, inserción todo o nada, Redis/BullMQ (HU-04, desde el 14 dic) y el back de activación, consentimiento, estudiantes (crear, listar, editar), perfil y admins del colegio | HU-38, HU-04, HU-14, HU-31, HU-27, HU-28, HU-29, HU-30, HU-24 |
 | Habith | Semáforo, plantilla, historial (toda la HU-32 es suya: base en S2, endpoint en S3), ADR de campañas, roles de BD | HU-33, HU-36, HU-32, HU-41, HU-73 |
 | Oscar | Pantallas del recorrido del estudiante (activación, consentimiento, perfil) y de admins del colegio; prueba de punta a punta | HU-14F, HU-31F, HU-30F, HU-24F |
 | José | Pantallas del admin del colegio: formulario, lista, detalle y edición de estudiantes, carga masiva | HU-27F, HU-28F, HU-29F, HU-40 |
@@ -35,7 +35,9 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 - **ADR 0014:** la carga masiva usa staging (`import_rows`), validación completa y **upsert por documento**. El ADR 0008 diseña la transacción sobre esa base.
 - **Contrato:** `PublicIdentityWriter.createStudentIdentity(tx, input): Promise<{ userId: string }>` y `createManyStudentIdentities(tx, inputs[])` que usan HU-27 y HU-38.
 
-### T2.2 — HU-04 Redis para trabajos en segundo plano (Jorge) · NEXOEDU-16 · 2 pts
+### T2.2 — HU-04 Redis para trabajos en segundo plano (Daniel) · NEXOEDU-16 · 2 pts
+
+- **Cambio de dueño (14 dic, Habith):** la hizo Daniel en el PR #108, así que la historia y sus subtareas (NEXOEDU-94, 95 y 96) pasan a su nombre. Jorge sigue con HU-49, que se monta sobre este `QueueModule`.
 
 - **Lunes 21.** Bloquea T2.3 (cola de correo).
 - **Cómo:** servicio `redis:7-alpine` en `docker-compose.yml`. `src/infrastructure/queue/`: `QueueModule` con `@nestjs/bullmq`, conexión desde `REDIS_URL`; si no hay `REDIS_URL` o no conecta en el arranque, el módulo queda en modo "sin cola" y escribe un aviso claro en el log (la API arranca igual). Helper `QueueService.isEnabled()`. Nombres de colas como constantes (`QUEUES.MAIL`, `QUEUES.IMPORTS`, `QUEUES.METRICS`, `QUEUES.REMINDERS`). En Render: crear una instancia **Key Value** (gratis) en Virginia y poner `REDIS_URL` (Habith). Documentar en `render.yaml` y `.env.example`.
@@ -186,7 +188,7 @@ Cada back entra antes o el mismo día que su pantalla. El lunes 21 se mergean lo
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 21 | HU-33 · HU-36 · base HU-32 (trabajo) | **HU-77 (PR temprano, bloquea toda migración tenant)** · HU-04 (PR) · contrato de HU-37 · HU-49 | HU-14F y HU-31F (con datos simulados) | HU-27F (con datos simulados) | **ADR 0008 (PR mañana)** · contratos de HU-14, 31, 27, 28, 29, 30 y 24 (PR) |
+| Lun 21 | HU-33 · HU-36 · base HU-32 (trabajo) | **HU-77 (PR temprano, bloquea toda migración tenant)** · contrato de HU-37 · HU-49 | HU-14F y HU-31F (con datos simulados) | HU-27F (con datos simulados) | **ADR 0008 (PR mañana)** · contratos de HU-14, 31, 27, 28, 29, 30 y 24 (PR) |
 | Mar 22 | Base HU-32 (PR) · HU-36 (PR) · revisión ADR 0007 | HU-49 (PR) · HU-37 | HU-14F · HU-31F · HU-30F (con datos simulados) | HU-27F · HU-28F | HU-14 back (PR) · HU-30 back (PR) · HU-31 back |
 | Mié 23 | HU-41 (PR) · HU-73 | HU-37 | HU-14F (PR) · HU-31F (PR) | HU-27F (PR) · HU-28F | HU-31 back (PR) · HU-27 back (PR) |
 | Jue 24 (festivo, sin PR) | HU-73 | HU-37 | HU-30F · HU-24F | HU-28F · HU-29F | HU-24, HU-28 y HU-29 back |

@@ -3,11 +3,20 @@
 <assignment sprint="2" name="Estudiantes + carga masiva" person="Daniel" role="Backend" start="2026-12-21" end="2026-12-27">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-2.md (T2.1, T2.5, T2.6, T2.7, T2.8, T2.9, T2.10, T2.16, T2.14)</file>
+    <file>docs/plans/sprint-2.md (T2.1, T2.2, T2.5, T2.6, T2.7, T2.8, T2.9, T2.10, T2.16, T2.14)</file>
     <file>docs/plans/contratos.md (§3.3, §6.2 filas S2, §7 StudentIdentityService/PublicIdentityWriter/StudentHistoryService)</file>
     <file>docs/context/DEBT.md punto 5</file>
   </read-first>
   <tasks>
+    <task order="0" id="T2.2" reassigned-from="Jorge" status="in-review" story="HU-04" jira="NEXOEDU-16" points="2" branch="feat/16-redis-bullmq" pr-title="feat(api): add redis and bullmq base module [NEXOEDU-16]" due="2026-12-21">
+      <steps>
+        <step>redis:7-alpine en docker-compose.yml.</step>
+        <step>src/infrastructure/queue: QueueModule con @nestjs/bullmq desde REDIS_URL; sin REDIS_URL o sin conexión al arrancar → modo sin cola con aviso claro en el log; QueueService.isEnabled(); constantes QUEUES.MAIL, IMPORTS, METRICS, REMINDERS.</step>
+        <step>REDIS_URL en .env.example, render.yaml y contratos.md §9. Pedir a Habith la instancia Key Value en Render (Virginia).</step>
+      </steps>
+      <acceptance source="Jira HU-04">Redis local; Render conecta por REDIS_URL; sin Redis la API arranca y avisa.</acceptance>
+      <handoff>Avisar a Jorge cuando se mergee: su cola de correo (HU-49) se monta sobre QueueModule.</handoff>
+    </task>
     <task order="1" id="T2.1" story="HU-38 (ADR)" jira="NEXOEDU-50" branch="docs/50-adr-public-tenant-transaction" pr-title="docs(api): add adr for public and tenant transaction [NEXOEDU-50]" due="2026-12-21 mediodía">
       <goal>Decidir y documentar cómo se crean a la vez identidad en public y estudiante en el colegio sin quedar a medias.</goal>
       <steps>
@@ -100,5 +109,5 @@
       <handoff>Avisar a José (pantalla HU-40).</handoff>
     </task>
   </tasks>
-  <do-not-touch>src/infrastructure/mail y src/infrastructure/queue (Jorge), src/modules/imports/readers y rules (Jorge), apps/web (las pantallas de tus HU son de Oscar y José).</do-not-touch>
+  <do-not-touch>src/infrastructure/mail (Jorge), src/modules/imports/readers y rules (Jorge), apps/web (las pantallas de tus HU son de Oscar y José).</do-not-touch>
 </assignment>

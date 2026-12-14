@@ -508,7 +508,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `SMTP_HOST`, `SMTP_PORT` | api | S2 | `localhost`, `1025` (Mailpit) | |
 | `BREVO_API_KEY` | api | S2 | — | Secreto |
 | `MAIL_DAILY_LIMIT` | api | S2 | `300` | |
-| `REDIS_URL` | api | S2 · HU-04 | `redis://localhost:6379` | Opcional: sin ella la API arranca y avisa |
+| `REDIS_URL` | api | S2 · HU-04 | `redis://localhost:6379` | Opcional. Acepta `redis://` y `rediss://`. Si falta o no conecta al arrancar, la API arranca sin colas y avisa. En Compose usa `redis://redis:6379`. |
 | `IMPORT_MAX_ROWS`, `IMPORT_MAX_FILE_MB` | api | S2 · HU-37 | `5000`, `5` | |
 | `ALERT_EMAIL_TO`, `ALERT_FAILED_LOGIN_THRESHOLD`, `ALERT_WINDOW_MINUTES` … | api | S3 · HU-74 | — | |
 | `METRICS_CRON` | api | S3 · HU-53 | `0 5 * * *` (hora del servidor en UTC) | |
