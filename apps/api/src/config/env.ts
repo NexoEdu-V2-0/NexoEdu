@@ -288,3 +288,8 @@ export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig
     maskRecipients: isProduction,
   };
 }
+
+/** Lee la URL opcional de Redis. Una cadena vacía deja deshabilitadas las colas. */
+export function loadRedisUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  return env.REDIS_URL?.trim() || undefined;
+}
