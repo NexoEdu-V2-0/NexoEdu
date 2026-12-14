@@ -553,7 +553,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0005 | Modelo de datos Core y tenant (ERD) | HU-05 | Jorge | S0 |
 | 0006 | Estrategia de Prisma para schemas por colegio | HU-70 | Jorge | S0 |
 | 0007 | Campañas distritales e institucionales | HU-41 | Habith | S2 (ya escrita) |
-| 0008 | Transacción de la carga masiva entre public y tenant | HU-38 | Daniel | S2 |
+| 0008 | Transacción de la carga masiva entre public y tenant | HU-38 | Daniel | S2 (aceptada el 14 dic) |
 | 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Habith | S2 (ya escrita) |
 | 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
 | 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |
