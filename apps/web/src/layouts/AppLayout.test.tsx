@@ -194,25 +194,27 @@ describe('AppLayout · marca del colegio', () => {
     expect(screen.queryByText('Alcaldía de Barranquilla')).toBeNull();
   });
 
-  it('al pulsar los datos del usuario abre la cuenta y no cierra la sesión', async () => {
+  it('al pulsar los datos del usuario abre su menú y no cierra la sesión', async () => {
     logout.mockClear();
     renderAt('/superadmin/schools');
 
     fireEvent.click(screen.getByRole('button', { name: /superadmin@nexoedu.test/ }));
 
-    const account = await screen.findByRole('dialog');
-    expect(within(account).getByText(/Superadministrador/)).toBeDefined();
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByText(/Superadministrador ·/)).toBeDefined();
+    const pending = within(menu).getByRole('menuitem', { name: /Cambiar contraseña/ });
+    expect(pending.getAttribute('aria-disabled')).toBe('true');
     expect(logout).not.toHaveBeenCalled();
   });
 
-  it('con el sidebar colapsado deja cerrar la sesión desde la cuenta', async () => {
+  it('con el sidebar colapsado deja cerrar la sesión desde el menú', async () => {
     logout.mockClear();
     renderAt('/superadmin/schools');
     fireEvent.click(screen.getByRole('button', { name: 'Contraer menú' }));
     fireEvent.click(screen.getByRole('button', { name: /superadmin@nexoedu.test/ }));
 
-    const account = await screen.findByRole('dialog');
-    fireEvent.click(within(account).getByRole('button', { name: 'Cerrar sesión' }));
+    const menu = await screen.findByRole('menu');
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Cerrar sesión' }));
 
     expect(logout).toHaveBeenCalled();
   });

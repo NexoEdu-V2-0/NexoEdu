@@ -122,7 +122,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 | `Table` y partes | `table.tsx` | Piezas de tabla; para listas usa `DataTable`. |
 | `Dialog` y partes | `dialog.tsx` | Modal accesible (foco atrapado, Escape, botón X). Se controla con `open` y `onOpenChange`. |
 | `Skeleton` | `skeleton.tsx` | Placeholder de carga. |
-| `Popover` y partes | `popover.tsx` | Panel flotante junto a un botón. |
+| `DropdownMenu` y partes | `dropdown-menu.tsx` | Menú de opciones junto a un botón, con teclado. |
 | `Drawer` y partes | `drawer.tsx` | Panel deslizable sobre el `drawer` de Base UI: se cierra al deslizar o con Escape y atrapa el foco. Tiene añadida la prop `container`. |
 | `Field` y partes, `Label`, `Separator` | `field.tsx`, `label.tsx`, `separator.tsx` | Estructura de formularios (etiqueta, ayuda, error). |
 
@@ -177,7 +177,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 |---|---|
 | `AppSidebar` | Escritorio (desde 1024 px). Se contrae; colapsado se expande con un clic en los isotipos, en un espacio vacío o en el botón del borde (aparece al pasar el cursor o con el teclado). |
 | `MobileSidebar` | Celular: panel desde la izquierda, sobre `Drawer`. |
-| `SidebarContent` | Marca, menú y usuario; lo comparten los dos anteriores. En el pie, la tarjeta abre un popover con la cuenta y el icono cierra la sesión (colapsado, se cierra desde el popover). |
+| `SidebarContent` | Marca, menú y usuario; lo comparten los dos anteriores. En el pie, la tarjeta abre el menú de la cuenta (con "Cambiar contraseña" aún sin activar) y el icono cierra la sesión; colapsado, se cierra desde el menú. |
 | `AppHeader` | Botón de menú (celular), organización, sección y un espacio `actions` para botones de la pantalla. Azul por debajo de 1024 px y blanco en escritorio. |
 
 La marca sale de la sesión: con colegio se muestra su nombre (con un ícono genérico hasta que exista su logo) y el superadmin ve la de la Alcaldía.

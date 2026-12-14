@@ -1,15 +1,16 @@
-import { LogOut, School } from 'lucide-react';
+import { KeyRound, LogOut, School, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { Button } from '@/components/ui/button';
 import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { navItemsByRole } from '@/components/layout/nav-items';
 import { cn } from '@/lib/utils';
 import type { SessionUser } from '@nexoedu/shared';
@@ -145,7 +146,7 @@ export function SidebarContent({
         })}
       </nav>
 
-      {/* Perfil: la tarjeta abre los datos de la cuenta y el icono cierra la sesión. */}
+      {/* Perfil: la tarjeta abre el menú de la cuenta y el icono cierra la sesión. */}
       <div className="border-t border-white/10 p-4">
         <div
           className={cn(
@@ -153,8 +154,8 @@ export function SidebarContent({
             collapsed && 'justify-center',
           )}
         >
-          <Popover>
-            <PopoverTrigger
+          <DropdownMenu>
+            <DropdownMenuTrigger
               render={
                 <Button
                   variant="ghost"
@@ -180,23 +181,39 @@ export function SidebarContent({
                   {roleLabel(user.role)}
                 </span>
               </span>
-            </PopoverTrigger>
-            <PopoverContent side={collapsed ? 'right' : 'top'} align="end">
-              <PopoverHeader>
-                <PopoverTitle className="break-all">{user.email}</PopoverTitle>
-                <PopoverDescription>
-                  {roleLabel(user.role)} · {organizationName}
-                </PopoverDescription>
-              </PopoverHeader>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side={collapsed ? 'right' : 'top'}
+              align="end"
+              className="w-60 bg-baq-blue-700 p-1.5 text-white ring-white/10"
+            >
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="px-2 py-1.5">
+                  <span className="block font-brand text-sm font-semibold wrap-break-word text-white">
+                    {/* Si no cabe, el correo baja de línea por la arroba. */}
+                    {user.email.split('@')[0]}@<wbr />
+                    {user.email.split('@')[1]}
+                  </span>
+                  <span className="block font-normal text-baq-blue-200">
+                    {roleLabel(user.role)} · {organizationName}
+                  </span>
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator className="bg-white/10" />
+              {/* TODO(T3.14F): activar esta opción cuando exista su pantalla. */}
+              <PendingOption icon={KeyRound} label="Cambiar contraseña" />
               {/* Colapsado no cabe el icono al lado, así que la salida va aquí. */}
               {collapsed && (
-                <Button variant="outline" onClick={onLogout}>
-                  <LogOut aria-hidden="true" />
-                  Cerrar sesión
-                </Button>
+                <>
+                  <DropdownMenuSeparator className="bg-white/10" />
+                  <DropdownMenuItem onClick={onLogout} className={menuItemClass}>
+                    <LogOut aria-hidden="true" />
+                    Cerrar sesión
+                  </DropdownMenuItem>
+                </>
               )}
-            </PopoverContent>
-          </Popover>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {!collapsed && (
             <Button
@@ -213,6 +230,21 @@ export function SidebarContent({
         </div>
       </div>
     </>
+  );
+}
+
+// El menú va en los azules del sidebar para no desentonar.
+const menuItemClass =
+  'min-h-10 gap-2.5 px-2 text-baq-blue-100 focus:bg-white/10 focus:text-white not-data-[variant=destructive]:focus:**:text-white';
+
+/** Opción que todavía no tiene pantalla: se ve, pero no se puede elegir. */
+function PendingOption({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <DropdownMenuItem disabled className={menuItemClass}>
+      <Icon aria-hidden="true" />
+      {label}
+      <span className="ml-auto text-[10px] font-semibold tracking-wide uppercase">Pronto</span>
+    </DropdownMenuItem>
   );
 }
 
