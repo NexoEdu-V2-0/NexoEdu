@@ -177,7 +177,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 | `AppSidebar` | Escritorio (desde 1024 px). Se contrae; colapsado se expande con un clic en los isotipos, en un espacio vacío o en el botón del borde (aparece al pasar el cursor o con el teclado). |
 | `MobileSidebar` | Celular: panel desde la izquierda, sobre `Drawer`. |
 | `SidebarContent` | Marca, menú y usuario; lo comparten los dos anteriores. |
-| `AppHeader` | Botón de menú (celular), organización, sección y un espacio `actions` para botones de la pantalla. |
+| `AppHeader` | Botón de menú (celular), organización, sección y un espacio `actions` para botones de la pantalla. Azul por debajo de 1024 px y blanco en escritorio. |
 
 El menú de cada rol sale de `nav-items.ts`; el nombre de la sección en la cabecera también.
 

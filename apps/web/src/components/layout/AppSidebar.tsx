@@ -50,7 +50,7 @@ export function AppSidebar({
       ref={asideRef}
       className={cn(
         'group/sidebar z-20 w-72 shrink-0 flex-col bg-baq-blue-600 text-white transition-all duration-200 select-none',
-        '[&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-baq-yellow-400 [&_:focus-visible]:outline-solid',
+        '[&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-baq-green-300 [&_:focus-visible]:outline-solid',
         preview ? 'relative flex' : 'sticky top-0 hidden h-dvh lg:flex',
         collapsed && 'w-20 cursor-pointer',
       )}

@@ -22,7 +22,7 @@ export function MobileSidebar({ open, onOpenChange, container, ...content }: Mob
     <Drawer open={open} onOpenChange={onOpenChange} modal={!container}>
       <DrawerContent
         container={container}
-        className="overflow-y-auto [&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-baq-yellow-400 [&_:focus-visible]:outline-solid"
+        className="overflow-y-auto [&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-baq-green-300 [&_:focus-visible]:outline-solid"
       >
         <DrawerTitle className="sr-only">Menú</DrawerTitle>
         <SidebarContent

@@ -21,6 +21,8 @@ type AppHeaderProps = {
 /**
  * Cabecera de las páginas privadas: botón de menú (solo en celular), miga de pan
  * y acciones. Va encima del contenido, al lado del sidebar.
+ *
+ * En el celular es azul, porque allí no se ve el sidebar y la pantalla quedaba toda blanca.
  */
 export function AppHeader({
   institutionLabel,
@@ -33,8 +35,9 @@ export function AppHeader({
   return (
     <header
       className={cn(
-        'sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-white/95 px-4 backdrop-blur-xs',
-        !mobilePreview && 'sm:px-8',
+        'sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-3 bg-baq-blue-600 px-4 text-white',
+        !mobilePreview &&
+          'sm:px-8 lg:border-b lg:border-border-subtle lg:bg-white/95 lg:text-baq-blue-600 lg:backdrop-blur-xs',
       )}
     >
       <div className="flex min-w-0 items-center gap-3">
@@ -43,7 +46,7 @@ export function AppHeader({
           size="icon"
           // Se ve pequeño, pero el `after` deja un área de toque de 44 px.
           className={cn(
-            'relative -ml-1 size-9 text-baq-blue-600 after:absolute after:-inset-1 hover:bg-transparent aria-expanded:bg-transparent',
+            'relative -ml-1 size-9 text-white after:absolute after:-inset-1 hover:bg-transparent hover:text-white focus-visible:border-baq-green-300 focus-visible:ring-baq-green-300 aria-expanded:bg-transparent aria-expanded:text-white',
             !mobilePreview && 'lg:hidden',
           )}
           aria-label="Abrir menú"
@@ -56,19 +59,22 @@ export function AppHeader({
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <span
             className={cn(
-              'hidden truncate font-brand text-xs font-semibold tracking-wide text-baq-green-600 uppercase',
-              !mobilePreview && 'sm:inline',
+              'hidden truncate font-brand text-xs font-semibold tracking-wide text-baq-green-300 uppercase',
+              !mobilePreview && 'sm:inline lg:text-baq-green-600',
             )}
           >
             {institutionLabel}
           </span>
           <span
-            className={cn('hidden text-border-strong', !mobilePreview && 'sm:inline')}
+            className={cn(
+              'hidden text-baq-blue-300',
+              !mobilePreview && 'sm:inline lg:text-border-strong',
+            )}
             aria-hidden="true"
           >
             /
           </span>
-          <span className="truncate font-brand font-bold text-baq-blue-600">{sectionLabel}</span>
+          <span className="truncate font-brand font-bold">{sectionLabel}</span>
         </div>
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2.5">{actions}</div>}

@@ -121,14 +121,14 @@ export function SidebarContent({
                 <>
                   <span
                     className={cn(
-                      'absolute bottom-2 left-0 top-2 w-1 rounded-r-full bg-baq-yellow-400',
+                      'absolute bottom-2 left-0 top-2 w-1 rounded-r-full bg-baq-green-400',
                       !isActive && 'hidden',
                     )}
                   />
                   <Icon
                     className={cn(
                       'h-5 w-5 shrink-0',
-                      isActive ? 'text-baq-yellow-400' : 'text-baq-blue-300 group-hover:text-white',
+                      isActive ? 'text-baq-green-400' : 'text-baq-blue-300 group-hover:text-white',
                     )}
                   />
                   {/* Colapsado se oculta a la vista, pero el enlace conserva su nombre. */}
