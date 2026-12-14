@@ -18,7 +18,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 | Daniel | ADR 0008, inserción todo o nada, Redis/BullMQ (HU-04, desde el 14 dic) y el back de activación, consentimiento, estudiantes (crear, listar, editar), perfil y admins del colegio | HU-38, HU-04, HU-14, HU-31, HU-27, HU-28, HU-29, HU-30, HU-24 |
 | Habith | Semáforo, plantilla, historial (toda la HU-32 es suya: base en S2, endpoint en S3), ADR de campañas, roles de BD | HU-33, HU-36, HU-32, HU-41, HU-73 |
 | Oscar | Pantallas del recorrido del estudiante (activación, consentimiento, perfil) y de admins del colegio; prueba de punta a punta | HU-14F, HU-31F, HU-30F, HU-24F |
-| José | Pantallas del admin del colegio: formulario, lista, detalle y edición de estudiantes, carga masiva | HU-27F, HU-28F, HU-29F, HU-40 |
+| José | Rediseño institucional del layout (HU-78, desde el 14 dic) y pantallas del admin del colegio: formulario, lista, detalle y edición de estudiantes, carga masiva | HU-78, HU-27F, HU-28F, HU-29F, HU-40 |
 
 ## Tareas
 
@@ -196,6 +196,14 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Cómo:** `apps/api/prisma/sql/roles.sql` parametrizado con variables de `psql` (`:runtime_password`, `:migrator_role`), solo SQL estándar: `nexoedu_runtime` (CONNECT, USAGE y CRUD en `public` y en cada `tenant_*`, sin DDL; solo `INSERT, SELECT` en `audit_logs` y `consent_records`), `nexoedu_backup` (solo lectura para `pg_dump`). El migrador es `postgres` en Supabase y `nexoedu_migrator` (dueño de los schemas) en la Alcaldía. `ALTER DEFAULT PRIVILEGES FOR ROLE <migrador>` para tablas nuevas. El provisioning (código de Jorge; Habith lo hace y Jorge revisa el PR) agrega el paso `grantRuntimeAccess` (`GRANT USAGE ON SCHEMA "<schema>" TO nexoedu_runtime`), y el script tiene un bloque que lo aplica a los colegios existentes. Pruebas e2e conectando como runtime: `CREATE TABLE`, `DROP SCHEMA` y `UPDATE audit_logs` fallan. ADR 0009. Cambiar `DATABASE_URL` de Render al rol runtime (usuario con el formato de Supavisor `nexoedu_runtime.<ref>`) y verificar `/health`.
 
+### T2.19 — HU-78 Rediseño institucional del layout (José) · NEXOEDU-412 · 2 pts
+
+- **Historia nueva (14 dic, Habith):** José volvió y rediseñó el layout con la identidad de la Alcaldía (PR #110). HU-59 (NEXOEDU-71) sigue cerrada a nombre de Oscar en S1; esto es una mejora aparte, con historia y subtareas (NEXOEDU-413 y 414) de José.
+- **Antes del lunes 21**, para que las pantallas de S2 se monten ya sobre el layout nuevo. Mientras no entre, nadie más toca `src/layouts/` ni `src/components/layout/`.
+- **Cómo:** `components/layout/`: `AppShell`, `AppSidebar` (escritorio), `MobileSidebar` (drawer en 360 px), `AppHeader` (nombre del colegio y logos de la Alcaldía) y `SidebarContent`. El menú sigue saliendo de `nav-items.ts` (`navItemsByRole`); rutas, sesión y `RequireAuth` no cambian. El **menú de usuario** (nombre, rol y "Cerrar sesión") pasa del header al pie de la barra lateral; ahí mismo va "Cambiar contraseña" en S3 (T3.14F). El botón `accent` pasa a verde 600 por contraste AA.
+- **Antes de mergear:** rama al día con `develop`; SVG de los logos optimizados (hoy pesan ~86 KB cada uno); si el código pasa de ~400 líneas, se divide (primero el shell, luego logos y vitrina del design system). El PR no edita `sprint-1.md` ni `contratos.md`: eso ya lo hace este cambio de plan.
+- **Hecho cuando:** pruebas de `AppLayout` y `DesignSystemPage` en verde y el layout funciona en 360 px, 768 px y escritorio para los tres roles.
+
 ## Calendario y orden de merge
 
 Cada back entra antes o el mismo día que su pantalla. El lunes 21 se mergean los PR pequeños de contrato (tipos en `@nexoedu/shared` y fila en `contratos.md`) de cada HU de back.
@@ -210,16 +218,17 @@ Cada back entra antes o el mismo día que su pantalla. El lunes 21 se mergean lo
 | Sáb 26 | HU-73 (PR) | HU-37 (PR) | HU-30F (PR) · HU-24F (PR) | HU-28F y HU-29F (PR) · HU-40 | HU-28, HU-29 y HU-24 back (PR, en la mañana) · HU-38 |
 | Dom 27 | Review + retro + release | Correcciones | Prueba de punta a punta | HU-40 (PR) | HU-38 (PR) |
 
-Orden de merge: **T2.0 → T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.10 → T2.5F → T2.6 → T2.17 → T2.6F → T2.7 → T2.7F → T2.8 → T2.9 → T2.16 → T2.10F → T2.16F → T2.8F → T2.9F → T2.13 → T2.18 → T2.14 → T2.15.**
+Orden de merge: **T2.19 (antes del lunes 21) → T2.0 → T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.10 → T2.5F → T2.6 → T2.17 → T2.6F → T2.7 → T2.7F → T2.8 → T2.9 → T2.16 → T2.10F → T2.16F → T2.8F → T2.9F → T2.13 → T2.18 → T2.14 → T2.15.**
 
 ## HU que tocan código de otros
 
-Cada HU tiene un solo dueño, pero estas dos usan o modifican código de otra persona. Se maneja así:
+Cada HU tiene un solo dueño, pero estas usan o modifican código de otra persona. Se maneja así:
 
 | HU | Dueño | Toca código de | Cómo se maneja |
 |---|---|---|---|
 | HU-73 Roles de BD | Habith | El provisioning de Jorge (`grantRuntimeAccess`) | Habith lo hace y Jorge revisa el PR. |
 | HU-38 Todo o nada | Daniel | Las reglas y el staging de HU-37 (Jorge) | Se respeta el orden de merge; si HU-37 se atrasa, HU-38 se prueba con un lote `VALID` armado a mano. |
+| HU-78 Layout institucional | José | El layout de HU-59 (Oscar, S1) | Oscar revisa el PR. Desde que entre, el layout es de José; las demás pantallas solo agregan entradas en `nav-items.ts`. |
 
 ## Prueba de punta a punta del sprint (domingo 27, en Vercel + Render + Brevo)
 

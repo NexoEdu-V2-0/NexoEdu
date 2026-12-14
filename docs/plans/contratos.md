@@ -127,7 +127,7 @@ apps/web/
     ├── pages/ConsentPage.tsx         [S2 · HU-31]
     ├── pages/DesignSystemPage.tsx    # vitrina de componentes, ruta /design-system [S0 · HU-58]
     ├── components/ui/                # componentes base (shadcn/ui adaptados) [S0]
-    ├── components/layout/            # sidebar, header, campana [S1/S3]
+    ├── components/layout/            # nav-items [S1 · HU-59]; AppShell, AppSidebar, MobileSidebar, AppHeader, SidebarContent [S2 · HU-78]; campana [S3]
     ├── features/<dominio>/           # api.ts (hooks TanStack Query), componentes del dominio
     ├── lib/api/client.ts             # apiFetch [S1 · HU-60]
     └── lib/auth/session.tsx          # SessionProvider (token en memoria) [S1 · HU-13]
