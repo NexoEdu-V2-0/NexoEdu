@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ErrorCode } from '@nexoedu/shared';
 import { createHash, randomBytes } from 'node:crypto';
 import type { OneTimeTokenPurpose } from '../../generated/core/client';
+import { invalidActivationLink } from './activation-errors';
 import { OneTimeTokenRepository } from './one-time-token.repository';
 
 /** El enlace de activación vale 72 horas (sprint-1, T1.8). */
@@ -34,7 +35,14 @@ export class OneTimeTokenService {
   async issue(userId: string, purpose: OneTimeTokenPurpose, ttlMs: number): Promise<string> {
     // 32 bytes aleatorios en base64url: cabe en una URL sin escapar nada.
     const token = randomBytes(32).toString('base64url');
-    await this.repository.replace(userId, purpose, hashToken(token), new Date(Date.now() + ttlMs));
+    const replaced = await this.repository.replace(
+      userId,
+      purpose,
+      hashToken(token),
+      new Date(Date.now() + ttlMs),
+      purpose === 'ACTIVATION' ? 'PENDING_ACTIVATION' : undefined,
+    );
+    if (!replaced) throw invalidActivationLink();
     return token;
   }
 

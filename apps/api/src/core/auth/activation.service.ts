@@ -1,0 +1,120 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ErrorCode,
+  Role,
+  type ActivateAccountRequest,
+  type ActivationInfoResponse,
+} from '@nexoedu/shared';
+import { RequestContext, runWithRequestContext } from '../../common/context/request-context';
+import { loadMailConfig } from '../../config/env';
+import { MailService } from '../../infrastructure/mail/mail.service';
+import { AuditService } from '../audit/audit.service';
+import { UsersRepository } from '../users/users.repository';
+import { invalidActivationLink } from './activation-errors';
+import { isMinorOn } from './activation.rules';
+import { AuthService } from './auth.service';
+import { OneTimeTokenRepository } from './one-time-token.repository';
+import { ACTIVATION_TOKEN_TTL_MS, OneTimeTokenService, hashToken } from './one-time-token.service';
+import { PasswordHasher } from './password-hasher';
+import { ActivationStudentRepository } from './activation-student.repository';
+
+const bogotaDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Bogota',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Consulta y activa cuentas a partir de una invitación vigente. */
+@Injectable()
+export class ActivationService {
+  constructor(
+    private readonly invitations: OneTimeTokenRepository,
+    private readonly users: UsersRepository,
+    private readonly students: ActivationStudentRepository,
+    private readonly passwords: PasswordHasher,
+    private readonly auth: AuthService,
+    private readonly tokens: OneTimeTokenService,
+    private readonly mail: MailService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** Devuelve los datos del formulario o lanza 410 si la invitación perdió vigencia. */
+  async inspect(token: string): Promise<ActivationInfoResponse> {
+    const { account, membership } = await this.resolveInvitation(token);
+    let requiresGuardianConsent = false;
+    if (membership.role === Role.STUDENT) {
+      const birthDate = await runWithRequestContext(
+        {
+          ...RequestContext.get(),
+          tenant: {
+            id: membership.tenant.id,
+            schemaName: membership.tenant.schemaName,
+            accessMode: 'NORMAL',
+          },
+        },
+        () => this.students.findBirthDate(account.id),
+      );
+      if (!birthDate) throw invalidActivationLink();
+
+      requiresGuardianConsent = isMinorOn(
+        birthDate.toISOString().slice(0, 10),
+        bogotaDate.format(new Date()),
+      );
+    }
+    return { email: account.email, requiresGuardianConsent };
+  }
+
+  /** Activa la cuenta una sola vez y devuelve la sesión que se entregará al navegador. */
+  async activate(input: ActivateAccountRequest, userAgent?: string) {
+    const { account, tokenHash } = await this.resolveInvitation(input.token);
+    const activated = await this.invitations.activateAccount(
+      account.id,
+      tokenHash,
+      await this.passwords.hash(input.password),
+    );
+    if (!activated) throw invalidActivationLink();
+    return this.auth.openActivatedSession(account.id, userAgent);
+  }
+
+  /**
+   * Reenvía la invitación de un estudiante pendiente del colegio de la petición.
+   * @throws 404 si la cuenta no tiene una membresía de estudiante en ese colegio.
+   * @throws 410 si la cuenta ya no está pendiente de activación.
+   */
+  async resendStudentInvitation(userId: string): Promise<void> {
+    const { id: tenantId } = RequestContext.getTenantOrThrow();
+    const membership = await this.users.findActiveMembershipWithTenant(userId);
+    const account = await this.users.findById(userId);
+    if (!account || membership?.role !== Role.STUDENT || membership.tenant.id !== tenantId) {
+      throw new NotFoundException({
+        code: ErrorCode.NOT_FOUND,
+        message: 'No encontramos ese estudiante.',
+      });
+    }
+
+    const token = await this.tokens.issue(account.id, 'ACTIVATION', ACTIVATION_TOKEN_TTL_MS);
+    await this.mail.send({
+      to: account.email,
+      template: 'STUDENT_INVITATION',
+      data: {
+        schoolName: membership.tenant.name,
+        activationUrl: `${loadMailConfig().webBaseUrl}/activate/${token}`,
+      },
+    });
+    await this.audit.log({ action: 'STUDENT_INVITED', entityType: 'user', entityId: account.id });
+  }
+
+  private async resolveInvitation(token: string) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw invalidActivationLink();
+
+    const tokenHash = hashToken(token);
+    const invitation = await this.invitations.findActivationAccount(tokenHash);
+    if (!invitation) throw invalidActivationLink();
+
+    const account = invitation.user;
+    const membership = await this.users.findActiveMembershipWithTenant(account.id);
+    if (membership?.tenant.status !== 'ACTIVE') throw invalidActivationLink();
+    return { account, membership, tokenHash };
+  }
+}

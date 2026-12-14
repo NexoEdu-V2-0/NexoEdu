@@ -1,7 +1,19 @@
-import { Body, Controller, Get, Headers, HttpCode, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  Param,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import {
   ApiCookieAuth,
   ApiHeader,
+  ApiGoneResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -9,15 +21,17 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { LoginResponse, SessionUser } from '@nexoedu/shared';
+import type { ActivationInfoResponse, LoginResponse, SessionUser } from '@nexoedu/shared';
 import type { Request, Response } from 'express';
 import {
   CurrentUser,
   type AuthenticatedUser,
 } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
-import { LoginThrottle } from '../../common/throttle/throttle.decorators';
+import { LoginThrottle, SensitiveThrottle } from '../../common/throttle/throttle.decorators';
 import { refreshCookieName, refreshCookieOptions } from '../../config/cookie';
+import { ActivationService } from './activation.service';
+import { ActivateAccountDto, ActivationInfoDto } from './dto/activation.dto';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { LoginResponseDto, SessionUserDto } from './dto/session.dto';
@@ -37,6 +51,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly tokens: TokenService,
+    private readonly activation: ActivationService,
   ) {}
 
   /** Devuelve la identidad y pone la cookie de renovación. Lanza 401 para credenciales inválidas. */
@@ -55,6 +70,35 @@ export class AuthController {
   ): Promise<LoginResponse> {
     const session = await this.auth.login(input, userAgent);
     return this.sendSession(res, session);
+  }
+
+  /** Consulta una invitación sin consumirla. Lanza 410 si dejó de ser válida. */
+  @Public()
+  @SensitiveThrottle()
+  @Get('auth/activation/:token')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Consultar la invitación de activación' })
+  @ApiOkResponse({ type: ActivationInfoDto })
+  @ApiGoneResponse({ description: 'La invitación ya no es válida.' })
+  inspectActivation(@Param('token') token: string): Promise<ActivationInfoResponse> {
+    return this.activation.inspect(token);
+  }
+
+  /** Activa la cuenta y entrega la sesión con su cookie de renovación. */
+  @Public()
+  @SensitiveThrottle()
+  @Post('auth/activate')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Activar la cuenta invitada' })
+  @ApiOkResponse({ type: LoginResponseDto, headers: cookieHeader })
+  @ApiGoneResponse({ description: 'La invitación ya no es válida.' })
+  async activate(
+    @Body() input: ActivateAccountDto,
+    @Headers('user-agent') userAgent: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginResponse> {
+    return this.sendSession(res, await this.activation.activate(input, userAgent));
   }
 
   /** Entrega un nuevo acceso y rota la cookie. Lanza 401 si la renovación falla. */

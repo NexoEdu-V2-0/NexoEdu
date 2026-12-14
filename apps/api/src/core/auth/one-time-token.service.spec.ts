@@ -4,7 +4,7 @@ import { hashToken, OneTimeTokenService } from './one-time-token.service';
 
 function setup() {
   const repository = {
-    replace: vi.fn().mockResolvedValue(undefined),
+    replace: vi.fn().mockResolvedValue(true),
     markUsed: vi.fn(),
     hasValid: vi.fn(),
     closeAll: vi.fn(),
@@ -41,6 +41,14 @@ describe('OneTimeTokenService', () => {
     const expiresAt = repository.replace.mock.calls[0]?.[3] as Date;
     expect(expiresAt.getTime() - before).toBeGreaterThanOrEqual(60_000);
     expect(expiresAt.getTime() - before).toBeLessThan(65_000);
+  });
+
+  it('devuelve 410 si la cuenta dejó de admitir una invitación', async () => {
+    const { service, repository } = setup();
+    repository.replace.mockResolvedValue(false);
+    await expect(service.issue('u-1', 'ACTIVATION', 1000)).rejects.toMatchObject({
+      status: 410,
+    });
   });
 
   it('consume busca por hash y devuelve el usuario', async () => {

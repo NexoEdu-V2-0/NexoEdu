@@ -6,6 +6,7 @@ import { ErrorCode, type ApiErrorBody } from '@nexoedu/shared';
 /** Mensaje genérico en español para cada código, cuando el error no trae uno propio. */
 const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   VALIDATION_FAILED: 'La solicitud no es válida.',
+  TOKEN_EXPIRED_OR_USED: 'El enlace no es válido o ya venció.',
   INVALID_CREDENTIALS: 'Correo o contraseña incorrectos.',
   UNAUTHORIZED: 'Debes iniciar sesión.',
   FORBIDDEN: 'No tienes permiso para hacer esto.',
@@ -87,7 +88,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const body = this.toBody(exception, correlationId);
     if (body.statusCode >= 500) {
       const detail = exception instanceof Error ? exception.stack : String(exception);
-      this.logger.error(`[${correlationId}] ${request.method} ${request.url}: ${detail}`);
+      this.logger.error(
+        `[${correlationId}] ${request.method} ${request.route?.path ?? '<ruta sin resolver>'}: ${detail}`,
+      );
     }
     response.status(body.statusCode).json(body);
   }

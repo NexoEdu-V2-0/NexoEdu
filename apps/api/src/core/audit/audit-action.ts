@@ -10,6 +10,7 @@ export type AuditAction =
   | 'AUTH_REFRESH_REUSE'
   | 'TENANT_CREATED'
   | 'ADMIN_INVITED'
+  | 'STUDENT_INVITED'
   | 'CROSS_TENANT_DENIED';
 
 /** Lo que recibe `AuditService.log()`. Actor, IP y correlationId salen del contexto. */
