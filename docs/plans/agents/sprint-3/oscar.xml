@@ -30,7 +30,7 @@
     <task order="4" id="T3.14F" story="HU-15F" jira="NEXOEDU-358" points="1" branch="feat/358-password-recovery-pages" pr-title="feat(web): add password recovery and change pages [NEXOEDU-358]" due="2026-12-31">
       <depends-on>T3.14 (Daniel, miércoles 30); antes, datos simulados con TODO(T3.14).</depends-on>
       <steps>
-        <step>/forgot-password (mismo mensaje siempre: "Si el correo existe, te enviamos un enlace"), /reset-password/:token (contraseña dos veces, mínimo 10) y "Cambiar contraseña" en el menú de usuario (pide la actual).</step>
+        <step>/forgot-password (mismo mensaje siempre: "Si el correo existe, te enviamos un enlace"), /reset-password/:token (contraseña dos veces, mínimo 10) y "Cambiar contraseña" en el menú de usuario, que desde HU-78 está en el pie de la barra lateral (SidebarContent) (pide la actual).</step>
       </steps>
       <acceptance source="Jira HU-15">El mensaje de recuperación es el mismo exista o no el correo; cambiar la contraseña pide la actual; mínimo 10 caracteres.</acceptance>
     </task>
