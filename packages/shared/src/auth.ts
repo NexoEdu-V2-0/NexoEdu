@@ -38,3 +38,15 @@ export interface LoginResponse {
   expiresIn: number;
   user: SessionUser;
 }
+
+/** Datos que muestra la pantalla después de validar el enlace de activación. */
+export interface ActivationInfoResponse {
+  email: string;
+  requiresGuardianConsent: boolean;
+}
+
+/** Credenciales enviadas para activar la cuenta y abrir una sesión. */
+export interface ActivateAccountRequest {
+  token: string;
+  password: string;
+}
