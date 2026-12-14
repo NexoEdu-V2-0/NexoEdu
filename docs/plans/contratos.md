@@ -397,8 +397,8 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-23 | `GET /tenants/:id` | SA | → `TenantDetail` (ver §2.3) |
 | S3 · HU-25 | `PATCH /tenants/:id` | SA | `UpdateTenantRequest {name?, neighborhoodId?, address?, phone?, email?, website?, latitude?, longitude?}` → `TenantDetail`. No se pueden cambiar `daneCode`, `slug`, `schemaName` ni `status`. |
 | S3 · HU-25 | `POST /tenants/:id/deactivate` · `POST /tenants/:id/activate` | SA | → `TenantSummary`. Al desactivar, se revocan las sesiones de sus usuarios y los datos se conservan. |
-| S2 · HU-14 | `GET /auth/activation/:token` | P | → `{ email, requiresGuardianConsent }` o 410 |
-| S2 · HU-14 | `POST /auth/activate` | P | `{token, password}` → `LoginResponse` (entra directo) |
+| S2 · HU-14 | `GET /auth/activation/:token` | P | → `ActivationInfoResponse {email, requiresGuardianConsent}` o 410 `TOKEN_EXPIRED_OR_USED` |
+| S2 · HU-14 | `POST /auth/activate` | P | `ActivateAccountRequest {token, password}` → `LoginResponse` + cookie de renovación |
 | S2 · HU-24 | `POST /tenants/:id/admins` · `PATCH /tenants/:id/admins/:userId` · `POST /tenants/:id/admins/:userId/resend-invitation` | SA | alta, activar/desactivar, reenviar |
 | S2 · HU-27 | `POST /students` | IA, T | `CreateStudentRequest` → 201 `StudentDetail` (envía invitación) |
 | S2 · HU-28 | `GET /students` | IA, T | `PageQuery & {grade?, status?, freshness?}` → `PageResult<StudentListItem>` (egresados al final). Desde S1 · HU-20 existe una versión mínima para la suite de aislamiento: solo `page` y `pageSize`, y cada item trae `{id, firstNames, lastNames, gradeCode, status}`; HU-28 la amplía sin quitar campos |
