@@ -48,6 +48,29 @@ export class StudentsRepository {
     return student?.userId ?? null;
   }
 
+  /** Busca el perfil por usuario en el colegio de la petición. */
+  findProfileByUserId(userId: string) {
+    return this.tenants.forCurrentTenant().student.findUnique({
+      where: { userId },
+      select: {
+        ...SUMMARY_SELECT,
+        documentTypeCode: true,
+        documentNumber: true,
+        birthDate: true,
+        genderCode: true,
+        email: true,
+        phone: true,
+        address: true,
+        localityId: true,
+        neighborhoodId: true,
+        groupName: true,
+        readyToGraduate: true,
+        graduatedAt: true,
+        dataUpdatedAt: true,
+      },
+    });
+  }
+
   /** Busca un estudiante por id dentro del colegio actual; null si no está ahí. */
   findById(id: string): Promise<StudentSummary | null> {
     return this.tenants.forCurrentTenant().student.findUnique({

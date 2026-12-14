@@ -1,0 +1,48 @@
+import { ApiProperty } from '@nestjs/swagger';
+import type { StudentDetail } from '@nexoedu/shared';
+import { StudentSummaryDto } from './student-summary.dto';
+
+/** Contrato del detalle de un estudiante en Swagger. */
+export class StudentDetailDto extends StudentSummaryDto implements StudentDetail {
+  @ApiProperty()
+  documentTypeCode!: string;
+
+  @ApiProperty()
+  documentNumber!: string;
+
+  @ApiProperty({ format: 'date' })
+  birthDate!: string;
+
+  @ApiProperty()
+  genderCode!: string;
+
+  @ApiProperty({ format: 'email' })
+  email!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  phone!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  address!: string | null;
+
+  @ApiProperty()
+  localityId!: number;
+
+  @ApiProperty()
+  neighborhoodId!: number;
+
+  @ApiProperty({ type: String, nullable: true })
+  groupName!: string | null;
+
+  @ApiProperty()
+  readyToGraduate!: boolean;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  graduatedAt!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dataUpdatedAt!: string | null;
+
+  @ApiProperty({ enum: ['GREEN', 'YELLOW', 'RED'] })
+  freshness!: StudentDetail['freshness'];
+}

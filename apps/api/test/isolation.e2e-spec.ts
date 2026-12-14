@@ -8,6 +8,7 @@ import {
   OneTimeTokenService,
   hashToken,
 } from '../src/core/auth/one-time-token.service';
+import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
 import { PublicIdentityWriter } from '../src/modules/students/public-identity.writer';
@@ -323,5 +324,72 @@ describe('Transacción de identidad entre public y el colegio', () => {
     expect(await ctx.db.tenantMembership.count({ where: { userId: { in: userIds } } })).toBe(0);
     expect(await ctx.db.studentProfile.count({ where: { userId: { in: userIds } } })).toBe(0);
     expect(await db.student.count({ where: { userId: { in: userIds } } })).toBe(0);
+  });
+});
+
+describe('Perfil propio del estudiante', () => {
+  it('un egresado inicia sesión, ve solo su perfil y recibe el semáforo vigente', async () => {
+    const password = `Prueba-${randomUUID()}`;
+    const email = `perfil-${randomUUID()}@example.test`;
+    const account = await ctx.db.user.create({
+      data: {
+        email,
+        status: 'ACTIVE',
+        passwordHash: await ctx.app.get(PasswordHasher).hash(password),
+        memberships: { create: { tenantId: schoolA.id, role: 'STUDENT' } },
+      },
+    });
+    const id = await createStudent(ctx, schoolA);
+    const otherId = await createStudent(ctx, schoolB);
+    const updated = new Date();
+    await ctx.tenants.forSchema(schoolA.schemaName).student.update({
+      where: { id },
+      data: { userId: account.id, email, status: 'ALUMNI', dataUpdatedAt: updated },
+    });
+    // Aunque el UUID esté presente en dos schemas, el perfil sale de la membresía activa.
+    await ctx.tenants.forSchema(schoolB.schemaName).student.update({
+      where: { id: otherId },
+      data: { userId: account.id },
+    });
+    const authorization = await loginAs(ctx, { userId: account.id, email, password });
+
+    const profile = await ctx
+      .api()
+      .get('/me/student')
+      .query({ userId: schoolB.admin.userId, id: otherId })
+      .set('X-Tenant-Id', schoolB.id)
+      .set('Authorization', authorization)
+      .expect(200);
+
+    expect(profile.body).toMatchObject({
+      id,
+      email,
+      status: 'ALUMNI',
+      birthDate: '2012-05-10',
+      dataUpdatedAt: updated.toISOString(),
+      freshness: 'GREEN',
+      phone: null,
+      address: null,
+    });
+    expect(profile.body).not.toHaveProperty('userId');
+    expect(profile.headers['cache-control']).toBe('no-store');
+    expect(
+      await ctx.db.auditLog.findFirst({
+        where: { actorUserId: account.id, action: 'STUDENT_PROFILE_VIEWED', entityId: id },
+      }),
+    ).toMatchObject({ tenantId: schoolA.id });
+
+    await ctx.tenants.forSchema(schoolA.schemaName).student.delete({ where: { id } });
+    const missing = await ctx
+      .api()
+      .get('/me/student')
+      .set('Authorization', authorization)
+      .expect(404);
+    expect(missing.body.code).toBe('NOT_FOUND');
+  });
+
+  it('exige sesión y rol STUDENT para consultar el perfil', async () => {
+    await ctx.api().get('/me/student').expect(401);
+    await ctx.api().get('/me/student').set('Authorization', adminA).expect(403);
   });
 });
