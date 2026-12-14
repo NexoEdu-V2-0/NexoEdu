@@ -12,7 +12,8 @@ const buttonVariants = cva(
         default: 'bg-primary text-primary-foreground hover:bg-primary/80',
         // Variantes institucionales (MIV 2024): verde de acento y amarillo con texto azul,
         // que es la única combinación con buen contraste sobre ese amarillo.
-        accent: 'bg-baq-green-500 text-white hover:bg-baq-green-600',
+        // Verde 600 y no el oficial (500): con texto blanco el 500 no llega al contraste AA.
+        accent: 'bg-baq-green-600 text-white hover:bg-baq-green-700',
         highlight: 'bg-baq-yellow-400 font-semibold text-baq-blue-600 hover:bg-baq-yellow-300',
         outline:
           'border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50',

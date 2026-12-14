@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { navItemsByRole } from '@/components/layout/nav-items';
@@ -51,13 +51,100 @@ describe('AppLayout', () => {
     expect(within(menu).queryByRole('link', { name: 'Estudiantes' })).toBeNull();
   });
 
-  it('abre el menú en el celular con el botón de menú', async () => {
+  it('abre en el celular un menú con textos aunque el escritorio esté colapsado', async () => {
     renderAt('/superadmin/schools');
+    fireEvent.click(screen.getByRole('button', { name: 'Contraer menú' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
 
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('link', { name: 'Colegios' })).toBeDefined();
+    const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByRole('link', { name: 'Colegios' }).textContent).toBe('Colegios');
+  });
+
+  it.each([
+    ['Escape', (drawer: HTMLElement) => fireEvent.keyDown(drawer, { key: 'Escape' })],
+    [
+      'la X',
+      (drawer: HTMLElement) =>
+        fireEvent.click(within(drawer).getByRole('button', { name: 'Cerrar menú' })),
+    ],
+    [
+      'una entrada',
+      (drawer: HTMLElement) =>
+        fireEvent.click(within(drawer).getByRole('link', { name: 'Colegios' })),
+    ],
+  ])('cierra el menú del celular con %s', async (_label, close) => {
+    renderAt('/superadmin/schools');
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
+
+    close(await screen.findByRole('dialog'));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('usa el logo de NexoEdu y el isotipo de la organización', () => {
+    renderAt('/superadmin/schools');
+
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral de navegación' });
+    expect(within(sidebar).queryByRole('img', { name: 'Isotipo NexoEdu' })).toBeNull();
+    expect(within(sidebar).getByRole('img', { name: 'NexoEdu' }).getAttribute('src')).toContain(
+      'nexoedu-logo-negative-nobg.svg',
+    );
+    expect(
+      within(sidebar).getByRole('img', { name: 'Alcaldía de Barranquilla' }).getAttribute('src'),
+    ).toContain('alcaldia-isotipo-negative.svg');
+  });
+
+  it('muestra ambos isotipos y oculta el botón de contraer al colapsar', () => {
+    renderAt('/superadmin/schools');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Contraer menú' }));
+
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral de navegación' });
+    expect(sidebar.className).toContain('w-20');
+    expect(within(sidebar).queryByRole('button', { name: 'Contraer menú' })).toBeNull();
+    expect(within(sidebar).getByRole('button', { name: 'Expandir menú' })).toBeDefined();
+    expect(within(sidebar).getByRole('img', { name: 'Isotipo NexoEdu' })).toBeDefined();
+    expect(
+      within(sidebar).getByRole('img', { name: 'Isotipo Alcaldía de Barranquilla' }),
+    ).toBeDefined();
+  });
+
+  it('muestra el botón del borde solo al colapsar y expande al pulsarlo', () => {
+    renderAt('/superadmin/schools');
+    expect(screen.queryByRole('button', { name: 'Expandir barra lateral' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Contraer menú' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir barra lateral' }));
+
+    expect(screen.getByRole('button', { name: 'Contraer menú' })).toBeDefined();
+  });
+
+  it('expande con un clic en un espacio vacío solo si está colapsado', () => {
+    renderAt('/superadmin/schools');
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral de navegación' });
+    const emptySpace = within(sidebar).getByRole('navigation', { name: 'Menú principal' });
+
+    fireEvent.click(emptySpace);
+    expect(sidebar.className).not.toContain('w-20');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Contraer menú' }));
+    expect(sidebar.className).toContain('w-20');
+
+    fireEvent.click(emptySpace);
+    expect(sidebar.className).not.toContain('w-20');
+  });
+
+  it('colapsado conserva el nombre de los enlaces y no pierde el foco', () => {
+    renderAt('/superadmin/schools');
+    const collapse = screen.getByRole('button', { name: 'Contraer menú' });
+    collapse.focus();
+
+    fireEvent.click(collapse);
+
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral de navegación' });
+    expect(within(sidebar).getByRole('link', { name: 'Colegios' })).toBeDefined();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Expandir menú');
   });
 });
 
@@ -69,10 +156,24 @@ describe('AppLayout · cerrar sesión', () => {
   it('cierra la sesión y lleva al login', async () => {
     renderAt('/superadmin/schools');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.click(screen.getByRole('button', { name: /Cerrar sesión/ }));
 
     expect(await screen.findByText('Pantalla de login')).toBeDefined();
     expect(logout).toHaveBeenCalled();
+  });
+});
+
+describe('AppLayout · cabecera', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('muestra la organización y la sección de la ruta', () => {
+    renderAt('/superadmin/schools');
+
+    const header = screen.getByRole('banner');
+    expect(within(header).getByText('Alcaldía de Barranquilla')).toBeDefined();
+    expect(within(header).getByText('Colegios')).toBeDefined();
   });
 });
 
