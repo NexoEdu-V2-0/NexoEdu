@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { OneTimeTokenPurpose, Prisma } from '../../generated/core/client';
+import { Prisma, type OneTimeTokenPurpose, type UserStatus } from '../../generated/core/client';
 import { CorePrismaService } from '../prisma/core-prisma.service';
-import { invalidActivationLink } from './activation-errors';
 
 /** Acceso a `public.one_time_tokens`. Solo guarda y consulta hashes, nunca el token. */
 @Injectable()
@@ -11,27 +10,30 @@ export class OneTimeTokenRepository {
   /**
    * Cierra los tokens vigentes del mismo propósito y guarda el nuevo, todo en
    * una transacción: así nunca quedan dos enlaces de activación válidos.
+   * @returns Si se guardó el token con el estado de cuenta solicitado.
    */
   async replace(
     userId: string,
     purpose: OneTimeTokenPurpose,
     tokenHash: string,
     expiresAt: Date,
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+    requiredStatus?: UserStatus,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
       await this.lockUser(tx, userId);
-      if (purpose === 'ACTIVATION') {
+      if (requiredStatus) {
         const account = await tx.user.findUnique({
           where: { id: userId },
           select: { status: true },
         });
-        if (account?.status !== 'PENDING_ACTIVATION') throw invalidActivationLink();
+        if (account?.status !== requiredStatus) return false;
       }
       await tx.oneTimeToken.updateMany({
         where: { userId, purpose, usedAt: null },
         data: { usedAt: new Date() },
       });
       await tx.oneTimeToken.create({ data: { userId, purpose, tokenHash, expiresAt } });
+      return true;
     });
   }
 
@@ -47,28 +49,40 @@ export class OneTimeTokenRepository {
   }
 
   /**
-   * Activa la cuenta y consume el enlace en una sola transacción.
-   * @throws Si el enlace se invalidó o la cuenta dejó de poder activarse.
+   * Actualiza la cuenta pendiente y su token vigente en una sola transacción.
+   * @returns Si se actualizaron ambos registros.
+   * @throws Si la base falla por una causa diferente a que falte una fila elegible.
    */
-  async activateAccount(userId: string, tokenHash: string, passwordHash: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await this.lockUser(tx, userId);
-      const token = await tx.oneTimeToken.updateMany({
-        where: { ...this.activationFilter(tokenHash), userId },
-        data: { usedAt: new Date() },
+  async activateAccount(userId: string, tokenHash: string, passwordHash: string): Promise<boolean> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await this.lockUser(tx, userId);
+        const now = new Date();
+        // Si el update anidado no encuentra el token, Prisma revierte también el cambio de cuenta.
+        await tx.user.update({
+          where: {
+            id: userId,
+            status: 'PENDING_ACTIVATION',
+            memberships: { some: { status: 'ACTIVE', tenant: { status: 'ACTIVE' } } },
+          },
+          data: {
+            passwordHash,
+            status: 'ACTIVE',
+            passwordChangedAt: now,
+            oneTimeTokens: {
+              update: { where: this.activationFilter(tokenHash), data: { usedAt: now } },
+            },
+          },
+          select: { id: true },
+        });
       });
-      if (token.count !== 1) throw invalidActivationLink();
-
-      const account = await tx.user.updateMany({
-        where: {
-          id: userId,
-          status: 'PENDING_ACTIVATION',
-          memberships: { some: { status: 'ACTIVE', tenant: { status: 'ACTIVE' } } },
-        },
-        data: { passwordHash, status: 'ACTIVE', passwordChangedAt: new Date() },
-      });
-      if (account.count !== 1) throw invalidActivationLink();
-    });
+      return true;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        return false;
+      }
+      throw error;
+    }
   }
 
   private activationFilter(tokenHash: string) {

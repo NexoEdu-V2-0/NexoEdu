@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Role } from '@nexoedu/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { OneTimeTokenRepository } from '../src/core/auth/one-time-token.repository';
 import {
   ACTIVATION_TOKEN_TTL_MS,
   OneTimeTokenService,
+  hashToken,
 } from '../src/core/auth/one-time-token.service';
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
@@ -245,6 +247,14 @@ describe('Activación de estudiantes', () => {
     const token = new URL(activationUrl).pathname.split('/').at(-1);
     const invalid = await ctx.api().get(`/auth/activation/${previous}`).expect(410);
     expect(invalid.body.code).toBe('TOKEN_EXPIRED_OR_USED');
+    const invitations = ctx.app.get(OneTimeTokenRepository);
+    await expect(
+      invitations.activateAccount(account.id, hashToken(previous), 'hash-de-prueba'),
+    ).resolves.toBe(false);
+    expect(await ctx.db.user.findUnique({ where: { id: account.id } })).toMatchObject({
+      status: 'PENDING_ACTIVATION',
+      passwordHash: null,
+    });
     const info = await ctx.api().get(`/auth/activation/${token}`).expect(200);
     expect(info.body).toEqual({ email, requiresGuardianConsent: true });
     await ctx.api().post('/auth/activate').send({ token, password: 'corta' }).expect(400);

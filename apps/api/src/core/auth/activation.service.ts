@@ -11,6 +11,7 @@ import { MailService } from '../../infrastructure/mail/mail.service';
 import { AuditService } from '../audit/audit.service';
 import { UsersRepository } from '../users/users.repository';
 import { invalidActivationLink } from './activation-errors';
+import { isMinorOn } from './activation.rules';
 import { AuthService } from './auth.service';
 import { OneTimeTokenRepository } from './one-time-token.repository';
 import { ACTIVATION_TOKEN_TTL_MS, OneTimeTokenService, hashToken } from './one-time-token.service';
@@ -56,10 +57,10 @@ export class ActivationService {
       );
       if (!birthDate) throw invalidActivationLink();
 
-      const today = bogotaDate.format(new Date());
-      const birth = birthDate.toISOString().slice(0, 10);
-      const years = Number(today.slice(0, 4)) - Number(birth.slice(0, 4));
-      requiresGuardianConsent = years < 18 || (years === 18 && today.slice(5) < birth.slice(5));
+      requiresGuardianConsent = isMinorOn(
+        birthDate.toISOString().slice(0, 10),
+        bogotaDate.format(new Date()),
+      );
     }
     return { email: account.email, requiresGuardianConsent };
   }
@@ -67,11 +68,12 @@ export class ActivationService {
   /** Activa la cuenta una sola vez y devuelve la sesión que se entregará al navegador. */
   async activate(input: ActivateAccountRequest, userAgent?: string) {
     const { account, tokenHash } = await this.resolveInvitation(input.token);
-    await this.invitations.activateAccount(
+    const activated = await this.invitations.activateAccount(
       account.id,
       tokenHash,
       await this.passwords.hash(input.password),
     );
+    if (!activated) throw invalidActivationLink();
     return this.auth.openActivatedSession(account.id, userAgent);
   }
 
