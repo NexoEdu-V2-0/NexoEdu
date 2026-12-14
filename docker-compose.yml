@@ -24,6 +24,14 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redis-data:/data
+
   # Paso aparte: migraciones Core, seed de catálogos y migraciones de cada colegio
   # (scripts/migrate-all.sh), y termina. La API espera a que acabe bien.
   migrate:
@@ -51,6 +59,7 @@ services:
       # Desde HU-22 la API crea y migra el schema de cada colegio nuevo.
       DIRECT_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
       CORS_ORIGINS: http://localhost:3000
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       MAIL_PROVIDER: console
       WEB_BASE_URL: http://localhost:3000
     ports:
@@ -73,3 +82,4 @@ services:
 
 volumes:
   db-data:
+  redis-data:
