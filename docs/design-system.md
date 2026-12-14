@@ -32,6 +32,8 @@
 ### Assets disponibles (`apps/web/public/`)
 
 - `branding/alcaldia/alcaldia-isotipo-negative.svg`: isotipo de la Alcaldía en negativo, para el sidebar.
+- `branding/alcaldia/alcaldia-isotipo.svg`: isotipo de la Alcaldía a color.
+- `branding/alcaldia/alcaldia-logo-horizontal.svg` y `alcaldia-logo-horizontal-negative.svg`: logo horizontal de la Alcaldía, a color y en negativo.
 - `favicon.svg`: favicon (derivado del asset de ícono entregado).
 - `nexoedu-logo-color.svg`: logo horizontal color (con fondo original del SVG).
 - `nexoedu-logo-color-nobg.svg`: logo horizontal color, sin fondo.
