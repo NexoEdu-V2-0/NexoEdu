@@ -15,14 +15,16 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 | Daniel (backend) | HU-10, HU-11, HU-18, HU-23 (back) | 5+3+5+1 |
 | Jorge (datos + apoyo backend) | HU-08, HU-12, HU-19, HU-22 (back), HU-20 | 8+3+5+6+5 |
 | Habith (SM + datos) | HU-52, HU-71, HU-72 | 3+2+2 |
-| Oscar (datos + apoyo frontend) | HU-60, HU-22 (front), HU-59, HU-13, HU-23 (front) | 3+2+3+3+2 |
-| José (frontend) | — (sus historias pasaron a Oscar el 11 dic) | 0 |
+| Oscar (datos + apoyo frontend) | HU-60, HU-22 (front), HU-13, HU-23 (front) | 3+2+3+2 |
+| José (frontend) | HU-59 (volvió a él el 14 dic) | 3 |
 
 > S1 es el sprint más cargado de backend y solo Daniel y Jorge hacen backend. Por eso el front de HU-22 pasa a Oscar, HU-72 (documento de amenazas) a Habith, y José y Oscar adelantan pantallas con datos simulados contra los contratos.
 >
 > **Cambio del 11 dic (Habith):** José está incapacitado y no alcanza a arrancar el sprint, así que HU-59, HU-13 y el front de HU-23 pasan a Oscar. Oscar ya entregó HU-60 (#40), por eso tiene margen. Todo el front de S1 queda en sus manos.
 >
 > **Cambio del 12 dic (Habith):** el back de HU-22 (T1.8) lo hizo Jorge (#74), no Daniel, porque ya tenía el runner y la factory (T1.5 y T1.7) que el provisioning necesitaba. Jira ya lo tiene a él. Daniel se quedó con el back de HU-23 (#80).
+>
+> **Cambio del 14 dic:** José regresa y retoma HU-59: el layout que dejó Oscar se rehace con el diseño institucional (sidebar, menú móvil y cabecera).
 
 ## Tareas
 
@@ -128,9 +130,9 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
   5. Logout en el menú de usuario: `POST /api/auth/logout`, limpia sesión, va a `/login`.
 - **Hecho cuando:** los 5 criterios de HU-13 se cumplen en el preview de Vercel contra Render.
 
-### T1.11 — HU-59 Layout y navegación por rol (Oscar; era de José) · NEXOEDU-71 · 3 pts
+### T1.11 — HU-59 Layout y navegación por rol (José; la primera versión la hizo Oscar) · NEXOEDU-71 · 3 pts
 
-- **Cómo:** `src/layouts/AppLayout.tsx` (con `<Outlet />`, hijo de `RequireAuth` en `src/router.tsx`) con sidebar (escritorio) y menú desplegable (móvil), cabecera con nombre del colegio y menú de usuario, `BrandStripe`. Menú por rol en `components/layout/nav-items.ts` (un arreglo por rol, así S2–S4 solo agregan entradas). Página de inicio por rol con un `EmptyState` provisional. La ruta `/` (hoy la página de estado del esqueleto) pasa a ser solo una redirección: sin sesión a `/login`, con sesión al inicio de su rol. No hay landing pública (HU-62 descartada, `contratos.md §5`). Si el rol no coincide con la sección (`/admin/*` siendo estudiante), `src/routes/RequireRole.tsx` redirige a su inicio.
+- **Cómo:** `src/layouts/AppLayout.tsx` (con `<Outlet />`, hijo de `RequireAuth` en `src/router.tsx`) que conecta la sesión y la ruta con `components/layout/AppShell.tsx`: sidebar colapsable (escritorio), panel lateral (móvil) y cabecera con la organización y la sección. El usuario y el cierre de sesión van al pie del menú (desde el 14 dic ya no hay `BrandStripe` ni menú de usuario en la cabecera). Menú por rol en `components/layout/nav-items.ts` (un arreglo por rol, así S2–S4 solo agregan entradas). Página de inicio por rol con un `EmptyState` provisional. La ruta `/` (hoy la página de estado del esqueleto) pasa a ser solo una redirección: sin sesión a `/login`, con sesión al inicio de su rol. No hay landing pública (HU-62 descartada, `contratos.md §5`). Si el rol no coincide con la sección (`/admin/*` siendo estudiante), `src/routes/RequireRole.tsx` redirige a su inicio.
 - **Contrato:** las nuevas pantallas de S2–S4 se registran en `nav-items.ts`.
 
 ### T1.12 — HU-60 Cliente de API tipado (Oscar) · NEXOEDU-72 · 3 pts
@@ -175,7 +177,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 | T1.6 · HU-18 contexto de colegio | Daniel | T1.1 ✓, T1.4 | T1.7 (`forCurrentTenant`), T1.9 |
 | T1.7 · HU-19 cliente Prisma por colegio | Jorge | T1.5; T1.6 solo para `forCurrentTenant` | T1.8 back, `studentCount` de T1.13, T1.9 |
 | T1.8 back · HU-22 alta + provisioning | Jorge | T1.4, T1.5, T1.7, `shared/tenants.ts` ✓ | T1.9 (fixtures) |
-| T1.11 · HU-59 layout por rol | Oscar | Nada (usuario falso con `TODO(T1.10)`) | T1.10, T1.13f |
+| T1.11 · HU-59 layout por rol | José | Nada (usuario falso con `TODO(T1.10)`) | T1.10, T1.13f |
 | T1.10 · HU-13 login y sesión | Oscar | T1.12 ✓, T1.3 ✓, T1.11 | Todas las pantallas privadas |
 | T1.13 back · HU-23 lista y detalle | Daniel | T1.4; `studentCount` necesita T1.7 | T1.13f con datos reales |
 | T1.13f · HU-23 front | Oscar | T1.11, T1.10; API real cuando salga T1.13 back | Prueba de punta a punta |
