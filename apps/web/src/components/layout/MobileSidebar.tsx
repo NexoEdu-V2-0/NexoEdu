@@ -23,7 +23,7 @@ export function MobileSidebar({ open, onOpenChange, container, ...content }: Mob
       {/* Los `data-[swipe-direction=left]` quitan el borde y el redondeo que trae shadcn. */}
       <DrawerContent
         container={container}
-        className="max-w-[85%] bg-baq-blue-600 text-white [--drawer-bleed-background:var(--color-baq-blue-600)] data-[swipe-axis=x]:[--drawer-content-width:18rem] data-[swipe-axis=x]:sm:[--drawer-content-width:18rem] data-[swipe-direction=left]:rounded-r-none data-[swipe-direction=left]:border-r-0 [&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-baq-green-300 [&_:focus-visible]:outline-solid"
+        className="max-w-[85%] bg-baq-blue-600 text-white [--drawer-bleed-background:var(--color-baq-blue-600)] data-[swipe-axis=x]:[--drawer-content-width:18rem] data-[swipe-axis=x]:sm:[--drawer-content-width:18rem] data-[swipe-direction=left]:rounded-r-none data-[swipe-direction=left]:border-r-0 **:focus-visible:outline-2 **:focus-visible:-outline-offset-2 **:focus-visible:outline-baq-green-300 **:focus-visible:outline-solid"
       >
         <DrawerTitle className="sr-only">Menú</DrawerTitle>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
