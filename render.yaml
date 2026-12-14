@@ -61,6 +61,9 @@ services:
         value: '7'
       - key: COOKIE_SECURE
         value: 'true'
+      # URL interna del Key Value en Virginia. Se puede omitir para arrancar sin colas.
+      - key: REDIS_URL
+        sync: false
       # Correo (HU-22): por ahora la invitación sale en el log de Render.
       - key: MAIL_PROVIDER
         value: console
