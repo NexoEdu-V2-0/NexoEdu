@@ -4,6 +4,8 @@ import cookieParser from 'cookie-parser';
 import { loadAuthConfig } from '../../config/env';
 import { CorePrismaModule } from '../prisma/core-prisma.module';
 import { UsersRepository } from '../users/users.repository';
+import { ActivationStudentRepository } from './activation-student.repository';
+import { ActivationService } from './activation.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { OneTimeTokenRepository } from './one-time-token.repository';
@@ -39,6 +41,8 @@ import { TokenService } from './token.service';
   controllers: [AuthController],
   providers: [
     AuthService,
+    ActivationService,
+    ActivationStudentRepository,
     PasswordHasher,
     RefreshTokenRepository,
     TokenService,
@@ -46,7 +50,7 @@ import { TokenService } from './token.service';
     OneTimeTokenService,
     OneTimeTokenRepository,
   ],
-  exports: [AuthService, PasswordHasher, TokenService, OneTimeTokenService],
+  exports: [AuthService, ActivationService, PasswordHasher, TokenService, OneTimeTokenService],
 })
 export class AuthModule implements NestModule {
   /** Lee la cookie en la ruta que renueva la sesión. */

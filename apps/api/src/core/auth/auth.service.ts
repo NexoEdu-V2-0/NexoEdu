@@ -31,6 +31,17 @@ export class AuthService {
       throw invalidCredentials();
     }
 
+    return this.openSession(user, userAgent);
+  }
+
+  /** Abre la sesión de la cuenta que el flujo de activación acaba de habilitar. */
+  async openActivatedSession(userId: string, userAgent?: string) {
+    const user = await this.resolveUser(await this.users.findById(userId));
+    if (!user) throw invalidSession();
+    return this.openSession(user, userAgent);
+  }
+
+  private async openSession(user: SessionUser, userAgent?: string) {
     const sessionId = randomUUID();
     const { value, ...refresh } = this.tokens.createRefreshToken();
     await this.refreshTokens.create(user.id, sessionId, {

@@ -39,6 +39,15 @@ export class StudentsRepository {
     return { items, total };
   }
 
+  /** Busca el usuario vinculado al estudiante en el colegio actual. */
+  async findUserId(id: string): Promise<string | null> {
+    const student = await this.tenants.forCurrentTenant().student.findUnique({
+      where: { id },
+      select: { userId: true },
+    });
+    return student?.userId ?? null;
+  }
+
   /** Busca un estudiante por id dentro del colegio actual; null si no está ahí. */
   findById(id: string): Promise<StudentSummary | null> {
     return this.tenants.forCurrentTenant().student.findUnique({

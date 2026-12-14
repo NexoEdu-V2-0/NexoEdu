@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { OneTimeTokenPurpose } from '../../generated/core/client';
+import type { OneTimeTokenPurpose, Prisma } from '../../generated/core/client';
 import { CorePrismaService } from '../prisma/core-prisma.service';
+import { invalidActivationLink } from './activation-errors';
 
 /** Acceso a `public.one_time_tokens`. Solo guarda y consulta hashes, nunca el token. */
 @Injectable()
@@ -17,14 +18,71 @@ export class OneTimeTokenRepository {
     tokenHash: string,
     expiresAt: Date,
   ): Promise<void> {
-    const now = new Date();
-    await this.prisma.$transaction([
-      this.prisma.oneTimeToken.updateMany({
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockUser(tx, userId);
+      if (purpose === 'ACTIVATION') {
+        const account = await tx.user.findUnique({
+          where: { id: userId },
+          select: { status: true },
+        });
+        if (account?.status !== 'PENDING_ACTIVATION') throw invalidActivationLink();
+      }
+      await tx.oneTimeToken.updateMany({
         where: { userId, purpose, usedAt: null },
-        data: { usedAt: now },
-      }),
-      this.prisma.oneTimeToken.create({ data: { userId, purpose, tokenHash, expiresAt } }),
-    ]);
+        data: { usedAt: new Date() },
+      });
+      await tx.oneTimeToken.create({ data: { userId, purpose, tokenHash, expiresAt } });
+    });
+  }
+
+  /** Busca el titular de un enlace de activación vigente sin modificarlo. */
+  findActivationAccount(tokenHash: string) {
+    return this.prisma.oneTimeToken.findFirst({
+      where: {
+        ...this.activationFilter(tokenHash),
+        user: { status: 'PENDING_ACTIVATION' },
+      },
+      select: { user: { select: { id: true, email: true } } },
+    });
+  }
+
+  /**
+   * Activa la cuenta y consume el enlace en una sola transacción.
+   * @throws Si el enlace se invalidó o la cuenta dejó de poder activarse.
+   */
+  async activateAccount(userId: string, tokenHash: string, passwordHash: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockUser(tx, userId);
+      const token = await tx.oneTimeToken.updateMany({
+        where: { ...this.activationFilter(tokenHash), userId },
+        data: { usedAt: new Date() },
+      });
+      if (token.count !== 1) throw invalidActivationLink();
+
+      const account = await tx.user.updateMany({
+        where: {
+          id: userId,
+          status: 'PENDING_ACTIVATION',
+          memberships: { some: { status: 'ACTIVE', tenant: { status: 'ACTIVE' } } },
+        },
+        data: { passwordHash, status: 'ACTIVE', passwordChangedAt: new Date() },
+      });
+      if (account.count !== 1) throw invalidActivationLink();
+    });
+  }
+
+  private activationFilter(tokenHash: string) {
+    return {
+      tokenHash,
+      purpose: 'ACTIVATION' as const,
+      usedAt: null,
+      expiresAt: { gt: new Date() },
+    };
+  }
+
+  private async lockUser(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    // El reenvío y la activación se ordenan por cuenta para que el enlace reemplazado no se use.
+    await tx.$queryRaw`SELECT id FROM public.users WHERE id = ${userId}::uuid FOR UPDATE`;
   }
 
   /** Marca como usados los tokens vigentes de un usuario y propósito. */

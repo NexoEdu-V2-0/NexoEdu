@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Role } from '@nexoedu/shared';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  ACTIVATION_TOKEN_TTL_MS,
+  OneTimeTokenService,
+} from '../src/core/auth/one-time-token.service';
+import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
 import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
 import { cleanUp } from './helpers/db';
@@ -200,5 +205,63 @@ describe('Aislamiento entre colegios', () => {
   it('sin sesión no hay datos de ningún colegio (401)', async () => {
     await ctx.api().get('/students').expect(401);
     await ctx.api().get(`/students/${studentsA[0]}`).expect(401);
+  });
+});
+
+describe('Activación de estudiantes', () => {
+  it('solo el propio colegio reenvía el enlace y solo una activación abre sesión', async () => {
+    const email = `activation-${randomUUID()}@example.test`;
+    const account = await ctx.db.user.create({
+      data: {
+        email,
+        memberships: { create: { tenantId: schoolA.id, role: 'STUDENT' } },
+      },
+    });
+    const studentId = await createStudent(ctx, schoolA);
+    await ctx.tenants.forSchema(schoolA.schemaName).student.update({
+      where: { id: studentId },
+      data: { userId: account.id, birthDate: new Date('2020-01-01') },
+    });
+    const tokens = ctx.app.get(OneTimeTokenService);
+    const expired = await tokens.issue(account.id, 'ACTIVATION', -1);
+    await ctx.api().get(`/auth/activation/${expired}`).expect(410);
+    const previous = await tokens.issue(account.id, 'ACTIVATION', ACTIVATION_TOKEN_TTL_MS);
+    const mail = vi.spyOn(ctx.app.get(MailService), 'send').mockResolvedValue(undefined);
+    let activationUrl: string;
+    try {
+      const path = `/students/${studentId}/resend-invitation`;
+      await ctx.api().post(path).set('Authorization', adminB).expect(404);
+      expect(mail).not.toHaveBeenCalled();
+      await ctx.api().post(path).set('Authorization', adminA).expect(204);
+      expect(mail).toHaveBeenCalledOnce();
+      expect(mail).toHaveBeenCalledWith(
+        expect.objectContaining({ to: email, template: 'STUDENT_INVITATION' }),
+      );
+      activationUrl = mail.mock.calls[0][0].data.activationUrl;
+    } finally {
+      mail.mockRestore();
+    }
+
+    const token = new URL(activationUrl).pathname.split('/').at(-1);
+    const invalid = await ctx.api().get(`/auth/activation/${previous}`).expect(410);
+    expect(invalid.body.code).toBe('TOKEN_EXPIRED_OR_USED');
+    const info = await ctx.api().get(`/auth/activation/${token}`).expect(200);
+    expect(info.body).toEqual({ email, requiresGuardianConsent: true });
+    await ctx.api().post('/auth/activate').send({ token, password: 'corta' }).expect(400);
+
+    const password = `Prueba-${randomUUID()}`;
+    const attempts = await Promise.all([
+      ctx.api().post('/auth/activate').send({ token, password }),
+      ctx.api().post('/auth/activate').send({ token, password }),
+    ]);
+    expect(attempts.map(({ status }) => status).sort()).toEqual([200, 410]);
+    const success = attempts.find(({ status }) => status === 200);
+    expect(success?.headers['set-cookie']?.[0]).toContain('nx_refresh=');
+    expect(success?.body.user).toMatchObject({ email, role: 'STUDENT', tenantId: schoolA.id });
+    expect(await ctx.db.refreshToken.count({ where: { userId: account.id } })).toBe(1);
+    expect(await ctx.db.user.findUnique({ where: { id: account.id } })).toMatchObject({
+      status: 'ACTIVE',
+      passwordHash: expect.stringMatching(/^\$argon2id\$/),
+    });
   });
 });

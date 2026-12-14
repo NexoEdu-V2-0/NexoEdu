@@ -20,7 +20,7 @@ export class UsersRepository {
   findActiveMembershipWithTenant(userId: string) {
     return this.prisma.tenantMembership.findFirst({
       where: { userId, status: 'ACTIVE' },
-      include: { tenant: { select: { id: true, name: true, status: true } } },
+      include: { tenant: { select: { id: true, name: true, status: true, schemaName: true } } },
     });
   }
 }

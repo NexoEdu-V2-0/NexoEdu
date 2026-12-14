@@ -1,8 +1,10 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiNoContentResponse,
+  ApiGoneResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -12,6 +14,8 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { StudentPageDto, StudentSummaryDto } from './dto/student-summary.dto';
+import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
+import { StudentInvitationsService } from './student-invitations.service';
 import { StudentsService } from './students.service';
 import type { StudentSummary } from './students.types';
 
@@ -23,7 +27,22 @@ import type { StudentSummary } from './students.types';
 @TenantScoped()
 @Controller('students')
 export class StudentsController {
-  constructor(private readonly students: StudentsService) {}
+  constructor(
+    private readonly students: StudentsService,
+    private readonly invitations: StudentInvitationsService,
+  ) {}
+
+  /** Reenvía la invitación de un estudiante pendiente del propio colegio. */
+  @Post(':id/resend-invitation')
+  @HttpCode(204)
+  @SensitiveThrottle()
+  @ApiOperation({ summary: 'Reenviar la invitación de un estudiante' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiGoneResponse({ description: 'La cuenta ya no está pendiente de activación.' })
+  resendInvitation(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.invitations.resend(id);
+  }
 
   /** Lista paginada de los estudiantes del colegio. */
   @Get()
