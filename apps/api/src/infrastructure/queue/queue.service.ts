@@ -30,7 +30,7 @@ export class QueueService implements OnApplicationShutdown {
       connection = new Redis(redisUrl, {
         lazyConnect: true,
         enableOfflineQueue: false,
-        maxRetriesPerRequest: 1,
+        maxRetriesPerRequest: null,
         connectTimeout: startupTimeoutMs,
       });
       const redis = connection;
