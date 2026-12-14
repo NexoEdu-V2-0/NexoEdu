@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Role } from '@nexoedu/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { runWithRequestContext } from '../src/common/context/request-context';
 import { OneTimeTokenRepository } from '../src/core/auth/one-time-token.repository';
 import {
   ACTIVATION_TOKEN_TTL_MS,
@@ -9,6 +10,7 @@ import {
 } from '../src/core/auth/one-time-token.service';
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
+import { PublicIdentityWriter } from '../src/modules/students/public-identity.writer';
 import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
 import { cleanUp } from './helpers/db';
 import {
@@ -273,5 +275,53 @@ describe('Activación de estudiantes', () => {
       status: 'ACTIVE',
       passwordHash: expect.stringMatching(/^\$argon2id\$/),
     });
+  });
+});
+
+describe('Transacción de identidad entre public y el colegio', () => {
+  it('revierte todas las identidades del bloque si falla la escritura en el colegio', async () => {
+    const db = ctx.tenants.forSchema(schoolA.schemaName);
+    const existing = await db.student.findUniqueOrThrow({ where: { id: studentsA[0] } });
+    const inputs = Array.from({ length: 2 }, () => {
+      const studentId = randomUUID();
+      return {
+        studentId,
+        documentTypeCode: existing.documentTypeCode,
+        documentNumber: studentId.replaceAll('-', '').toUpperCase(),
+        email: `est-${studentId}@example.test`,
+      };
+    });
+    const writer = ctx.app.get(PublicIdentityWriter);
+    const requestContext = {
+      correlationId: randomUUID(),
+      ip: '127.0.0.1',
+      tenant: { id: schoolA.id, schemaName: schoolA.schemaName, accessMode: 'NORMAL' as const },
+    };
+    const userIds: string[] = [];
+
+    await expect(
+      runWithRequestContext(requestContext, () =>
+        ctx.tenants.forCurrentTenant().$transaction(async (tx) => {
+          const identities = await writer.createManyStudentIdentities(tx, inputs);
+          userIds.push(...identities.map(({ userId }) => userId));
+          const data = existing;
+          await tx.student.createMany({
+            data: inputs.map((input, index) => ({
+              ...data,
+              id: input.studentId,
+              userId: identities[index].userId,
+              documentNumber: index === 0 ? input.documentNumber : existing.documentNumber,
+              email: input.email,
+            })),
+          });
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'P2002' });
+
+    expect(userIds).toHaveLength(inputs.length);
+    expect(await ctx.db.user.count({ where: { id: { in: userIds } } })).toBe(0);
+    expect(await ctx.db.tenantMembership.count({ where: { userId: { in: userIds } } })).toBe(0);
+    expect(await ctx.db.studentProfile.count({ where: { userId: { in: userIds } } })).toBe(0);
+    expect(await db.student.count({ where: { userId: { in: userIds } } })).toBe(0);
   });
 });
