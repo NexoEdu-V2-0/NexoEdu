@@ -1,5 +1,8 @@
+import { Role, type SessionUser } from '@nexoedu/shared';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { AppShell } from '@/components/layout/AppShell';
 import { Badge } from '@/components/ui/badge';
 import { BrandStripe } from '@/components/ui/brand-stripe';
 import { Button } from '@/components/ui/button';
@@ -50,6 +53,27 @@ const columns: DataTableColumn<DemoStudent>[] = [
   },
 ];
 
+// Usuario ficticio para que la vitrina pueda mostrar la navegación por rol.
+const showcaseUser: SessionUser = {
+  id: 'demo-superadmin',
+  email: 'superadmin@nexoedu.test',
+  role: Role.SUPER_ADMIN,
+  tenantId: null,
+  tenantName: null,
+  mustConsent: false,
+};
+
+/** Contenido de relleno para las vistas del layout. */
+function ShowcaseContent() {
+  return (
+    <div className="space-y-3">
+      <Skeleton className="h-5 w-1/2" />
+      <Skeleton className="h-24 w-full" />
+      <Skeleton className="h-24 w-full" />
+    </div>
+  );
+}
+
 /**
  * Vitrina interna del sistema de diseño.
  * Muestra tokens y componentes base para validar consistencia visual.
@@ -72,7 +96,7 @@ export function DesignSystemPage() {
               className="h-10 w-auto max-w-full"
             />
             <div className="min-w-0">
-              <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
+              <p className="text-xs font-semibold tracking-wide text-text-secondary uppercase">
                 Sistema de diseño
               </p>
               <h1 className="text-2xl font-bold text-baq-blue-600">NexoEdu UI</h1>
@@ -95,7 +119,7 @@ export function DesignSystemPage() {
           </p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div className="rounded-2xl border border-border-subtle bg-bg-canvas p-4">
-              <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
+              <p className="text-xs font-semibold tracking-wide text-text-secondary uppercase">
                 Logo color (sin fondo)
               </p>
               <div className="mt-3 flex min-h-28 items-center justify-center rounded-xl border border-border-subtle bg-white p-4">
@@ -119,7 +143,7 @@ export function DesignSystemPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-border-subtle bg-bg-canvas p-4">
-              <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
+              <p className="text-xs font-semibold tracking-wide text-text-secondary uppercase">
                 Isotipo color
               </p>
               <div className="mt-3 flex min-h-28 items-center justify-center rounded-xl border border-border-subtle bg-white p-4">
@@ -161,6 +185,58 @@ export function DesignSystemPage() {
               <p className="text-xs text-text-muted">#FFEA00</p>
             </div>
           </div>
+        </Card>
+
+        {/*
+          Sin recorte: los marcos de adentro ya recortan, y Chrome no respeta un recorte
+          redondeado dentro de otro cuando hay desenfoque (la cabecera se salía por las esquinas).
+        */}
+        <Card className="gap-0 overflow-visible p-5">
+          <h2 className="text-xl font-semibold text-baq-blue-600">Layout / navegación</h2>
+          <p className="mt-1 text-sm text-text-secondary">
+            El layout real de la aplicación con el usuario ficticio de la vitrina: sidebar, cabecera
+            y contenido.
+          </p>
+
+          <h3 className="mt-4 text-sm font-semibold text-baq-blue-600">Escritorio</h3>
+          <div className="mt-3 overflow-x-auto">
+            <AppShell
+              preview="desktop"
+              className="min-w-190 rounded-xl border border-border-subtle"
+              user={showcaseUser}
+              onLogout={() => undefined}
+              institutionLabel="Alcaldía de Barranquilla"
+              sectionLabel="Colegios"
+              actions={
+                <Button variant="accent">
+                  <Plus />
+                  Nuevo colegio
+                </Button>
+              }
+            >
+              <ShowcaseContent />
+            </AppShell>
+          </div>
+
+          <h3 className="mt-6 text-sm font-semibold text-baq-blue-600">Celular</h3>
+          <p className="mt-1 text-sm text-text-secondary">
+            El sidebar se abre como panel con el botón de menú.
+          </p>
+          <AppShell
+            preview="mobile"
+            className="mx-auto mt-3 w-90 max-w-full rounded-3xl border border-border-strong"
+            user={showcaseUser}
+            onLogout={() => undefined}
+            institutionLabel="Alcaldía de Barranquilla"
+            sectionLabel="Colegios"
+            actions={
+              <Button variant="accent" size="icon" aria-label="Nuevo colegio">
+                <Plus />
+              </Button>
+            }
+          >
+            <ShowcaseContent />
+          </AppShell>
         </Card>
 
         <Card className="gap-0 p-5">
@@ -304,7 +380,7 @@ export function DesignSystemPage() {
               imageAlt="Isotipo de NexoEdu"
               avatars={[
                 { initials: 'AM', colorClassName: 'bg-baq-blue-600 text-white' },
-                { initials: 'LC', colorClassName: 'bg-baq-green-500 text-white' },
+                { initials: 'LC', colorClassName: 'bg-baq-green-600 text-white' },
               ]}
               extraCount="+42"
               onClick={() => toast('Campaña: Lectura crítica (demo)')}
