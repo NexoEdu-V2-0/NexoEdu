@@ -132,6 +132,7 @@ Referencias: [`contratos.md`](contratos.md) §3.3, §4, §5, §6, §7, §8, §9.
 
 - **Cómo:** `src/layouts/AppLayout.tsx` (con `<Outlet />`, hijo de `RequireAuth` en `src/router.tsx`) con sidebar (escritorio) y menú desplegable (móvil), cabecera con nombre del colegio y menú de usuario, `BrandStripe`. Menú por rol en `components/layout/nav-items.ts` (un arreglo por rol, así S2–S4 solo agregan entradas). Página de inicio por rol con un `EmptyState` provisional. La ruta `/` (hoy la página de estado del esqueleto) pasa a ser solo una redirección: sin sesión a `/login`, con sesión al inicio de su rol. No hay landing pública (HU-62 descartada, `contratos.md §5`). Si el rol no coincide con la sección (`/admin/*` siendo estudiante), `src/routes/RequireRole.tsx` redirige a su inicio.
 - **Contrato:** las nuevas pantallas de S2–S4 se registran en `nav-items.ts`.
+- **Cambio del 14 dic (Habith):** el rediseño institucional del layout que hizo José (PR #110) no reabre esta historia: queda como HU-78 de José en S2 (NEXOEDU-412, T2.19). Con ese cambio el menú de usuario y el logout de T1.10 pasan al pie de la barra lateral.
 
 ### T1.12 — HU-60 Cliente de API tipado (Oscar) · NEXOEDU-72 · 3 pts
 

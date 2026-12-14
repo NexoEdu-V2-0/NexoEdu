@@ -127,7 +127,7 @@ apps/web/
     ├── pages/ConsentPage.tsx         [S2 · HU-31]
     ├── pages/DesignSystemPage.tsx    # vitrina de componentes, ruta /design-system [S0 · HU-58]
     ├── components/ui/                # componentes base (shadcn/ui adaptados) [S0]
-    ├── components/layout/            # sidebar, header, campana [S1/S3]
+    ├── components/layout/            # nav-items [S1 · HU-59]; AppShell, AppSidebar, MobileSidebar, AppHeader, SidebarContent [S2 · HU-78]; campana [S3]
     ├── features/<dominio>/           # api.ts (hooks TanStack Query), componentes del dominio
     ├── lib/api/client.ts             # apiFetch [S1 · HU-60]
     └── lib/auth/session.tsx          # SessionProvider (token en memoria) [S1 · HU-13]
@@ -553,7 +553,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0005 | Modelo de datos Core y tenant (ERD) | HU-05 | Jorge | S0 |
 | 0006 | Estrategia de Prisma para schemas por colegio | HU-70 | Jorge | S0 |
 | 0007 | Campañas distritales e institucionales | HU-41 | Habith | S2 (ya escrita) |
-| 0008 | Transacción de la carga masiva entre public y tenant | HU-38 | Daniel | S2 |
+| 0008 | Transacción de la carga masiva entre public y tenant | HU-38 | Daniel | S2 (aceptada el 14 dic) |
 | 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Habith | S2 (ya escrita) |
 | 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
 | 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |

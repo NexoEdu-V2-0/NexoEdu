@@ -21,7 +21,7 @@
       <acceptance source="Jira HU-60">Tipos desde packages/shared; manejo común de errores con mensajes claros y redirección al login.</acceptance>
       <handoff>Hecha en #40. El SessionProvider de T1.10 (ahora también tuya) usa token-store.</handoff>
     </task>
-    <task order="2" id="T1.11" reassigned-from="José" story="HU-59" jira="NEXOEDU-71" points="3" branch="feat/71-role-layout" pr-title="feat(web): add role-based layout and navigation [NEXOEDU-71]" due="2026-12-15">
+    <task order="2" id="T1.11" status="done" reassigned-from="José" story="HU-59" jira="NEXOEDU-71" points="3" branch="feat/71-role-layout" pr-title="feat(web): add role-based layout and navigation [NEXOEDU-71]" due="2026-12-15">
       <steps>
         <step>src/layouts/AppLayout.tsx con &lt;Outlet /&gt;, hijo de RequireAuth en src/router.tsx: sidebar en escritorio, menú desplegable en móvil, cabecera con nombre del colegio y menú de usuario, BrandStripe.</step>
         <step>components/layout/nav-items.ts: un arreglo por rol (SUPER_ADMIN, INSTITUTION_ADMIN, STUDENT) con label en español, href e ícono lucide. Las pantallas futuras solo agregan entradas aquí.</step>
@@ -31,7 +31,7 @@
       </steps>
       <acceptance source="Jira HU-59">Menú e inicio propios por rol; navegación usable en móvil.</acceptance>
     </task>
-    <task order="3" id="T1.10" reassigned-from="José" story="HU-13" jira="NEXOEDU-25" points="3" branch="feat/25-login-session" pr-title="feat(web): add login screen and session handling [NEXOEDU-25]" due="2026-12-17">
+    <task order="3" id="T1.10" status="done" reassigned-from="José" story="HU-13" jira="NEXOEDU-25" points="3" branch="feat/25-login-session" pr-title="feat(web): add login screen and session handling [NEXOEDU-25]" due="2026-12-17">
       <depends-on>T1.12 (apiFetch, token-store; ya en develop por #40). T1.3 (login de Daniel) ya está en develop por #45, así que se prueba contra la API real desde el inicio.</depends-on>
       <steps>
         <step>Cabeceras de seguridad IGUALES en apps/web/vercel.json (bloque headers, source /(.*)) y en apps/web/nginx/default.conf.template (add_header ... always). El rewrite /api ya existe. CSP (default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'), X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin. El build de Vite no usa scripts en línea: no agregar 'unsafe-inline' a script-src y revisar en el preview que la consola no muestre errores de CSP.</step>
@@ -62,7 +62,7 @@
       <pr>La parte A puede ir en un PR borrador con el mismo título; la parte B se agrega a ese PR cuando HU-58 esté en develop.</pr>
       <handoff>Avisar a Daniel cuando tenants.ts esté en develop: su CreateTenantDto lo implementa en lugar de crearlo.</handoff>
     </task>
-    <task order="5" id="T1.13f" reassigned-from="José" story="HU-23 (front)" jira="NEXOEDU-35" points="2" branch="feat/35-school-list-ui" pr-title="feat(web): add school list and detail pages [NEXOEDU-35]" due="2026-12-19">
+    <task order="5" id="T1.13f" status="done" reassigned-from="José" story="HU-23 (front)" jira="NEXOEDU-35" points="2" branch="feat/35-school-list-ui" pr-title="feat(web): add school list and detail pages [NEXOEDU-35]" due="2026-12-19">
       <steps>
         <step>features/tenants/api.ts: useTenants(params), useTenant(id), useRetryProvisioning.</step>
         <step>/superadmin/schools: tabla con búsqueda (debounce 300 ms), filtros de estado y localidad, paginación del servidor, chip de estado, botón "Registrar colegio".</step>
@@ -71,7 +71,7 @@
       </steps>
       <status updated="2026-12-12">Pantallas con mocks en develop (subtareas NEXOEDU-164 y NEXOEDU-165, Listo). Falta el segundo PR para conectar la API real.</status>
     </task>
-    <task order="6" id="T1.e2e" due="2026-12-19">
+    <task order="6" id="T1.e2e" status="done" due="2026-12-19">
       <goal>Ejecutar la prueba de punta a punta de sprint-1.md en Vercel + Render y reportar fallos como issues o en el canal.</goal>
     </task>
   </tasks>
