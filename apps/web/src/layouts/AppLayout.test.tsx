@@ -6,21 +6,20 @@ import { AppLayout } from './AppLayout';
 
 // Simulamos una sesión de superadmin (datos ficticios) sin pasar por la API.
 const logout = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/lib/auth/session', () => ({
-  useSession: () => ({
-    status: 'authenticated',
-    user: {
-      id: 'u-1',
-      email: 'superadmin@nexoedu.test',
-      role: 'SUPER_ADMIN',
-      tenantId: null,
-      tenantName: null,
-      mustConsent: false,
-    },
-    login: vi.fn(),
-    logout,
-  }),
+const session = vi.hoisted(() => ({
+  user: {
+    id: 'u-1',
+    email: 'superadmin@nexoedu.test',
+    role: 'SUPER_ADMIN',
+    tenantId: null as string | null,
+    tenantName: null as string | null,
+    mustConsent: false,
+  },
 }));
+vi.mock('@/lib/auth/session', () => ({
+  useSession: () => ({ status: 'authenticated', user: session.user, login: vi.fn(), logout }),
+}));
+
 function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -156,7 +155,7 @@ describe('AppLayout · cerrar sesión', () => {
   it('cierra la sesión y lleva al login', async () => {
     renderAt('/superadmin/schools');
 
-    fireEvent.click(screen.getByRole('button', { name: /Cerrar sesión/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
     expect(await screen.findByText('Pantalla de login')).toBeDefined();
     expect(logout).toHaveBeenCalled();
@@ -174,6 +173,48 @@ describe('AppLayout · cabecera', () => {
     const header = screen.getByRole('banner');
     expect(within(header).getByText('Alcaldía de Barranquilla')).toBeDefined();
     expect(within(header).getByText('Colegios')).toBeDefined();
+  });
+});
+
+describe('AppLayout · marca del colegio', () => {
+  const superadmin = session.user;
+  afterEach(() => {
+    cleanup();
+    session.user = superadmin;
+  });
+
+  it('muestra el colegio de la sesión en vez de la Alcaldía', () => {
+    session.user = { ...superadmin, role: 'STUDENT', tenantId: 't-1', tenantName: 'I.E.D. Prueba' };
+
+    renderAt('/superadmin/schools');
+
+    expect(within(screen.getByRole('banner')).getByText('I.E.D. Prueba')).toBeDefined();
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral de navegación' });
+    expect(within(sidebar).getByRole('img', { name: 'I.E.D. Prueba' })).toBeDefined();
+    expect(screen.queryByText('Alcaldía de Barranquilla')).toBeNull();
+  });
+
+  it('al pulsar los datos del usuario abre la cuenta y no cierra la sesión', async () => {
+    logout.mockClear();
+    renderAt('/superadmin/schools');
+
+    fireEvent.click(screen.getByRole('button', { name: /superadmin@nexoedu.test/ }));
+
+    const account = await screen.findByRole('dialog');
+    expect(within(account).getByText(/Superadministrador/)).toBeDefined();
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('con el sidebar colapsado deja cerrar la sesión desde la cuenta', async () => {
+    logout.mockClear();
+    renderAt('/superadmin/schools');
+    fireEvent.click(screen.getByRole('button', { name: 'Contraer menú' }));
+    fireEvent.click(screen.getByRole('button', { name: /superadmin@nexoedu.test/ }));
+
+    const account = await screen.findByRole('dialog');
+    fireEvent.click(within(account).getByRole('button', { name: 'Cerrar sesión' }));
+
+    expect(logout).toHaveBeenCalled();
   });
 });
 

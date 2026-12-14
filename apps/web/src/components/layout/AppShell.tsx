@@ -10,8 +10,12 @@ type AppShellProps = {
   user: SessionUser;
   /** Cierra sesión. */
   onLogout: () => void;
-  /** Nombre del colegio u organización que va en la cabecera. */
+  /** Nombre del colegio u organización: va en la cabecera y en el menú. */
   institutionLabel: string;
+  /** Logo para el menú; `null` si el colegio no tiene. Por defecto, el de la Alcaldía. */
+  organizationIsotipo?: string | null;
+  /** Línea bajo el nombre en el menú. */
+  organizationSubtitle?: string;
   /** Sección en la que está la persona. */
   sectionLabel: string;
   /** Botones de la pantalla, a la derecha de la cabecera. */
@@ -32,6 +36,8 @@ export function AppShell({
   user,
   onLogout,
   institutionLabel,
+  organizationIsotipo,
+  organizationSubtitle,
   sectionLabel,
   actions,
   preview,
@@ -84,6 +90,9 @@ export function AppShell({
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed((value) => !value)}
           onLogout={onLogout}
+          organizationName={institutionLabel}
+          organizationIsotipo={organizationIsotipo}
+          organizationSubtitle={organizationSubtitle}
         />
       )}
 
@@ -93,6 +102,9 @@ export function AppShell({
         onOpenChange={setMobileOpen}
         user={user}
         onLogout={onLogout}
+        organizationName={institutionLabel}
+        organizationIsotipo={organizationIsotipo}
+        organizationSubtitle={organizationSubtitle}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">

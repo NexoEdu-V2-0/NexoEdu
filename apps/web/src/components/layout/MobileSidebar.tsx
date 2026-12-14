@@ -19,30 +19,33 @@ type MobileSidebarProps = SidebarContentProps & {
  */
 export function MobileSidebar({ open, onOpenChange, container, ...content }: MobileSidebarProps) {
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} modal={!container}>
+    <Drawer open={open} onOpenChange={onOpenChange} modal={!container} swipeDirection="left">
+      {/* Los `data-[swipe-direction=left]` quitan el borde y el redondeo que trae shadcn. */}
       <DrawerContent
         container={container}
-        className="overflow-y-auto [&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-baq-green-300 [&_:focus-visible]:outline-solid"
+        className="max-w-[85%] bg-baq-blue-600 text-white [--drawer-bleed-background:var(--color-baq-blue-600)] data-[swipe-axis=x]:[--drawer-content-width:18rem] data-[swipe-axis=x]:sm:[--drawer-content-width:18rem] data-[swipe-direction=left]:rounded-r-none data-[swipe-direction=left]:border-r-0 [&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-baq-green-300 [&_:focus-visible]:outline-solid"
       >
         <DrawerTitle className="sr-only">Menú</DrawerTitle>
-        <SidebarContent
-          {...content}
-          onNavigate={() => onOpenChange(false)}
-          cornerAction={
-            <DrawerClose
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-lg"
-                  className="absolute top-5 right-4 text-baq-blue-200 after:absolute after:-inset-1 hover:bg-white/10 hover:text-white"
-                />
-              }
-              aria-label="Cerrar menú"
-            >
-              <XIcon className="size-5" />
-            </DrawerClose>
-          }
-        />
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <SidebarContent
+            {...content}
+            onNavigate={() => onOpenChange(false)}
+            cornerAction={
+              <DrawerClose
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    className="absolute top-5 right-4 text-baq-blue-200 after:absolute after:-inset-1 hover:bg-white/10 hover:text-white"
+                  />
+                }
+                aria-label="Cerrar menú"
+              >
+                <XIcon className="size-5" />
+              </DrawerClose>
+            }
+          />
+        </div>
       </DrawerContent>
     </Drawer>
   );

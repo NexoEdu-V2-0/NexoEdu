@@ -1,7 +1,15 @@
-import { LogOut } from 'lucide-react';
+import { LogOut, School } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { Button } from '@/components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { navItemsByRole } from '@/components/layout/nav-items';
 import { cn } from '@/lib/utils';
 import type { SessionUser } from '@nexoedu/shared';
@@ -18,8 +26,10 @@ export type SidebarContentProps = {
   nexoIsotipo?: string;
   /** Nombre de la organización para el cobranding. */
   organizationName?: string;
-  /** Isotipo de la organización sobre fondo oscuro. */
-  organizationIsotipo?: string;
+  /** Logo de la organización sobre fondo oscuro. `null` pinta un ícono genérico de colegio. */
+  organizationIsotipo?: string | null;
+  /** Línea bajo el nombre de la organización. */
+  organizationSubtitle?: string;
 };
 
 type Props = SidebarContentProps & {
@@ -44,6 +54,7 @@ export function SidebarContent({
   nexoIsotipo = '/nexoedu-isotipo-negative-nobg.svg',
   organizationName = 'Alcaldía de Barranquilla',
   organizationIsotipo = '/branding/alcaldia/alcaldia-isotipo-negative.svg',
+  organizationSubtitle = 'Secretaría de Educación',
   collapsed = false,
   onExpand,
   onNavigate,
@@ -65,11 +76,7 @@ export function SidebarContent({
             aria-label="Expandir menú"
           >
             <img src={nexoIsotipo} alt="Isotipo NexoEdu" className="h-11 w-11 shrink-0" />
-            <img
-              src={organizationIsotipo}
-              alt={`Isotipo ${organizationName}`}
-              className="h-10 w-10 shrink-0"
-            />
+            <OrganizationMark src={organizationIsotipo} alt={`Isotipo ${organizationName}`} />
           </Button>
         ) : (
           <div className="min-w-0 text-left">
@@ -77,17 +84,13 @@ export function SidebarContent({
 
             {/* Cobranding de la organización: isotipo + texto. */}
             <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-white/10 bg-baq-blue-700/80 px-3 py-2.5">
-              <img
-                src={organizationIsotipo}
-                alt={organizationName}
-                className="h-10 w-10 shrink-0"
-              />
+              <OrganizationMark src={organizationIsotipo} alt={organizationName} />
               <div className="min-w-0 leading-tight">
-                <p className="truncate font-brand text-[10px] font-bold uppercase tracking-wider text-white">
+                <p className="line-clamp-2 font-brand text-[10px] font-bold tracking-wider text-white uppercase">
                   {organizationName}
                 </p>
                 <p className="truncate text-[10px] font-semibold uppercase text-baq-green-300">
-                  Secretaría de Educación
+                  {organizationSubtitle}
                 </p>
               </div>
             </div>
@@ -142,38 +145,88 @@ export function SidebarContent({
         })}
       </nav>
 
-      {/* Perfil / acciones inferiores */}
+      {/* Perfil: la tarjeta abre los datos de la cuenta y el icono cierra la sesión. */}
       <div className="border-t border-white/10 p-4">
-        <Button
-          variant="ghost"
-          onClick={onLogout}
-          title={collapsed ? 'Cerrar sesión' : undefined}
+        <div
           className={cn(
-            'flex h-auto w-full rounded-xl bg-baq-blue-700/60 text-left font-normal text-baq-blue-100 hover:bg-baq-blue-700 hover:text-white',
-            collapsed ? 'justify-center p-1.5' : 'justify-start gap-3 p-2.5',
+            'flex items-center gap-1 rounded-xl bg-baq-blue-700/60 p-1.5',
+            collapsed && 'justify-center',
           )}
         >
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-baq-green-600 font-brand text-sm font-bold text-white"
-          >
-            {userInitials(user.email)}
-          </span>
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  className={cn(
+                    'h-auto min-w-0 justify-start gap-3 rounded-lg p-1 text-left font-normal text-baq-blue-100 hover:bg-white/5 hover:text-white aria-expanded:bg-white/10 aria-expanded:text-white',
+                    !collapsed && 'flex-1',
+                  )}
+                />
+              }
+              title={collapsed ? user.email : undefined}
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-baq-green-600 font-brand text-sm font-bold text-white"
+              >
+                {userInitials(user.email)}
+              </span>
+              <span className={collapsed ? 'sr-only' : 'min-w-0 flex-1'}>
+                <span className="block truncate font-brand text-sm font-semibold text-white">
+                  {user.email}
+                </span>
+                <span className="block truncate text-xs text-baq-blue-200">
+                  {roleLabel(user.role)}
+                </span>
+              </span>
+            </PopoverTrigger>
+            <PopoverContent side={collapsed ? 'right' : 'top'} align="end">
+              <PopoverHeader>
+                <PopoverTitle className="break-all">{user.email}</PopoverTitle>
+                <PopoverDescription>
+                  {roleLabel(user.role)} · {organizationName}
+                </PopoverDescription>
+              </PopoverHeader>
+              {/* Colapsado no cabe el icono al lado, así que la salida va aquí. */}
+              {collapsed && (
+                <Button variant="outline" onClick={onLogout}>
+                  <LogOut aria-hidden="true" />
+                  Cerrar sesión
+                </Button>
+              )}
+            </PopoverContent>
+          </Popover>
+
           {!collapsed && (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-brand text-sm font-semibold text-white">
-                {user.email}
-              </span>
-              <span className="block truncate text-xs text-baq-blue-200">
-                {roleLabel(user.role)}
-              </span>
-            </span>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              onClick={onLogout}
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              className="rounded-lg bg-white/5 text-baq-blue-200 hover:bg-white/15 hover:text-white"
+            >
+              <LogOut aria-hidden="true" />
+            </Button>
           )}
-          <span className="sr-only">Cerrar sesión</span>
-          {!collapsed && <LogOut className="h-4 w-4 text-baq-blue-200" aria-hidden="true" />}
-        </Button>
+        </div>
       </div>
     </>
+  );
+}
+
+/** Logo de la organización; sin logo, un ícono genérico (nunca el de otra entidad). */
+function OrganizationMark({ src, alt }: { src: string | null; alt: string }) {
+  if (src) return <img src={src} alt={alt} className="h-10 w-10 shrink-0" />;
+  return (
+    <span
+      role="img"
+      aria-label={alt}
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10"
+    >
+      <School className="h-6 w-6" aria-hidden="true" />
+    </span>
   );
 }
 

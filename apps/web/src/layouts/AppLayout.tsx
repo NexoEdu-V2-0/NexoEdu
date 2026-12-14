@@ -18,6 +18,10 @@ export function AppLayout() {
   // Las subrutas (p. ej. /superadmin/schools/new) se quedan en la sección de su menú.
   const section = navItemsByRole[user.role].find((item) => pathname.startsWith(item.href));
 
+  // Con colegio se muestra su marca; sin colegio (superadmin), la de la Alcaldía.
+  // TODO: usar el logo del colegio cuando la API lo entregue (propuesta de marca por colegio).
+  const school = user.tenantName;
+
   async function handleLogout() {
     await logout();
     navigate('/login', { replace: true });
@@ -27,7 +31,9 @@ export function AppLayout() {
     <AppShell
       user={user}
       onLogout={handleLogout}
-      institutionLabel={user.tenantName ?? 'Alcaldía de Barranquilla'}
+      institutionLabel={school ?? 'Alcaldía de Barranquilla'}
+      organizationIsotipo={school ? null : undefined}
+      organizationSubtitle={school ? 'Institución educativa' : undefined}
       sectionLabel={section?.label ?? 'Gestión Escolar'}
     >
       <Outlet />

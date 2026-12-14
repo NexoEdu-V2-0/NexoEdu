@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 type AppHeaderProps = {
-  /** Nombre del colegio u organización; en el celular no cabe y se oculta. */
+  /** Nombre del colegio u organización; en el celular va encima de la sección. */
   institutionLabel: string;
   /** Sección en la que está la persona. */
   sectionLabel: string;
@@ -56,11 +56,16 @@ export function AppHeader({
         >
           <Menu className="size-5" />
         </Button>
-        <div className="flex min-w-0 items-center gap-2 text-sm">
+        <div
+          className={cn(
+            'flex min-w-0 flex-col text-sm leading-tight',
+            !mobilePreview && 'sm:flex-row sm:items-center sm:gap-2',
+          )}
+        >
           <span
             className={cn(
-              'hidden truncate font-brand text-xs font-semibold tracking-wide text-baq-green-300 uppercase',
-              !mobilePreview && 'sm:inline lg:text-baq-green-600',
+              'truncate font-brand text-[10px] font-semibold tracking-wide text-baq-green-300 uppercase',
+              !mobilePreview && 'sm:text-xs lg:text-baq-green-600',
             )}
           >
             {institutionLabel}
