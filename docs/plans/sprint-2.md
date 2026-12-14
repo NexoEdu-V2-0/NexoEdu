@@ -192,7 +192,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.18 — HU-73 Roles de base de datos con mínimo privilegio (Habith) · NEXOEDU-312 · 3 pts
 
-- **Estado (14 dic): código hecho.** `roles.sql`, `grantRuntimeAccess` y las e2e en el #103; ADR 0009, `deploy.md` y el paso del workflow en el #104. El secreto `RUNTIME_DB_PASSWORD` ya está en GitHub (Habith, 14 dic). Para cerrar falta confirmar que `DATABASE_URL` de Render ya usa `nexoedu_runtime`.
+- **Estado (14 dic): hecha.** `roles.sql`, `grantRuntimeAccess` y las e2e en el #103; ADR 0009, `deploy.md` y el paso del workflow en el #104. Habith confirmó el 14 dic que el secreto `RUNTIME_DB_PASSWORD` está en GitHub y que `DATABASE_URL` de Render ya usa `nexoedu_runtime`.
 
 - **Cómo:** `apps/api/prisma/sql/roles.sql` parametrizado con variables de `psql` (`:runtime_password`, `:migrator_role`), solo SQL estándar: `nexoedu_runtime` (CONNECT, USAGE y CRUD en `public` y en cada `tenant_*`, sin DDL; solo `INSERT, SELECT` en `audit_logs` y `consent_records`), `nexoedu_backup` (solo lectura para `pg_dump`). El migrador es `postgres` en Supabase y `nexoedu_migrator` (dueño de los schemas) en la Alcaldía. `ALTER DEFAULT PRIVILEGES FOR ROLE <migrador>` para tablas nuevas. El provisioning (código de Jorge; Habith lo hace y Jorge revisa el PR) agrega el paso `grantRuntimeAccess` (`GRANT USAGE ON SCHEMA "<schema>" TO nexoedu_runtime`), y el script tiene un bloque que lo aplica a los colegios existentes. Pruebas e2e conectando como runtime: `CREATE TABLE`, `DROP SCHEMA` y `UPDATE audit_logs` fallan. ADR 0009. Cambiar `DATABASE_URL` de Render al rol runtime (usuario con el formato de Supavisor `nexoedu_runtime.<ref>`) y verificar `/health`.
 

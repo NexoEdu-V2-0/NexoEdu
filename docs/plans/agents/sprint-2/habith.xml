@@ -40,7 +40,7 @@
       </steps>
       <acceptance source="Jira HU-41">Institucionales en el schema del colegio y distritales en public con alcance (todos, por localidad o lista de colegios); criterios estructurados (grado, estado, localidad, barrio, edad); ADR en el repo.</acceptance>
     </task>
-    <task order="5" id="T2.18" status="in-progress" story="HU-73" jira="NEXOEDU-312" points="3" branch="feat/312-least-privilege-db-roles" pr-title="feat(data): add least-privilege database roles [NEXOEDU-312]" due="2026-12-26">
+    <task order="5" id="T2.18" status="done" story="HU-73" jira="NEXOEDU-312" points="3" branch="feat/312-least-privilege-db-roles" pr-title="feat(data): add least-privilege database roles [NEXOEDU-312]" due="2026-12-26">
       <steps>
         <step>apps/api/prisma/sql/roles.sql con variables de psql (:runtime_password, :migrator_role), solo SQL estándar: nexoedu_runtime (CRUD en public y tenant_*, sin DDL; solo INSERT/SELECT en audit_logs y consent_records), nexoedu_backup (solo lectura). Migrador: postgres en Supabase, nexoedu_migrator en la Alcaldía. ALTER DEFAULT PRIVILEGES FOR ROLE &lt;migrador&gt;.</step>
         <step>Paso grantRuntimeAccess en el provisioning (GRANT USAGE ON SCHEMA) y bloque del script para colegios existentes. El provisioning es código de Jorge: tú haces el cambio y Jorge revisa el PR.</step>
