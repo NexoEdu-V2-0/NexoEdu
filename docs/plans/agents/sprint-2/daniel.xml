@@ -8,7 +8,7 @@
     <file>docs/context/DEBT.md punto 5</file>
   </read-first>
   <tasks>
-    <task order="0" id="T2.2" reassigned-from="Jorge" status="in-review" story="HU-04" jira="NEXOEDU-16" points="2" branch="feat/16-redis-bullmq" pr-title="feat(api): add redis and bullmq base module [NEXOEDU-16]" due="2026-12-21">
+    <task order="0" id="T2.2" reassigned-from="Jorge" status="done" story="HU-04" jira="NEXOEDU-16" points="2" branch="feat/16-redis-bullmq" pr-title="feat(api): add redis and bullmq base module [NEXOEDU-16]" due="2026-12-21">
       <steps>
         <step>redis:7-alpine en docker-compose.yml.</step>
         <step>src/infrastructure/queue: QueueModule con @nestjs/bullmq desde REDIS_URL; sin REDIS_URL o sin conexión al arrancar → modo sin cola con aviso claro en el log; QueueService.isEnabled(); constantes QUEUES.MAIL, IMPORTS, METRICS, REMINDERS.</step>
@@ -17,7 +17,7 @@
       <acceptance source="Jira HU-04">Redis local; Render conecta por REDIS_URL; sin Redis la API arranca y avisa.</acceptance>
       <handoff>Avisar a Jorge cuando se mergee: su cola de correo (HU-49) se monta sobre QueueModule.</handoff>
     </task>
-    <task order="1" id="T2.1" story="HU-38 (ADR)" jira="NEXOEDU-50" branch="docs/50-adr-public-tenant-transaction" pr-title="docs(api): add adr for public and tenant transaction [NEXOEDU-50]" due="2026-12-21 mediodía">
+    <task order="1" id="T2.1" status="done" story="HU-38 (ADR)" jira="NEXOEDU-50" branch="docs/50-adr-public-tenant-transaction" pr-title="docs(api): add adr for public and tenant transaction [NEXOEDU-50]" due="2026-12-21 mediodía">
       <goal>Decidir y documentar cómo se crean a la vez identidad en public y estudiante en el colegio sin quedar a medias.</goal>
       <steps>
         <step>ADR docs/decisions/0008-transaccion-public-tenant.md. Recomendación: una transacción con forCurrentTenant().$transaction escribiendo users, tenant_memberships y student_profiles con $executeRaw etiquetado a public.* (misma conexión = atómico). Alternativa descartada: compensación. Debe seguir el ADR 0014 (staging en import_rows, validación completa y upsert por documento).</step>
@@ -25,7 +25,7 @@
       </steps>
       <handoff>Avisar a Jorge (HU-37 usa StudentIdentityService) y a Habith.</handoff>
     </task>
-    <task order="2" id="T2.5" story="HU-14" jira="NEXOEDU-26" points="3" branch="feat/26-account-activation-api" pr-title="feat(api): add account activation by email [NEXOEDU-26]" due="2026-12-22">
+    <task order="2" id="T2.5" status="done" story="HU-14" jira="NEXOEDU-26" points="3" branch="feat/26-account-activation-api" pr-title="feat(api): add account activation by email [NEXOEDU-26]" due="2026-12-22">
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): tipos de la respuesta de GET /auth/activation/:token ({email, requiresGuardianConsent}) y de POST /auth/activate en packages/shared/src/auth.ts, y su fila en contratos.md §6.2. HU-14F (Oscar) arranca contra eso con datos simulados.</step>
         <step>GET /auth/activation/:token (@Public, @SensitiveThrottle) → {email, requiresGuardianConsent} (menor de 18 por birth_date con fecha de Bogotá; admins false) o 410 TOKEN_EXPIRED_OR_USED.</step>
