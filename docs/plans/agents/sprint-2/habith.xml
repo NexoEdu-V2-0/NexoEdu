@@ -42,7 +42,7 @@
   </tasks>
   <scrum-master>
     <item>Crear cuenta de Brevo, verificar remitente, cargar BREVO_API_KEY, MAIL_FROM, MAIL_PROVIDER=brevo, REDIS_URL (Key Value de Render).</item>
-    <item>Entregar a Daniel el texto base de la política de datos (versión 2026-12-v1).</item>
+    <item>Política de datos: cada colegio publica la suya (decisión del 15 dic). El texto base de la versión base-2026-12 ya está en contratos.md §3.3.1; no hay que entregarle otro a Daniel.</item>
     <item>Domingo 27: prueba de punta a punta de sprint-2.md, review, retro, release.</item>
   </scrum-master>
 </assignment>

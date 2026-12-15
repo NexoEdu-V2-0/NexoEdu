@@ -30,7 +30,7 @@
       <steps>
         <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la tarjeta de Mis campañas en packages/shared/src/campaigns.ts y su fila en contratos.md §6.2. HU-44F (José) arranca contra eso con datos simulados.</step>
         <step>GET /me/campaigns (ST) con listEligibleCampaigns. POST /me/campaigns/:origin/:id/enroll (re-verifica elegibilidad, idempotente, @SensitiveThrottle).</step>
-        <step>PUT /me/campaigns/:origin/:id/data (recordChanges es de Oscar, T2.4; lo usas sin modificarlo): acepta SOLO fieldsToUpdate (documento, nacimiento y colegio jamás); transacción: update + recordChanges(..., 'STUDENT_CAMPAIGN') + data_updated_at = now() aunque no cambie nada + inscripción UPDATED; luego CampaignNotifier.onEnrollmentCompleted (HU-45, Daniel; firma en contratos.md §7).</step>
+        <step>PUT /me/campaigns/:origin/:id/data (recordChanges es de Oscar, T2.4; lo usas sin modificarlo): acepta SOLO fieldsToUpdate (documento, nacimiento y colegio jamás); transacción: update + recordChanges(tx, { ..., source: 'STUDENT_CAMPAIGN' }) + update aparte de data_updated_at = now() en la misma transacción aunque no cambie nada (recordChanges solo lo toca si hubo cambios reales; decidido por Habith, 15 dic) + inscripción UPDATED; luego CampaignNotifier.onEnrollmentCompleted (HU-45, Daniel; firma en contratos.md §7).</step>
         <step>Aislamiento: campaña institucional de otro colegio o distrital fuera de alcance → 404.</step>
       </steps>
       <acceptance source="Jira HU-44">Los 3 criterios.</acceptance>
