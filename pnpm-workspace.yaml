@@ -16,7 +16,8 @@ minimumReleaseAge: 4320
 
 # Versiones forzadas de dependencias indirectas para cerrar vulnerabilidades
 # conocidas mientras el paquete que las trae publica su propia actualización.
-# Revisar y quitar cuando ya no hagan falta.
+# Revisar y quitar cuando ya no hagan falta. La tabla con cada decisión y cuándo
+# quitarlo está en docs/context/DEBT.md ("Overrides de dependencias").
 overrides:
   # Prisma 7.10.1 trae effect 3.20.0, con un ReDoS de severidad alta
   # (GHSA-7589-6fvf-x4pw). La versión corregida es 3.22.1 o superior.
