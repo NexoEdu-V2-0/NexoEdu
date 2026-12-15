@@ -1,6 +1,19 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiNoContentResponse,
@@ -9,10 +22,12 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Role, type PageResult } from '@nexoedu/shared';
+import { Role, type PageResult, type StudentDetail } from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
+import { CreateStudentDto } from './dto/create-student.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
+import { StudentDetailDto } from './dto/student-detail.dto';
 import { StudentPageDto, StudentSummaryDto } from './dto/student-summary.dto';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
 import { StudentInvitationsService } from './student-invitations.service';
@@ -31,6 +46,17 @@ export class StudentsController {
     private readonly students: StudentsService,
     private readonly invitations: StudentInvitationsService,
   ) {}
+
+  /** Crea un estudiante en el colegio del administrador e intenta invitarlo. */
+  @Post()
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Crear un estudiante en el colegio' })
+  @ApiCreatedResponse({ type: StudentDetailDto })
+  @ApiBadRequestResponse({ description: 'Los datos del estudiante no son válidos.' })
+  @ApiConflictResponse({ description: 'El documento o el correo ya están registrados.' })
+  create(@Body() input: CreateStudentDto): Promise<StudentDetail> {
+    return this.students.create(input);
+  }
 
   /** Reenvía la invitación de un estudiante pendiente del propio colegio. */
   @Post(':id/resend-invitation')

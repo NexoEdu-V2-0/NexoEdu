@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ErrorCode, getFreshnessLight, type StudentDetail } from '@nexoedu/shared';
+import { ErrorCode, type StudentDetail } from '@nexoedu/shared';
 import { AuditService } from '../../core/audit/audit.service';
+import { toStudentDetail } from './student-detail.mapper';
 import { StudentsRepository } from './students.repository';
 
 /** Prepara el perfil que puede consultar un estudiante desde su propia cuenta. */
@@ -25,18 +26,11 @@ export class StudentProfileService {
       });
     }
 
-    const { birthDate, graduatedAt, dataUpdatedAt, ...details } = profile;
     await this.audit.log({
       action: 'STUDENT_PROFILE_VIEWED',
       entityType: 'student',
       entityId: profile.id,
     });
-    return {
-      ...details,
-      birthDate: birthDate.toISOString().slice(0, 10),
-      graduatedAt: graduatedAt?.toISOString() ?? null,
-      dataUpdatedAt: dataUpdatedAt?.toISOString() ?? null,
-      freshness: getFreshnessLight(dataUpdatedAt, new Date()),
-    };
+    return toStudentDetail(profile);
   }
 }
