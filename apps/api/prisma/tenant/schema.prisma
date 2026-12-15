@@ -185,7 +185,7 @@ model ImportBatch {
 model ImportError {
   id        String      @id @default(uuid()) @db.Uuid
   batchId   String      @map("batch_id") @db.Uuid
-  batch     ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  batch     ImportBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   /// Fila del archivo tal como la ve el administrador (el encabezado es la 1).
   rowNumber Int         @map("row_number")
   /// Encabezado de la plantilla; null si el error es de toda la fila.
@@ -201,7 +201,7 @@ model ImportError {
 model ImportRow {
   id        String          @id @default(uuid()) @db.Uuid
   batchId   String          @map("batch_id") @db.Uuid
-  batch     ImportBatch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  batch     ImportBatch     @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rowNumber Int             @map("row_number")
   action    ImportRowAction
   /// Datos ya normalizados y con los ids del catálogo resueltos.
