@@ -1,0 +1,109 @@
+import type { RenderedMail } from '../mail.types';
+import { buildMail } from './layout';
+
+/** Datos que reciben las plantillas: texto plano; las que faltan quedan vacías. */
+export type TemplateData = Record<string, string>;
+
+/** Lee un dato de la plantilla; si no viene, devuelve vacío (nunca "undefined"). */
+function value(data: TemplateData, key: string): string {
+  return data[key] ?? '';
+}
+
+/**
+ * Invitación al administrador de un colegio nuevo.
+ * Datos: `schoolName`, `activationUrl`.
+ */
+export function adminInvitation(data: TemplateData): RenderedMail {
+  const school = value(data, 'schoolName');
+  return buildMail({
+    subject: `Activa tu cuenta de administrador en NexoEdu`,
+    heading: 'Bienvenido a NexoEdu',
+    paragraphs: [
+      `Te invitaron a administrar ${school} en NexoEdu, la plataforma de la Secretaría de Educación de Barranquilla para mantener actualizados los datos de estudiantes y egresados.`,
+      'Para entrar, crea tu contraseña desde el siguiente enlace. El enlace vence en pocos días y solo se puede usar una vez.',
+    ],
+    action: { label: 'Activar mi cuenta', url: value(data, 'activationUrl') },
+  });
+}
+
+/**
+ * Invitación a un estudiante para activar su cuenta.
+ * Datos: `schoolName`, `activationUrl`.
+ */
+export function studentInvitation(data: TemplateData): RenderedMail {
+  const school = value(data, 'schoolName');
+  return buildMail({
+    subject: `Activa tu cuenta de estudiante en NexoEdu`,
+    heading: 'Activa tu cuenta',
+    paragraphs: [
+      `${school} te creó una cuenta en NexoEdu para que mantengas tus datos al día.`,
+      'Crea tu contraseña desde el siguiente enlace. El enlace vence en pocos días y solo se puede usar una vez.',
+    ],
+    action: { label: 'Activar mi cuenta', url: value(data, 'activationUrl') },
+  });
+}
+
+/**
+ * Recuperación de contraseña.
+ * Datos: `resetUrl`.
+ */
+export function passwordReset(data: TemplateData): RenderedMail {
+  return buildMail({
+    subject: 'Restablece tu contraseña de NexoEdu',
+    heading: 'Restablece tu contraseña',
+    paragraphs: [
+      'Recibimos una solicitud para cambiar tu contraseña. Si fuiste tú, usa el siguiente enlace.',
+      'Si no la pediste, ignora este correo: tu contraseña no cambia.',
+    ],
+    action: { label: 'Crear nueva contraseña', url: value(data, 'resetUrl') },
+  });
+}
+
+/**
+ * Confirmación de que el estudiante actualizó sus datos en una campaña.
+ * Datos: `campaignTitle`, `schoolName`.
+ */
+export function campaignConfirmation(data: TemplateData): RenderedMail {
+  const title = value(data, 'campaignTitle');
+  return buildMail({
+    subject: `Recibimos tus datos: ${title}`,
+    heading: 'Gracias por actualizar tus datos',
+    paragraphs: [
+      `Registramos tu respuesta en la campaña "${title}" de ${value(data, 'schoolName')}.`,
+      'No tienes que hacer nada más.',
+    ],
+  });
+}
+
+/**
+ * Recordatorio de una campaña que todavía no ha respondido el estudiante.
+ * Datos: `campaignTitle`, `schoolName`, `campaignUrl`, `endsAt` (texto ya formateado).
+ */
+export function campaignReminder(data: TemplateData): RenderedMail {
+  const title = value(data, 'campaignTitle');
+  const endsAt = value(data, 'endsAt');
+  return buildMail({
+    subject: `Recordatorio: ${title}`,
+    heading: 'Aún puedes actualizar tus datos',
+    paragraphs: [
+      `${value(data, 'schoolName')} tiene abierta la campaña "${title}" y todavía no has respondido.`,
+      endsAt ? `La campaña cierra el ${endsAt}.` : 'Responde cuanto antes.',
+    ],
+    action: { label: 'Actualizar mis datos', url: value(data, 'campaignUrl') },
+  });
+}
+
+/**
+ * Alerta de seguridad para el equipo (por ejemplo, muchos intentos fallidos).
+ * Datos: `eventType`, `detail`.
+ */
+export function securityAlert(data: TemplateData): RenderedMail {
+  const eventType = value(data, 'eventType');
+  return buildMail({
+    subject: `Alerta de seguridad: ${eventType}`,
+    heading: 'Alerta de seguridad en NexoEdu',
+    paragraphs: [`Se detectó un evento de tipo ${eventType}.`, value(data, 'detail')].filter(
+      (text) => text !== '',
+    ),
+  });
+}

@@ -1,0 +1,46 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { AuditService } from '../../core/audit/audit.service';
+import type { QueueService } from '../queue/queue.service';
+import { MailService } from './mail.service';
+
+const message = {
+  to: 'rectora@colegio.edu.co',
+  template: 'ADMIN_INVITATION' as const,
+  data: { schoolName: 'IED Prueba', activationUrl: 'http://localhost:3000/activate/abc' },
+};
+
+function build(deliver = vi.fn().mockResolvedValue(undefined)) {
+  const queues = { isEnabled: () => false, connection: null } as unknown as QueueService;
+  const service = new MailService(
+    queues,
+    { deliver },
+    { log: vi.fn() } as unknown as AuditService,
+    300,
+  );
+  service.onModuleInit();
+  return { service, deliver };
+}
+
+describe('MailService sin Redis', () => {
+  it('entrega directo, con la plantilla ya renderizada', async () => {
+    const { service, deliver } = build();
+
+    await service.send(message);
+
+    expect(deliver).toHaveBeenCalledOnce();
+    const delivery = deliver.mock.calls[0]?.[0] as { message: unknown; rendered: { html: string } };
+    expect(delivery.message).toEqual(message);
+    expect(delivery.rendered.html).toContain('IED Prueba');
+  });
+
+  it('deja pasar el error del proveedor', async () => {
+    const { service } = build(vi.fn().mockRejectedValue(new Error('SMTP caído')));
+    await expect(service.send(message)).rejects.toThrow('SMTP caído');
+  });
+
+  it('reporta 0 correos pendientes y 0 fallidos', async () => {
+    const { service } = build();
+    expect(await service.getPendingCount()).toBe(0);
+    expect(await service.getFailedCount()).toBe(0);
+  });
+});

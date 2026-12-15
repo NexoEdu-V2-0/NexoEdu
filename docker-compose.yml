@@ -32,6 +32,14 @@ services:
     volumes:
       - redis-data:/data
 
+  # Bandeja de correo de desarrollo: recibe todo lo que envía la API.
+  # Interfaz web en http://localhost:8025 · SMTP en el puerto 1025.
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - '8025:8025'
+      - '1025:1025'
+
   # Paso aparte: migraciones Core, seed de catálogos y migraciones de cada colegio
   # (scripts/migrate-all.sh), y termina. La API espera a que acabe bien.
   migrate:
@@ -60,13 +68,17 @@ services:
       DIRECT_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
       CORS_ORIGINS: http://localhost:3000
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
-      MAIL_PROVIDER: console
+      MAIL_PROVIDER: smtp
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
       WEB_BASE_URL: http://localhost:3000
     ports:
       - '3001:3001'
     depends_on:
       migrate:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
 
   web:
     build:

@@ -12,7 +12,8 @@ export type AuditAction =
   | 'ADMIN_INVITED'
   | 'STUDENT_INVITED'
   | 'STUDENT_PROFILE_VIEWED'
-  | 'CROSS_TENANT_DENIED';
+  | 'CROSS_TENANT_DENIED'
+  | 'MAIL_FAILED';
 
 /** Lo que recibe `AuditService.log()`. Actor, IP y correlationId salen del contexto. */
 export interface AuditEntry {
