@@ -436,8 +436,20 @@ describe('Perfil propio del estudiante', () => {
         where: { actorUserId: account.id, action: 'STUDENT_PROFILE_VIEWED', entityId: id },
       }),
     ).toMatchObject({ tenantId: schoolA.id });
+  });
 
-    await ctx.tenants.forSchema(schoolA.schemaName).student.delete({ where: { id } });
+  it('devuelve 404 para una cuenta de estudiante sin perfil en su colegio', async () => {
+    const email = `sin-perfil-${randomUUID()}@example.test`;
+    const password = `Prueba-${randomUUID()}`;
+    const account = await ctx.db.user.create({
+      data: {
+        email,
+        status: 'ACTIVE',
+        passwordHash: await ctx.app.get(PasswordHasher).hash(password),
+        memberships: { create: { tenantId: schoolA.id, role: 'STUDENT' } },
+      },
+    });
+    const authorization = await loginAs(ctx, { userId: account.id, email, password });
     const missing = await ctx
       .api()
       .get('/me/student')
@@ -449,5 +461,22 @@ describe('Perfil propio del estudiante', () => {
   it('exige sesión y rol STUDENT para consultar el perfil', async () => {
     await ctx.api().get('/me/student').expect(401);
     await ctx.api().get('/me/student').set('Authorization', adminA).expect(403);
+  });
+});
+
+describe('Política de consentimiento por colegio', () => {
+  it('publica solo en el colegio del administrador que hace la petición', async () => {
+    const policy = () => ctx.api().get('/consents/current-policy').set('Authorization', adminB);
+    const before = await policy().expect(200);
+    const content = 'Política de prueba publicada por el colegio A.';
+    const updated = await ctx
+      .api()
+      .put('/consents/policy')
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .send({ content })
+      .expect(200);
+    expect(updated.body.content).toBe(content);
+    expect((await policy().expect(200)).body).toEqual(before.body);
   });
 });
