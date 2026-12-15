@@ -365,7 +365,7 @@ describe('Consulta global de identidades', () => {
             },
           },
         });
-        return { documentNumber, tenantId: school.id };
+        return { documentNumber, tenantId: school.id, userId };
       }),
     );
     const identity = ctx.app.get(StudentIdentityService);
@@ -381,7 +381,7 @@ describe('Consulta global de identidades', () => {
     await expect(identity.isEmailTaken(schoolA.admin.email)).resolves.toBe(true);
     await expect(identity.isEmailTaken(missingEmail)).resolves.toBe(false);
     await expect(identity.findTakenEmails([schoolA.admin.email, missingEmail])).resolves.toEqual([
-      schoolA.admin.email,
+      { email: schoolA.admin.email, userId: schoolA.admin.userId },
     ]);
   });
 });
