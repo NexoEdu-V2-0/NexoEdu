@@ -39,12 +39,13 @@
       <depends-on>T2.5 (activación) y el chequeo del DO de HU-77 (Jorge, lunes 21), porque lleva migraciones.</depends-on>
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): ConsentRequest, ConsentStatus y el tipo de la política vigente en packages/shared/src/consents.ts, y su fila en contratos.md §6.2. HU-31F (Oscar) arranca contra eso con datos simulados.</step>
-        <step>Migración Core consent_policies + semilla versión 2026-12-v1 con texto de Habith marcado "Pendiente de revisión jurídica de la Alcaldía". Migración tenant consent_records (contratos.md §3.3).</step>
-        <step>GET /consents/current-policy, POST /consents (ConsentRequest: menor → givenBy GUARDIAN con nombre, tipo y número de documento y parentesco obligatorios; mayor → STUDENT sin datos de acudiente), GET /consents/me. Guarda versión, fecha, IP, user agent.</step>
+        <step>Política por colegio (Habith, 15 dic): migración tenant consent_policies con la versión base base-2026-12 (texto de Habith marcado "Pendiente de revisión del colegio", INSERT … ON CONFLICT DO NOTHING) y migración tenant consent_records (contratos.md §3.3). Nada de consent_policies en public.</step>
+        <step>PUT /consents/policy (INSTITUTION_ADMIN, UpdateConsentPolicyRequest {content}): crea una versión nueva, deja la anterior con is_current=false y audita CONSENT_POLICY_UPDATED sin el texto en metadata.</step>
+        <step>GET /consents/current-policy (estudiante y admin, política del colegio del usuario), POST /consents (ConsentRequest: menor → givenBy GUARDIAN con nombre, tipo y número de documento y parentesco obligatorios; mayor → STUDENT sin datos de acudiente), GET /consents/me. Guarda versión, fecha, IP, user agent.</step>
         <step>ConsentGuard global para STUDENT; @AllowWithoutConsent() en /auth/*, /me, /consents/*. Error CONSENT_REQUIRED. SessionUser.mustConsent real (también cuando cambia la versión vigente).</step>
         <step>Repositorio sin métodos de editar o borrar. Auditar CONSENT_GIVEN sin datos del acudiente en metadata.</step>
       </steps>
-      <tests>Menor sin datos de acudiente → 400; mayor consiente solo; sin consentimiento → 403 CONSENT_REQUIRED en otras rutas; nueva versión exige consentir de nuevo; un estudiante no ve el consentimiento de otro (aislamiento).</tests>
+      <tests>Menor sin datos de acudiente → 400; mayor consiente solo; sin consentimiento → 403 CONSENT_REQUIRED en otras rutas; nueva versión exige consentir de nuevo; un estudiante no puede usar PUT /consents/policy; un estudiante no ve el consentimiento de otro y el admin de un colegio no ve ni cambia la política de otro (aislamiento).</tests>
       <acceptance source="Jira HU-31">Los 5 criterios.</acceptance>
       <handoff>Avisar a Oscar (pantalla HU-31F).</handoff>
     </task>

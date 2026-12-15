@@ -120,6 +120,7 @@ apps/web/
     ├── pages/superadmin/DashboardPage.tsx [S4 · HU-55]
     ├── pages/admin/students/…        [S2]
     ├── pages/admin/ImportsPage.tsx   [S2 · HU-40]
+    ├── pages/admin/ConsentPolicyPage.tsx [S2 · HU-31F]
     ├── pages/admin/campaigns/…       [S3]
     ├── pages/admin/DashboardPage.tsx [S4 · HU-54]
     ├── pages/student/ProfilePage.tsx [S2 · HU-30]
@@ -150,7 +151,7 @@ packages/shared/src/
 ├── tenants.ts          # TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest, UpdateTenantRequest [S1]
 ├── students.ts         # StudentStatus, Student*                [S2]
 ├── freshness.ts        # FreshnessLight, getFreshnessLight()    [S2 · HU-33]
-├── consents.ts         # ConsentRequest, ConsentStatus, CurrentConsentPolicy [S2]
+├── consents.ts         # ConsentRequest, ConsentStatus, CurrentConsentPolicy, UpdateConsentPolicyRequest [S2]
 ├── imports.ts          # IMPORT_COLUMNS, ImportRowError, ImportBatch* [S2]
 ├── campaigns.ts        # Campaign*, EligibilityCriteria        [S3]
 ├── notifications.ts    #                                       [S3]
@@ -220,7 +221,7 @@ Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest`
 - **Traslado de colegio:** en una transacción se cierra la membresía actual (`status=DISABLED`, `ended_at=now()`, `end_reason='TRANSFER'`) y se abre otra `ACTIVE` en el nuevo colegio. Para estudiantes también se actualiza `student_profiles` (`tenant_id`, `student_id`) y el registro del colegio anterior queda `INACTIVE` (sus datos se conservan). El flujo completo de traslado no está en el backlog (DEBT #4); el modelo ya lo soporta.
 - Las consultas de login y del `TenantGuard` buscan siempre la membresía con `status = 'ACTIVE'`.
 
-**[S2]** `consent_policies` (`version` PK varchar, `content` text, `published_at`, `is_current` bool) · **[S3]** `district_campaigns` (con `image_key` null, HU-76), `notifications`, `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
+**[S3]** `district_campaigns` (con `image_key` null, HU-76), `notifications`, `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
 
 ### 3.3 Schema `tenant_<hex>` (uno por colegio, misma estructura)
 
@@ -229,6 +230,7 @@ Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest`
 | `students` | S1 · HU-08 (tabla) / S2 (uso) | `id`, `user_id` (uuid de public.users, sin FK), `document_type_code`, `document_number`, `first_names`, `last_names`, `birth_date` date, `gender_code`, `email`, `phone`, `address`, `locality_id`, `neighborhood_id`, `grade_code`, `group_name` null, `status` StudentStatus, `ready_to_graduate` bool, `graduated_at` null, `occupation_status` null, `occupation_place` null, `occupation_since` null, `data_updated_at` (última actualización de datos, alimenta el semáforo), `created_at`, `updated_at`. `UNIQUE(document_number)`, `UNIQUE(user_id)`. **Opcionales (null) desde HU-08:** `phone` y `address` (si el colegio no los tiene, el estudiante los completa en las campañas), `group_name`, `graduated_at`, `occupation_*` y `data_updated_at` (null = nunca actualizado → rojo); los demás son obligatorios. `locality_id` y `neighborhood_id` son **NOT NULL** porque las métricas por localidad y barrio dependen de ellos (decidido por Habith en la revisión del #59). `status` por defecto `ACTIVE`, `ready_to_graduate` por defecto `false` |
 | `data_change_history` | S2 · HU-29/32 | `id`, `student_id`, `field`, `old_value` text, `new_value` text, `changed_by_user_id`, `source` ChangeSource, `changed_at` |
 | `student_contacts` | Fuera de alcance (ver `docs/context/DEBT.md`) | **No se crea en S2.** Ninguna tarea ni historia la usa: los datos del acudiente que exige la Ley 1581 van en `consent_records`. Diseño reservado por si se retoma: `id`, `student_id`, `full_name`, `relationship` (parentesco), `phone`, `email` nullable, `is_legal_guardian` bool, `created_at`, `updated_at`; relación 1:N con `students`; sin documento ni credenciales. |
+| `consent_policies` | S2 · HU-31 | `version` PK varchar, `content` text, `published_at`, `published_by_user_id` null (uuid de public.users, sin FK; null en la versión base), `is_current` bool. **Cada colegio tiene su propia política** (decidido por Habith, 15 dic): la responsabilidad del tratamiento de datos es de la institución. La migración tenant crea la versión base `base-2026-12` con un texto marcado "Pendiente de revisión del colegio" (`INSERT … ON CONFLICT DO NOTHING`, como Graduados). Cada vez que el admin guarda un texto se crea una versión nueva y la anterior queda con `is_current=false`; nada se borra. Índice único parcial `WHERE is_current` |
 | `consent_records` | S2 · HU-31 | `id`, `student_id`, `user_id`, `policy_version`, `given_by` ConsentGivenBy, `guardian_full_name`, `guardian_document_type`, `guardian_document_number`, `guardian_relationship`, `ip`, `user_agent`, `accepted_at`. **Solo INSERT**. Consentimiento obligatorio para usar el sistema, no para crear ni importar estudiantes (ADR 0004). |
 | `import_batches` | S2 · HU-37 | `id`, `file_name`, `file_sha256`, `status` ImportStatus, `total_rows`, `error_count`, `imported_count`, `uploaded_by_user_id`, `created_at`, `finished_at`. **S3 · HU-39 agrega** `progress` smallint 0–100 y `file_data` bytea null (el archivo mientras se valida en la cola; se borra al terminar la validación) |
 | `import_errors` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `column`, `code`, `message` |
@@ -406,7 +408,8 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-29 | `PATCH /students/:id` | IA, T | `UpdateStudentAcademicRequest {gradeCode?, status?, groupName?, readyToGraduate?}` → `StudentDetail` |
 | S2 · HU-14 | `POST /students/:id/resend-invitation` | IA, T | → 204. 404 si no es un estudiante del colegio; 410 `TOKEN_EXPIRED_OR_USED` si ya activó su cuenta (no se envía correo) |
 | S2 · HU-30 | `GET /me/student` | ST, T | → `StudentDetail` de `@nexoedu/shared/students.ts` con datos personales, de contacto y académicos propios, `dataUpdatedAt` y `freshness`. Incluye egresados. 404 si no hay perfil para el usuario autenticado en su colegio |
-| S2 · HU-31 | `GET /consents/current-policy` | ST, T | → `CurrentConsentPolicy {version, content, publishedAt}` con el contenido en texto plano |
+| S2 · HU-31 | `GET /consents/current-policy` | ST, IA, T | → `CurrentConsentPolicy {version, content, publishedAt}` del colegio del usuario, con el contenido en texto plano |
+| S2 · HU-31 | `PUT /consents/policy` | IA, T | `UpdateConsentPolicyRequest {content}` (texto plano, máximo 20 000 caracteres) → `CurrentConsentPolicy`. Crea una versión nueva de la política del colegio; desde ese momento sus estudiantes tienen `mustConsent=true` hasta aceptarla. Audita `CONSENT_POLICY_UPDATED` sin el texto en `metadata` |
 | S2 · HU-31 | `POST /consents` | ST, T | `ConsentRequest {givenBy, guardian?}` → `ConsentStatus` tras registrar la aceptación. Para un menor, la API exige `givenBy: 'GUARDIAN'` y `guardian: {fullName, documentTypeCode, documentNumber, relationship}`. Para un mayor, exige `givenBy: 'STUDENT'` sin `guardian`. Valida `documentTypeCode` contra el catálogo `document_types` |
 | S2 · HU-31 | `GET /consents/me` | ST, T | → `ConsentStatus {mustConsent, requiresGuardianConsent}`. `mustConsent` indica que falta aceptar la versión vigente; `requiresGuardianConsent` indica que el estudiante es menor de 18 años según la fecha de Bogotá |
 | S2 · HU-36 | `GET /imports/template?format=xlsx|csv` | IA, T | → archivo |
@@ -442,7 +445,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | Servicio | Firma | Creado en | Lo usan |
 |---|---|---|---|
 | `AuditService` | `log(entry: { action: AuditAction; entityType?: string; entityId?: string; tenantId?: string \| null; metadata?: Record<string, unknown> }): Promise<void>` — toma actor, IP, `correlationId` y `accessMode` del `RequestContext`. Nunca guarda contraseñas, tokens ni datos personales en `metadata`. | S1 · HU-12 (mínimo) · S3 · HU-16 (completo) | auth, tenants, students, imports, campaigns |
-| `AuditAction` | `'AUTH_LOGIN' \| 'AUTH_LOGIN_FAILED' \| 'AUTH_LOGOUT' \| 'AUTH_REFRESH_REUSE' \| 'TENANT_CREATED' \| 'TENANT_UPDATED' \| 'TENANT_DEACTIVATED' \| 'ADMIN_INVITED' \| 'STUDENT_INVITED' \| 'STUDENT_PROFILE_VIEWED' \| 'STUDENT_CREATED' \| 'STUDENT_UPDATED' \| 'STUDENTS_GRADUATED' \| 'IMPORT_CONFIRMED' \| 'CONSENT_GIVEN' \| 'CROSS_TENANT_DENIED' \| 'CONTEXTUAL_ACCESS_OPENED' \| …` (se agregan en el PR que los usa) | S1 | |
+| `AuditAction` | `'AUTH_LOGIN' \| 'AUTH_LOGIN_FAILED' \| 'AUTH_LOGOUT' \| 'AUTH_REFRESH_REUSE' \| 'TENANT_CREATED' \| 'TENANT_UPDATED' \| 'TENANT_DEACTIVATED' \| 'ADMIN_INVITED' \| 'STUDENT_INVITED' \| 'STUDENT_PROFILE_VIEWED' \| 'STUDENT_CREATED' \| 'STUDENT_UPDATED' \| 'STUDENTS_GRADUATED' \| 'IMPORT_CONFIRMED' \| 'CONSENT_GIVEN' \| 'CONSENT_POLICY_UPDATED' \| 'CROSS_TENANT_DENIED' \| 'CONTEXTUAL_ACCESS_OPENED' \| …` (se agregan en el PR que los usa) | S1 | |
 | `MailService` | `send(message: { to: string; template: MailTemplate; data: Record<string, string> }): Promise<void>` — por defecto **encola**; el adaptador lo elige `MAIL_PROVIDER` (`console` \| `smtp` \| `brevo`). | S1 · HU-22 (interfaz + `console`) · S2 · HU-49 (smtp, brevo, cola, límite diario) | provisioning, students, imports, campaigns, alerts |
 | `MailTemplate` | `'ADMIN_INVITATION' \| 'STUDENT_INVITATION' \| 'PASSWORD_RESET' \| 'CAMPAIGN_CONFIRMATION' \| 'CAMPAIGN_REMINDER' \| 'SECURITY_ALERT'` | S1/S2 | |
 | `OneTimeTokenService` | `issue(userId, purpose, ttl): Promise<string>` (devuelve el token en claro una sola vez; invalida los anteriores del mismo propósito) · `consume(token, purpose): Promise<userId>` | S1 · HU-22 | activación, recuperación |
