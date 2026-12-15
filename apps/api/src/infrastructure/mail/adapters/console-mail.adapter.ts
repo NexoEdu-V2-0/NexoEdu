@@ -1,7 +1,6 @@
 import { Logger } from '@nestjs/common';
-import { MailService } from './mail.service';
-import { maskEmail } from './mail.rules';
-import type { MailMessage } from './mail.types';
+import { maskEmail } from '../mail.rules';
+import type { MailAdapter, MailDelivery } from '../mail.types';
 
 /**
  * Adaptador `console`: en vez de enviar el correo, lo escribe en el log de la
@@ -11,16 +10,14 @@ import type { MailMessage } from './mail.types';
  * para datos personales). Los datos de la plantilla sí salen completos, porque
  * sin el enlace nadie podría activar su cuenta mientras no haya correo real.
  */
-export class ConsoleMailAdapter extends MailService {
+export class ConsoleMailAdapter implements MailAdapter {
   private readonly logger = new Logger('Mail');
 
   /** @param maskRecipient si es true, oculta el correo del destinatario. */
-  constructor(private readonly maskRecipient: boolean) {
-    super();
-  }
+  constructor(private readonly maskRecipient: boolean) {}
 
   /** Escribe el correo en el log. Nunca falla. */
-  send(message: MailMessage): Promise<void> {
+  deliver({ message }: MailDelivery): Promise<void> {
     const to = this.maskRecipient ? maskEmail(message.to) : message.to;
     this.logger.log(`[${message.template}] para ${to}: ${JSON.stringify(message.data)}`);
     return Promise.resolve();

@@ -64,9 +64,18 @@ services:
       # URL interna del Key Value en Virginia. Se puede omitir para arrancar sin colas.
       - key: REDIS_URL
         sync: false
-      # Correo (HU-22): por ahora la invitación sale en el log de Render.
+      # Correo (HU-22, HU-49): "console" (la invitación sale en el log) o "brevo".
+      # Se maneja desde el panel de Render: primero BREVO_API_KEY y MAIL_FROM,
+      # después MAIL_PROVIDER=brevo (pasos en docs/mail.md).
       - key: MAIL_PROVIDER
-        value: console
+        sync: false
+      # Remitente verificado en Brevo, por ejemplo: NexoEdu <no-reply@tu-dominio>
+      - key: MAIL_FROM
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_DAILY_LIMIT
+        value: '300'
       # URL del front para los enlaces de los correos.
       - key: WEB_BASE_URL
         value: https://nexoedu-ashen.vercel.app

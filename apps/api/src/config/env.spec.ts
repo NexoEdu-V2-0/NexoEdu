@@ -177,6 +177,10 @@ describe('loadMailConfig', () => {
   it('en desarrollo usa console y el front local, sin enmascarar', () => {
     expect(loadMailConfig({})).toEqual({
       provider: 'console',
+      from: 'NexoEdu <no-reply@nexoedu.local>',
+      smtp: { host: 'localhost', port: 1025 },
+      brevoApiKey: undefined,
+      dailyLimit: 300,
       webBaseUrl: 'http://localhost:3000',
       maskRecipients: false,
     });
@@ -196,6 +200,38 @@ describe('loadMailConfig', () => {
   it('rechaza URLs que no son http(s) y proveedores que aún no existen', () => {
     expect(() => loadMailConfig({ WEB_BASE_URL: 'javascript:alert(1)' })).toThrow(/http/);
     expect(() => loadMailConfig({ WEB_BASE_URL: 'no es url' })).toThrow(/WEB_BASE_URL/);
-    expect(() => loadMailConfig({ MAIL_PROVIDER: 'brevo' })).toThrow(/MAIL_PROVIDER/);
+    expect(() => loadMailConfig({ MAIL_PROVIDER: 'sendgrid' })).toThrow(/MAIL_PROVIDER/);
+  });
+
+  it('lee el servidor SMTP y el límite diario', () => {
+    const config = loadMailConfig({
+      MAIL_PROVIDER: 'smtp',
+      SMTP_HOST: 'mailpit',
+      SMTP_PORT: '2525',
+      MAIL_DAILY_LIMIT: '50',
+    });
+    expect(config).toMatchObject({
+      provider: 'smtp',
+      smtp: { host: 'mailpit', port: 2525 },
+      dailyLimit: 50,
+    });
+    expect(() => loadMailConfig({ MAIL_DAILY_LIMIT: '0' })).toThrow(/MAIL_DAILY_LIMIT/);
+    expect(() => loadMailConfig({ SMTP_PORT: 'abc' })).toThrow(/SMTP_PORT/);
+  });
+
+  it('con brevo exige MAIL_FROM y BREVO_API_KEY', () => {
+    const base = { MAIL_PROVIDER: 'brevo' };
+    expect(() => loadMailConfig(base)).toThrow(/MAIL_FROM/);
+    expect(() => loadMailConfig({ ...base, MAIL_FROM: 'a@b.co' })).toThrow(/BREVO_API_KEY/);
+    const config = loadMailConfig({
+      ...base,
+      MAIL_FROM: 'NexoEdu <a@b.co>',
+      BREVO_API_KEY: ' key ',
+    });
+    expect(config).toMatchObject({
+      provider: 'brevo',
+      from: 'NexoEdu <a@b.co>',
+      brevoApiKey: 'key',
+    });
   });
 });
