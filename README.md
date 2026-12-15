@@ -270,6 +270,23 @@ How the test environment deploys:
 1. A push to `develop` deploys the web on Vercel, plus a preview URL for each pull request.
 2. For API changes, GitHub Actions first runs `prisma migrate deploy` and then calls Render's deploy hook. The API never migrates on startup.
 
+### External services
+
+Every service the project depends on, with a link to its dashboard. Each dashboard asks you to sign in, and only team members invited to the project can see it. The links point to the general dashboard on purpose: never add project IDs, deploy hooks, connection strings, API keys or any other value that works without signing in.
+
+| Service | What we use it for | Since | Dashboard |
+|---|---|---|---|
+| Vercel | Test web, plus a preview for each pull request | Sprint 0 | [vercel.com/dashboard](https://vercel.com/dashboard) |
+| Render | Test API (Docker); Redis through Render Key Value | Sprint 0 (Redis from Sprint 2) | [dashboard.render.com](https://dashboard.render.com) |
+| Supabase | Test database, used only as PostgreSQL | Sprint 0 | [supabase.com/dashboard](https://supabase.com/dashboard) |
+| Brevo | Email in the test environment | Sprint 2 | [app.brevo.com](https://app.brevo.com) |
+| Azure Blob Storage | Campaign images in the test environment | Sprint 3 | [portal.azure.com](https://portal.azure.com) |
+| GitHub | Code, CI, deploy workflow and the `pruebas` environment secrets | Sprint 0 | [Repository](https://github.com/NexoEdu-V2-0/NexoEdu) · [Actions](https://github.com/NexoEdu-V2-0/NexoEdu/actions) |
+| Jira | Sprints and stories (project `NEXOEDU`) | Sprint 0 | [home.atlassian.com](https://home.atlassian.com) |
+| OpenStreetMap | Map tiles for the indicators map (no account) | Sprint 4 | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) |
+
+Locally none of them are needed: PostgreSQL and Redis run in Docker and email is printed to the console (or sent to a local Mailpit if you run one). Where each variable and secret lives is in [docs/deploy.md](docs/deploy.md).
+
 ### Portability
 
 Everything is built so it can move to the *Alcaldía* servers without code changes:
