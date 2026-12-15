@@ -404,7 +404,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-28 | `GET /students` | IA, T | `PageQuery & {grade?, status?, freshness?}` → `PageResult<StudentListItem>` (egresados al final). Desde S1 · HU-20 existe una versión mínima para la suite de aislamiento: solo `page` y `pageSize`, y cada item trae `{id, firstNames, lastNames, gradeCode, status}`; HU-28 la amplía sin quitar campos |
 | S2 · HU-28 | `GET /students/:id` | IA, T | → `StudentDetail`. Versión mínima desde S1 · HU-20 con los mismos campos de la lista; 404 si el estudiante no es del colegio |
 | S2 · HU-29 | `PATCH /students/:id` | IA, T | `UpdateStudentAcademicRequest {gradeCode?, status?, groupName?, readyToGraduate?}` → `StudentDetail` |
-| S2 · HU-14 | `POST /students/:id/resend-invitation` | IA, T | → 204 |
+| S2 · HU-14 | `POST /students/:id/resend-invitation` | IA, T | → 204. 404 si no es un estudiante del colegio; 410 `TOKEN_EXPIRED_OR_USED` si ya activó su cuenta (no se envía correo) |
 | S2 · HU-30 | `GET /me/student` | ST, T | → `StudentDetail` de `@nexoedu/shared/students.ts` con datos personales, de contacto y académicos propios, `dataUpdatedAt` y `freshness`. Incluye egresados. 404 si no hay perfil para el usuario autenticado en su colegio |
 | S2 · HU-31 | `GET /consents/current-policy` · `POST /consents` · `GET /consents/me` | ST, T | `ConsentRequest {givenBy, guardian?}` → `ConsentStatus` |
 | S2 · HU-36 | `GET /imports/template?format=xlsx|csv` | IA, T | → archivo |

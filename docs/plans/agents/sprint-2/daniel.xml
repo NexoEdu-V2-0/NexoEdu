@@ -48,7 +48,7 @@
       <acceptance source="Jira HU-31">Los 5 criterios.</acceptance>
       <handoff>Avisar a Oscar (pantalla HU-31F).</handoff>
     </task>
-    <task order="4" id="T2.10" story="HU-30" jira="NEXOEDU-42" points="1" branch="feat/42-me-student-api" pr-title="feat(api): add my student profile endpoint [NEXOEDU-42]" due="2026-12-22">
+    <task order="4" id="T2.10" status="done" story="HU-30" jira="NEXOEDU-42" points="1" branch="feat/42-me-student-api" pr-title="feat(api): add my student profile endpoint [NEXOEDU-42]" due="2026-12-22">
       <depends-on>T2.11 de Habith (getFreshnessLight, lunes 21).</depends-on>
       <steps>
         <step>Publicar el contrato (lunes 21): confirmar StudentDetail con freshness en packages/shared/src/students.ts (lo publica HU-27) y la fila de GET /me/student en contratos.md §6.2. HU-30F (Oscar) arranca contra eso.</step>
