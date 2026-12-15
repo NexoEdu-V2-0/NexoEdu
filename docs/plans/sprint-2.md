@@ -64,8 +64,8 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T2.4 — Historial de cambios (base) (Oscar; era de Habith) · subtareas de HU-32 adelantadas · NEXOEDU-44
 
 - **Lunes 21 a martes 22.** Bloquea T2.9 (edición).
-- **Cómo:** migración tenant `data_change_history` creada con `pnpm --filter api db:migrate:tenant:new data_change_history` (HU-77 le pone la fecha al nombre y el bloque `DO`; `contratos.md §3.3`). Función pura `diffStudent(before, after, fields)` en `src/modules/students/student-history.rules.ts` que devuelve `[{ field, oldValue, newValue }]` solo para campos que cambiaron (normaliza fechas a `YYYY-MM-DD` y `null` vs vacío). `StudentHistoryService.recordChanges(tx, studentId, before, after, source)` inserta las filas y actualiza `students.data_updated_at`. Pruebas unitarias de `diffStudent` (sin cambios, un cambio, fechas, nulos).
-- **Contrato:** cualquier código que modifique un estudiante (edición, campañas, perfil) llama `recordChanges` dentro de la misma transacción. La pantalla del historial y su endpoint quedan para S3.
+- **Cómo:** migración tenant `data_change_history` creada con `pnpm --filter api db:migrate:tenant:new data_change_history` (HU-77 le pone la fecha al nombre y el bloque `DO`; `contratos.md §3.3`). Función pura `diffStudent(before, after, fields)` en `src/modules/students/student-history.rules.ts` que devuelve `[{ field, oldValue, newValue }]` solo para campos que cambiaron (normaliza fechas a `YYYY-MM-DD` y `null` vs vacío). `StudentHistoryService.recordChanges(tx, { studentId, before, after, fields, source, changedByUserId })` inserta las filas y actualiza `students.data_updated_at`. Pruebas unitarias de `diffStudent` (sin cambios, un cambio, fechas, nulos).
+- **Contrato:** cualquier código que modifique un estudiante (edición, campañas, perfil) llama `recordChanges` dentro de la misma transacción. Decidido por Habith (15 dic): `recordChanges` recibe un objeto y solo actualiza `data_updated_at` si hubo cambios reales; quien necesite marcar la vigencia sin cambios (HU-44) lo hace aparte. La pantalla del historial y su endpoint quedan para S3.
 
 ### T2.5 — HU-14 Activación de cuenta por correo (back) (Daniel) · NEXOEDU-26 · 3 pts
 
@@ -123,7 +123,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T2.9 — HU-29 Editar datos académicos (back) (Daniel) · NEXOEDU-41 · 1 pt
 
 - **Depende de:** T2.4 (Oscar, martes 22). **Primera subtarea, publicar el contrato (lun 21):** `UpdateStudentAcademicRequest` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-29F arranca contra eso.
-- **Back (Daniel):** `PATCH /students/:id` con `UpdateStudentAcademicDto` (`gradeCode`, `status`, `groupName`, `readyToGraduate`). El DTO **no** tiene campo de colegio; si alguien lo manda, `forbidNonWhitelisted` responde 400. En una transacción: actualiza y llama `recordChanges(…, 'ADMIN_EDIT')`. Auditoría `STUDENT_UPDATED`.
+- **Back (Daniel):** `PATCH /students/:id` con `UpdateStudentAcademicDto` (`gradeCode`, `status`, `groupName`, `readyToGraduate`). El DTO **no** tiene campo de colegio; si alguien lo manda, `forbidNonWhitelisted` responde 400. En una transacción: actualiza y llama `recordChanges(tx, { …, source: 'ADMIN_EDIT' })`. Auditoría `STUDENT_UPDATED`.
 
 ### T2.9F — HU-29F Detalle y edición de estudiante (José) · NEXOEDU-354 · 1 pt
 

@@ -15,7 +15,7 @@
       <steps>
         <step>Migración tenant data_change_history (contratos.md §3.3), creada con pnpm --filter api db:migrate:tenant:new data_change_history, que la envuelve en el DO (HU-77).</step>
         <step>src/modules/students/student-history.rules.ts: diffStudent(before, after, fields) → [{field, oldValue, newValue}] solo con cambios reales (fechas a AAAA-MM-DD; null y "" equivalentes).</step>
-        <step>StudentHistoryService.recordChanges(tx, studentId, before, after, source): inserta filas y actualiza students.data_updated_at.</step>
+        <step>StudentHistoryService.recordChanges(tx, { studentId, before, after, fields, source, changedByUserId }): inserta filas y actualiza students.data_updated_at solo si hubo cambios.</step>
       </steps>
       <tests>diffStudent: sin cambios, un cambio, fechas, nulos.</tests>
       <acceptance source="Jira HU-32">El historial guarda campo, valor anterior, valor nuevo, usuario y fecha; data_updated_at alimenta el semáforo (criterio 2). El endpoint queda para T3.17.</acceptance>
