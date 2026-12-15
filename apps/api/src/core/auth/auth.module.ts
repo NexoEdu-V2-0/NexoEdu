@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, type NestModule, RequestMethod } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import cookieParser from 'cookie-parser';
+import { ConsentsModule } from '../../modules/consents/consents.module';
 import { loadAuthConfig } from '../../config/env';
 import { CorePrismaModule } from '../prisma/core-prisma.module';
 import { UsersRepository } from '../users/users.repository';
@@ -18,6 +19,7 @@ import { TokenService } from './token.service';
 @Module({
   imports: [
     CorePrismaModule,
+    ConsentsModule,
     JwtModule.registerAsync({
       useFactory: () => {
         const config = loadAuthConfig();
