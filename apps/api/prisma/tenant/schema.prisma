@@ -70,7 +70,7 @@ model Student {
   updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
   changes          DataChangeHistory[]
 
-  consentRecords   ConsentRecord[]
+  consentRecords ConsentRecord[]
 
   @@map("students")
 }
@@ -111,6 +111,7 @@ model ConsentRecord {
 
   @@index([studentId, userId, policyVersion])
   @@map("consent_records")
+}
 
 /// Quién o qué provocó el cambio (espejo de ChangeSource en @nexoedu/shared).
 enum ChangeSource {
