@@ -24,3 +24,15 @@ overrides:
   # exceljs 4.4.0 (HU-36) trae unzipper 0.10.14, con un Zip Slip de severidad
   # alta (GHSA-2756-j7rr-9464). La versión corregida es 0.12.5 o superior.
   unzipper: ^0.12.5
+  # exceljs 4.4.0 trae uuid 8.3.2, sin chequeo de límites del buffer en
+  # v3/v5/v6 (GHSA-w5hq-g745-h8pq, media). exceljs solo usa v4(), que en la
+  # v11 sigue igual. Quitar cuando exceljs traiga uuid >= 11.1.1.
+  'exceljs>uuid': ^11.1.1
+  # @nestjs/cli fija minimatch 11.0.9 exacta (GHSA-3924-r96c-gp9w, baja; solo
+  # desarrollo). Quitar cuando @nestjs/cli traiga 11.0.10 o superior.
+  '@nestjs/cli>minimatch': ^11.0.10
+  # archiver 5 (de exceljs) trae glob 7.2.3 (GHSA-c6wh-w8c3-cv3g, media) y no
+  # hay parche para la 7. archiver-utils solo usa glob.sync(), que la 14 sigue
+  # exportando para require. Subir archiver no sirve: la 7 trae otro glob
+  # vulnerable y la 8 rompe exceljs. Quitar cuando exceljs se actualice.
+  'archiver-utils>glob': ^14.0.6
