@@ -14,6 +14,7 @@ import { TokenService } from '../src/core/auth/token.service';
 import { CorePrismaService } from '../src/core/prisma/core-prisma.service';
 import { ProvisioningRepository } from '../src/tenant-platform/provisioning/provisioning.repository';
 import { PROVISIONING_ERROR_MESSAGES } from '../src/tenant-platform/provisioning/provisioning.rules';
+import { latestTenantMigration } from '../src/tenant-platform/migrations/tenant-migrator';
 import { tenantSql } from '../src/tenant-platform/tenant-sql';
 
 /**
@@ -138,7 +139,7 @@ describe('POST /tenants: alta completa', () => {
     expect(tenant).toMatchObject({ status: 'ACTIVE', provisioningError: null });
     expect(tenant.slug).toBe(`ied-simon-bolivar-${daneCode}`);
     expect(tenant.schemaName).toMatch(/^tenant_[0-9a-f]{12}$/);
-    expect(tenant.schemaVersion).toMatch(/_tenant_init$/);
+    expect(tenant.schemaVersion).toBe(latestTenantMigration());
     expect(await tablesOf(tenant.schemaName)).toEqual(
       expect.arrayContaining(['students', '_prisma_migrations']),
     );
@@ -515,7 +516,7 @@ describe('GET /tenants y GET /tenants/:id (HU-23)', () => {
       status: 'ACTIVE',
       admins: [{ id: expect.any(String), email: adminEmail, status: 'PENDING_ACTIVATION' }],
       studentCount: 0,
-      schemaVersion: expect.stringMatching(/_tenant_init$/),
+      schemaVersion: latestTenantMigration(),
       provisioningError: null,
     });
     // El nombre del schema es interno: no sale en la respuesta.
