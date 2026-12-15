@@ -53,12 +53,46 @@ export interface TenantSummary {
 export interface TenantAdmin {
   id: string;
   email: string;
-  /** `PENDING_ACTIVATION` hasta que acepta la invitación. */
+  /**
+   * `PENDING_ACTIVATION` hasta que acepta la invitación; `DISABLED` si el
+   * superadmin lo desactivó.
+   */
   status: UserStatus;
+}
+
+/**
+ * Cuerpo de `POST /tenants/:id/admins` (HU-24, solo superadmin).
+ *
+ * El correo recibe una invitación `ADMIN_INVITATION`. Tiene que ser una
+ * cuenta nueva: si el correo ya tiene cuenta responde 409, igual que
+ * `POST /tenants`, por la regla de una sola membresía activa. Responde 201
+ * con un `TenantAdmin` en estado `PENDING_ACTIVATION`.
+ */
+export interface CreateTenantAdminRequest {
+  email: string;
+}
+
+/** Estados que el superadmin puede dejar a un administrador de colegio. */
+export type TenantAdminStatus = Extract<UserStatus, 'ACTIVE' | 'DISABLED'>;
+
+/**
+ * Cuerpo de `PATCH /tenants/:id/admins/:userId` (HU-24, solo superadmin).
+ *
+ * `DISABLED` cierra la membresía (`ended_at`, `end_reason = DEACTIVATED`),
+ * deshabilita la cuenta y revoca sus sesiones y enlaces de activación.
+ * `ACTIVE` abre una membresía nueva y la cuenta vuelve a `ACTIVE`, o a
+ * `PENDING_ACTIVATION` si nunca se activó. Responde 200 con el `TenantAdmin`.
+ */
+export interface UpdateTenantAdminStatusRequest {
+  status: TenantAdminStatus;
 }
 
 /** Detalle de un colegio (`GET /tenants/:id`, solo superadmin). */
 export interface TenantDetail extends TenantSummary {
+  /**
+   * Administradores del colegio, incluidos los desactivados (`DISABLED`),
+   * para que el superadmin pueda reactivarlos.
+   */
   admins: TenantAdmin[];
   /** Estudiantes en el schema del colegio; 0 mientras no esté `ACTIVE`. */
   studentCount: number;
