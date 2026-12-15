@@ -36,6 +36,7 @@ export async function cleanUp(ctx: TestApp, tenantIds: string[], extraUserIds: s
 
   await db.oneTimeToken.deleteMany({ where: { userId: { in: userIds } } });
   await db.refreshToken.deleteMany({ where: { userId: { in: userIds } } });
+  await db.studentProfile.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await db.tenantMembership.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await db.user.deleteMany({ where: { id: { in: userIds } } });
   await db.tenantMigrationRun.deleteMany({ where: { tenantId: { in: tenantIds } } });
