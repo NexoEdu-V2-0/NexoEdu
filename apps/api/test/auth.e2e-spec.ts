@@ -9,7 +9,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
-import { loadConfig } from '../src/config/env';
+import { loadConfig, loadMigrationConfig } from '../src/config/env';
 import {
   CurrentUser,
   type AuthenticatedUser,
@@ -17,6 +17,11 @@ import {
 import { Roles } from '../src/common/decorators/roles.decorator';
 import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { CorePrismaService } from '../src/core/prisma/core-prisma.service';
+import { runPrismaDeploy } from '../src/tenant-platform/migrations/tenant-migrator';
+import { withSchema } from '../src/tenant-platform/migrations/tenant-migration.rules';
+import { TenantPrismaFactory } from '../src/tenant-platform/tenant-prisma.factory';
+import { cleanUp } from './helpers/db';
+import { createStudent } from './helpers/fixtures';
 
 const suffix = randomBytes(6).toString('hex');
 const adminEmail = `admin-${suffix}@example.test`;
@@ -29,6 +34,7 @@ let adminId: string;
 let schoolUserId: string;
 let schoolId: string;
 const api = () => request(app.getHttpServer());
+const fixture = () => ({ app, db, api, tenants: app.get(TenantPrismaFactory) });
 const login = (email = adminEmail, candidate = password) =>
   api().post('/auth/login').send({ email, password: candidate });
 const refresh = (value: string) => api().post('/auth/refresh').set('Cookie', value);
@@ -93,6 +99,17 @@ beforeAll(async () => {
     },
   });
   schoolId = school.id;
+  await runPrismaDeploy(withSchema(loadMigrationConfig().directUrl, school.schemaName));
+  const id = await createStudent(fixture(), {
+    ...school,
+    admin: { userId: adminId, email: adminEmail, password },
+  });
+  await fixture()
+    .tenants.forSchema(school.schemaName)
+    .student.update({
+      where: { id },
+      data: { userId: schoolUserId, email: schoolEmail, birthDate: new Date('1995-05-10') },
+    });
   await db.tenantMembership.create({
     data: { userId: schoolUserId, tenantId: schoolId, role: 'STUDENT' },
   });
@@ -100,14 +117,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
-    if (db) {
-      const userIds = [adminId, schoolUserId].filter(Boolean);
-      await db.refreshToken.deleteMany({ where: { userId: { in: userIds } } });
-      await db.auditLog.deleteMany({ where: { actorUserId: { in: userIds } } });
-      await db.tenantMembership.deleteMany({ where: { userId: { in: userIds } } });
-      await db.user.deleteMany({ where: { id: { in: userIds } } });
-      if (schoolId) await db.tenant.delete({ where: { id: schoolId } });
-    }
+    if (db)
+      await cleanUp(fixture(), [schoolId].filter(Boolean), [adminId, schoolUserId].filter(Boolean));
   } finally {
     await app?.close();
     vi.unstubAllEnvs();
@@ -177,7 +188,11 @@ describe('Sesión de Core', () => {
     const result = await login(schoolEmail)
       .set('X-Tenant-Id', '00000000-0000-4000-8000-000000000000')
       .expect(200);
-    expect(result.body.user).toMatchObject({ role: 'STUDENT', tenantId: schoolId });
+    expect(result.body.user).toMatchObject({
+      role: 'STUDENT',
+      tenantId: schoolId,
+      mustConsent: true,
+    });
     await db.tenant.update({ where: { id: schoolId }, data: { status: 'INACTIVE' } });
     await login(schoolEmail).expect(401);
     await refresh(cookies(result.headers).value).expect(401);
@@ -299,6 +314,16 @@ describe('Guards globales', () => {
       code: 'FORBIDDEN',
       correlationId: denied.headers['x-correlation-id'],
     });
+    const blocked = await api()
+      .get('/test/roles/student')
+      .set('Authorization', authorization)
+      .expect(403);
+    expect(blocked.body.code).toBe('CONSENT_REQUIRED');
+    await api()
+      .post('/consents')
+      .set('Authorization', authorization)
+      .send({ givenBy: 'STUDENT' })
+      .expect(201);
     const allowed = await api()
       .get('/test/roles/student')
       .set('Authorization', authorization)

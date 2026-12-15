@@ -12,6 +12,7 @@ import { MailModule } from './infrastructure/mail/mail.module';
 import { QueueModule } from './infrastructure/queue/queue.module';
 import { TenantsModule } from './core/tenants/tenants.module';
 import { StudentsModule } from './modules/students/students.module';
+import { ConsentsModule } from './modules/consents/consents.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 
@@ -32,6 +33,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     MailModule,
     TenantsModule,
     StudentsModule,
+    ConsentsModule,
     ImportsModule,
   ],
   controllers: [HealthController],
