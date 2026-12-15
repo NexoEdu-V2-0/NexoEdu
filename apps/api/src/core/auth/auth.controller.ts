@@ -27,6 +27,7 @@ import {
   CurrentUser,
   type AuthenticatedUser,
 } from '../../common/decorators/current-user.decorator';
+import { AllowWithoutConsent } from '../../common/decorators/allow-without-consent.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { LoginThrottle, SensitiveThrottle } from '../../common/throttle/throttle.decorators';
 import { refreshCookieName, refreshCookieOptions } from '../../config/cookie';
@@ -45,6 +46,7 @@ const cookieHeader = {
 };
 
 /** Expone el inicio, la renovación, el cierre y la consulta de la sesión. */
+@AllowWithoutConsent()
 @ApiTags('Autenticación')
 @Controller()
 export class AuthController {
