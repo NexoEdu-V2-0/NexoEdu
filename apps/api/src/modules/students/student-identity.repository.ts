@@ -6,19 +6,19 @@ import { CorePrismaService } from '../../core/prisma/core-prisma.service';
 export class StudentIdentityRepository {
   constructor(private readonly db: CorePrismaService) {}
 
-  /** Devuelve los documentos encontrados y el colegio de cada perfil. */
+  /** Devuelve los documentos encontrados, el colegio y la cuenta de cada perfil. */
   findDocuments(numbers: readonly string[]) {
     return this.db.studentProfile.findMany({
       where: { documentNumber: { in: [...numbers] } },
-      select: { documentNumber: true, tenantId: true },
+      select: { documentNumber: true, tenantId: true, userId: true },
     });
   }
 
-  /** Devuelve los correos encontrados entre todas las cuentas del sistema. */
+  /** Devuelve los correos encontrados, con el id de su cuenta, entre todas las cuentas del sistema. */
   findEmails(emails: readonly string[]) {
     return this.db.user.findMany({
       where: { email: { in: [...emails] } },
-      select: { email: true },
+      select: { id: true, email: true },
     });
   }
 }
