@@ -14,13 +14,13 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 | Persona | Trabajo | Historias |
 |---|---|---|
-| Daniel | Campañas (tablas y CRUD), Graduados, correo de confirmación, graduar, ocupación (back), editar/desactivar colegio y recuperación de contraseña (back) | HU-43, HU-46, HU-45, HU-34, HU-25, HU-15, HU-35 |
+| Daniel | Campañas (tablas y CRUD), Graduados, correo de confirmación y recuperación de contraseña (back) | HU-43, HU-46, HU-45, HU-15 |
 | Jorge | Auditoría completa, colas para la carga masiva, métricas + endpoints de lectura, alertas, imagen de campaña (back + Azure) | HU-16, HU-39, HU-53, HU-74, HU-76 |
 | Habith | Elegibilidad, "Mis campañas" e inscripción (back), seguimiento (back), notificaciones (back), endpoint del historial | HU-42, HU-44, HU-47, HU-50, HU-32 |
-| Oscar | Datos demo; pantallas de recuperación de contraseña, auditoría, ocupación, Mis campañas, campana de notificaciones y editar colegio | HU-09, HU-15F, HU-16F, HU-35F, HU-44F, HU-50F, HU-25F |
-| José | Pantallas del admin del colegio: campañas, Graduados, graduar, historial, barra de progreso, imagen de campaña y seguimiento | HU-43F, HU-46F, HU-34F, HU-32F, HU-39F, HU-76F, HU-47F |
+| Oscar | Datos demo; back de editar/desactivar colegio (sigue a su HU-24) y de graduar y ocupación de egresados (desde el 14 dic) | HU-09, HU-25, HU-34, HU-35 |
+| José | **Todo el frontend del sprint** (desde el 14 dic): pantallas del admin del colegio (campañas, Graduados, graduar, historial, barra de progreso, imagen de campaña, seguimiento), del estudiante (Mis campañas, ocupación, contraseña, campana de notificaciones) y del superadmin (auditoría, editar colegio) | HU-43F, HU-46F, HU-34F, HU-32F, HU-39F, HU-76F, HU-47F, HU-15F, HU-16F, HU-35F, HU-44F, HU-50F, HU-25F |
 
-> Todo lo del estudiante y del superadmin es de Oscar; todo lo del admin del colegio es de José. Oscar sigue en datos (HU-09, como en Jira).
+> **Reparto S2-S4 del 14 dic (Habith):** todo el frontend es de José. Para descargar a Daniel sin cortar su cadena de campañas (T3.1 → HU-43 → HU-46 → HU-45), HU-25 pasa a Oscar (sigue en el módulo `tenants`, donde deja HU-24 en S2) y la cadena HU-34 → HU-35 pasa entera a Oscar (datos de egresados que alimentan `alumni_occupation`). Oscar sigue en datos (HU-09). Los puntos de entrega están en [Traspasos](#traspasos-quién-entrega-qué-y-desde-dónde-arranca-el-siguiente).
 
 **Tipos que se publican el lunes 28** (hoy sin campos o sin nombre; cada dueño de back publica los suyos): `CampaignInput` y `CampaignDetail` (HU-43), la tarjeta de Mis campañas (HU-44), la fila de seguimiento (HU-47), la notificación (HU-50), la fila de auditoría (HU-16), `ChangeHistoryItem` (HU-32), `OccupationRequest` (HU-35), `SchoolIndicators` y `DistrictIndicators` (HU-53, los usan las pantallas de S4).
 
@@ -57,10 +57,10 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 - **Depende de:** T3.2 y T3.6 (`CampaignNotifier`, Daniel). **Primera subtarea, publicar el contrato (lun 28):** el tipo de la tarjeta de Mis campañas en `@nexoedu/shared/campaigns.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-44F arranca contra eso.
 - **Back (Habith):** `GET /me/campaigns` (ST) usa `listEligibleCampaigns`. `POST /me/campaigns/:origin/:id/enroll` (vuelve a verificar elegibilidad; idempotente; `@SensitiveThrottle`). `PUT /me/campaigns/:origin/:id/data`: acepta **solo** los campos de `fieldsToUpdate` (documento, fecha de nacimiento y colegio nunca, aunque los manden); en una transacción actualiza el estudiante, `recordChanges(…, 'STUDENT_CAMPAIGN')`, marca `data_updated_at = now()` aunque no cambie nada (confirmar también cuenta como actualizar) y pasa la inscripción a `UPDATED`. Después dispara el correo de T3.6. Pruebas de aislamiento: un estudiante no puede inscribirse en la campaña institucional de otro colegio ni en una distrital fuera de su alcance (404).
 
-### T3.4F — HU-44F Pantalla de Mis campañas (Oscar) · NEXOEDU-368 · 2 pts
+### T3.4F — HU-44F Pantalla de Mis campañas (José; era de Oscar) · NEXOEDU-368 · 2 pts
 
 - **Depende de:** el contrato de T3.4 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.4)`.
-- **Front (Oscar):** `/student/campaigns`: tarjetas con origen, fechas, estado (Nueva, Inscrito, Actualizado); al inscribirse abre el formulario solo con los campos pedidos, precargado con sus datos actuales; al guardar, la tarjeta pasa a "Actualizado".
+- **Front (José):** `/student/campaigns`: tarjetas con origen, fechas, estado (Nueva, Inscrito, Actualizado); al inscribirse abre el formulario solo con los campos pedidos, precargado con sus datos actuales; al guardar, la tarjeta pasa a "Actualizado".
 
 ### T3.5 — HU-46 Campaña Graduados (back) (Daniel) · NEXOEDU-58 · 3 pts
 
@@ -75,24 +75,25 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Cómo:** al pasar una inscripción a `UPDATED`, encolar `CAMPAIGN_CONFIRMATION` con el título y el `emailMessage` de la campaña (escapados). Si el envío falla, la inscripción ya está guardada; el reintento es de la cola. Prueba con Mailpit en local (captura del correo en el PR).
 
-### T3.7 — HU-34 Graduar estudiantes (back) (Daniel) · NEXOEDU-46 · 2 pts
+### T3.7 — HU-34 Graduar estudiantes (back) (Oscar; era de Daniel) · NEXOEDU-46 · 2 pts
 
-- **Back (Daniel):** `POST /students/graduate { studentIds }` (IA): solo pasan los de grado 11 con `ready_to_graduate`; los demás se devuelven en `skipped` con el motivo. Cambia `status=ALUMNI`, `graduated_at`, historial `ADMIN_EDIT`, auditoría `STUDENTS_GRADUATED`. La cuenta y los datos se conservan.
+- **Arranca desde** el módulo `students` que Daniel deja en S2 y `recordChanges` de Habith ([Traspasos](#traspasos-quién-entrega-qué-y-desde-dónde-arranca-el-siguiente), punto 2). **Primera subtarea (lun 28):** los tipos de la fila de `POST /students/graduate` de `contratos.md §6.2` en `@nexoedu/shared/students.ts`; HU-34F arranca contra eso.
+- **Back (Oscar):** `POST /students/graduate { studentIds }` (IA): solo pasan los de grado 11 con `ready_to_graduate`; los demás se devuelven en `skipped` con el motivo. Cambia `status=ALUMNI`, `graduated_at`, historial `ADMIN_EDIT`, auditoría `STUDENTS_GRADUATED`. La cuenta y los datos se conservan.
 
 ### T3.7F — HU-34F Pantalla para graduar (José) · NEXOEDU-364 · 1 pt
 
 - **Depende de:** T3.7; antes de que entre el back, datos simulados con `// TODO(T3.7)`.
 - **Front (José):** selección múltiple en `/admin/students` con la acción "Graduar seleccionados" y confirmación.
 
-### T3.8 — HU-35 Ocupación de egresados (back) (Daniel) · NEXOEDU-47 · 2 pts
+### T3.8 — HU-35 Ocupación de egresados (back) (Oscar; era de Daniel) · NEXOEDU-47 · 2 pts
 
 - **Primera subtarea, publicar el contrato (lun 28):** `OccupationRequest` y `OccupationStatus` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-35F arranca contra eso.
-- **Back (Daniel):** las columnas ya existen desde S1. `PUT /me/student/occupation` (solo `ALUMNI`; si no, 403) con `OccupationRequest { status, place?, since? }` (si `NEITHER`, sin lugar). Historial `STUDENT_PROFILE`. El indicador `alumni_occupation` lo calcula T3.13.
+- **Back (Oscar):** va después de su HU-34. Las columnas ya existen desde S1. `PUT /me/student/occupation` (solo `ALUMNI`; si no, 403) con `OccupationRequest { status, place?, since? }` (si `NEITHER`, sin lugar). Historial `STUDENT_PROFILE`. El indicador `alumni_occupation` lo calcula T3.13.
 
-### T3.8F — HU-35F Formulario de ocupación del egresado (Oscar) · NEXOEDU-365 · 1 pt
+### T3.8F — HU-35F Formulario de ocupación del egresado (José; era de Oscar) · NEXOEDU-365 · 1 pt
 
 - **Depende de:** el contrato de T3.8 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.8)`.
-- **Front (Oscar):** formulario en `/student/profile` visible solo para egresados.
+- **Front (José):** formulario en `/student/profile` visible solo para egresados.
 
 ### T3.9 — HU-47 Seguimiento de campañas (back) (Habith) · NEXOEDU-59 · 2 pts
 
@@ -109,10 +110,10 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 - **Primera subtarea, publicar el contrato (lun 28):** el tipo de la fila de auditoría en `@nexoedu/shared`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-16F arranca contra eso.
 - **Cómo:** migración Core con trigger `plpgsql` que lanza excepción ante `UPDATE` o `DELETE` en `audit_logs` (además de los permisos de HU-73). Revisar que todas las acciones de `AuditAction` se llaman desde sus servicios (login, alta y cambios de colegio, cambios de estudiante, importación, consentimiento, acceso denegado entre colegios, accesos contextuales en S4) y completar las que falten. `GET /audit-logs` (SA) paginado con filtros. Pruebas: `UPDATE` directo falla; un login fallido queda con IP y correlationId.
 
-### T3.10F — HU-16F Pantalla de auditoría (Oscar) · NEXOEDU-359 · 1 pt
+### T3.10F — HU-16F Pantalla de auditoría (José; era de Oscar) · NEXOEDU-359 · 1 pt
 
 - **Depende de:** el contrato de T3.10 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.10)`.
-- **Front (Oscar):** pantalla `/superadmin/audit`: tabla con fecha (hora de Bogotá), actor, rol, colegio, acción, IP, correlationId.
+- **Front (José):** pantalla `/superadmin/audit`: tabla con fecha (hora de Bogotá), actor, rol, colegio, acción, IP, correlationId.
 
 ### T3.11 — HU-39 Carga masiva en cola con BullMQ (back) (Jorge) · NEXOEDU-51 · 4 pts
 
@@ -129,10 +130,10 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 - **Primera subtarea, publicar el contrato (lun 28):** el tipo de la notificación en `@nexoedu/shared/notifications.ts`, con sus filas en `contratos.md §6.2`. Mergeado el lunes; HU-50F arranca contra eso.
 - **Back (Habith):** migración Core `notifications` (`id`, `user_id`, `tenant_id`, `type`, `title`, `body`, `link`, `read_at`, `created_at`, índice `(user_id, read_at)`). `NotificationsService.notify` y `notifyMany` (inserción en bloque). Endpoints de `contratos.md §6.2`; cada usuario solo ve las suyas. Eventos: campaña nueva para elegibles (T3.3, usa `listEligibleStudentIds` de su T3.2), recordatorio de Graduados (T3.5), importación terminada (T3.11). Los eventos se conectan cuando entren HU-43, HU-46 y HU-39.
 
-### T3.12F — HU-50F Campana de notificaciones (Oscar) · NEXOEDU-371 · 1 pt
+### T3.12F — HU-50F Campana de notificaciones (José; era de Oscar) · NEXOEDU-371 · 1 pt
 
 - **Depende de:** el contrato de T3.12 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.12)`.
-- **Front (Oscar):** `NotificationBell` en la cabecera, contador con consulta cada 60 s, lista desplegable, marcar como leída.
+- **Front (José):** `NotificationBell` en la cabecera, contador con consulta cada 60 s, lista desplegable, marcar como leída.
 
 ### T3.13 — HU-53 Agregación de métricas + endpoints de lectura (Jorge) · NEXOEDU-65 · 8 pts
 
@@ -149,10 +150,10 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Depende de:** HU-49 (S2). **Back (Daniel):** `POST /auth/forgot-password` (respuesta 202 idéntica exista o no el correo; `@SensitiveThrottle`), token `PASSWORD_RESET` de 1 h, `POST /auth/reset-password`, `POST /auth/change-password` (pide la actual). Tras cambiar, revoca todas las demás sesiones. Validador de contraseña común en `src/core/auth/password-policy.ts`: mínimo 10 y no estar en `assets/common-passwords.txt` (lista pública de 10.000, con su licencia en el encabezado); aplicarlo también a la activación (S2).
 
-### T3.14F — HU-15F Pantallas de recuperación y cambio de contraseña (Oscar) · NEXOEDU-358 · 1 pt
+### T3.14F — HU-15F Pantallas de recuperación y cambio de contraseña (José; era de Oscar) · NEXOEDU-358 · 1 pt
 
 - **Depende de:** T3.14; antes de que entre el back, datos simulados con `// TODO(T3.14)`.
-- **Front (Oscar):** `/forgot-password`, `/reset-password/:token`, "Cambiar contraseña" en el menú de usuario (pie de la barra lateral desde HU-78).
+- **Front (José):** `/forgot-password`, `/reset-password/:token`, "Cambiar contraseña" en el menú de usuario (pie de la barra lateral desde HU-78).
 
 ### T3.15 — HU-09 Datos demo (Oscar) · NEXOEDU-21 · 3 pts
 
@@ -172,14 +173,14 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 - **Depende de:** el contrato de T3.17 (lun 28); antes de que entre el back, datos simulados con `// TODO(T3.17)`.
 - **Front (José):** pestaña "Historial" en `/admin/students/:id`.
 
-### T3.18 — HU-25 Editar y desactivar colegio (back) (Daniel) · NEXOEDU-37 · 1 pt
+### T3.18 — HU-25 Editar y desactivar colegio (back) (Oscar; era de Daniel) · NEXOEDU-37 · 1 pt
 
-- **Back (Daniel):** `PATCH /tenants/:id` (nombre y barrio; la localidad sale del barrio; el DANE no cambia), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría.
+- **Back (Oscar, en el módulo `tenants` donde dejó HU-24):** `PATCH /tenants/:id` (nombre y barrio; la localidad sale del barrio; el DANE no cambia), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría.
 
-### T3.18F — HU-25F Pantalla de editar y desactivar colegio (Oscar) · NEXOEDU-362 · 1 pt
+### T3.18F — HU-25F Pantalla de editar y desactivar colegio (José; era de Oscar) · NEXOEDU-362 · 1 pt
 
 - **Depende de:** T3.18; antes de que entre el back, datos simulados con `// TODO(T3.18)`.
-- **Front (Oscar):** formulario de edición y botón "Desactivar" con `Dialog` que pide escribir el nombre del colegio para confirmar.
+- **Front (José):** formulario de edición y botón "Desactivar" con `Dialog` que pide escribir el nombre del colegio para confirmar.
 
 ### T3.19 — HU-76 Imagen de la tarjeta de campaña (back) (Jorge) · NEXOEDU-343 · 3 pts
 
@@ -198,15 +199,27 @@ Las tablas de campañas (T3.1, lunes 28 por la mañana) bloquean todo. El lunes 
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 28 | HU-42 · contratos de HU-44, 47, 50 y 32 (PR) | HU-16 · contratos de HU-16 y HU-53 (PR) | HU-09 · HU-16F, HU-50F y HU-15F (con datos simulados) | HU-43F (con datos simulados) | **T3.1 tablas (PR mañana)** · contratos de HU-43 y HU-35 (PR) · HU-43 back |
-| Mar 29 | HU-50 back (PR) · HU-42 | HU-16 back (PR) · HU-39 | HU-09 (PR) · HU-15F | HU-43F | HU-43 back (PR) · HU-15 back |
-| Mié 30 | HU-42 (PR) · HU-47 back | HU-39 · HU-76 back | HU-15F · HU-16F · HU-50F | HU-43F (PR) · HU-46F · HU-39F · HU-47F | HU-15 back (PR) · HU-46 · HU-45 |
-| Jue 31 | HU-47 back (PR) · HU-44 back | HU-39 back (PR) · HU-76 back · HU-53 | HU-16F, HU-50F y HU-15F (PR) · HU-35F · HU-44F | HU-46F · HU-39F · HU-47F | HU-46 back y HU-45 (PR) · HU-35 · HU-34 |
+| Lun 28 | HU-42 · contratos de HU-44, 47, 50 y 32 (PR) | HU-16 · contratos de HU-16 y HU-53 (PR) | HU-09 · contratos de HU-25, HU-34 y HU-35 (PR) | HU-43F, HU-16F, HU-50F y HU-15F (con datos simulados) | **T3.1 tablas (PR mañana)** · contrato de HU-43 (PR) · HU-43 back |
+| Mar 29 | HU-50 back (PR) · HU-42 | HU-16 back (PR) · HU-39 | HU-09 (PR) · HU-25 back | HU-43F · HU-16F · HU-50F | HU-43 back (PR) · HU-15 back |
+| Mié 30 | HU-42 (PR) · HU-47 back | HU-39 · HU-76 back | HU-25 back (PR) · HU-34 back | HU-43F (PR) · HU-16F · HU-50F · HU-15F · HU-46F | HU-15 back (PR) · HU-46 · HU-45 |
+| Jue 31 | HU-47 back (PR) · HU-44 back | HU-39 back (PR) · HU-76 back · HU-53 | HU-34 back (PR) · HU-35 back | HU-16F, HU-50F y HU-15F (PR) · HU-46F · HU-47F · HU-39F · HU-25F · HU-44F | HU-46 back y HU-45 (PR) |
 | Vie 1 | — | — | — | — | — |
-| Sáb 2 | HU-44 back y HU-32 endpoint (PR) | HU-76 back (PR) · HU-53 · HU-74 | HU-35F · HU-44F · HU-25F | HU-46F, HU-39F y HU-47F (PR) · HU-34F · HU-32F · HU-76F | HU-35 back y HU-34 back (PR) · HU-25 back |
-| Dom 3 | Review + release · valida métricas (hoja manual) | HU-53 y HU-74 (PR) | HU-35F, HU-44F y HU-25F (PR) | HU-34F, HU-32F y HU-76F (PR) | HU-25 back (PR) · correcciones |
+| Sáb 2 | HU-44 back y HU-32 endpoint (PR) | HU-76 back (PR) · HU-53 · HU-74 | HU-35 back (PR) · apoyo a la validación de métricas | HU-46F, HU-47F y HU-39F (PR) · HU-25F · HU-34F · HU-35F · HU-44F · HU-32F · HU-76F | Correcciones · revisión de los PR de Oscar en `students` |
+| Dom 3 | Review + release · valida métricas (hoja manual) | HU-53 y HU-74 (PR) | Valida métricas con Habith | HU-25F, HU-34F, HU-35F, HU-44F, HU-32F y HU-76F (PR) | Correcciones |
 
-Orden de merge: **T3.1 → T3.15 → T3.10 → T3.3 → T3.12 → T3.3F → T3.14 → T3.2 → T3.10F → T3.12F → T3.14F → T3.6 → T3.9 → T3.5 → T3.11 → T3.5F → T3.11F → T3.9F → T3.8 → T3.7 → T3.4 → T3.17 → T3.19 → T3.8F → T3.4F → T3.18 → T3.18F → T3.7F → T3.17F → T3.19F → T3.16 → T3.13.**
+Orden de merge: **T3.1 → T3.15 → T3.10 → T3.3 → T3.12 → T3.3F → T3.14 → T3.2 → T3.10F → T3.12F → T3.14F → T3.6 → T3.9 → T3.5 → T3.11 → T3.5F → T3.11F → T3.9F → T3.18 → T3.7 → T3.8 → T3.4 → T3.17 → T3.19 → T3.18F → T3.8F → T3.4F → T3.7F → T3.17F → T3.19F → T3.16 → T3.13.**
+
+## Traspasos: quién entrega qué y desde dónde arranca el siguiente
+
+Esta sección manda cuando una HU arranca sobre el trabajo de otra persona (regla general en `AGENTS.md §3.7`).
+
+1. **T3.1 (Daniel) → HU-42 (Habith), HU-43 (Daniel), HU-76 (Jorge).** Daniel mergea las tablas de campañas el **lunes 28 en la mañana**. Nadie crea tablas de campañas por su cuenta.
+2. **S2 (Daniel y Habith) → HU-34 y HU-35 (Oscar).** Oscar arranca desde el módulo `students` como lo deja Daniel en S2 (HU-27, 28 y 29 mergeadas) y desde `StudentHistoryService.recordChanges` (Habith). Agrega `POST /students/graduate` y `PUT /me/student/occupation` como métodos nuevos, sin cambiar los existentes. Cada cambio de estudiante y su `recordChanges` van en la misma transacción. Daniel revisa los PR. HU-35 va después de HU-34, que es la que crea los egresados (`ALUMNI`).
+3. **HU-35 (Oscar) → HU-53 (Jorge).** Las columnas de ocupación ya existen desde S1 con los nombres de `contratos.md §3.3`, y Oscar no las renombra. Jorge las lee para `alumni_occupation` sin esperar el PR de HU-35. Oscar le avisa cuando entra el endpoint (sábado 2) para validar el indicador con datos reales.
+4. **HU-24 (Oscar, S2) → HU-25 (Oscar).** Sigue en el módulo `tenants`. Para revocar sesiones usa el mismo método que al desactivar un admin.
+5. **HU-44 (Habith) → HU-45 (Daniel).** Daniel expone `CampaignNotifier.onEnrollmentCompleted` y Habith lo llama al pasar una inscripción a `UPDATED` (sin cambios).
+6. **HU-53 (Jorge, S3) → tableros y CSV de S4.** Jorge publica `SchoolIndicators` y `DistrictIndicators` el **lunes 28**. José pinta los dos tableros en S4 (y puede adelantarlos con datos simulados) y Oscar construye los CSV de HU-57 sobre el mismo servicio.
+7. **Contratos → pantallas de José.** Cada dueño de back publica su contrato el lunes 28: Daniel (HU-43, 46), Habith (HU-44, 47, 50, 32), Jorge (HU-16, 53) y Oscar (HU-25, 34, 35). José arranca contra eso con datos simulados y `// TODO(T3.x)`. Cuando entra el back, el dueño le avisa.
 
 ## Prueba de punta a punta del sprint (domingo 3)
 
@@ -236,4 +249,4 @@ Orden de merge: **T3.1 → T3.15 → T3.10 → T3.3 → T3.12 → T3.3F → T3.1
 | Notificar a muchos elegibles bloquea la petición | `notifyMany` va en la cola si hay Redis. |
 | Render dormido no corre el cron | En pruebas las métricas se recalculan a mano (`POST /indicators/recalculate` o `metrics:run`) antes de revisar tableros o de la demo. |
 | Las tablas de campañas (T3.1) se atrasan el lunes 28. | Bloquean HU-42 (Habith), HU-43 (Daniel) y HU-76 (Jorge). Daniel las hace primero y las mergea esa mañana. |
-| El sábado 2 y el domingo 3 se juntan muchas pantallas (José cierra seis PR de pantalla en los dos días). | Las HU F arrancan el lunes 28 con datos simulados contra el contrato; si el miércoles 30 hay atraso, se corta en el orden de arriba y HU-39F y HU-76F se mueven con sus HU de back. |
+| José tiene todo el frontend: 17 puntos y 13 pantallas (Habith lo aceptó el 14 dic). | Arranca el lunes 28 con datos simulados contra los contratos. Orden si va tarde: lo del estudiante (HU-44F, HU-15F), luego campañas del admin (HU-43F, HU-46F, HU-47F) y al final el resto; HU-39F y HU-76F se mueven con sus HU de back. Avisa el miércoles 30. |

@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 3 · Oscar (datos + apoyo frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md. Una HU, un dueño: tus HU F arrancan el lunes 28 contra el contrato publicado por el back, con datos simulados. -->
-<assignment sprint="3" name="Campañas + graduados" person="Oscar" role="Datos y analítica, apoyo frontend" start="2026-12-28" end="2027-01-03">
+<!-- Sprint 3 · Oscar (datos + apoyo backend en S2-S4). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md. Una HU, un dueño. Desde el 14 dic (reparto S2-S4 de Habith) todo el frontend es de José: tus pantallas pasaron a él y tú tomas, además de los datos demo (HU-09), back que era de Daniel: HU-25 (sigue a tu HU-24 de S2 en el módulo tenants) y la cadena HU-34 → HU-35 (graduar y ocupación de egresados, que alimenta alumni_occupation). Mira la sección "Traspasos" de sprint-3.md. Tus HU de back publican su contrato el lunes 28. -->
+<assignment sprint="3" name="Campañas + graduados" person="Oscar" role="Datos y analítica, apoyo backend" start="2026-12-28" end="2027-01-03">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-3.md (T3.15, T3.4F, T3.8F, T3.10F, T3.12F, T3.14F, T3.18F)</file>
-    <file>packages/shared/src/campaigns.ts, notifications.ts, students.ts</file>
+    <file>docs/plans/sprint-3.md (T3.15, T3.18, T3.7, T3.8 y la sección "Traspasos")</file>
+    <file>docs/plans/contratos.md (§3.3, §6.2 filas S3)</file>
+    <file>packages/shared/src/students.ts, tenants.ts</file>
   </read-first>
   <tasks>
     <task order="1" id="T3.15" story="HU-09" jira="NEXOEDU-21" points="3" branch="feat/21-demo-data" pr-title="feat(data): add reproducible demo data seed [NEXOEDU-21]" due="2026-12-29">
@@ -15,45 +16,31 @@
       <acceptance source="Jira HU-09">Los 3 criterios.</acceptance>
       <handoff>Avisar a Jorge (validación de métricas) y a todos (datos para probar).</handoff>
     </task>
-    <task order="2" id="T3.10F" story="HU-16F" jira="NEXOEDU-359" points="1" branch="feat/359-audit-screen" pr-title="feat(web): add audit log screen [NEXOEDU-359]" due="2026-12-31">
-      <depends-on>Contrato de T3.10 (Jorge, lunes 28) y su back (martes 29); antes, datos simulados con TODO(T3.10).</depends-on>
+    <task order="2" id="T3.18" reassigned-from="Daniel" reassigned-on="2026-12-14" story="HU-25" jira="NEXOEDU-37" points="1" branch="feat/37-edit-deactivate-school-api" pr-title="feat(api): add edit and deactivate school [NEXOEDU-37]" due="2026-12-30">
+      <starts-from>Sigues en el módulo tenants donde dejaste HU-24 en S2. Revocar sesiones usa el mismo método de refresh tokens que ya usas al desactivar un admin. Primera subtarea (lunes 28): confirmar UpdateTenantRequest en packages/shared/src/tenants.ts y su fila en contratos.md §6.2; HU-25F (José) arranca contra eso.</starts-from>
       <steps>
-        <step>/superadmin/audit con la fecha en hora de Bogotá, actor, rol, colegio, acción, IP y correlationId; filtros tenantId, action, from y to; paginación del servidor.</step>
+        <step>PATCH /tenants/:id (UpdateTenantRequest de contratos §6.2: nombre, barrio y datos de contacto; DANE no cambia), POST /tenants/:id/deactivate y /activate. Desactivar: INACTIVE y revoca todas las sesiones de sus usuarios; datos intactos. Auditar.</step>
       </steps>
-      <acceptance source="Jira HU-16">Cada fila muestra usuario, acción, colegio, fecha e IP (más rol y correlationId).</acceptance>
+      <acceptance source="Jira HU-25">Los 3 criterios.</acceptance>
+      <handoff>Entregas a José los endpoints mergeados (miércoles 30) y le avisas: HU-25F cambia los datos simulados por las llamadas reales.</handoff>
     </task>
-    <task order="3" id="T3.12F" story="HU-50F" jira="NEXOEDU-371" points="1" branch="feat/371-notification-bell" pr-title="feat(web): add notification bell [NEXOEDU-371]" due="2026-12-31">
-      <depends-on>Contrato de T3.12 (Habith, lunes 28) y su back (martes 29); antes, datos simulados con TODO(T3.12).</depends-on>
-      <steps><step>NotificationBell en la cabecera: contador (consulta cada 60 s), lista desplegable, marcar como leída.</step></steps>
-      <acceptance source="Jira HU-50">Campana con no leídas; contador baja al leer.</acceptance>
-    </task>
-    <task order="4" id="T3.14F" story="HU-15F" jira="NEXOEDU-358" points="1" branch="feat/358-password-recovery-pages" pr-title="feat(web): add password recovery and change pages [NEXOEDU-358]" due="2026-12-31">
-      <depends-on>T3.14 (Daniel, miércoles 30); antes, datos simulados con TODO(T3.14).</depends-on>
+    <task order="3" id="T3.7" reassigned-from="Daniel" reassigned-on="2026-12-14" story="HU-34" jira="NEXOEDU-46" points="2" branch="feat/46-graduate-students-api" pr-title="feat(api): add graduate students endpoint [NEXOEDU-46]" due="2026-12-31">
+      <starts-from>Arrancas desde el módulo students que deja Daniel en S2 (HU-27/28/29 mergeadas: StudentsService, el repositorio y PATCH /students/:id) y desde StudentHistoryService.recordChanges de Habith (T2.4). Reglas: agregas tu endpoint y tus métodos al módulo students sin cambiar los que ya existen; la actualización y recordChanges van en la misma transacción. Primera subtarea (lunes 28): publicar en packages/shared/src/students.ts los tipos de la fila de POST /students/graduate que ya está en contratos.md §6.2 ({studentIds} → {graduated, skipped con studentId y reason}); HU-34F (José) arranca contra eso.</starts-from>
       <steps>
-        <step>/forgot-password (mismo mensaje siempre: "Si el correo existe, te enviamos un enlace"), /reset-password/:token (contraseña dos veces, mínimo 10) y "Cambiar contraseña" en el menú de usuario, que desde HU-78 está en el pie de la barra lateral (SidebarContent) (pide la actual).</step>
+        <step>POST /students/graduate {studentIds}: solo grado 11 con ready_to_graduate; el resto en skipped con motivo. status ALUMNI, graduated_at, historial ADMIN_EDIT, auditar STUDENTS_GRADUATED. Cuenta y datos se conservan.</step>
       </steps>
-      <acceptance source="Jira HU-15">El mensaje de recuperación es el mismo exista o no el correo; cambiar la contraseña pide la actual; mínimo 10 caracteres.</acceptance>
+      <acceptance source="Jira HU-34">Gradúa uno o varios estudiantes marcados por graduarse y pasan a egresados; la cuenta y los datos se conservan.</acceptance>
+      <handoff>Avisar a José (pantalla HU-34F).</handoff>
     </task>
-    <task order="5" id="T3.8F" story="HU-35F" jira="NEXOEDU-365" points="1" branch="feat/365-alumni-occupation-form" pr-title="feat(web): add alumni occupation form [NEXOEDU-365]" due="2027-01-03">
-      <depends-on>Contrato de T3.8 (Daniel, lunes 28) y su back (sábado 2); antes, datos simulados con TODO(T3.8).</depends-on>
-      <steps><step>Formulario en /student/profile visible solo para egresados: estado (estudia, trabaja, ambas, ninguna), dónde y desde cuándo (ocultos si "ninguna").</step></steps>
-      <acceptance source="Jira HU-35">Opciones estudia, trabaja, ambas o ninguna, con dónde y desde cuándo.</acceptance>
-    </task>
-    <task order="6" id="T3.4F" story="HU-44F" jira="NEXOEDU-368" points="2" branch="feat/368-my-campaigns" pr-title="feat(web): add my campaigns and enrollment [NEXOEDU-368]" due="2027-01-03">
-      <depends-on>Contrato de T3.4 (Habith, lunes 28) y su back (sábado 2); antes, datos simulados con TODO(T3.4).</depends-on>
+    <task order="4" id="T3.8" reassigned-from="Daniel" reassigned-on="2026-12-14" story="HU-35" jira="NEXOEDU-47" points="2" branch="feat/47-alumni-occupation-api" pr-title="feat(api): add alumni occupation endpoint [NEXOEDU-47]" due="2027-01-02">
+      <starts-from>Va después de tu HU-34 (los egresados ALUMNI salen de ahí) y sobre GET /me/student de Daniel (HU-30, ya en develop). Las columnas de ocupación ya existen desde S1: no lleva migración. Jorge lee estas columnas para el indicador alumni_occupation (T3.13) sin esperar tu PR: no las renombres.</starts-from>
       <steps>
-        <step>/student/campaigns: tarjetas con origen, fechas y estado (Nueva, Inscrito, Actualizado).</step>
-        <step>Inscribirse abre el formulario SOLO con los campos pedidos, precargado; al guardar la tarjeta pasa a Actualizado.</step>
+        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): OccupationRequest y el enum OccupationStatus en packages/shared/src/students.ts y su fila en contratos.md §6.2. HU-35F (José) arranca contra eso con datos simulados.</step>
+        <step>PUT /me/student/occupation (solo ALUMNI; si no 403) con OccupationRequest {status, place?, since?}; NEITHER sin lugar. Historial STUDENT_PROFILE en la misma transacción.</step>
       </steps>
-      <acceptance source="Jira HU-44">Los 3 criterios.</acceptance>
-    </task>
-    <task order="7" id="T3.18F" story="HU-25F" jira="NEXOEDU-362" points="1" branch="feat/362-edit-deactivate-school-ui" pr-title="feat(web): add edit and deactivate school screen [NEXOEDU-362]" due="2027-01-03">
-      <depends-on>T3.18 (Daniel, domingo 3, el mismo día); antes, datos simulados con TODO(T3.18).</depends-on>
-      <steps>
-        <step>Formulario de edición del colegio y botón "Desactivar" con Dialog que pide escribir el nombre del colegio para confirmar; "Activar" cuando está inactivo.</step>
-      </steps>
-      <acceptance source="Jira HU-25">Editar guarda los cambios; desactivar pide confirmación y el colegio queda sin acceso pero con sus datos.</acceptance>
+      <acceptance source="Jira HU-35">Opciones estudia, trabaja, ambas o ninguna, con dónde y desde cuándo; alimenta alumni_occupation (T3.13).</acceptance>
+      <handoff>Entregas a José el endpoint mergeado (formulario HU-35F) y a Jorge los campos de ocupación para alumni_occupation (T3.13).</handoff>
     </task>
   </tasks>
-  <do-not-touch>apps/api salvo el seed demo (prisma/seed/demo); pantallas del admin del colegio (José).</do-not-touch>
+  <do-not-touch>apps/web (todo el frontend es de José). En apps/api solo tocas el seed demo (prisma/seed/demo), el módulo tenants (HU-25) y tus endpoints nuevos en students (HU-34, HU-35); campañas y correo de confirmación (Daniel), elegibilidad, historial y notificaciones (Habith), métricas, auditoría y colas (Jorge) no se tocan.</do-not-touch>
 </assignment>

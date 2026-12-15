@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 4 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-54 (con su botón de exportar), HU-21F (banner) y HU-61 (responsive, antes de Oscar). -->
+<!-- Sprint 4 · José (Frontend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-54 (con su botón de exportar), HU-21F (banner) y HU-61 (responsive). Desde el 14 dic (reparto S2-S4 de Habith) todo el frontend es tuyo: recibes de Oscar HU-55 (tablero distrital con su botón de exportar), HU-56 (mapa) y HU-17F (pantallas de MFA). -->
 <assignment sprint="4" name="Tableros + release" person="José" role="Frontend" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-4.md (T4.1, T4.5F, T4.9)</file>
+    <file>docs/plans/sprint-4.md (T4.1, T4.2, T4.3, T4.4F, T4.5F, T4.9)</file>
     <file>docs/plans/contratos.md (§6.2 filas S3 y S4 de indicadores, §8)</file>
     <file>docs/indicators/README.md</file>
-    <file>packages/shared/src/indicators.ts, tenants.ts</file>
+    <file>packages/shared/src/indicators.ts, tenants.ts, auth.ts</file>
   </read-first>
   <tasks>
     <task order="1" id="T4.1" story="HU-54" jira="NEXOEDU-66" points="5" branch="feat/66-school-admin-dashboard" pr-title="feat(web): add school admin dashboard [NEXOEDU-66]" due="2027-01-05">
       <steps>
         <step>Antes de empezar: revisar en docs/indicators la sección "cómo se pinta" de cada ficha y tableros.md (HU-52 se cerró sin esa revisión, ver la decisión en su README). Si algo no cuadra, se corrige la ficha en un PR aparte aprobado por Habith, antes del PR de esta historia.</step>
         <step>/admin/dashboard (nueva página de inicio del admin) con GET /indicators/school.</step>
-        <step>Tarjetas (estudiantes, egresados, % al día, campañas activas); Recharts: participación por campaña, avance de Graduados, semáforo (dona con colores Y texto), ocupación de egresados. Filtro de periodo 30/90/365 días. Botón Exportar CSV (los endpoints de HU-57 de Jorge entran el martes 5; no hay subtarea de endpoint aquí).</step>
+        <step>Tarjetas (estudiantes, egresados, % al día, campañas activas); Recharts: participación por campaña, avance de Graduados, semáforo (dona con colores Y texto), ocupación de egresados. Filtro de periodo 30/90/365 días. Botón Exportar CSV (los endpoints de HU-57 de Oscar entran el martes 5; no hay subtarea de endpoint aquí).</step>
       </steps>
       <acceptance source="Jira HU-54">Los 3 criterios.</acceptance>
     </task>
@@ -29,11 +29,38 @@
       <steps>
         <step>Recorrer TODAS las pantallas en 360 px, 768 px y escritorio; tablas con scroll horizontal; menú móvil.</step>
         <step>Contraste AA, foco visible, teclado en formularios, Dialog y menú; aria-label en botones de ícono; lang="es".</step>
-        <step>Lo menor lo corriges tú; lo que cambie una pantalla de Oscar va como bug a nombre de Oscar.</step>
+        <step>Todas las pantallas son tuyas: corriges lo que encuentres; lo que no alcances antes del freeze queda como bug para después del freeze.</step>
         <step>docs/accessibility.md con la lista de pantallas revisadas.</step>
       </steps>
       <acceptance source="Jira HU-61">Usable en teléfono; contraste y teclado correctos.</acceptance>
     </task>
+    <task order="4" id="T4.2" reassigned-from="Oscar" reassigned-on="2026-12-14" story="HU-55" jira="NEXOEDU-67" points="5" branch="feat/67-district-dashboard" pr-title="feat(web): add district superadmin dashboard [NEXOEDU-67]" due="2027-01-06">
+      <steps>
+        <step>Antes de empezar: revisar en docs/indicators la sección "cómo se pinta" de cada ficha y tableros.md (HU-52 se cerró sin esa revisión, ver la decisión en su README). Si algo no cuadra, se corrige la ficha en un PR aparte aprobado por Habith, antes del PR de esta historia.</step>
+        <step>/superadmin/dashboard (nueva página de inicio del SA) con GET /indicators/district: totales, tabla comparativa por colegio ordenable, barras por localidad y barrio, filtros de campaña y periodo, botón Exportar CSV (los endpoints de HU-57 de Oscar entran el martes 5; no hay subtarea de endpoint aquí).</step>
+        <step>Recharts; Skeleton y EmptyState; espacio para tu mapa (T4.3).</step>
+      </steps>
+      <acceptance source="Jira HU-55">Totales y desgloses; los filtros actualizan.</acceptance>
+    </task>
+    <task order="5" id="T4.3" reassigned-from="Oscar" reassigned-on="2026-12-14" story="HU-56" jira="NEXOEDU-68" points="5" priority="Could" branch="feat/68-neighborhood-map" pr-title="feat(web): add locality and neighborhood map [NEXOEDU-68]" due="2027-01-06">
+      <depends-on>HU-55 (tu tablero distrital, de donde cuelga el mapa) y GET /indicators/district de S3. Habith aceptó el 14 dic que lo hagas tú; es Could y es la primera pantalla que se corta si vas tarde.</depends-on>
+      <steps>
+        <step>Lunes 4: conseguir GeoJSON de barrios de Barranquilla de fuente abierta; si no hay uno utilizable ese día, HU-56 queda como mapa de calor en tabla (decides tú ese día).</step>
+        <step>Simplificar con mapshaper (&lt; 1 MB) → apps/web/public/geo/barranquilla-barrios.geojson con README de fuente y licencia; correspondencia polígono ↔ neighborhoods.id.</step>
+        <step>NeighborhoodMap con react-leaflet (cargado con React.lazy), color por indicador de GET /indicators/district, leyenda y tooltip. Teselas de OpenStreetMap con atribución visible; anotar en DEBT.md que las teselas se revisan con la Alcaldía antes de producción.</step>
+      </steps>
+      <acceptance source="Jira HU-56">Cada barrio se colorea según el indicador elegido; la atribución de OpenStreetMap es visible y las teselas se revisan con la Alcaldía antes de producción.</acceptance>
+    </task>
+    <task order="6" id="T4.4F" reassigned-from="Oscar" reassigned-on="2026-12-14" story="HU-17F" jira="NEXOEDU-360" points="2" branch="feat/360-mfa-screens" pr-title="feat(web): add mfa setup and login code screens [NEXOEDU-360]" due="2027-01-06">
+      <depends-on>Contrato de T4.4 (Jorge, publicado el lunes 4; el back de MFA pasó de Daniel a Jorge) y su back (martes 5); antes, datos simulados con TODO(T4.4).</depends-on>
+      <steps>
+        <step>Pantalla de configuración de MFA con el QR (paquete qrcode) a partir del otpauth:// de POST /auth/mfa/setup, y verificación del primer código con POST /auth/mfa/verify.</step>
+        <step>Paso extra en el login: si la respuesta trae mfaRequired, pedir el código de 6 dígitos y enviarlo con el mfaToken a POST /auth/login/mfa.</step>
+      </steps>
+      <acceptance source="Jira HU-17">TOTP requerido tras la contraseña; código errado deniega.</acceptance>
+      <cut-rule>Se corta junto con HU-17 si el martes 5 el back no está mergeado.</cut-rule>
+    </task>
   </tasks>
+  <risk>Tienes 21 puntos y el freeze es el miércoles 6 (Habith lo aceptó el 14 dic). Para llegar: desde el lunes 28 de S3, cuando Jorge publica SchoolIndicators y DistrictIndicators, puedes adelantar HU-54 y HU-55 con datos simulados si ya cerraste lo de S3. Orden si vas tarde: HU-54 y HU-55 (nunca se cortan), HU-21F, HU-17F, HU-61 y al final HU-56 (Could; si no llega, se corta o queda como tabla de calor). Avisa a Habith el lunes 4 si no vas a llegar.</risk>
   <after-freeze>Corregir los hallazgos de la revisión de seguridad, accesibilidad y ensayos que te asignen.</after-freeze>
 </assignment>

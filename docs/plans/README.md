@@ -30,8 +30,8 @@ Este es el plan de trabajo que orquesta **Habith (Scrum Master)**. Dice qué se 
 |---|---|---|
 | Habith | Scrum Master, datos y analítica | Revisión de PRs, decisiones, indicadores, elegibilidad, seguridad de CI, backups, demo |
 | Jorge | Datos y analítica, apoyo backend | ERD, spike Prisma, capa multitenant, carga masiva, métricas, pruebas |
-| Oscar | Datos y analítica, apoyo frontend | Semillas y datos demo, cliente de API, pantallas de perfil y seguimiento, tablero distrital |
-| José | Frontend | Sistema de diseño, layout, login y todas las pantallas de administración |
+| Oscar | Datos y analítica, apoyo frontend (S0-S1) y apoyo backend (S2-S4) | Semillas y datos demo, cliente de API y pantallas en S1; desde el 14 dic, back que descarga a Daniel (admins y edición de colegios, graduar, ocupación) y a Jorge (CSV, recordatorios) |
+| José | Frontend | Sistema de diseño, layout y, desde el 14 dic, **todo** el frontend de S2 a S4 (admin, estudiante y superadmin) |
 | Daniel | Backend | Esquema Core, autenticación, contexto de tenant, alta de colegios, estudiantes, campañas, runbook |
 
 ## Cómo encajan los sprints (cadena de entregables)
@@ -91,6 +91,24 @@ Con la asignación de Jira, Daniel y Jorge quedan con ~20 puntos por sprint y Jo
 | S3 | Back de HU-15 y HU-35 a **Daniel**/**Jorge**; HU-50 (back), HU-74 y el endpoint de HU-32 a **Jorge**; fronts de HU-15, 35, 47, 50 (campana) a **Oscar** | Oscar queda en datos (HU-09) y frontend. |
 | S3 | Fronts de HU-16, 25, 32, 34, 39, 43, 44, 46 a **José** | Cada quien en su capa. |
 | S4 | HU-21 (back) pasa de Daniel a **Jorge**; HU-75 queda con **Daniel** | Equilibrar el último sprint. |
+
+### Reparto S2-S4 (aprobado por Habith el 14 dic)
+
+Todo el frontend de S2 a S4 pasa a José. Jorge, Oscar y Habith toman el resto según su rol y descargan a Daniel. Las cadenas de HU que dependen una de otra no se parten, salvo que el corte sea limpio (la HU siguiente arranca sobre algo ya mergeado y no espera a nadie). Esta tabla reemplaza lo que diga en contrario la tabla del 9 dic.
+
+| Sprint | HU | De → a | Por qué el corte es limpio |
+|---|---|---|---|
+| S2 | HU-14F, HU-31F (con la pantalla del admin para la política), HU-30F, HU-24F | Oscar → **José** | Todo el frontend es de José. |
+| S2 | HU-24 (back) | Daniel → **Oscar** | Va en el módulo `tenants`, fuera de la cadena de estudiantes. |
+| S2 | HU-38 | Daniel → **Habith** | Arranca desde el lote `VALID` de Jorge (HU-37) y usa `PublicIdentityWriter` (ya en `develop`) y el `recordChanges` de Habith. |
+| S3 | HU-15F, HU-16F, HU-35F, HU-44F, HU-50F, HU-25F | Oscar → **José** | Todo el frontend es de José. |
+| S3 | HU-25 (back) | Daniel → **Oscar** | Sigue en `tenants` después de HU-24. |
+| S3 | HU-34 → HU-35 (back, juntas) | Daniel → **Oscar** | La cadena pasa entera; arranca desde el módulo `students` de S2. Datos de egresados (`alumni_occupation`). |
+| S4 | HU-55, HU-56, HU-17F | Oscar → **José** | Todo el frontend es de José (Habith aceptó su carga de 21 puntos). |
+| S4 | HU-17 (back) | Daniel → **Jorge** | Seguridad; el módulo auth ya está estable. |
+| S4 | HU-57 (CSV) y HU-51 | Jorge → **Oscar** | Leen servicios ya exportados (indicadores, elegibilidad, correo). |
+
+**No cambian:** Daniel sigue con HU-31 y la cadena HU-27 → 28 → 29 (S2), la de campañas T3.1 → HU-43 → 46 → 45 y HU-15 (S3), y HU-75 → HU-66 (S4). Jorge sigue con sus cadenas (HU-77, 49, 37 en S2; HU-16, 39, 53, 74, 76 en S3; HU-21, 67, 64 en S4). Dónde entrega cada uno y desde dónde arranca el siguiente está en la sección "Traspasos" de cada `sprint-N.md`.
 
 **Aprobado por Habith (9 dic):** reparto equilibrado respetando el rol de cada uno. Backend lo hacen Daniel y Jorge; Habith toma lo que es SQL, datos y seguridad documental; Oscar, datos y frontend; José, frontend.
 
