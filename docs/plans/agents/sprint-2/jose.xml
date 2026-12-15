@@ -8,7 +8,7 @@
     <file>packages/shared/src/students.ts, imports.ts, freshness.ts</file>
   </read-first>
   <tasks>
-    <task order="0" id="T2.19" story="HU-78" jira="NEXOEDU-412" points="2" branch="feat/71-app-shell" pr-title="feat(web): redesign app layout with institutional identity [NEXOEDU-412]" due="2026-12-20" status="in-review">
+    <task order="0" id="T2.19" story="HU-78" jira="NEXOEDU-412" points="2" branch="feat/71-app-shell" pr-title="feat(web): redesign app layout with institutional identity [NEXOEDU-412]" due="2026-12-20" status="done">
       <depends-on>Nada. Es el PR #110; va antes del lunes 21 para que las pantallas de S2 usen el layout nuevo.</depends-on>
       <steps>
         <step>Poner la rama al día con develop y cambiar el título del PR y los commits nuevos a NEXOEDU-412 (HU-59 sigue cerrada a nombre de Oscar).</step>

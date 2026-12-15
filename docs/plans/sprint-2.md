@@ -39,7 +39,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.2 — HU-04 Redis para trabajos en segundo plano (Daniel) · NEXOEDU-16 · 2 pts
 
-- **Estado (14 dic): hecha.** Mergeada en el #108 (`QueueModule`, `QueueService.isEnabled()`, Redis en Compose y `REDIS_URL` en `render.yaml`).
+- **Estado (14 dic): hecha.** Mergeada en el #108 (`QueueModule`, `QueueService.isEnabled()`, Redis en Compose y `REDIS_URL` en `render.yaml`). El 15 dic Habith creó la instancia Key Value en Render (`nexoedu-redis`, Free, Virginia) y puso `REDIS_URL` (URL interna) en `nexoedu-api`.
 
 - **Cambio de dueño (14 dic, Habith):** la hizo Daniel en el PR #108, así que la historia y sus subtareas (NEXOEDU-94, 95 y 96) pasan a su nombre. Jorge sigue con HU-49, que se monta sobre este `QueueModule`.
 
@@ -67,7 +67,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.5 — HU-14 Activación de cuenta por correo (back) (Daniel) · NEXOEDU-26 · 3 pts
 
-- **Estado (14 dic): back hecho.** Contrato en el #106 y back en el #107. Pendiente menor para Daniel: `POST /students/:id/resend-invitation` no revisa que la cuenta siga en `PENDING_ACTIVATION`; el JSDoc y Swagger prometen 410 y hoy reenvía igual (el enlace no sirve, pero sale un correo de más). Va con una prueba.
+- **Estado (14 dic): back hecho.** Contrato en el #106 y back en el #107. El reenvío a una cuenta que ya activó responde 410 `TOKEN_EXPIRED_OR_USED` sin mandar correo (lo hace `OneTimeTokenService.issue`, que solo emite enlaces para cuentas `PENDING_ACTIVATION`); la suite de aislamiento lo prueba desde el 15 dic.
 
 - **Depende de:** T2.3 (correo; la interfaz `MailService` ya existe), `OneTimeTokenService` (S1). **Bloquea:** el flujo completo del estudiante y del admin.
 - **Primera subtarea, publicar el contrato (lun 21):** tipos de la respuesta de `GET /auth/activation/:token` (`{ email, requiresGuardianConsent }`) y de `POST /auth/activate` en `@nexoedu/shared/auth.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-14F arranca contra eso.
@@ -129,6 +129,8 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.10 — HU-30 Perfil del estudiante (back) (Daniel) · NEXOEDU-42 · 1 pt
 
+- **Estado (15 dic): back hecho.** Contrato en el #111 y `GET /me/student` en el #112, con auditoría `STUDENT_PROFILE_VIEWED` y su caso en la suite de aislamiento (egresado entra; admin 403; no se puede pedir el perfil de otro). La pantalla es HU-30F (Oscar).
+
 - **Depende de:** T2.11 (semáforo, Habith, lunes 21). **Primera subtarea, publicar el contrato (lun 21):** confirmar `StudentDetail` con `freshness` en `@nexoedu/shared/students.ts` (lo publica HU-27) y la fila de `GET /me/student` en `contratos.md §6.2`. HU-30F arranca contra eso.
 - **Back (Daniel):** `GET /me/student` (ST, `@TenantScoped`): busca por `user_id` del contexto; si no existe → 404. Egresados también entran (el login de S1 permite `ALUMNI`; verificarlo con prueba).
 
@@ -139,7 +141,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.11 — HU-33 Semáforo de vigencia (Habith) · NEXOEDU-45 · 2 pts
 
-- **Estado (14 dic): en curso.** La función pura `getFreshnessLight` y sus constantes ya entraron en el #98. Falta exponer `freshness` en `StudentListItem` y `StudentDetail`, que llegan con HU-28 y HU-30.
+- **Estado (15 dic): en curso.** La función pura `getFreshnessLight` y sus constantes entraron en el #98, y `StudentDetail` ya trae `freshness` (#111, lo usa `GET /me/student` del #112). Falta `StudentListItem`, que llega con HU-28, y su uso en los indicadores (S3).
 
 - **Lunes 21 (lo usan T2.8 y T2.10).** `packages/shared/src/freshness.ts`: `getFreshnessLight(lastUpdate, today)` con días calculados en fechas de Bogotá; constantes `FRESHNESS_GREEN_MAX_DAYS = 90`, `FRESHNESS_YELLOW_MAX_DAYS = 180`. Pruebas en los bordes (90, 91, 180, 181, `null`). Exponer `freshness` en `StudentListItem` y `StudentDetail`. El `FreshnessChip` de S0 recibe el valor.
 
@@ -197,6 +199,8 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 - **Cómo:** `apps/api/prisma/sql/roles.sql` parametrizado con variables de `psql` (`:runtime_password`, `:migrator_role`), solo SQL estándar: `nexoedu_runtime` (CONNECT, USAGE y CRUD en `public` y en cada `tenant_*`, sin DDL; solo `INSERT, SELECT` en `audit_logs` y `consent_records`), `nexoedu_backup` (solo lectura para `pg_dump`). El migrador es `postgres` en Supabase y `nexoedu_migrator` (dueño de los schemas) en la Alcaldía. `ALTER DEFAULT PRIVILEGES FOR ROLE <migrador>` para tablas nuevas. El provisioning (código de Jorge; Habith lo hace y Jorge revisa el PR) agrega el paso `grantRuntimeAccess` (`GRANT USAGE ON SCHEMA "<schema>" TO nexoedu_runtime`), y el script tiene un bloque que lo aplica a los colegios existentes. Pruebas e2e conectando como runtime: `CREATE TABLE`, `DROP SCHEMA` y `UPDATE audit_logs` fallan. ADR 0009. Cambiar `DATABASE_URL` de Render al rol runtime (usuario con el formato de Supavisor `nexoedu_runtime.<ref>`) y verificar `/health`.
 
 ### T2.19 — HU-78 Rediseño institucional del layout (José) · NEXOEDU-412 · 2 pts
+
+- **Estado (15 dic): hecha.** Layout en el #110 y vitrina, logos y contraste AA del botón accent en el #114. Pruebas de `AppLayout` y `DesignSystemPage` en verde; revisado a 360, 768 y 1280 px sin desborde horizontal.
 
 - **Historia nueva (14 dic, Habith):** José volvió y rediseñó el layout con la identidad de la Alcaldía (PR #110). HU-59 (NEXOEDU-71) sigue cerrada a nombre de Oscar en S1; esto es una mejora aparte, con historia y subtareas (NEXOEDU-413 y 414) de José.
 - **Antes del lunes 21**, para que las pantallas de S2 se monten ya sobre el layout nuevo. Mientras no entre, nadie más toca `src/layouts/` ni `src/components/layout/`.

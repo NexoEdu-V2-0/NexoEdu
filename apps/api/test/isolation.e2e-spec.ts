@@ -276,6 +276,20 @@ describe('Activación de estudiantes', () => {
       status: 'ACTIVE',
       passwordHash: expect.stringMatching(/^\$argon2id\$/),
     });
+
+    // Con la cuenta ya activa, reenviar la invitación no manda otro correo.
+    const mailAfter = vi.spyOn(ctx.app.get(MailService), 'send').mockResolvedValue(undefined);
+    try {
+      const gone = await ctx
+        .api()
+        .post(`/students/${studentId}/resend-invitation`)
+        .set('Authorization', adminA)
+        .expect(410);
+      expect(gone.body.code).toBe('TOKEN_EXPIRED_OR_USED');
+      expect(mailAfter).not.toHaveBeenCalled();
+    } finally {
+      mailAfter.mockRestore();
+    }
   });
 });
 
