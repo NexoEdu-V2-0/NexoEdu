@@ -9,7 +9,7 @@
  */
 import 'dotenv/config';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { wrapInDoBlock } from '../src/tenant-platform/migrations/tenant-migration.rules';
@@ -62,8 +62,9 @@ function main(): void {
   }
 
   for (const folder of created) {
+    // Prisma siempre deja un migration.sql en la carpeta nueva. No revisamos
+    // antes si existe: si faltara, readFileSync lanza y el error se ve igual.
     const file = path.join(MIGRATIONS_DIR, folder, 'migration.sql');
-    if (!existsSync(file)) continue;
     writeFileSync(file, wrapInDoBlock(readFileSync(file, 'utf8')));
     console.log(
       `\nMigración creada y envuelta en DO: prisma/tenant/migrations/${folder}/migration.sql`,
