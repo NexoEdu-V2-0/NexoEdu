@@ -87,6 +87,19 @@ export function loadThrottleConfig(env: NodeJS.ProcessEnv = process.env): Thrott
 }
 
 /**
+ * Lee solo los límites de la carga masiva. Va aparte de loadConfig por la misma
+ * razón que el throttling: el controlador la consulta sin necesitar DATABASE_URL,
+ * y el servicio la lee en cada carga.
+ * @throws Error si algún límite no es un entero mayor que cero.
+ */
+export function loadImportsConfig(env: NodeJS.ProcessEnv = process.env): ImportsConfig {
+  return {
+    maxRows: readInteger(env, 'IMPORT_MAX_ROWS', 5000, 1),
+    maxFileMb: readInteger(env, 'IMPORT_MAX_FILE_MB', 5, 1),
+  };
+}
+
+/**
  * Lee las variables de entorno y devuelve la configuración validada.
  * @throws Error si falta una variable obligatoria o tiene un valor inválido.
  */
@@ -142,10 +155,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     swaggerAuth,
     trustProxy,
     throttle: loadThrottleConfig(env),
-    imports: {
-      maxRows: readInteger(env, 'IMPORT_MAX_ROWS', 5000, 1),
-      maxFileMb: readInteger(env, 'IMPORT_MAX_FILE_MB', 5, 1),
-    },
+    imports: loadImportsConfig(env),
     auth: loadAuthConfig(env),
   };
 }
