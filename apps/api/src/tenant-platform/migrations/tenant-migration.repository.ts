@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../../generated/core/client';
+import { tenantSql } from '../tenant-sql';
 
 /** Colegio que el runner tiene que migrar. */
 export interface TenantToMigrate {
@@ -14,6 +15,13 @@ export interface MigrationRunRecord {
   error: string | null;
   startedAt: Date;
   finishedAt: Date;
+}
+
+/** Estado de una migración en la `_prisma_migrations` de un colegio. */
+export interface AppliedMigrationRow {
+  name: string;
+  /** APPLIED: terminó bien · FAILED: falló y nadie la ha resuelto · ROLLED_BACK: ya se resolvió. */
+  state: 'APPLIED' | 'FAILED' | 'ROLLED_BACK';
 }
 
 /**
@@ -46,6 +54,29 @@ export class TenantMigrationRepository {
       where: { schemaName },
       select: { id: true, schemaName: true },
     });
+  }
+
+  /**
+   * Lee la `_prisma_migrations` del schema de un colegio. Es solo lectura; el
+   * schema entra por `tenantSql`, que lo valida.
+   * @param schemaName schema del colegio.
+   * @returns una fila por migración; vacío si el colegio todavía no tiene la tabla.
+   */
+  async listMigrationStates(schemaName: string): Promise<AppliedMigrationRow[]> {
+    const schema = tenantSql(schemaName);
+    // Un colegio nuevo no tiene la tabla (ni el schema): ahí todo está pendiente.
+    const tables = await this.db.$queryRaw<{ found: boolean }[]>`
+      SELECT true AS found FROM information_schema.tables
+      WHERE table_schema = ${schemaName} AND table_name = '_prisma_migrations'`;
+    if (tables.length === 0) return [];
+    return this.db.$queryRaw<AppliedMigrationRow[]>`
+      SELECT migration_name AS name,
+        CASE
+          WHEN rolled_back_at IS NOT NULL THEN 'ROLLED_BACK'
+          WHEN finished_at IS NOT NULL THEN 'APPLIED'
+          ELSE 'FAILED'
+        END AS state
+      FROM ${schema}._prisma_migrations`;
   }
 
   /** Guarda el resultado de una ejecución (una fila por migración). */

@@ -87,6 +87,12 @@ jobs:
         if: steps.detect.outputs.has_node == 'true'
         run: pnpm format:check
 
+      # ADR 0015: toda migración tenant nueva va dentro de DO $migration$ (o con
+      # la marca no-transaction). No necesita base de datos.
+      - name: Check tenant migrations are wrapped in DO (ADR 0015)
+        if: steps.detect.outputs.has_node == 'true'
+        run: pnpm --filter api db:check:tenant-migrations
+
       - name: Typecheck
         if: steps.detect.outputs.has_node == 'true'
         run: pnpm typecheck
