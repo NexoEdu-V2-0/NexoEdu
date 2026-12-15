@@ -1,0 +1,28 @@
+import type { MailTemplate, RenderedMail } from '../mail.types';
+import {
+  adminInvitation,
+  campaignConfirmation,
+  campaignReminder,
+  passwordReset,
+  securityAlert,
+  studentInvitation,
+  type TemplateData,
+} from './mail-templates';
+
+const renderers: Record<MailTemplate, (data: TemplateData) => RenderedMail> = {
+  ADMIN_INVITATION: adminInvitation,
+  STUDENT_INVITATION: studentInvitation,
+  PASSWORD_RESET: passwordReset,
+  CAMPAIGN_CONFIRMATION: campaignConfirmation,
+  CAMPAIGN_REMINDER: campaignReminder,
+  SECURITY_ALERT: securityAlert,
+};
+
+/**
+ * Convierte una plantilla y sus datos en asunto, HTML y texto plano.
+ * @param template nombre de la plantilla.
+ * @param data valores que pinta (sin escapar: la plantilla los escapa).
+ */
+export function renderMail(template: MailTemplate, data: Record<string, string>): RenderedMail {
+  return renderers[template](data);
+}

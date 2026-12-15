@@ -26,6 +26,9 @@ o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
 | Render | `NODE_ENV` | `production` (ya viene en `render.yaml`) |
 | Render | `SWAGGER_ENABLED` | `true` en pruebas (ya viene en `render.yaml`); `false` en producción |
 | Render | `SWAGGER_USER` y `SWAGGER_PASSWORD` | Usuario y contraseña para entrar a `/docs`; sin ellos Swagger queda apagado |
+| Render | `MAIL_PROVIDER` | `console` hasta tener Brevo listo; luego `brevo` (ver [`mail.md`](mail.md)) |
+| Render | `MAIL_FROM` y `BREVO_API_KEY` | Remitente verificado en Brevo y su API key (secreta) |
+| Render | `MAIL_DAILY_LIMIT` | `300` (ya viene en `render.yaml`) |
 | GitHub, environment `pruebas` | `DIRECT_URL` | Supabase, *Session pooler* (puerto 5432) |
 | GitHub, environment `pruebas` | `RENDER_DEPLOY_HOOK_URL` | Deploy Hook del servicio en Render |
 
@@ -93,6 +96,8 @@ La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
 2. Pegar `DATABASE_URL` y `CORS_ORIGINS` cuando los pida.
 3. En el servicio: *Settings → Deploy Hook*, copiar la URL (es secreta: quien la tenga
    puede disparar despliegues).
+4. Correo: seguir [`mail.md`](mail.md#configurar-brevo-en-render) para crear la cuenta de Brevo
+   y pasar `MAIL_PROVIDER` a `brevo`.
 
 ### 3. GitHub
 

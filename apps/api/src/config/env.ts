@@ -247,26 +247,39 @@ export function loadTenantDbConfig(env: NodeJS.ProcessEnv = process.env): Tenant
   };
 }
 
-/** Configuración del correo y de los enlaces que van en él (HU-22). */
+/** Configuración del correo y de los enlaces que van en él (HU-22, HU-49). */
 export interface MailConfig {
-  /** Adaptador de correo. En S1 solo `console`; smtp y brevo llegan en S2 (HU-49). */
-  provider: 'console';
+  /** Adaptador de correo: `console` (solo log), `smtp` (Mailpit) o `brevo` (API HTTP). */
+  provider: 'console' | 'smtp' | 'brevo';
+  /** Remitente: `NexoEdu <no-reply@…>` o solo el correo. */
+  from: string;
+  /** Servidor SMTP (solo lo usa el adaptador `smtp`). */
+  smtp: { host: string; port: number };
+  /** API key de Brevo. Solo viene con `MAIL_PROVIDER=brevo`; es un secreto. */
+  brevoApiKey: string | undefined;
+  /** Máximo de correos por día (hora de Bogotá); el resto se manda al día siguiente. */
+  dailyLimit: number;
   /** URL del front sin `/` final, para armar enlaces como `/activate/<token>`. */
   webBaseUrl: string;
   /** En producción el adaptador `console` oculta el correo del destinatario. */
   maskRecipients: boolean;
 }
 
+const MAIL_PROVIDERS: readonly MailConfig['provider'][] = ['console', 'smtp', 'brevo'];
+const DEFAULT_MAIL_FROM = 'NexoEdu <no-reply@nexoedu.local>';
+
 /**
- * Lee MAIL_PROVIDER y WEB_BASE_URL. Fuera de producción WEB_BASE_URL tiene un
- * valor por defecto (el front local); en producción es obligatoria, porque un
- * enlace roto en una invitación deja al colegio sin poder entrar.
- * @throws Error si el proveedor no existe todavía o la URL no es http(s).
+ * Lee las variables MAIL_*, SMTP_*, BREVO_API_KEY y WEB_BASE_URL. MAIL_FROM tiene valor por defecto y WEB_BASE_URL también fuera de
+ * producción; en producción WEB_BASE_URL es obligatoria (un enlace roto en una invitación deja al colegio
+ * sin poder entrar). Con Brevo, MAIL_FROM y BREVO_API_KEY son obligatorias: el
+ * remitente tiene que ser uno verificado en Brevo.
+ * @throws Error si el proveedor no existe, falta algo obligatorio o la URL no es http(s).
  */
 export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig {
-  const provider = (env.MAIL_PROVIDER ?? 'console').trim();
-  if (provider !== 'console') {
-    throw new Error(`MAIL_PROVIDER "${provider}" no existe todavía: por ahora solo "console"`);
+  const rawProvider = (env.MAIL_PROVIDER ?? 'console').trim();
+  const provider = MAIL_PROVIDERS.find((name) => name === rawProvider);
+  if (!provider) {
+    throw new Error(`MAIL_PROVIDER "${rawProvider}" no existe: usa "console", "smtp" o "brevo"`);
   }
 
   const isProduction = env.NODE_ENV === 'production';
@@ -282,8 +295,24 @@ export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig
     throw new Error('WEB_BASE_URL debe empezar por http:// o https://');
   }
 
+  const configuredFrom = env.MAIL_FROM?.trim();
+  const brevoApiKey = env.BREVO_API_KEY?.trim() || undefined;
+  if (provider === 'brevo') {
+    if (!configuredFrom)
+      throw new Error('Falta la variable de entorno MAIL_FROM (MAIL_PROVIDER=brevo)');
+    if (!brevoApiKey)
+      throw new Error('Falta la variable de entorno BREVO_API_KEY (MAIL_PROVIDER=brevo)');
+  }
+
   return {
     provider,
+    from: configuredFrom || DEFAULT_MAIL_FROM,
+    smtp: {
+      host: env.SMTP_HOST?.trim() || 'localhost',
+      port: readInteger(env, 'SMTP_PORT', 1025, 1),
+    },
+    brevoApiKey,
+    dailyLimit: readInteger(env, 'MAIL_DAILY_LIMIT', 300, 1),
     webBaseUrl: rawUrl.replace(/\/+$/, ''),
     maskRecipients: isProduction,
   };

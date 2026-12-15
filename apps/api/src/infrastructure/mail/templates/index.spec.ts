@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import type { MailTemplate } from '../mail.types';
+import { renderMail } from './index';
+
+const script = '<script>alert(1)</script>';
+const keys = [
+  'schoolName',
+  'activationUrl',
+  'resetUrl',
+  'campaignTitle',
+  'campaignUrl',
+  'endsAt',
+  'eventType',
+  'detail',
+];
+const templates: MailTemplate[] = [
+  'ADMIN_INVITATION',
+  'STUDENT_INVITATION',
+  'PASSWORD_RESET',
+  'CAMPAIGN_CONFIRMATION',
+  'CAMPAIGN_REMINDER',
+  'SECURITY_ALERT',
+];
+
+describe('renderMail', () => {
+  describe.each(templates)('%s', (template) => {
+    it('no deja pasar etiquetas en ningún dato', () => {
+      const data = Object.fromEntries(keys.map((key) => [key, `${script}${key}`]));
+      const { html } = renderMail(template, data);
+      expect(html).not.toContain('<script');
+    });
+
+    it('no pinta "undefined" cuando faltan datos', () => {
+      const { subject, html, text } = renderMail(template, {});
+      expect(`${subject}${html}${text}`).not.toContain('undefined');
+    });
+
+    it('trae asunto, HTML y texto', () => {
+      const mail = renderMail(template, { schoolName: 'IED Prueba' });
+      expect(mail.subject).not.toBe('');
+      expect(mail.html).toContain('#142334');
+      expect(mail.text).not.toBe('');
+    });
+  });
+
+  it('cada campo de la plantilla aparece escapado por separado', () => {
+    const cases: [MailTemplate, string][] = [
+      ['ADMIN_INVITATION', 'schoolName'],
+      ['STUDENT_INVITATION', 'schoolName'],
+      ['CAMPAIGN_CONFIRMATION', 'campaignTitle'],
+      ['CAMPAIGN_CONFIRMATION', 'schoolName'],
+      ['CAMPAIGN_REMINDER', 'campaignTitle'],
+      ['CAMPAIGN_REMINDER', 'schoolName'],
+      ['CAMPAIGN_REMINDER', 'endsAt'],
+      ['SECURITY_ALERT', 'eventType'],
+      ['SECURITY_ALERT', 'detail'],
+    ];
+    for (const [template, key] of cases) {
+      const { html } = renderMail(template, { [key]: script });
+      expect(html, `${template}.${key}`).not.toContain('<script');
+      expect(html, `${template}.${key}`).toContain('&lt;script&gt;');
+    }
+  });
+
+  it('cambia un enlace javascript: por # y escapa los http(s)', () => {
+    const bad = renderMail('PASSWORD_RESET', { resetUrl: 'javascript:alert(1)' });
+    expect(bad.html).toContain('href="#"');
+    expect(bad.text).not.toContain('javascript:');
+
+    const good = renderMail('ADMIN_INVITATION', {
+      activationUrl: 'https://nexoedu.co/activate/a?x=1&y="2"',
+    });
+    expect(good.html).toContain('href="https://nexoedu.co/activate/a?x=1&amp;y=&quot;2&quot;"');
+  });
+});
