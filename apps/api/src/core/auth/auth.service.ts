@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Role, type LoginRequest, type LoginResponse, type SessionUser } from '@nexoedu/shared';
-import { RequestContext, type RequestContextData } from '../../common/context/request-context';
+import {
+  RequestContext,
+  runWithRequestContext,
+  type RequestContextData,
+} from '../../common/context/request-context';
+import { ConsentsService } from '../../modules/consents/consents.service';
 import { normalizeEmail } from '../../common/utils/normalize-email';
 import { AuditService } from '../audit/audit.service';
 import { UsersRepository } from '../users/users.repository';
@@ -19,6 +24,7 @@ export class AuthService {
     private readonly passwords: PasswordHasher,
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
+    private readonly consents: ConsentsService,
   ) {}
 
   /** Abre una sesión válida o rechaza todas las credenciales inválidas con el mismo 401. */
@@ -84,7 +90,7 @@ export class AuthService {
 
   /** Revoca la familia de la identidad autenticada por el guard. */
   async logout({ id, sessionId }: NonNullable<RequestContextData['user']>): Promise<void> {
-    const user = await this.resolveUser(await this.users.findById(id));
+    const user = await this.resolveUser(await this.users.findById(id), false);
     if (user) this.setActor(user, sessionId);
     await this.refreshTokens.revokeSession(id, sessionId);
     await this.audit.log({ action: 'AUTH_LOGOUT', tenantId: user?.tenantId });
@@ -106,6 +112,7 @@ export class AuthService {
 
   private async resolveUser(
     account: Awaited<ReturnType<UsersRepository['findById']>>,
+    checkConsent = true,
   ): Promise<SessionUser | null> {
     if (account?.status !== 'ACTIVE') return null;
 
@@ -116,6 +123,16 @@ export class AuthService {
 
     const membership = await this.users.findActiveMembershipWithTenant(account.id);
     if (membership?.tenant.status !== 'ACTIVE') return null;
+    const tenant = {
+      id: membership.tenant.id,
+      schemaName: membership.tenant.schemaName,
+      accessMode: 'NORMAL',
+    } as const;
+    if (checkConsent && membership.role === Role.STUDENT) {
+      identity.mustConsent = await runWithRequestContext({ ...RequestContext.get(), tenant }, () =>
+        this.consents.mustConsent(account.id),
+      );
+    }
     return {
       ...identity,
       role: membership.role,

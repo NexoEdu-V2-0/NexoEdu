@@ -11,6 +11,7 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { loadConfig } from '../src/config/env';
 import { RequestContext } from '../src/common/context/request-context';
+import { AllowWithoutConsent } from '../src/common/decorators/allow-without-consent.decorator';
 import { Public } from '../src/common/decorators/public.decorator';
 import { TenantScoped } from '../src/common/decorators/tenant-scoped.decorator';
 import { TokenService } from '../src/core/auth/token.service';
@@ -35,6 +36,8 @@ class TenantTestController {
   }
 
   @Get()
+  // Esta ruta prueba la membresía usando colegios sin schema provisionado.
+  @AllowWithoutConsent()
   @TenantScoped()
   scoped() {
     return RequestContext.getTenantOrThrow();

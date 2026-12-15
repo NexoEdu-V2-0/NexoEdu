@@ -11,6 +11,7 @@ import {
 import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
+import { ConsentsService } from '../src/modules/consents/consents.service';
 import { PublicIdentityWriter } from '../src/modules/students/public-identity.writer';
 import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
 import { cleanUp } from './helpers/db';
@@ -367,6 +368,51 @@ describe('Perfil propio del estudiante', () => {
     });
     const authorization = await loginAs(ctx, { userId: account.id, email, password });
 
+    const ownRequest = () => ctx.api().get('/consents/me').set('Authorization', authorization);
+    const base = await ctx
+      .api()
+      .get('/consents/current-policy')
+      .set('Authorization', authorization)
+      .expect(200);
+    expect(base.body.version).toBe('base-2026-12');
+    expect(base.body.content).toContain('pendiente de revisión del colegio');
+    expect((await ownRequest().expect(200)).body).toEqual({
+      mustConsent: true,
+      requiresGuardianConsent: true,
+    });
+    await ctx.api().get('/me/student').set('Authorization', authorization).expect(403);
+    const accept = () => ctx.api().post('/consents').set('Authorization', authorization);
+    await accept().send({ givenBy: 'GUARDIAN' }).expect(400);
+    await accept().send({ givenBy: 'STUDENT' }).expect(400);
+    const guardian = {
+      fullName: 'Acudiente de prueba',
+      documentTypeCode: 'CC',
+      documentNumber: '123FAKE',
+      relationship: 'Madre',
+    };
+    await accept()
+      .send({ givenBy: 'GUARDIAN', guardian: { ...guardian, documentTypeCode: 'NO_EXISTE' } })
+      .expect(400);
+    await accept()
+      .set('User-Agent', 'Prueba HU-31')
+      .send({ givenBy: 'GUARDIAN', guardian })
+      .expect(201);
+    expect((await ownRequest().expect(200)).body.mustConsent).toBe(false);
+    const records = ctx.tenants.forSchema(schoolA.schemaName).consentRecord;
+    const record = await records.findFirstOrThrow({ where: { studentId: id } });
+    expect(record).toMatchObject({
+      userId: account.id,
+      policyVersion: base.body.version,
+      guardianDocumentNumber: guardian.documentNumber,
+      userAgent: 'Prueba HU-31',
+    });
+    expect(record.ip).toBeTruthy();
+    const otherSchema = ctx.tenants.forSchema(schoolB.schemaName);
+    expect(await otherSchema.consentRecord.count({ where: { userId: account.id } })).toBe(0);
+    expect(
+      await ctx.db.auditLog.findFirst({ where: { action: 'CONSENT_GIVEN', entityId: record.id } }),
+    ).toMatchObject({ tenantId: schoolA.id, metadata: null });
+
     const profile = await ctx
       .api()
       .get('/me/student')
@@ -392,6 +438,37 @@ describe('Perfil propio del estudiante', () => {
         where: { actorUserId: account.id, action: 'STUDENT_PROFILE_VIEWED', entityId: id },
       }),
     ).toMatchObject({ tenantId: schoolA.id });
+
+    const content = 'Política actualizada del colegio A.';
+    await ctx
+      .api()
+      .put('/consents/policy')
+      .set('Authorization', authorization)
+      .send({ content })
+      .expect(403);
+    const newPolicy = await ctx
+      .api()
+      .put('/consents/policy')
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .send({ content })
+      .expect(200);
+    expect(newPolicy.body.content).toBe(content);
+    expect(newPolicy.body.version).not.toBe(base.body.version);
+    expect(
+      (await ctx.api().get('/consents/current-policy').set('Authorization', adminB).expect(200))
+        .body.version,
+    ).toBe(base.body.version);
+    expect(
+      (await ctx.api().get('/me').set('Authorization', authorization).expect(200)).body.mustConsent,
+    ).toBe(true);
+    expect((await ownRequest().expect(200)).body.mustConsent).toBe(true);
+    await ctx.api().get('/me/student').set('Authorization', authorization).expect(403);
+    expect((await records.findUniqueOrThrow({ where: { id: record.id } })).policyVersion).toBe(
+      base.body.version,
+    );
+    await accept().send({ givenBy: 'GUARDIAN', guardian }).expect(201);
+    await ctx.api().get('/me/student').set('Authorization', authorization).expect(200);
   });
 
   it('devuelve 404 para una cuenta de estudiante sin perfil en su colegio', async () => {
@@ -406,12 +483,19 @@ describe('Perfil propio del estudiante', () => {
       },
     });
     const authorization = await loginAs(ctx, { userId: account.id, email, password });
-    const missing = await ctx
-      .api()
-      .get('/me/student')
-      .set('Authorization', authorization)
-      .expect(404);
-    expect(missing.body.code).toBe('NOT_FOUND');
+    const profile = () => ctx.api().get('/me/student').set('Authorization', authorization);
+    expect((await profile().expect(403)).body.code).toBe('CONSENT_REQUIRED');
+
+    // Aislamos la condición del guard para ejercitar el 404 del endpoint sin borrar un perfil.
+    const consent = vi
+      .spyOn(ctx.app.get(ConsentsService), 'mustConsent')
+      .mockResolvedValueOnce(false);
+    try {
+      expect((await profile().expect(404)).body.code).toBe('NOT_FOUND');
+      expect(consent).toHaveBeenCalledWith(account.id);
+    } finally {
+      consent.mockRestore();
+    }
   });
 
   it('exige sesión y rol STUDENT para consultar el perfil', async () => {
