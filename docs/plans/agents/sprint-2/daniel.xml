@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 2 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño: tus HU de back publican su contrato el lunes 21 y sus pantallas (HU F) son de José. Desde el 14 dic (reparto S2-S4 de Habith) HU-24 pasó a Oscar y HU-38 a Habith; te quedas con la cadena de estudiantes (HU-27 → HU-28 → HU-29) y con el consentimiento (HU-31, que sigue a HU-14). -->
+<!-- Sprint 2 · Daniel (Backend). Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño: tus HU de back publican su contrato el lunes 21 y sus pantallas (HU F) son de José. Desde el 14 dic (reparto S2-S4 de Habith) HU-24 pasó a Oscar y HU-38 a Habith (y esa misma noche, de Habith a Oscar); te quedas con la cadena de estudiantes (HU-27 → HU-28 → HU-29) y con el consentimiento (HU-31, que sigue a HU-14). -->
 <assignment sprint="2" name="Estudiantes + carga masiva" person="Daniel" role="Backend" start="2026-12-21" end="2026-12-27">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
@@ -81,7 +81,7 @@
       <handoff>Avisar a José (pantalla HU-28F).</handoff>
     </task>
     <task order="7" id="T2.9" story="HU-29" jira="NEXOEDU-41" points="1" branch="feat/41-edit-academic-data-api" pr-title="feat(api): add edit academic data endpoint [NEXOEDU-41]" due="2026-12-26">
-      <depends-on>T2.4 de Habith (StudentHistoryService, martes 22).</depends-on>
+      <depends-on>T2.4 de Oscar (StudentHistoryService, martes 22; era de Habith).</depends-on>
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): UpdateStudentAcademicRequest en packages/shared/src/students.ts y su fila en contratos.md §6.2. HU-29F (José) arranca contra eso con datos simulados.</step>
         <step>PATCH /students/:id con UpdateStudentAcademicDto (gradeCode, status, groupName, readyToGraduate). Sin campo de colegio: forbidNonWhitelisted lo rechaza; prueba que lo demuestre.</step>

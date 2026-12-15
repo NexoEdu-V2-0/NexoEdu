@@ -30,7 +30,7 @@ Este es el plan de trabajo que orquesta **Habith (Scrum Master)**. Dice qué se 
 |---|---|---|
 | Habith | Scrum Master, datos y analítica | Revisión de PRs, decisiones, indicadores, elegibilidad, seguridad de CI, backups, demo |
 | Jorge | Datos y analítica, apoyo backend | ERD, spike Prisma, capa multitenant, carga masiva, métricas, pruebas |
-| Oscar | Datos y analítica, apoyo frontend (S0-S1) y apoyo backend (S2-S4) | Semillas y datos demo, cliente de API y pantallas en S1; desde el 14 dic, back que descarga a Daniel (admins y edición de colegios, graduar, ocupación) y a Jorge (CSV, recordatorios) |
+| Oscar | Datos y analítica, apoyo frontend (S0-S1) y apoyo backend (S2-S4) | Semillas y datos demo, cliente de API y pantallas en S1; desde el 14 dic, back que descarga a Daniel (admins y edición de colegios, graduar, ocupación) y a Jorge (CSV, recordatorios); desde la noche del 14 dic, también de Habith: historial (HU-32), inserción todo o nada (HU-38) y notificaciones (HU-50) |
 | José | Frontend | Sistema de diseño, layout y, desde el 14 dic, **todo** el frontend de S2 a S4 (admin, estudiante y superadmin) |
 | Daniel | Backend | Esquema Core, autenticación, contexto de tenant, alta de colegios, estudiantes, campañas, runbook |
 
@@ -100,15 +100,19 @@ Todo el frontend de S2 a S4 pasa a José. Jorge, Oscar y Habith toman el resto s
 |---|---|---|---|
 | S2 | HU-14F, HU-31F (con la pantalla del admin para la política), HU-30F, HU-24F | Oscar → **José** | Todo el frontend es de José. |
 | S2 | HU-24 (back) | Daniel → **Oscar** | Va en el módulo `tenants`, fuera de la cadena de estudiantes. |
-| S2 | HU-38 | Daniel → **Habith** | Arranca desde el lote `VALID` de Jorge (HU-37) y usa `PublicIdentityWriter` (ya en `develop`) y el `recordChanges` de Habith. |
+| S2 | HU-38 | Daniel → Habith → **Oscar** | Arranca desde el lote `VALID` de Jorge (HU-37) y usa `PublicIdentityWriter` (ya en `develop`) y su propio `recordChanges` (T2.4). |
+| S2 y S3 | HU-32 completa (base T2.4 en S2, endpoint T3.17 en S3) | Habith → **Oscar** | La HU pasa entera, con su base y su endpoint. La base no espera a nadie (solo a HU-77 el lunes 21). |
 | S3 | HU-15F, HU-16F, HU-35F, HU-44F, HU-50F, HU-25F | Oscar → **José** | Todo el frontend es de José. |
 | S3 | HU-25 (back) | Daniel → **Oscar** | Sigue en `tenants` después de HU-24. |
 | S3 | HU-34 → HU-35 (back, juntas) | Daniel → **Oscar** | La cadena pasa entera; arranca desde el módulo `students` de S2. Datos de egresados (`alumni_occupation`). |
+| S3 | HU-50 (back) | Habith → **Oscar** | Módulo nuevo (`notifications`); no depende de nada de Habith. Daniel y Jorge solo llaman a `NotificationsService`. |
 | S4 | HU-55, HU-56, HU-17F | Oscar → **José** | Todo el frontend es de José (Habith aceptó su carga de 21 puntos). |
 | S4 | HU-17 (back) | Daniel → **Jorge** | Seguridad; el módulo auth ya está estable. |
 | S4 | HU-57 (CSV) y HU-51 | Jorge → **Oscar** | Leen servicios ya exportados (indicadores, elegibilidad, correo). |
 
 **No cambian:** Daniel sigue con HU-31 y la cadena HU-27 → 28 → 29 (S2), la de campañas T3.1 → HU-43 → 46 → 45 y HU-15 (S3), y HU-75 → HU-66 (S4). Jorge sigue con sus cadenas (HU-77, 49, 37 en S2; HU-16, 39, 53, 74, 76 en S3; HU-21, 67, 64 en S4). Dónde entrega cada uno y desde dónde arranca el siguiente está en la sección "Traspasos" de cada `sprint-N.md`.
+
+**Ajuste de la noche del 14 dic (Habith):** para que Habith tenga tiempo de Scrum Master, HU-38, HU-32 (base y endpoint) y HU-50 pasan de Habith a Oscar (filas de arriba). Habith se queda con HU-33, HU-36, HU-41 y HU-73 en S2 (casi todas hechas), con la cadena HU-42 → HU-44 → HU-47 en S3, que no se parte, y con HU-69, HU-65 y HU-68 en S4. Puntos por sprint (S2/S3/S4): Habith 2/13/8 pendientes y Oscar 7/12/5 (más la base de HU-32, que no tiene puntos propios).
 
 **Aprobado por Habith (9 dic):** reparto equilibrado respetando el rol de cada uno. Backend lo hacen Daniel y Jorge; Habith toma lo que es SQL, datos y seguridad documental; Oscar, datos y frontend; José, frontend.
 

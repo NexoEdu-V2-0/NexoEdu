@@ -44,7 +44,7 @@
       <acceptance source="Jira HU-29">El formulario no ofrece cambiar el colegio; tras guardar, el cambio queda en el historial.</acceptance>
     </task>
     <task order="4" id="T2.15" story="HU-40" jira="NEXOEDU-52" points="3" branch="feat/52-bulk-import-screen" pr-title="feat(web): add bulk import screen [NEXOEDU-52]" due="2026-12-27">
-      <depends-on>T2.13 (Jorge, sábado 26) y T2.14 (Daniel, domingo 27); antes, datos simulados con ImportBatchSummary.</depends-on>
+      <depends-on>T2.13 (Jorge, sábado 26) y T2.14 (Oscar, domingo 27); antes, datos simulados con ImportBatchSummary.</depends-on>
       <steps>
         <step>/admin/imports con pasos 1 Descarga la plantilla · 2 Sube tu archivo · 3 Revisa · 4 Confirma.</step>
         <step>Zona para soltar archivo (valida tamaño y extensión en el navegador), tabla de errores (fila, columna, mensaje), "Descargar errores" (errors.csv), "Confirmar importación" solo si VALID con Dialog de confirmación que muestra una advertencia fija (ADR 0014): la carga sobrescribe los datos de los estudiantes que ya existen, incluso los que ellos actualizaron en campañas, aviso de invitaciones pendientes, historial de cargas.</step>
