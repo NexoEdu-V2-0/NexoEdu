@@ -1,5 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import type { TenantDetail, TenantStatus, TenantSummary, UserStatus } from '@nexoedu/shared';
+import type {
+  TenantAdmin,
+  TenantDetail,
+  TenantStatus,
+  TenantSummary,
+  UserStatus,
+} from '@nexoedu/shared';
 
 /**
  * Nombre del schema de un colegio nuevo: `tenant_` + 12 hexadecimales
@@ -88,17 +94,56 @@ export interface TenantWithDetail extends TenantWithLocality {
 }
 
 /**
+ * Un admin desactivado y reactivado varias veces deja varias membresías en el
+ * mismo colegio: se queda con una sola entrada por usuario, en el orden en que
+ * aparece por primera vez. El estado que se muestra es el de la cuenta.
+ */
+export function uniqueAdmins(memberships: TenantWithDetail['memberships']): TenantAdmin[] {
+  const seen = new Set<string>();
+  const admins: TenantAdmin[] = [];
+  for (const { user } of memberships) {
+    if (seen.has(user.id)) continue;
+    seen.add(user.id);
+    admins.push({ id: user.id, email: user.email, status: user.status });
+  }
+  return admins;
+}
+
+/** Qué hay que hacer con un admin cuando el superadmin pide cambiar su estado. */
+export type AdminStatusAction = 'NONE' | 'DEACTIVATE' | 'REACTIVATE' | 'BLOCKED_BY_OTHER_TENANT';
+
+/**
+ * Decide qué hacer según el estado pedido y la situación actual del admin.
+ * Pedir el estado que ya tiene no cambia nada (es idempotente). Desactivar a
+ * quien ya no tiene membresía aquí tampoco hace nada: si hoy administra otro
+ * colegio, deshabilitar su cuenta le quitaría el acceso al colegio equivocado.
+ */
+export function decideAdminStatusAction(input: {
+  requested: 'ACTIVE' | 'DISABLED';
+  hasActiveHere: boolean;
+  hasActiveElsewhere: boolean;
+}): AdminStatusAction {
+  if (input.requested === 'DISABLED') return input.hasActiveHere ? 'DEACTIVATE' : 'NONE';
+  if (input.hasActiveHere) return 'NONE';
+  return input.hasActiveElsewhere ? 'BLOCKED_BY_OTHER_TENANT' : 'REACTIVATE';
+}
+
+/**
+ * Estado de la cuenta al reactivar: `ACTIVE` si ya tiene contraseña; si nunca
+ * activó, vuelve a `PENDING_ACTIVATION` y el superadmin le reenvía la invitación.
+ */
+export function statusOnReactivation(hasPassword: boolean): 'ACTIVE' | 'PENDING_ACTIVATION' {
+  return hasPassword ? 'ACTIVE' : 'PENDING_ACTIVATION';
+}
+
+/**
  * Convierte la fila del repositorio en el `TenantDetail` del contrato.
  * @param studentCount estudiantes del schema; el servicio pasa 0 si no está ACTIVE.
  */
 export function toTenantDetail(tenant: TenantWithDetail, studentCount: number): TenantDetail {
   return {
     ...toTenantSummary(tenant),
-    admins: tenant.memberships.map(({ user }) => ({
-      id: user.id,
-      email: user.email,
-      status: user.status,
-    })),
+    admins: uniqueAdmins(tenant.memberships),
     studentCount,
     schemaVersion: tenant.schemaVersion,
     // El mensaje solo tiene sentido mientras el colegio está en ERROR; si quedó
