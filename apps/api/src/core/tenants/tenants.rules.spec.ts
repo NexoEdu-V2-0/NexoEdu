@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { TENANT_SCHEMA_PATTERN } from '../../tenant-platform/migrations/tenant-migration.rules';
 import {
   buildSlug,
+  decideAdminStatusAction,
+  statusOnReactivation,
+  uniqueAdmins,
   newSchemaName,
   parseTenantSort,
   toTenantDetail,
@@ -122,5 +125,69 @@ describe('toTenantDetail', () => {
   it('solo muestra el error de preparación si el colegio está en ERROR', () => {
     const detail = toTenantDetail({ ...tenant, status: 'ERROR' }, 0);
     expect(detail.provisioningError).toBe('Mensaje viejo de un intento anterior.');
+  });
+});
+
+describe('uniqueAdmins', () => {
+  const user = (id: string, status: 'ACTIVE' | 'DISABLED') => ({
+    user: { id, email: `${id}@example.test`, status },
+  });
+
+  it('deja una sola entrada por usuario, en el orden de la primera aparición', () => {
+    const admins = uniqueAdmins([
+      user('a', 'ACTIVE'),
+      user('b', 'DISABLED'),
+      user('a', 'ACTIVE'),
+      user('b', 'DISABLED'),
+    ]);
+    expect(admins).toEqual([
+      { id: 'a', email: 'a@example.test', status: 'ACTIVE' },
+      { id: 'b', email: 'b@example.test', status: 'DISABLED' },
+    ]);
+  });
+
+  it('sin membresías devuelve una lista vacía', () => {
+    expect(uniqueAdmins([])).toEqual([]);
+  });
+});
+
+describe('decideAdminStatusAction', () => {
+  const state = (hasActiveHere: boolean, hasActiveElsewhere: boolean) => ({
+    hasActiveHere,
+    hasActiveElsewhere,
+  });
+
+  it('desactivar a un admin activo aquí lo desactiva', () => {
+    expect(decideAdminStatusAction({ requested: 'DISABLED', ...state(true, false) })).toBe(
+      'DEACTIVATE',
+    );
+  });
+
+  it('desactivar a quien ya no es admin activo aquí no hace nada', () => {
+    expect(decideAdminStatusAction({ requested: 'DISABLED', ...state(false, false) })).toBe('NONE');
+    expect(decideAdminStatusAction({ requested: 'DISABLED', ...state(false, true) })).toBe('NONE');
+  });
+
+  it('reactivar a quien ya está activo aquí no hace nada', () => {
+    expect(decideAdminStatusAction({ requested: 'ACTIVE', ...state(true, false) })).toBe('NONE');
+  });
+
+  it('reactivar a quien administra otro colegio se bloquea', () => {
+    expect(decideAdminStatusAction({ requested: 'ACTIVE', ...state(false, true) })).toBe(
+      'BLOCKED_BY_OTHER_TENANT',
+    );
+  });
+
+  it('reactivar a un admin desactivado sin otro colegio lo reactiva', () => {
+    expect(decideAdminStatusAction({ requested: 'ACTIVE', ...state(false, false) })).toBe(
+      'REACTIVATE',
+    );
+  });
+});
+
+describe('statusOnReactivation', () => {
+  it('con contraseña vuelve a ACTIVE y sin ella a PENDING_ACTIVATION', () => {
+    expect(statusOnReactivation(true)).toBe('ACTIVE');
+    expect(statusOnReactivation(false)).toBe('PENDING_ACTIVATION');
   });
 });

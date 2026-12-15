@@ -9,7 +9,7 @@ import {
 import { TenantSummaryDto } from './tenant-summary.dto';
 
 /** Administrador de un colegio, para Swagger. */
-class TenantAdminDto implements TenantAdmin {
+export class TenantAdminDto implements TenantAdmin {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 

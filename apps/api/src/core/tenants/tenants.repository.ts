@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { TenantStatus } from '@nexoedu/shared';
+import type { TenantAdmin, TenantStatus, UserStatus } from '@nexoedu/shared';
 import type { Prisma } from '../../generated/core/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { CorePrismaService } from '../prisma/core-prisma.service';
@@ -33,6 +33,19 @@ export interface TenantPageFilter {
   status?: TenantStatus;
   localityId?: number;
   sort: TenantSort;
+}
+
+/** Cómo se relaciona una cuenta con un colegio, para decidir qué se le puede hacer. */
+export interface AdminRelation {
+  id: string;
+  email: string;
+  status: UserStatus;
+  /** Si ya eligió contraseña, es decir, si alguna vez activó su cuenta. */
+  hasPassword: boolean;
+  /** Tiene membresía INSTITUTION_ADMIN activa en este colegio. */
+  hasActiveHere: boolean;
+  /** Tiene una membresía activa en otro colegio. */
+  hasActiveElsewhere: boolean;
 }
 
 /** Acceso a `public.tenants` para el superadmin. Solo consultas, sin reglas. */
@@ -135,7 +148,13 @@ export class TenantsRepository {
     return { items, total };
   }
 
-  /** Colegio con sus admins activos y los datos de su schema; null si no existe. */
+  /**
+   * Colegio con sus admins y los datos de su schema; null si no existe.
+   * Trae a los admins activos y también a los desactivados (membresía cerrada
+   * con `DEACTIVATED` y cuenta `DISABLED`), para que el superadmin pueda
+   * reactivarlos. Un admin desactivado y reactivado varias veces deja varias
+   * filas: `toTenantDetail` las junta por usuario.
+   */
   findDetail(id: string): Promise<TenantWithDetail | null> {
     return this.prisma.tenant.findUnique({
       where: { id },
@@ -145,12 +164,114 @@ export class TenantsRepository {
         schemaVersion: true,
         provisioningError: true,
         memberships: {
-          where: { role: 'INSTITUTION_ADMIN', status: 'ACTIVE' },
+          where: {
+            role: 'INSTITUTION_ADMIN',
+            OR: [{ status: 'ACTIVE' }, { endReason: 'DEACTIVATED', user: { status: 'DISABLED' } }],
+          },
           select: { user: { select: { id: true, email: true, status: true } } },
           orderBy: { createdAt: 'asc' },
         },
       },
     });
+  }
+
+  /**
+   * Crea la cuenta (PENDING_ACTIVATION) y su membresía INSTITUTION_ADMIN en una
+   * sola transacción, así no queda una cuenta sin colegio.
+   * @throws el error P2002 de Prisma si el correo se repite en una carrera (409).
+   */
+  createAdmin(tenantId: string, email: string): Promise<TenantAdmin> {
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: { email, status: 'PENDING_ACTIVATION' },
+        select: { id: true, email: true, status: true },
+      });
+      await tx.tenantMembership.create({
+        data: { userId: user.id, tenantId, role: 'INSTITUTION_ADMIN' },
+      });
+      return user;
+    });
+  }
+
+  /**
+   * Busca a un usuario que es o fue admin de este colegio. Las cuentas de
+   * superadmin nunca cuentan, aunque tuvieran una membresía.
+   * @returns null si no es ni fue admin de ese colegio.
+   */
+  async findAdminRelation(tenantId: string, userId: string): Promise<AdminRelation | null> {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        id: userId,
+        isSuperAdmin: false,
+        memberships: { some: { tenantId, role: 'INSTITUTION_ADMIN' } },
+      },
+      select: {
+        id: true,
+        email: true,
+        status: true,
+        passwordHash: true,
+        memberships: {
+          where: { status: 'ACTIVE' },
+          select: { tenantId: true, role: true },
+        },
+      },
+    });
+    if (!user) return null;
+    return {
+      id: user.id,
+      email: user.email,
+      status: user.status,
+      hasPassword: user.passwordHash !== null,
+      hasActiveHere: user.memberships.some(
+        (m) => m.tenantId === tenantId && m.role === 'INSTITUTION_ADMIN',
+      ),
+      hasActiveElsewhere: user.memberships.some((m) => m.tenantId !== tenantId),
+    };
+  }
+
+  /**
+   * Desactiva al admin en una sola transacción: cierra su membresía, deshabilita
+   * la cuenta, revoca sus sesiones y cierra sus enlaces de activación.
+   * Se hace aquí y no con los servicios de auth porque auth no exporta un
+   * "revocar todo" y queremos que sea atómico: o queda todo cerrado o nada,
+   * nunca una cuenta deshabilitada que todavía pueda refrescar su sesión.
+   */
+  async deactivateAdmin(tenantId: string, userId: string): Promise<void> {
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.tenantMembership.updateMany({
+        where: { tenantId, userId, role: 'INSTITUTION_ADMIN', status: 'ACTIVE' },
+        data: { status: 'DISABLED', endedAt: now, endReason: 'DEACTIVATED' },
+      }),
+      this.prisma.user.update({ where: { id: userId }, data: { status: 'DISABLED' } }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+      // Igual que OneTimeTokenRepository.closeAll: "cerrar" es marcarlo usado.
+      this.prisma.oneTimeToken.updateMany({
+        where: { userId, purpose: 'ACTIVATION', usedAt: null },
+        data: { usedAt: now },
+      }),
+    ]);
+  }
+
+  /**
+   * Reactiva al admin: abre una membresía nueva (la anterior se queda como
+   * historial) y deja la cuenta en el estado indicado.
+   * @throws el error P2002 de Prisma si ya tiene otra membresía activa (409).
+   */
+  async reactivateAdmin(
+    tenantId: string,
+    userId: string,
+    status: 'ACTIVE' | 'PENDING_ACTIVATION',
+  ): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.tenantMembership.create({
+        data: { userId, tenantId, role: 'INSTITUTION_ADMIN' },
+      }),
+      this.prisma.user.update({ where: { id: userId }, data: { status } }),
+    ]);
   }
 
   /** Cuenta los estudiantes en el schema del colegio. */
