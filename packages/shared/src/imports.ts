@@ -135,3 +135,100 @@ export const IMPORT_TEMPLATE_FORMATS = ['xlsx', 'csv'] as const;
 
 /** Un formato válido de descarga de la plantilla. */
 export type ImportTemplateFormat = (typeof IMPORT_TEMPLATE_FORMATS)[number];
+
+/** Estados de un lote de carga masiva (espeja el enum `ImportStatus` del tenant). */
+export const ImportStatus = {
+  VALIDATING: 'VALIDATING',
+  INVALID: 'INVALID',
+  VALID: 'VALID',
+  IMPORTING: 'IMPORTING',
+  IMPORTED: 'IMPORTED',
+  FAILED: 'FAILED',
+} as const;
+
+/** Estado de un lote: se valida, queda válido o inválido, se importa o falla. */
+export type ImportStatus = (typeof ImportStatus)[keyof typeof ImportStatus];
+
+/**
+ * Qué pasaría con una fila válida al confirmar la carga (ADR 0014).
+ * Un documento que ya existe en ESTE mismo colegio no es un error: se actualiza.
+ */
+export const ImportRowAction = {
+  /** El documento no existe: se crea el estudiante. */
+  CREATE: 'CREATE',
+  /** El documento ya existe en este colegio: se actualizan sus datos. */
+  UPDATE: 'UPDATE',
+} as const;
+
+/** Acción que se aplicará a una fila válida. */
+export type ImportRowAction = (typeof ImportRowAction)[keyof typeof ImportRowAction];
+
+/** Motivos por los que una fila de la carga es inválida. */
+export const ImportRowErrorCode = {
+  /** Falta un dato obligatorio. */
+  REQUIRED: 'REQUIRED',
+  /** El valor no tiene el formato esperado (fecha, correo, documento...). */
+  INVALID_FORMAT: 'INVALID_FORMAT',
+  /** El código o nombre no existe en el catálogo (tipo de documento, género, grado, localidad...). */
+  NOT_IN_CATALOG: 'NOT_IN_CATALOG',
+  /** El barrio no pertenece a la localidad indicada. */
+  NEIGHBORHOOD_NOT_IN_LOCALITY: 'NEIGHBORHOOD_NOT_IN_LOCALITY',
+  /** La fecha de nacimiento da una edad fuera del rango permitido. */
+  INVALID_AGE: 'INVALID_AGE',
+  /** Se marcó "por graduarse" en un grado distinto de 11. */
+  GRADUATION_ONLY_GRADE_11: 'GRADUATION_ONLY_GRADE_11',
+  /** El documento o el correo se repite en otra fila del mismo archivo. */
+  DUPLICATE_IN_FILE: 'DUPLICATE_IN_FILE',
+  /** El documento ya pertenece a un estudiante de otro colegio. */
+  DOCUMENT_IN_OTHER_SCHOOL: 'DOCUMENT_IN_OTHER_SCHOOL',
+  /** El correo ya lo usa otra cuenta. */
+  EMAIL_TAKEN: 'EMAIL_TAKEN',
+} as const;
+
+/** Código del motivo por el que falló una fila. */
+export type ImportRowErrorCode = (typeof ImportRowErrorCode)[keyof typeof ImportRowErrorCode];
+
+/** Un error de validación en una fila del archivo cargado. */
+export interface ImportRowError {
+  /** Número de fila como lo ve el administrador en el archivo (desde 1; el encabezado es la fila 1, así que la primera de datos es la 2). */
+  rowNumber: number;
+  /** Encabezado de la plantilla (por ejemplo `numero_documento`), o null si el error es de toda la fila. */
+  column: string | null;
+  code: ImportRowErrorCode;
+  /** Explicación en español para el administrador. */
+  message: string;
+}
+
+/** Resumen de un lote de carga masiva (historial y respuesta al subir el archivo). */
+export interface ImportBatchSummary {
+  id: string;
+  fileName: string;
+  status: ImportStatus;
+  totalRows: number;
+  errorCount: number;
+  /** Filas que crearían estudiantes (0 si el lote es INVALID). */
+  newCount: number;
+  /**
+   * Filas que actualizarían estudiantes que ya existen (0 si el lote es INVALID).
+   * El diálogo de confirmación (HU-40) lo usa para avisar cuántos se sobrescriben (ADR 0014).
+   */
+  updateCount: number;
+  /** Se queda en 0 hasta que HU-38 confirma la carga. */
+  importedCount: number;
+  /** Lo llena HU-38; es null antes de confirmar. */
+  invitationsPending: number | null;
+  uploadedByUserId: string;
+  /** Fecha ISO 8601 en UTC. */
+  createdAt: string;
+  /** Fecha ISO 8601 en UTC; null mientras el lote no termina. */
+  finishedAt: string | null;
+}
+
+/** Detalle de un lote: el resumen más los errores por fila. */
+export interface ImportBatchDetail extends ImportBatchSummary {
+  /** Vacío salvo que el lote sea INVALID. Va ordenado por `rowNumber`. */
+  errors: ImportRowError[];
+}
+
+/** Encabezados del reporte `errors.csv`, en este orden. */
+export const IMPORT_ERRORS_CSV_HEADERS = ['fila', 'columna', 'codigo', 'mensaje'] as const;

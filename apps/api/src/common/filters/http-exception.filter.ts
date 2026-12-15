@@ -16,6 +16,11 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   STUDENT_DOCUMENT_TAKEN: 'Ya existe un estudiante con ese documento.',
   EMAIL_TAKEN: 'Ya existe una cuenta con ese correo.',
   RATE_LIMITED: 'Hiciste demasiadas solicitudes. Intenta de nuevo en un minuto.',
+  IMPORT_TOO_MANY_ROWS: 'El archivo tiene más filas de las permitidas.',
+  IMPORT_INVALID_TEMPLATE:
+    'El archivo no usa la plantilla oficial. Descárgala y vuelve a intentarlo.',
+  IMPORT_FILE_TOO_LARGE: 'El archivo es demasiado grande.',
+  FILE_TYPE_NOT_ALLOWED: 'Ese tipo de archivo no está permitido.',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde.',
 };
 
