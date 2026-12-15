@@ -159,6 +159,7 @@ Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supab
 | `pnpm --filter api db:migrate:core` | Migraciones del schema `public` (reemplaza a `db:migrate:deploy` desde HU-06). |
 | `pnpm --filter api db:migrate:tenant:dev` | Crea una migración tenant contra `tenant_000000000000` en local (S1). |
 | `pnpm --filter api db:migrate:tenant:new <nombre>` | Crea una migración tenant ya envuelta en el `DO` (S2, ADR 0015). |
+| `pnpm --filter api db:check:tenant-migrations` | Revisa que toda migración tenant tenga el `DO` (ADR 0015); el CI lo corre. |
 | `pnpm --filter api db:migrate:tenants` | Runner: aplica migraciones tenant a todos los colegios registrados (S1). |
 | `pnpm --filter api db:seed` | Catálogos y superadmin, idempotente (S0). `db:seed:demo` llega en S3. |
 | `pnpm --filter api test:e2e` | Pruebas e2e con Postgres real, incluida la suite de aislamiento (S1). Desde HU-73 necesita el cliente `psql`. |
@@ -169,7 +170,7 @@ Algunos scripts aún no existen: nacen en la tarea que indica `contratos.md §10
 ### Migraciones
 
 - Nunca edites una migración ya mergeada. Única excepción: una migración tenant que falló y no se aplicó en ningún colegio (ADR 0015).
-- Cada migración tenant nueva va dentro de `DO $migration$ BEGIN … END $migration$;` (ADR 0015). Créala con `pnpm --filter api db:migrate:tenant:new <nombre>`, que la envuelve sola; el CI rechaza una sin el `DO`. Dentro del bloque no hay `SELECT` suelto (usa `PERFORM`), y agregar un valor a un enum y usarlo van en dos migraciones.
+- Cada migración tenant nueva va dentro de `DO $migration$ BEGIN … END $migration$;` (ADR 0015). Créala con `pnpm --filter api db:migrate:tenant:new <nombre>`, que la envuelve sola; el CI (`db:check:tenant-migrations`) rechaza una sin el `DO`. Dentro del bloque no hay `SELECT` suelto (usa `PERFORM`), y agregar un valor a un enum y usarlo van en dos migraciones.
 - Cambios destructivos en dos pasos (expand-contract): agregar, migrar datos y quitar en otro PR.
 - Los SQL de tenant **no** llevan nombre de schema (nada de `"tenant_x".`); el schema lo pone el runner. Revisa el SQL generado antes de subirlo.
 - Si dos PR generan migraciones a la vez, el segundo en mergear regenera la suya sobre `develop` actualizado.

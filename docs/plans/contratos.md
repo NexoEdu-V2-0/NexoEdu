@@ -308,6 +308,8 @@ export interface TenantPrismaFactory {
 |---|---|---|
 | Core | `prisma migrate deploy --config prisma.core.config.ts` con `DIRECT_URL` | `pnpm --filter api db:migrate:core` |
 | Tenant (desarrollo) | `prisma migrate dev --config prisma.tenant.config.ts` contra el schema `tenant_000000000000` local (si `DIRECT_URL` no trae `?schema=`, la config usa ese schema; Prisma lo crea si no existe). Las migraciones se nombran con la fecha que genera Prisma, igual que las de Core (la inicial es `20261211220754_tenant_init`) | `pnpm --filter api db:migrate:tenant:dev` |
+| Tenant (migración nueva) | `scripts/new-tenant-migration.ts`: corre `prisma migrate dev --create-only --name <nombre>` (el nombre va en `[a-z0-9_]`), quita el `CREATE SCHEMA IF NOT EXISTS "public"` y envuelve el SQL en `DO $migration$ BEGIN … END $migration$;`. Sale con código 1 si Prisma no creó nada | `pnpm --filter api db:migrate:tenant:new <nombre>` |
+| Tenant (chequeo del `DO`) | `scripts/check-tenant-migrations.ts`: falla si una migración tenant (salvo `tenant_init`) no tiene el `DO` ni la marca `-- no-transaction:`. No necesita base de datos; corre en el job `ci` | `pnpm --filter api db:check:tenant-migrations` |
 | Tenant (todos los colegios) | `scripts/migrate-tenants.ts`: toma un `pg_advisory_lock`, recorre `public.tenants` (`ACTIVE`, `PROVISIONING`, `ERROR`), aplica las migraciones pendientes de `prisma/tenant/migrations` a cada schema con `prisma migrate deploy` y `DIRECT_URL` + `?schema=<schema>` (cada schema guarda su propia `_prisma_migrations`; al generar una migración de tenant hay que quitar del SQL el `CREATE SCHEMA IF NOT EXISTS "public"` que agrega Prisma), registra cada resultado en `tenant_migration_runs`, actualiza `tenants.schema_version`, imprime un reporte y sale con código ≠ 0 si algún colegio falló | `pnpm --filter api db:migrate:tenants` |
 | Un solo colegio (desde código) | `TenantMigrator.migrateSchema(schemaName)` — misma lógica que el runner, la usa el provisioning | — |
 | Semillas | `pnpm --filter api db:seed` (catálogos + superadmin desde env), idempotente con `upsert` | — |
@@ -320,7 +322,7 @@ Reglas de migraciones: nunca editar una migración ya mergeada (salvo una tenant
 
 - Todo `migration.sql` tenant nuevo va dentro de `DO $migration$ BEGIN … END $migration$;`. Se genera con `db:migrate:tenant:new <nombre>`, que lo envuelve solo. El CI y el runner rechazan una migración tenant nueva sin el `DO`. Excepción: lo que no puede ir en una transacción (`CREATE INDEX CONCURRENTLY`) va solo en su propia migración, con `-- no-transaction: <motivo>` en la primera línea. `tenant_init` no se toca.
 - Dentro del `DO`, un `SELECT` suelto se cambia por `PERFORM`; agregar un valor a un enum y usarlo van en dos migraciones.
-- Antes de aplicar, el runner ensaya cada migración pendiente en todos los colegios con `ROLLBACK`. Si falla en uno, no se aplica en ninguno y el runner sale con código ≠ 0.
+- Antes de aplicar, el runner revisa el `DO` de todas las migraciones (si falta, lanza `InvalidTenantMigrationError` y no toca nada) y ensaya cada migración pendiente en todos los colegios con `ROLLBACK`, en una conexión propia (`pg` con `DIRECT_URL`, `SET LOCAL search_path`). Si falla en uno, ese colegio queda `FAILED` (`ensayo falló en <migración>: <error>`, con fila `FAILED` en `tenant_migration_runs`), los demás con pendientes quedan `NOT_RUN` (sin fila) y el runner sale con código ≠ 0. Las migraciones `no-transaction` no se pueden ensayar y se avisan en el log. `TenantMigrator.migrateSchema` (provisioning) revisa el `DO` pero no ensaya.
 - Si un colegio falla en la pasada real, el siguiente despliegue le corre `prisma migrate resolve --rolled-back` y reintenta, solo si la migración tiene el `DO`. Si no lo tiene, se revisa a mano.
 - Una migración tenant mergeada que falló se puede corregir en un PR nuevo solo si no se aplicó en ningún colegio (`tenant_migration_runs`). Si se aplicó en alguno, se hace una migración nueva.
 
@@ -564,6 +566,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `pnpm --filter api db:migrate:tenant:dev` | api | S1 · HU-08 |
 | `pnpm --filter api db:migrate:tenants` | api | S1 · HU-08 |
 | `pnpm --filter api db:migrate:tenant:new <nombre>` | api | S2 · T2.0 (ADR 0015) |
+| `pnpm --filter api db:check:tenant-migrations` | api | S2 · T2.0 (ADR 0015) |
 | `pnpm --filter api db:seed` | api | S0 · HU-07 |
 | `pnpm --filter api db:seed:demo` | api | S3 · HU-09 |
 | `pnpm --filter api metrics:run` | api | S3 · HU-53 |
