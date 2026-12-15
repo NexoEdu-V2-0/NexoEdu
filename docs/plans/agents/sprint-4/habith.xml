@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 4 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-56 (mapa) pasó a Oscar; tuyas son HU-65, HU-69, HU-68 y el release. -->
+<!-- Sprint 4 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-56 (mapa) pasó a Oscar y luego, el 14 dic, a José con todo el frontend; tuyas son HU-65, HU-69, HU-68 y el release. -->
 <assignment sprint="4" name="Tableros + release" person="Habith" role="Scrum Master, datos, demo" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>

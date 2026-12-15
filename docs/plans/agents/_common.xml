@@ -149,6 +149,7 @@ const taken = await this.identity.findTakenDocuments(numbers);]]></good>
   <when-done>
     <step>Abre el PR contra develop y avisa en el canal del equipo con el enlace.</step>
     <step>Si tu tarea desbloquea a otra persona (bloque handoff del XML), avísale directamente cuando se mergee.</step>
+    <step>Si tu tarea arranca sobre el trabajo de otra persona (bloque starts-from del XML y sección "Traspasos" del sprint-N.md), parte solo de lo que ya está mergeado en develop y usa sus servicios exportados sin modificarlos (AGENTS.md §3.7, contratos.md §7.1). Las tareas con reassigned-from cambiaron de dueño en el reparto del 14 dic.</step>
     <step>Mueve la historia o subtarea en Jira (NEXOEDU) al estado correspondiente.</step>
   </when-done>
 </project-rules>

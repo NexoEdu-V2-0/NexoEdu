@@ -1,48 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 2 · Oscar. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño: tus HU F arrancan el lunes 21 contra el contrato publicado por el back, con datos simulados. -->
-<assignment sprint="2" name="Estudiantes + carga masiva" person="Oscar" role="Datos y analítica, apoyo frontend" start="2026-12-21" end="2026-12-27">
+<!-- Sprint 2 · Oscar. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño. Desde el 14 dic (reparto S2-S4 de Habith) todo el frontend es de José: tus pantallas HU-14F, HU-31F, HU-30F y HU-24F pasaron a él, y tú tomas el back de HU-24 (antes de Daniel) para descargarlo. Mira la sección "Traspasos" de sprint-2.md. -->
+<assignment sprint="2" name="Estudiantes + carga masiva" person="Oscar" role="Datos y analítica, apoyo backend" start="2026-12-21" end="2026-12-27">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-2.md (T2.5F, T2.6F, T2.10F, T2.16F y la prueba de punta a punta)</file>
+    <file>docs/plans/sprint-2.md (T2.16, la sección "Traspasos" y la prueba de punta a punta)</file>
     <file>docs/plans/contratos.md (§6.2 filas S2, §8)</file>
-    <file>packages/shared/src/auth.ts, consents.ts, students.ts, tenants.ts</file>
+    <file>packages/shared/src/tenants.ts</file>
+    <file>apps/api/src/core/tenants/ (el módulo donde va HU-24) y src/core/auth/one-time-token.service.ts (OneTimeTokenService)</file>
   </read-first>
   <tasks>
-    <task order="1" id="T2.5F" story="HU-14F" jira="NEXOEDU-350" points="2" branch="feat/350-activation-page" pr-title="feat(web): add account activation page [NEXOEDU-350]" due="2026-12-23">
-      <depends-on>Contrato de T2.5 (Daniel, lunes 21) y su back (martes 22); antes, datos simulados con TODO(T2.5).</depends-on>
+    <task order="1" id="T2.16" reassigned-from="Daniel" reassigned-on="2026-12-14" story="HU-24" jira="NEXOEDU-36" points="2" branch="feat/36-school-admins-api" pr-title="feat(api): add school admin management endpoints [NEXOEDU-36]" due="2026-12-26">
+      <starts-from>Arrancas desde lo que ya está en develop: el módulo tenants de S1 (alta, lista y detalle de colegios con TenantDetail.admins), OneTimeTokenService.issue (emite el enlace de activación y solo sirve para cuentas PENDING_ACTIVATION) y el envío de invitación que usa HU-14 (Daniel, #107). No esperas a nadie. Reglas: no tocas src/modules/students ni src/core/auth salvo para llamar a sus servicios exportados; el correo sale por MailService (si HU-49 de Jorge aún no entra, sale por el adaptador de consola, igual sirve).</starts-from>
       <steps>
-        <step>src/pages/public/ActivatePage.tsx (ruta /activate/:token, token con useParams): muestra el correo (GET /api/auth/activation/:token); contraseña dos veces con indicador de fuerza (mínimo 10); al terminar entra a la app; si mustConsent va a /consent.</step>
-        <step>Enlace vencido (410): "Este enlace ya no es válido. Pide a tu colegio que te reenvíe la invitación."</step>
+        <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): tipos de alta de admin y cambio de estado en packages/shared/src/tenants.ts (TenantDetail.admins ya existe) y sus filas en contratos.md §6.2. HU-24F (José) arranca contra eso con datos simulados.</step>
+        <step>En el módulo tenants: POST /tenants/:id/admins (usuario + membresía ACTIVE + invitación), PATCH /tenants/:id/admins/:userId {status} (al desactivar: membresía DISABLED con ended_at y end_reason DEACTIVATED, y revoca todos sus refresh tokens), POST …/resend-invitation.</step>
       </steps>
-      <acceptance source="Jira HU-14">Con un enlace válido define su contraseña y sigue al consentimiento; un enlace vencido o reemplazado muestra el mensaje para pedir otro.</acceptance>
+      <tests>Admin desactivado no entra ni refresca; reenviar invalida el enlace anterior; varios admins por colegio; un usuario con membresía activa en otro colegio no puede ser admin aquí (índice parcial).</tests>
+      <acceptance source="Jira HU-24">Los 3 criterios.</acceptance>
+      <handoff>Entregas a José los endpoints mergeados (sábado 26 en la mañana) y le avisas: HU-24F cambia los datos simulados por las llamadas reales. Si algo del contrato cambia, actualizas el tipo en shared y la fila de contratos.md en el mismo PR.</handoff>
     </task>
-    <task order="2" id="T2.6F" story="HU-31F" jira="NEXOEDU-356" points="2" branch="feat/356-consent-screen" pr-title="feat(web): add data consent screen [NEXOEDU-356]" due="2026-12-23">
-      <depends-on>Contrato de T2.6 (Daniel, lunes 21) y su back (miércoles 23); antes, datos simulados con TODO(T2.6).</depends-on>
-      <steps>
-        <step>src/pages/student/ConsentPage.tsx (ruta /consent): política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
-        <step>El layout redirige a /consent a todo estudiante con mustConsent.</step>
-        <step>src/pages/admin/ConsentPolicyPage.tsx (ruta /admin/consent-policy, en el menú del admin): muestra la política vigente del colegio (GET /consents/current-policy) y un Textarea para publicar una versión nueva (PUT /consents/policy), con un aviso de que sus estudiantes tendrán que aceptarla otra vez. Texto plano, sin HTML.</step>
-      </steps>
-      <acceptance source="Jira HU-31">Menor: el acudiente llena nombre completo, tipo y número de documento y parentesco y acepta la política; mayor de 18: acepta solo, sin datos de acudiente; sin consentimiento no puede usar el sistema.</acceptance>
-    </task>
-    <task order="3" id="T2.10F" story="HU-30F" jira="NEXOEDU-355" points="2" branch="feat/355-student-profile-page" pr-title="feat(web): add student profile page [NEXOEDU-355]" due="2026-12-26">
-      <depends-on>Contrato de T2.10 (Daniel, lunes 21) y GET /me/student (martes 22); antes, datos simulados con TODO(T2.10).</depends-on>
-      <steps>
-        <step>/student/profile: datos personales, de contacto y académicos con FreshnessChip y el texto "Tus datos se actualizaron hace N días".</step>
-        <step>Hook useMyStudent en features/students/api.ts. Skeleton, EmptyState y toastApiError. Funciona en 360 px.</step>
-      </steps>
-      <acceptance source="Jira HU-30">El estudiante ve sus datos y su semáforo; un egresado sigue entrando.</acceptance>
-    </task>
-    <task order="4" id="T2.16F" story="HU-24F" jira="NEXOEDU-351" points="1" branch="feat/351-school-admins-ui" pr-title="feat(web): add school admin management section [NEXOEDU-351]" due="2026-12-26">
-      <depends-on>Contrato de T2.16 (Daniel, lunes 21) y sus endpoints (sábado 26 en la mañana); antes, datos simulados con TODO(T2.16).</depends-on>
-      <steps>
-        <step>Sección Administradores en /superadmin/schools/:id: tabla, alta en Dialog (correo), activar/desactivar con confirmación, reenviar invitación.</step>
-      </steps>
-      <acceptance source="Jira HU-24">Varios admins por colegio; desactivar con confirmación; reenviar invitación.</acceptance>
-    </task>
-    <task order="5" id="T2.e2e" due="2026-12-27">
+    <task order="2" id="T2.e2e" due="2026-12-27">
       <goal>Ejecutar la prueba de punta a punta de sprint-2.md en Vercel + Render + Brevo y reportar los fallos.</goal>
     </task>
   </tasks>
-  <do-not-touch>apps/api (el back de tus HU F es de Daniel); pantallas del admin del colegio (José).</do-not-touch>
+  <do-not-touch>apps/web (todo el frontend es de José); en apps/api, todo lo que no sea el módulo tenants para HU-24: estudiantes y consentimiento (Daniel), correo e imports (Jorge), carga todo o nada (Habith).</do-not-touch>
 </assignment>

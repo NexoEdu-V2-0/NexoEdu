@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 4 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-21 (back), HU-57 (solo endpoints CSV), HU-67, HU-51 y HU-64 son tuyas; el banner es HU-21F de José y los botones de exportar van dentro de HU-54 y HU-55. -->
+<!-- Sprint 4 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-4.md. Una HU, un dueño: HU-21 (back), HU-67, HU-64 y HU-17 (back del MFA, antes de Daniel) son tuyas. Desde el 14 dic (reparto S2-S4 de Habith) HU-57 (CSV) y HU-51 (recordatorios) pasaron a Oscar. El banner (HU-21F) y las pantallas de MFA (HU-17F) son de José. -->
 <assignment sprint="4" name="Tableros + release" person="Jorge" role="Datos, apoyo backend, seguridad" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-4.md (T4.5, T4.6, T4.7, T4.8, T4.11)</file>
+    <file>docs/plans/sprint-4.md (T4.5, T4.4, T4.7, T4.11 y la sección "Traspasos")</file>
     <file>docs/plans/contratos.md (§5.1 X-Tenant-Id, §6.2 filas S4, §9)</file>
     <file>docs/security/threat-model.md</file>
   </read-first>
@@ -19,11 +19,7 @@
       <acceptance source="Jira HU-21">Los 3 criterios (el banner es HU-21F, de José).</acceptance>
       <handoff>Avisar a José (banner HU-21F).</handoff>
     </task>
-    <task order="2" id="T4.6" story="HU-57 (solo endpoints CSV)" jira="NEXOEDU-69" points="2" branch="feat/69-export-indicators" pr-title="feat(api): add indicators csv export [NEXOEDU-69]" due="2027-01-05">
-      <steps><step>GET /indicators/school.csv y /indicators/district.csv con los mismos filtros, csvEscape, BOM UTF-8, @SensitiveThrottle. PR el martes 5. Sin botones: el de "Exportar CSV" va dentro de HU-54 (José) y HU-55 (Oscar); avísales cuando esté mergeado.</step></steps>
-      <acceptance source="Jira HU-57">Mismos filtros; celdas escapadas.</acceptance>
-    </task>
-    <task order="3" id="T4.7" story="HU-67" jira="NEXOEDU-79" points="2" branch="feat/79-structured-logs" pr-title="feat(api): add structured logs with correlation id [NEXOEDU-79]" due="2027-01-06">
+    <task order="2" id="T4.7" story="HU-67" jira="NEXOEDU-79" points="2" branch="feat/79-structured-logs" pr-title="feat(api): add structured logs with correlation id [NEXOEDU-79]" due="2027-01-06">
       <steps>
         <step>nestjs-pino: JSON en producción, legible en local (LOG_LEVEL). correlationId, tenantId y userId desde RequestContext en cada línea.</step>
         <step>Redacción: authorization, cookie, password, token, email, documentNumber, guardian* → [REDACTED]. Cambiar console.log restantes por el logger.</step>
@@ -31,12 +27,7 @@
       <tests>Un login no deja contraseña ni correo en el log.</tests>
       <acceptance source="Jira HU-67">Cada línea de log lleva correlationId (generado o propagado); los logs no tienen datos personales.</acceptance>
     </task>
-    <task order="4" id="T4.8" story="HU-51" jira="NEXOEDU-63" points="3" priority="Could" branch="feat/63-weekly-reminders" pr-title="feat(api): add weekly reminders [NEXOEDU-63]" due="2027-01-06">
-      <steps><step>scripts/run-reminders.ts + cron REMINDERS_CRON; en pruebas se corre a mano (sin workflow programado). Un correo por estudiante por semana con campañas pendientes o semáforo rojo; respeta el límite diario.</step></steps>
-      <acceptance source="Jira HU-51">Un correo semanal a quien tenga campañas pendientes o semáforo rojo; en pruebas se corre el script a mano y en la Alcaldía con REMINDERS_CRON.</acceptance>
-      <cut-rule>Primera historia que se corta si hay atraso.</cut-rule>
-    </task>
-    <task order="5" id="T4.11" story="HU-64" jira="NEXOEDU-76" points="3" branch="docs/76-owasp-review" pr-title="docs(api): add owasp top 10 security review [NEXOEDU-76]" due="2027-01-08">
+    <task order="3" id="T4.11" story="HU-64" jira="NEXOEDU-76" points="3" branch="docs/76-owasp-review" pr-title="docs(api): add owasp top 10 security review [NEXOEDU-76]" due="2027-01-08">
       <steps>
         <step>docs/security/owasp-review.md: tabla A01–A10 (OWASP Top 10:2025) con cada criterio de seguridad de HU-02, 10, 11, 12, 13, 15, 16, 22, 25, 37, 48, 49, 53, 57, 64, 65, 66, 71–75: cómo se verificó y resultado.</step>
         <step>pnpm audit --audit-level high limpio; CodeQL sin altos; búsqueda de secretos en el historial; grep de dangerouslySetInnerHTML/innerHTML; checklist de HU-75 marcado como hecho o pendiente de la Alcaldía.</step>
@@ -44,6 +35,18 @@
       </steps>
       <acceptance source="Jira HU-64">Los 4 criterios.</acceptance>
     </task>
+    <task order="4" id="T4.4" reassigned-from="Daniel" reassigned-on="2026-12-14" story="HU-17" jira="NEXOEDU-29" points="3" priority="Should" branch="feat/29-superadmin-mfa" pr-title="feat(api): add totp mfa for superadmin [NEXOEDU-29]" due="2027-01-05">
+      <starts-from>Arrancas desde el módulo auth de Daniel (S1-S3: login con JWT y refresh rotatorio, guards, recuperación de contraseña de HU-15), que para el lunes 4 ya está estable. Reglas: agregas el paso de MFA sin cambiar el flujo de login de los roles que no son SUPER_ADMIN ni el de refresh; si necesitas tocar AuthService.login, el cambio es mínimo (rama por mfaRequired) y Daniel revisa el PR. Las alertas por códigos errados usan tu HU-74 (S3).</starts-from>
+      <steps>
+        <step>Publicar el contrato (lunes 4, PR pequeño mergeado ese día): LoginResponse con mfaRequired y mfaToken en packages/shared/src/auth.ts y su fila en contratos.md §6.2. HU-17F (José) arranca contra eso con datos simulados.</step>
+        <step>otplib. POST /auth/mfa/setup (SA): otpauth:// (el QR lo dibuja José en HU-17F); secreto cifrado (AES-256-GCM) con MFA_ENCRYPTION_KEY. POST /auth/mfa/verify activa.</step>
+        <step>Login de SA con MFA: /auth/login responde {mfaRequired: true, mfaToken} (JWT 5 min, aud propio); POST /auth/login/mfa {mfaToken, code} emite la sesión. Código errado → 401, cuenta para throttling y alertas.</step>
+        <step>Documentar la recuperación (script de soporte auditado que desactiva MFA).</step>
+      </steps>
+      <acceptance source="Jira HU-17">TOTP requerido tras la contraseña; código errado deniega.</acceptance>
+      <handoff>Entregas a José el back mergeado (martes 5) y le avisas: HU-17F cambia los datos simulados por las llamadas reales.</handoff>
+      <cut-rule>Si el martes 5 no está mergeado, se corta (HU-17F con ella) y queda como deuda en DEBT.md.</cut-rule>
+    </task>
   </tasks>
-  <do-not-touch>apps/web (los botones de exportar los hacen José y Oscar); hallazgos de HU-64 en código de otros: abre un bug a nombre del dueño de la HU afectada.</do-not-touch>
+  <do-not-touch>apps/web (todo el frontend es de José); endpoints CSV y recordatorios (Oscar); runbook y hardening (Daniel); hallazgos de HU-64 en código de otros: abre un bug a nombre del dueño de la HU afectada.</do-not-touch>
 </assignment>

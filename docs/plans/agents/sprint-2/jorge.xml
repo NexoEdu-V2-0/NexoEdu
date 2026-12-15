@@ -47,8 +47,8 @@
       </steps>
       <tests>Unitarias por regla; e2e con test/fixtures/imports/ (válido, con errores, duplicados internos, documento existente, demasiadas filas, archivo falso con extensión .xlsx).</tests>
       <acceptance source="Jira HU-37 y ADR 0014">Los 5 criterios. El 1 se lee con el ADR 0014: un documento que ya existe en este colegio no es error (la fila queda como actualización); solo es error si está en otro colegio.</acceptance>
-      <handoff>Avisar a Daniel (confirmación) y José (pantalla).</handoff>
+      <handoff>Entregas a Habith (HU-38, confirmación; antes era de Daniel) el lote VALID con sus import_rows normalizadas y las filas de actualización marcadas (ADR 0014), y a José (HU-40) GET /imports, GET /imports/:id y errors.csv mergeados. Avísales a los dos el día del merge.</handoff>
     </task>
   </tasks>
-  <do-not-touch>Transacción y escritura de identidad (Daniel); consentimiento (Daniel); plantilla (Habith); apps/web.</do-not-touch>
+  <do-not-touch>Transacción y escritura de identidad (Daniel); confirmación todo o nada (Habith, HU-38); consentimiento (Daniel); plantilla (Habith); apps/web.</do-not-touch>
 </assignment>

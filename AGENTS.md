@@ -16,8 +16,8 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 
 - **Equipo junior de 5 personas.** Todo el código debe poder explicarlo cualquiera del equipo en la sustentación.
   - Habith: Scrum Master, datos y analítica, revisa y aprueba los PR.
-  - Jorge: datos y analítica, apoyo backend. Oscar: datos y analítica, apoyo frontend.
-  - José: frontend. Daniel: backend.
+  - Jorge: datos y analítica, apoyo backend. Oscar: datos y analítica; apoyo frontend en S0-S1 y apoyo backend desde S2.
+  - José: frontend (desde el 14 dic, **todo** el frontend de S2 a S4). Daniel: backend.
 - **Calendario:** sprints de una semana (S0 9-13 dic, S1 14-20, S2 21-27, S3 28 dic-3 ene, S4 4-9 ene). Code freeze el 6 de enero de 2027; sustentaciones desde el 10 de enero.
 - **Jira:** proyecto `NEXOEDU`. Las historias se llaman HU-NN y sus claves son `NEXOEDU-n`.
 - **Alcance (ADR 0004):** solo colegios. Roles: `SUPER_ADMIN` (global), `INSTITUTION_ADMIN` y `STUDENT` (por colegio). Egresado es un **estado** del estudiante, no un rol. No hay docentes ni padres como usuarios.
@@ -48,6 +48,7 @@ Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N
 4. **Un PR por tarea.** Si pasa de ~400 líneas (sin contar el lockfile ni migraciones generadas), divídelo.
 5. Antes de abrir el PR deben pasar en local: `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`.
 6. **Una HU, un dueño.** Cada historia y todas sus subtareas son de una sola persona. Si una historia tiene back y pantalla, se parte: la HU de back conserva la clave y su pantalla es la HU hermana con sufijo F (por ejemplo HU-14 y HU-14F). La primera subtarea de cada HU de back es publicar el contrato (tipos en `@nexoedu/shared` y fila en `contratos.md`) el primer día del sprint; la HU F arranca contra ese contrato con datos simulados.
+7. **Traspasos entre personas.** Si tu HU arranca sobre lo que dejó otra persona, el punto de partida es lo que ya está mergeado en `develop`: un servicio exportado (`contratos.md §7` y §7.1), una fila de `contratos.md §6.2` o un estado de datos (por ejemplo, un lote `VALID`). Lee la sección "Traspasos" de tu `sprint-N.md` y el bloque `<starts-from>` de tu XML: dicen qué entrega quién, cuándo y con qué reglas. Usa esos servicios sin modificarlos; si te falta algo, pídeselo al dueño. Si lo que recibes no está mergeado el día acordado, trabaja contra el contrato con datos simulados y deja un TODO con la tarea, como en el punto 3.
 
 ## 4. Stack
 

@@ -466,6 +466,24 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 
 Transacción todo o nada entre `public` y el schema del colegio (HU-27, HU-38): como son dos clientes Prisma, se usa **un solo cliente** para la transacción: el cliente del colegio con SQL calificado a `public` mediante `$executeRaw` con plantilla etiquetada para `users`, `tenant_memberships` y `student_profiles`, encapsulado en `PublicIdentityWriter`. Lo fija el ADR 0008 (T2.1, lunes 21 de diciembre, antes de que arranque HU-27). No se usa compensación (crear en public y borrarlo si falla el colegio) porque deja basura si el proceso muere a mitad.
 
+### 7.1 Traspasos entre dueños (reparto S2-S4 del 14 dic)
+
+Cuando una HU arranca sobre lo que dejó otra persona, el punto de entrega es **un servicio exportado o un estado de datos ya mergeado en `develop`**, nunca código a medias. Quien recibe solo llama a lo que está en la tabla de §7 (o en la fila de §6.2). Si le falta algo, se lo pide al dueño para que lo exporte; no lo copia ni lo modifica. El detalle de cada traspaso, con fechas, está en la sección "Traspasos" de `sprint-2.md`, `sprint-3.md` y `sprint-4.md`.
+
+| Entrega | Dueño | Qué entrega (contrato) | Quién arranca desde ahí |
+|---|---|---|---|
+| HU-27 (S2) | Daniel | `StudentIdentityService` exportado por `students` | HU-37 (Jorge), HU-38 (Habith) |
+| HU-37 (S2) | Jorge | Lote en `import_batches` con `status = VALID` y filas normalizadas en `import_rows` (las de actualización marcadas, ADR 0014) | HU-38 (Habith) |
+| HU-38 (S2) | Habith | Confirmación en un método del servicio de imports que recibe el id del lote (sin lógica en el controller) | HU-39 (Jorge, S3, la pasa a la cola) |
+| HU-14 (S2, hecha) | Daniel | `OneTimeTokenService.issue` y envío de invitación (#107) | HU-24 (Oscar) |
+| HU-27/28/29 (S2) | Daniel | Módulo `students` (servicio, repositorio, `PATCH /students/:id`) | HU-34 y HU-35 (Oscar, S3), que agregan métodos nuevos sin cambiar los existentes |
+| HU-32 base (S2) | Habith | `StudentHistoryService.recordChanges` | HU-29 (Daniel), HU-38 (Habith), HU-34/35 (Oscar), HU-44 (Habith) |
+| HU-24 (S2) | Oscar | Endpoints de admins en el módulo `tenants` | HU-25 (Oscar, S3) |
+| HU-53 (S3) | Jorge | `GET /indicators/school` y `/district`, `SchoolIndicators` y `DistrictIndicators` | HU-54 y HU-55 (José), HU-57 (Oscar) |
+| HU-42/47 (S3) | Habith | `listEligibleStudentIds`, seguimiento con `state=missing` | HU-51 (Oscar, S4) |
+| Módulo auth (S1-S3) | Daniel | Login, refresh y guards | HU-17 (Jorge, S4), que agrega el paso de MFA del superadmin sin cambiar el resto; Daniel revisa el PR |
+| Todo contrato de back (S2-S4) | El dueño del back | Tipos en `@nexoedu/shared` y fila en §6.2, mergeados el primer día del sprint | La HU F (José) con datos simulados y `// TODO(Tn.x)` |
+
 ---
 
 ## 8. Front: contratos
