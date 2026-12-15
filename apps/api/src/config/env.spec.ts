@@ -235,3 +235,23 @@ describe('loadMailConfig', () => {
     });
   });
 });
+
+describe('loadConfig (carga masiva)', () => {
+  const base = {
+    DATABASE_URL: 'postgresql://localhost/test',
+    JWT_ACCESS_SECRET: 'example-for-import-unit-tests-only-32',
+  };
+
+  it('sin variables usa 5000 filas y 5 MB', () => {
+    expect(loadConfig(base).imports).toEqual({ maxRows: 5000, maxFileMb: 5 });
+  });
+
+  it('lee IMPORT_MAX_ROWS e IMPORT_MAX_FILE_MB', () => {
+    const config = loadConfig({ ...base, IMPORT_MAX_ROWS: '100', IMPORT_MAX_FILE_MB: '2' });
+    expect(config.imports).toEqual({ maxRows: 100, maxFileMb: 2 });
+  });
+
+  it('falla con un límite que no es un entero positivo', () => {
+    expect(() => loadConfig({ ...base, IMPORT_MAX_ROWS: '0' })).toThrow('IMPORT_MAX_ROWS');
+  });
+});
