@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Role } from '@nexoedu/shared';
+import { Role, type CreateStudentRequest } from '@nexoedu/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runWithRequestContext } from '../src/common/context/request-context';
 import { OneTimeTokenRepository } from '../src/core/auth/one-time-token.repository';
@@ -449,5 +449,186 @@ describe('Perfil propio del estudiante', () => {
   it('exige sesión y rol STUDENT para consultar el perfil', async () => {
     await ctx.api().get('/me/student').expect(401);
     await ctx.api().get('/me/student').set('Authorization', adminA).expect(403);
+  });
+});
+
+describe('Alta individual de un estudiante', () => {
+  async function studentForm(): Promise<CreateStudentRequest> {
+    const barrio = await ctx.db.neighborhood.findFirstOrThrow({ where: { isActive: true } });
+    const id = randomUUID();
+    return {
+      documentTypeCode: 'TI',
+      documentNumber: id.replaceAll('-', '').toUpperCase(),
+      firstNames: 'Ana',
+      lastNames: 'Pérez',
+      birthDate: `${new Date().getUTCFullYear() - 15}-05-10`,
+      genderCode: 'F',
+      email: `alta-${id}@example.test`,
+      localityId: barrio.localityId,
+      neighborhoodId: barrio.id,
+      gradeCode: '11',
+      readyToGraduate: true,
+    };
+  }
+
+  it('crea solo en el colegio del admin e invita después de confirmar', async () => {
+    const form = await studentForm();
+    let committedTenant: string | undefined;
+    const send = vi.spyOn(ctx.app.get(MailService), 'send').mockImplementationOnce(async () => {
+      const profile = await ctx.db.studentProfile.findUniqueOrThrow({
+        where: { documentNumber: form.documentNumber },
+      });
+      committedTenant = profile.tenantId;
+    });
+    try {
+      const { body } = await ctx
+        .api()
+        .post('/students')
+        .set('Authorization', adminA)
+        .set('X-Tenant-Id', schoolB.id)
+        .send({
+          ...form,
+          documentNumber: ` .${form.documentNumber.toLowerCase()} `,
+          email: ` ${form.email.toUpperCase()} `,
+        })
+        .expect(201);
+      expect(body).toMatchObject({
+        ...form,
+        freshness: 'GREEN',
+        status: 'ACTIVE',
+        phone: null,
+        address: null,
+      });
+      expect(body).not.toHaveProperty('userId');
+      expect(committedTenant).toBe(schoolA.id);
+      expect(send).toHaveBeenCalledWith(
+        expect.objectContaining({ to: form.email, template: 'STUDENT_INVITATION' }),
+      );
+      await ctx.api().get(`/students/${body.id}`).set('Authorization', adminA).expect(200);
+      await ctx.api().get(`/students/${body.id}`).set('Authorization', adminB).expect(404);
+      expect(
+        await ctx.db.auditLog.findFirst({
+          where: { action: 'STUDENT_CREATED', entityId: body.id },
+        }),
+      ).toMatchObject({ tenantId: schoolA.id, actorUserId: schoolA.admin.userId });
+      const duplicate = await ctx
+        .api()
+        .post('/students')
+        .set('Authorization', adminB)
+        .send(form)
+        .expect(409);
+      expect(duplicate.body).toMatchObject({ code: 'STUDENT_DOCUMENT_TAKEN' });
+      expect(duplicate.body).not.toHaveProperty('tenantId');
+    } finally {
+      send.mockRestore();
+    }
+  });
+
+  it.each([
+    ['documentNumber', 'STUDENT_DOCUMENT_TAKEN'],
+    ['email', 'EMAIL_TAKEN'],
+  ] as const)(
+    'devuelve 409 por %s si dos colegios pasan la revisión previa',
+    async (field, code) => {
+      const first = await studentForm();
+      const second = { ...(await studentForm()), [field]: first[field] };
+      const identity = ctx.app.get(StudentIdentityService);
+      const isEmailTaken = identity.isEmailTaken.bind(identity);
+      const checked = Promise.withResolvers<void>();
+      let count = 0;
+      const spy = vi.spyOn(identity, 'isEmailTaken').mockImplementation(async (email) => {
+        const taken = await isEmailTaken(email);
+        if (++count === 2) checked.resolve();
+        await checked.promise;
+        return taken;
+      });
+      try {
+        const replies = await Promise.all([
+          ctx.api().post('/students').set('Authorization', adminA).send(first),
+          ctx.api().post('/students').set('Authorization', adminB).send(second),
+        ]);
+        expect(replies.map(({ status }) => status).sort()).toEqual([201, 409]);
+        expect(replies.find(({ status }) => status === 409)?.body.code).toBe(code);
+        expect(
+          await ctx.db.user.count({ where: { email: { in: [first.email, second.email] } } }),
+        ).toBe(1);
+      } finally {
+        spy.mockRestore();
+      }
+    },
+  );
+
+  it('revierte la identidad si el documento choca al escribir en el colegio', async () => {
+    const form = await studentForm();
+    const existing = await ctx.tenants.forSchema(schoolA.schemaName).student.findUniqueOrThrow({
+      where: { id: studentsA[1] },
+    });
+    const { body } = await ctx
+      .api()
+      .post('/students')
+      .set('Authorization', adminA)
+      .send({ ...form, documentNumber: existing.documentNumber })
+      .expect(409);
+    expect(body.code).toBe('STUDENT_DOCUMENT_TAKEN');
+    await expect(ctx.db.user.count({ where: { email: form.email } })).resolves.toBe(0);
+    await expect(
+      ctx.db.studentProfile.count({ where: { documentNumber: existing.documentNumber } }),
+    ).resolves.toBe(0);
+  });
+
+  it('mantiene el 201 si falla el correo y permite reenviar la invitación', async () => {
+    const form = await studentForm();
+    const send = vi
+      .spyOn(ctx.app.get(MailService), 'send')
+      .mockRejectedValueOnce(new Error('proveedor no disponible'));
+    try {
+      const created = await ctx
+        .api()
+        .post('/students')
+        .set('Authorization', adminA)
+        .send(form)
+        .expect(201);
+      expect(
+        await ctx.db.auditLog.findFirst({
+          where: { action: 'MAIL_FAILED', correlationId: created.headers['x-correlation-id'] },
+        }),
+      ).toMatchObject({ metadata: { template: 'STUDENT_INVITATION' } });
+      await ctx
+        .api()
+        .post(`/students/${created.body.id}/resend-invitation`)
+        .set('Authorization', adminA)
+        .expect(204);
+      expect(send).toHaveBeenCalledTimes(2);
+    } finally {
+      send.mockRestore();
+    }
+  });
+
+  it('exige un administrador institucional', async () => {
+    const form = await studentForm();
+    await ctx.api().post('/students').send(form).expect(401);
+    await ctx
+      .api()
+      .post('/students')
+      .set('Authorization', await loginAs(ctx, superAdmin))
+      .send(form)
+      .expect(403);
+  });
+
+  it.each([
+    [{ gradeCode: '10' }, 'readyToGraduate'],
+    [{ birthDate: '2012-02-30' }, 'birthDate'],
+    [{ neighborhoodId: 32_767 }, 'neighborhoodId'],
+    [{ tenantId: 'otro-colegio' }, 'tenantId'],
+  ])('rechaza los datos inválidos en %s', async (change, field) => {
+    const form = await studentForm();
+    const { body } = await ctx
+      .api()
+      .post('/students')
+      .set('Authorization', adminA)
+      .send({ ...form, ...change })
+      .expect(400);
+    expect(body.code).toBe('VALIDATION_FAILED');
+    expect(body.details).toEqual(expect.arrayContaining([expect.objectContaining({ field })]));
   });
 });

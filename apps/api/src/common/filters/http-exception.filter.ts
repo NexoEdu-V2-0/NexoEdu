@@ -12,6 +12,8 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   FORBIDDEN: 'No tienes permiso para hacer esto.',
   NOT_FOUND: 'No encontramos lo que buscas.',
   CONFLICT: 'El registro ya existe o choca con otro.',
+  STUDENT_DOCUMENT_TAKEN: 'Ya existe un estudiante con ese documento.',
+  EMAIL_TAKEN: 'Ya existe una cuenta con ese correo.',
   RATE_LIMITED: 'Hiciste demasiadas solicitudes. Intenta de nuevo en un minuto.',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde.',
 };

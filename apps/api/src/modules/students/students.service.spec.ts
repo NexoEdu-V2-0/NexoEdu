@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { AuditService } from '../../core/audit/audit.service';
+import type { CatalogService } from '../../core/catalogs/catalog.service';
+import type { StudentIdentityService } from './student-identity.service';
+import type { StudentInvitationsService } from './student-invitations.service';
 import type { StudentsRepository } from './students.repository';
 import { StudentsService } from './students.service';
 
@@ -15,7 +19,14 @@ function setup() {
     findPage: vi.fn().mockResolvedValue({ items: [student], total: 41 }),
     findById: vi.fn().mockResolvedValue(student),
   };
-  return { service: new StudentsService(repository as unknown as StudentsRepository), repository };
+  const service = new StudentsService(
+    repository as unknown as StudentsRepository,
+    { assertValid: vi.fn() } as unknown as CatalogService,
+    { isDocumentTaken: vi.fn(), isEmailTaken: vi.fn() } as unknown as StudentIdentityService,
+    { log: vi.fn() } as unknown as AuditService,
+    { sendAfterCreation: vi.fn() } as unknown as StudentInvitationsService,
+  );
+  return { service, repository };
 }
 
 describe('StudentsService', () => {
