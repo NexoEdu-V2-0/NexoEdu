@@ -165,7 +165,7 @@ describe('db:migrate:tenants (HU-08)', () => {
 describe('prueba previa de las migraciones (HU-77, ADR 0015)', () => {
   const newMigration = '29990101000000_add_nickname';
 
-  /** Copia las migraciones vigentes y agrega una migración de prueba. */
+  /** Copia las migraciones reales y les suma una nueva con DO que agrega una columna. */
   function writeTempMigrations(sql: string): void {
     cpSync(path.join(__dirname, '../prisma/tenant/migrations'), tempMigrationsDir, {
       recursive: true,
@@ -175,12 +175,13 @@ describe('prueba previa de las migraciones (HU-77, ADR 0015)', () => {
   }
 
   it('si la migración nueva falla en un colegio, no se aplica en ninguno', async () => {
-    // Antes de la migración nueva, los colegios de prueba ya tienen las migraciones del primer test.
+    // Antes de la migración nueva, los colegios de prueba ya tienen todas las migraciones reales (primer test).
     writeTempMigrations(
       'DO $migration$ BEGIN\n  ALTER TABLE "students" ADD COLUMN "nickname" TEXT;\nEND $migration$;\n',
     );
     // A este colegio le falta la tabla, así que la migración nueva no puede correr ahí.
-    await db.$executeRaw`ALTER TABLE ${schemaId(brokenTableSchema)}.students RENAME TO students_unavailable`;
+    // CASCADE solo quita la FK del historial hacia students; el colegio debe quedar roto a propósito.
+    await db.$executeRaw`DROP TABLE ${schemaId(brokenTableSchema)}.students CASCADE`;
 
     const runDeploy = vi.fn(async () => '');
     const tempMigrator = new TenantMigrator(repository, directUrl, runDeploy, {

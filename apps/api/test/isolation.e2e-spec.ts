@@ -13,6 +13,7 @@ import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
 import { ConsentsService } from '../src/modules/consents/consents.service';
 import { PublicIdentityWriter } from '../src/modules/students/public-identity.writer';
+import { StudentIdentityService } from '../src/modules/students/student-identity.service';
 import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
 import { cleanUp } from './helpers/db';
 import {
@@ -339,6 +340,49 @@ describe('Transacción de identidad entre public y el colegio', () => {
     expect(await ctx.db.tenantMembership.count({ where: { userId: { in: userIds } } })).toBe(0);
     expect(await ctx.db.studentProfile.count({ where: { userId: { in: userIds } } })).toBe(0);
     expect(await db.student.count({ where: { userId: { in: userIds } } })).toBe(0);
+  });
+});
+
+describe('Consulta global de identidades', () => {
+  it('identifica el colegio de cada documento y busca correos de cualquier rol', async () => {
+    const fixtures = [
+      { school: schoolA, studentId: studentsA[0] },
+      { school: schoolB, studentId: studentsB[0] },
+    ];
+    const documents = await Promise.all(
+      fixtures.map(async ({ school, studentId }) => {
+        const student = await ctx.tenants
+          .forSchema(school.schemaName)
+          .student.findUniqueOrThrow({ where: { id: studentId } });
+        const { documentNumber, documentTypeCode, email, userId } = student;
+        await ctx.db.user.create({
+          data: {
+            id: userId,
+            email,
+            memberships: { create: { tenantId: school.id, role: 'STUDENT' } },
+            studentProfile: {
+              create: { documentNumber, documentTypeCode, tenantId: school.id, studentId },
+            },
+          },
+        });
+        return { documentNumber, tenantId: school.id };
+      }),
+    );
+    const identity = ctx.app.get(StudentIdentityService);
+    const missing = randomUUID().replaceAll('-', '').toUpperCase();
+    const missingEmail = `${missing.toLowerCase()}@example.test`;
+
+    await expect(identity.isDocumentTaken(documents[0].documentNumber)).resolves.toBe(true);
+    await expect(identity.isDocumentTaken(missing)).resolves.toBe(false);
+    const numbers = documents.map(({ documentNumber }) => documentNumber);
+    const matches = await identity.findTakenDocuments([...numbers, numbers[0], missing]);
+    expect(matches).toHaveLength(2);
+    expect(matches).toEqual(expect.arrayContaining(documents));
+    await expect(identity.isEmailTaken(schoolA.admin.email)).resolves.toBe(true);
+    await expect(identity.isEmailTaken(missingEmail)).resolves.toBe(false);
+    await expect(identity.findTakenEmails([schoolA.admin.email, missingEmail])).resolves.toEqual([
+      schoolA.admin.email,
+    ]);
   });
 });
 

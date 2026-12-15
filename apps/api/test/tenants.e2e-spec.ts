@@ -15,6 +15,7 @@ import { CorePrismaService } from '../src/core/prisma/core-prisma.service';
 import { latestTenantMigration } from '../src/tenant-platform/migrations/tenant-migrator';
 import { ProvisioningRepository } from '../src/tenant-platform/provisioning/provisioning.repository';
 import { PROVISIONING_ERROR_MESSAGES } from '../src/tenant-platform/provisioning/provisioning.rules';
+import { latestTenantMigration } from '../src/tenant-platform/migrations/tenant-migrator';
 import { tenantSql } from '../src/tenant-platform/tenant-sql';
 
 /**
