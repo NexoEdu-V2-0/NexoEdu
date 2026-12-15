@@ -13,6 +13,8 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   CONSENT_REQUIRED: 'Debes aceptar la política vigente del colegio.',
   NOT_FOUND: 'No encontramos lo que buscas.',
   CONFLICT: 'El registro ya existe o choca con otro.',
+  STUDENT_DOCUMENT_TAKEN: 'Ya existe un estudiante con ese documento.',
+  EMAIL_TAKEN: 'Ya existe una cuenta con ese correo.',
   RATE_LIMITED: 'Hiciste demasiadas solicitudes. Intenta de nuevo en un minuto.',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde.',
 };
