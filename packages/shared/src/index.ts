@@ -10,3 +10,4 @@ export * from './tenants';
 export * from './imports';
 export * from './freshness';
 export * from './students';
+export * from './consents';

@@ -150,7 +150,7 @@ packages/shared/src/
 ├── tenants.ts          # TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest, UpdateTenantRequest [S1]
 ├── students.ts         # StudentStatus, Student*                [S2]
 ├── freshness.ts        # FreshnessLight, getFreshnessLight()    [S2 · HU-33]
-├── consents.ts         # ConsentRequest, ConsentStatus         [S2]
+├── consents.ts         # ConsentRequest, ConsentStatus, CurrentConsentPolicy [S2]
 ├── imports.ts          # IMPORT_COLUMNS, ImportRowError, ImportBatch* [S2]
 ├── campaigns.ts        # Campaign*, EligibilityCriteria        [S3]
 ├── notifications.ts    #                                       [S3]
@@ -406,7 +406,9 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-29 | `PATCH /students/:id` | IA, T | `UpdateStudentAcademicRequest {gradeCode?, status?, groupName?, readyToGraduate?}` → `StudentDetail` |
 | S2 · HU-14 | `POST /students/:id/resend-invitation` | IA, T | → 204. 404 si no es un estudiante del colegio; 410 `TOKEN_EXPIRED_OR_USED` si ya activó su cuenta (no se envía correo) |
 | S2 · HU-30 | `GET /me/student` | ST, T | → `StudentDetail` de `@nexoedu/shared/students.ts` con datos personales, de contacto y académicos propios, `dataUpdatedAt` y `freshness`. Incluye egresados. 404 si no hay perfil para el usuario autenticado en su colegio |
-| S2 · HU-31 | `GET /consents/current-policy` · `POST /consents` · `GET /consents/me` | ST, T | `ConsentRequest {givenBy, guardian?}` → `ConsentStatus` |
+| S2 · HU-31 | `GET /consents/current-policy` | ST, T | → `CurrentConsentPolicy {version, content, publishedAt}` con el contenido en texto plano |
+| S2 · HU-31 | `POST /consents` | ST, T | `ConsentRequest {givenBy, guardian?}` → `ConsentStatus` tras registrar la aceptación. Para un menor, la API exige `givenBy: 'GUARDIAN'` y `guardian: {fullName, documentTypeCode, documentNumber, relationship}`. Para un mayor, exige `givenBy: 'STUDENT'` sin `guardian`. Valida `documentTypeCode` contra el catálogo `document_types` |
+| S2 · HU-31 | `GET /consents/me` | ST, T | → `ConsentStatus {mustConsent, requiresGuardianConsent}`. `mustConsent` indica que falta aceptar la versión vigente; `requiresGuardianConsent` indica que el estudiante es menor de 18 años según la fecha de Bogotá |
 | S2 · HU-36 | `GET /imports/template?format=xlsx|csv` | IA, T | → archivo |
 | S2 · HU-37 | `POST /imports` (multipart `file`) | IA, T | → `ImportBatchSummary` (VALID o INVALID con errores). **Desde S3 · HU-39** responde 202 con el lote en `VALIDATING` y la validación corre en la cola `imports` (sin Redis se procesa en línea, igual que en S2) |
 | S2 · HU-37 | `GET /imports` · `GET /imports/:id` · `GET /imports/:id/errors.csv` | IA, T | historial, detalle, reporte |
