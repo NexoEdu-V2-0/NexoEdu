@@ -21,6 +21,7 @@
       <steps>
         <step>src/pages/student/ConsentPage.tsx (ruta /consent): política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
         <step>El layout redirige a /consent a todo estudiante con mustConsent.</step>
+        <step>src/pages/admin/ConsentPolicyPage.tsx (ruta /admin/consent-policy, en el menú del admin): muestra la política vigente del colegio (GET /consents/current-policy) y un Textarea para publicar una versión nueva (PUT /consents/policy), con un aviso de que sus estudiantes tendrán que aceptarla otra vez. Texto plano, sin HTML.</step>
       </steps>
       <acceptance source="Jira HU-31">Menor: el acudiente llena nombre completo, tipo y número de documento y parentesco y acepta la política; mayor de 18: acepta solo, sin datos de acudiente; sin consentimiento no puede usar el sistema.</acceptance>
     </task>
