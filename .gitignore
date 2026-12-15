@@ -17,5 +17,8 @@ out/
 apps/api/src/generated/
 *.tsbuildinfo
 
+# Respaldo que escribe un Redis local al apagarse (redis-server corrido desde el repo)
+dump.rdb
+
 # Ajustes personales de Claude Code: cada quien los suyos. El .claude/settings.json sí se versiona.
 .claude/settings.local.json
