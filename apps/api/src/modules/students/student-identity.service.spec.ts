@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { StudentIdentityRepository } from './student-identity.repository';
 import { StudentIdentityService } from './student-identity.service';
 
-const document = { documentNumber: 'PRUEBA123', tenantId: 'school-1' };
-const otherDocument = { documentNumber: 'PRUEBA456', tenantId: 'school-2' };
+const document = { documentNumber: 'PRUEBA123', tenantId: 'school-1', userId: 'user-1' };
+const otherDocument = { documentNumber: 'PRUEBA456', tenantId: 'school-2', userId: 'user-2' };
 const email = 'estudiante@example.test';
 
 function setup() {
@@ -27,7 +27,7 @@ describe('StudentIdentityService', () => {
     expect(repository.findDocuments).toHaveBeenCalledExactlyOnceWith([document.documentNumber]);
   });
 
-  it('devuelve el colegio de cada documento encontrado en una sola consulta', async () => {
+  it('devuelve el colegio y la cuenta de cada documento encontrado en una sola consulta', async () => {
     const { service, repository } = setup();
     const numbers = [document.documentNumber, otherDocument.documentNumber, 'SINREGISTRO'];
     repository.findDocuments.mockResolvedValue([document, otherDocument]);
@@ -37,7 +37,7 @@ describe('StudentIdentityService', () => {
   });
 
   it.each([
-    { users: [{ email }], taken: true },
+    { users: [{ id: 'user-1', email }], taken: true },
     { users: [], taken: false },
   ])('indica si el correo está registrado ($taken)', async ({ users, taken }) => {
     const { service, repository } = setup();
@@ -47,13 +47,26 @@ describe('StudentIdentityService', () => {
     expect(repository.findEmails).toHaveBeenCalledExactlyOnceWith([email]);
   });
 
+  it('devuelve el id de la cuenta de cada correo encontrado como userId', async () => {
+    const { service, repository } = setup();
+    repository.findEmails.mockResolvedValue([{ id: 'user-1', email }]);
+
+    await expect(service.findTakenEmails([email])).resolves.toEqual([{ email, userId: 'user-1' }]);
+  });
+
   it('devuelve solo los correos encontrados en una sola consulta', async () => {
     const { service, repository } = setup();
     const adminEmail = 'admin@example.test';
     const emails = [email, adminEmail, 'sin-registro@example.test'];
-    repository.findEmails.mockResolvedValue([{ email }, { email: adminEmail }]);
+    repository.findEmails.mockResolvedValue([
+      { id: 'user-1', email },
+      { id: 'user-3', email: adminEmail },
+    ]);
 
-    await expect(service.findTakenEmails(emails)).resolves.toEqual([email, adminEmail]);
+    await expect(service.findTakenEmails(emails)).resolves.toEqual([
+      { email, userId: 'user-1' },
+      { email: adminEmail, userId: 'user-3' },
+    ]);
     expect(repository.findEmails).toHaveBeenCalledExactlyOnceWith(emails);
   });
 });
