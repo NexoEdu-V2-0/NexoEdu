@@ -35,6 +35,11 @@ services:
         value: '5'
       - key: THROTTLE_SENSITIVE_PER_MINUTE
         value: '10'
+      # Carga masiva de estudiantes (HU-37): filas máximas y tamaño máximo en MB.
+      - key: IMPORT_MAX_ROWS
+        value: '5000'
+      - key: IMPORT_MAX_FILE_MB
+        value: '5'
       # Clientes Prisma por colegio (HU-19): conexiones por colegio y colegios en caché.
       - key: TENANT_DB_POOL_MAX
         value: '2'
