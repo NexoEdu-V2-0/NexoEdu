@@ -17,11 +17,11 @@
       <handoff>Avisar a Jorge (validación de métricas) y a todos (datos para probar).</handoff>
     </task>
     <task order="2" id="T3.12" reassigned-from="Habith" reassigned-on="2026-12-14" story="HU-50" jira="NEXOEDU-62" points="2" branch="feat/62-notifications-api" pr-title="feat(api): add in-app notifications [NEXOEDU-62]" due="2026-12-29">
-      <starts-from>Tarea que era de Habith (14 dic). No esperas a nadie: es un módulo nuevo en src/core (tabla Core notifications). Primera subtarea el lunes 28 (contrato). Reglas: NotificationsService se exporta y lo llaman Daniel (HU-43, HU-46) y Jorge (HU-39) sin modificarlo; los eventos los conecta cada dueño cuando entra su HU.</starts-from>
+      <starts-from>Tarea que era de Habith (14 dic). No esperas a nadie: es un módulo nuevo en src/modules/notifications (la tabla notifications está en public y se usa con CorePrismaService). Primera subtarea el lunes 28 (contrato). Reglas: NotificationsService se exporta y lo llaman Daniel (HU-43, HU-46) y Jorge (HU-39) sin modificarlo; los eventos los conecta cada dueño cuando entra su HU.</starts-from>
       <steps>
         <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la notificación en packages/shared/src/notifications.ts y su fila en contratos.md §6.2. HU-50F (José) arranca contra eso con datos simulados.</step>
         <step>Migración Core notifications (id, user_id, tenant_id, type, title, body, link, read_at, created_at; índice (user_id, read_at)).</step>
-        <step>NotificationsService.notify y notifyMany (inserción en bloque; en cola si hay Redis). GET /notifications, GET /notifications/unread-count, POST /notifications/:id/read; cada usuario solo las suyas.</step>
+        <step>NotificationsService.notify y notifyMany con firma notify(userId, { type, title, body, link?, tenantId? }) y notifyMany(userIds, …), tenantId string | null tomado del RequestContext por quien llama (inserción en bloque con createMany en lotes de 1.000, sin cola: con ~2.000 elegibles son 2 consultas y solo existen las colas mail, imports, metrics y reminders; decidido por Habith el 15 dic). GET /notifications, GET /notifications/unread-count, POST /notifications/:id/read; cada usuario solo las suyas.</step>
       </steps>
       <acceptance source="Jira HU-50">Contador de no leídas; se crea una notificación por campaña nueva elegible, recordatorio de Graduados e importación terminada; al leer, el contador baja.</acceptance>
       <handoff>Avisar a Daniel (HU-43 la usa), Jorge (HU-39 la usa) y José (campana HU-50F). Los eventos se conectan cuando entren HU-43, HU-46 y HU-39.</handoff>

@@ -154,7 +154,7 @@ packages/shared/src/
 ├── consents.ts         # ConsentRequest, ConsentStatus, CurrentConsentPolicy, UpdateConsentPolicyRequest, CONSENT_POLICY_MAX_LENGTH [S2]
 ├── imports.ts          # IMPORT_COLUMNS, ImportRowError, ImportBatch* [S2]
 ├── campaigns.ts        # Campaign*, EligibilityCriteria        [S3]
-├── notifications.ts    #                                       [S3]
+├── notifications.ts    # NotificationType, NotificationItem, UnreadCountResponse, NotificationListQuery, NOTIFICATION_*_MAX_LENGTH [S3 · HU-50]
 └── indicators.ts       # *Indicators, MetricPoint              [S3]
 ```
 
@@ -223,7 +223,7 @@ Desde S2 · HU-24, `admins` lista a todos los admins del colegio, **incluidos lo
 - **Traslado de colegio:** en una transacción se cierra la membresía actual (`status=DISABLED`, `ended_at=now()`, `end_reason='TRANSFER'`) y se abre otra `ACTIVE` en el nuevo colegio. Para estudiantes también se actualiza `student_profiles` (`tenant_id`, `student_id`) y el registro del colegio anterior queda `INACTIVE` (sus datos se conservan). El flujo completo de traslado no está en el backlog (DEBT #4); el modelo ya lo soporta.
 - Las consultas de login y del `TenantGuard` buscan siempre la membresía con `status = 'ACTIVE'`.
 
-**[S3]** `district_campaigns` (con `image_key` null, HU-76), `notifications`, `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
+**[S3]** `district_campaigns` (con `image_key` null, HU-76), `notifications` (HU-50: `id`, `user_id`, `tenant_id` null, `type` `NotificationType`, `title`, `body`, `link` null, `read_at` null, `created_at`; índice `(user_id, read_at)`; `link` solo guarda rutas internas que empiezan por `/`), `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
 
 ### 3.3 Schema `tenant_<hex>` (uno por colegio, misma estructura)
 
@@ -453,7 +453,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S3 · HU-76 | `GET /files/:key?exp&sig` (solo con `STORAGE_PROVIDER=local`) | P (la firma es la autorización) | → la imagen |
 | S3 · HU-44 | `GET /me/campaigns` · `POST /me/campaigns/:origin/:id/enroll` · `PUT /me/campaigns/:origin/:id/data` | ST, T | tarjetas, inscripción, actualización |
 | S3 · HU-46/47 | `GET /campaigns/:origin/:id/follow-up` · `GET …/follow-up.csv` · `POST …/remind` | IA (SA para distritales) | métricas y faltantes |
-| S3 · HU-50 | `GET /notifications` · `GET /notifications/unread-count` · `POST /notifications/:id/read` | autenticado | |
+| S3 · HU-50 | `GET /notifications` (`page`, `pageSize`) · `GET /notifications/unread-count` · `POST /notifications/:id/read` | autenticado (cualquier rol, sin `@TenantScoped()`) | `GET /notifications` → `PageResult<NotificationItem>`, la más reciente primero y solo las del usuario autenticado. `GET /notifications/unread-count` → `UnreadCountResponse`. `POST /notifications/:id/read` → 204, idempotente (si ya estaba leída no cambia `read_at`); 404 si no existe o es de otro usuario. `link` solo admite rutas internas que empiezan por `/` (no `//`), sin esquema |
 | S3 · HU-16 | `GET /audit-logs` | SA | `PageQuery & {tenantId?, action?, from?, to?}` |
 | S3 · HU-15 | `POST /auth/forgot-password` · `POST /auth/reset-password` · `POST /auth/change-password` | P / P / autenticado | respuesta idéntica exista o no el correo |
 | S3 · HU-53 | `GET /indicators/school?from&to` | IA, T | → `SchoolIndicators` |
@@ -484,7 +484,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `StudentHistoryService` | `recordChanges(tx, { studentId, before, after, fields, source, changedByUserId })` usando la función pura `diffStudent(before, after, fields): FieldChange[]` (`fields` = los campos que se comparan; `changedByUserId` es `null` si lo hace el sistema). Se llama dentro de la transacción de quien modifica al estudiante y `students.data_updated_at` se actualiza solo si hubo cambios reales | S2 · HU-32 | students, campaigns, imports |
 | `getFreshnessLight(lastUpdate: Date \| null, today: Date): 'GREEN' \| 'YELLOW' \| 'RED'` | función pura en `@nexoedu/shared` (≤90 verde, 91–180 amarillo, >180 o nunca rojo) | S2 · HU-33 | students, indicators, web |
 | `QueueService` / colas BullMQ | colas `mail`, `imports`, `metrics`, `reminders`. Si Redis no está, la API arranca, avisa en el log y el correo se envía directo. | S2 · HU-04 · S3 · HU-39 | mail, imports, indicators |
-| `NotificationsService` | `notify(userId, { type, title, body, link? })` · `notifyMany(userIds, …)` | S3 · HU-50 | campaigns, imports |
+| `NotificationsService` | `notify(userId, { type, title, body, link?, tenantId? }): Promise<void>` · `notifyMany(userIds, { type, title, body, link?, tenantId? }): Promise<number>` (devuelve cuántas creó). `tenantId?: string \| null`: `null` (o sin él) para notificaciones del superadmin o sin colegio; quien llama lo toma del `RequestContext`. `notifyMany` quita ids repetidos, no hace nada si la lista queda vacía e inserta en bloque con `createMany` en lotes de 1.000, sin cola (decidido por Habith el 15 dic: con ~2.000 elegibles son 2 consultas; la firma no cambia si algún día pasa a cola). Vive en `src/modules/notifications/` | S3 · HU-50 | campaigns, imports |
 | `EligibilityService` | `listEligibleCampaigns(studentId)` (una sola consulta) · `countEligible(campaign)` · función pura `isEligible(student, criteria, today)` | S3 · HU-42 | campaigns, indicators |
 | `tenantSql(schemaName)` | Helper en `src/tenant-platform/` que valida `^tenant_[0-9a-f]{12}$` y devuelve el identificador citado (`Prisma.raw`) para usar dentro de `$queryRaw` etiquetado. Única forma permitida de poner un schema en SQL crudo. | S1 · HU-19 | elegibilidad, métricas, seguimiento |
 | `CampaignNotifier` | `onEnrollmentCompleted(enrollment)`: encola `CAMPAIGN_CONFIRMATION` | S3 · HU-45 | inscripción (HU-44) |
