@@ -39,7 +39,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.2 — HU-04 Redis para trabajos en segundo plano (Daniel) · NEXOEDU-16 · 2 pts
 
-- **Estado (14 dic): hecha.** Mergeada en el #108 (`QueueModule`, `QueueService.isEnabled()`, Redis en Compose y `REDIS_URL` en `render.yaml`).
+- **Estado (14 dic): hecha.** Mergeada en el #108 (`QueueModule`, `QueueService.isEnabled()`, Redis en Compose y `REDIS_URL` en `render.yaml`). El 15 dic Habith creó la instancia Key Value en Render (`nexoedu-redis`, Free, Virginia) y puso `REDIS_URL` (URL interna) en `nexoedu-api`.
 
 - **Cambio de dueño (14 dic, Habith):** la hizo Daniel en el PR #108, así que la historia y sus subtareas (NEXOEDU-94, 95 y 96) pasan a su nombre. Jorge sigue con HU-49, que se monta sobre este `QueueModule`.
 
