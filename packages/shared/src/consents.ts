@@ -43,8 +43,15 @@ export interface CurrentConsentPolicy {
   publishedAt: string;
 }
 
+/**
+ * Largo máximo del texto de la política de un colegio, en caracteres.
+ * Lo usan el DTO de la API y el formulario de la web, así los dos rechazan
+ * el mismo texto y nadie tiene que copiar el número.
+ */
+export const CONSENT_POLICY_MAX_LENGTH = 20_000;
+
 /** Solicitud para publicar una nueva versión de la política del colegio. */
 export interface UpdateConsentPolicyRequest {
-  /** Texto plano de la política, con un máximo de 20 000 caracteres. */
+  /** Texto plano de la política, con un máximo de `CONSENT_POLICY_MAX_LENGTH` caracteres. */
   content: string;
 }

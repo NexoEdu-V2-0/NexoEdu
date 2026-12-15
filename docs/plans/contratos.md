@@ -151,7 +151,7 @@ packages/shared/src/
 ├── tenants.ts          # TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest, UpdateTenantRequest [S1]
 ├── students.ts         # StudentStatus, Student*                [S2]
 ├── freshness.ts        # FreshnessLight, getFreshnessLight()    [S2 · HU-33]
-├── consents.ts         # ConsentRequest, ConsentStatus, CurrentConsentPolicy, UpdateConsentPolicyRequest [S2]
+├── consents.ts         # ConsentRequest, ConsentStatus, CurrentConsentPolicy, UpdateConsentPolicyRequest, CONSENT_POLICY_MAX_LENGTH [S2]
 ├── imports.ts          # IMPORT_COLUMNS, ImportRowError, ImportBatch* [S2]
 ├── campaigns.ts        # Campaign*, EligibilityCriteria        [S3]
 ├── notifications.ts    #                                       [S3]
@@ -409,7 +409,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-14 | `POST /students/:id/resend-invitation` | IA, T | → 204. 404 si no es un estudiante del colegio; 410 `TOKEN_EXPIRED_OR_USED` si ya activó su cuenta (no se envía correo) |
 | S2 · HU-30 | `GET /me/student` | ST, T | → `StudentDetail` de `@nexoedu/shared/students.ts` con datos personales, de contacto y académicos propios, `dataUpdatedAt` y `freshness`. Incluye egresados. 404 si no hay perfil para el usuario autenticado en su colegio |
 | S2 · HU-31 | `GET /consents/current-policy` | ST, IA, T | → `CurrentConsentPolicy {version, content, publishedAt}` del colegio del usuario, con el contenido en texto plano |
-| S2 · HU-31 | `PUT /consents/policy` | IA, T | `UpdateConsentPolicyRequest {content}` (texto plano, máximo 20 000 caracteres) → `CurrentConsentPolicy`. Crea una versión nueva de la política del colegio; desde ese momento sus estudiantes tienen `mustConsent=true` hasta aceptarla. Audita `CONSENT_POLICY_UPDATED` sin el texto en `metadata` |
+| S2 · HU-31 | `PUT /consents/policy` | IA, T | `UpdateConsentPolicyRequest {content}` (texto plano, máximo `CONSENT_POLICY_MAX_LENGTH` = 20 000 caracteres; el DTO de la API y el zod de la web usan esa constante, no el número suelto) → `CurrentConsentPolicy`. Crea una versión nueva de la política del colegio; desde ese momento sus estudiantes tienen `mustConsent=true` hasta aceptarla. Audita `CONSENT_POLICY_UPDATED` sin el texto en `metadata` |
 | S2 · HU-31 | `POST /consents` | ST, T | `ConsentRequest {givenBy, guardian?}` → `ConsentStatus` tras registrar la aceptación. Para un menor, la API exige `givenBy: 'GUARDIAN'` y `guardian: {fullName, documentTypeCode, documentNumber, relationship}`. Para un mayor, exige `givenBy: 'STUDENT'` sin `guardian`. Valida `documentTypeCode` contra el catálogo `document_types` |
 | S2 · HU-31 | `GET /consents/me` | ST, T | → `ConsentStatus {mustConsent, requiresGuardianConsent}`. `mustConsent` indica que falta aceptar la versión vigente; `requiresGuardianConsent` indica que el estudiante es menor de 18 años según la fecha de Bogotá |
 | S2 · HU-36 | `GET /imports/template?format=xlsx|csv` | IA, T | → archivo |
