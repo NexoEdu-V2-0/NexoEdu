@@ -218,12 +218,6 @@ erDiagram
     varchar code UK
     boolean is_active
   }
-  consent_policies {
-    varchar version PK
-    text content
-    timestamptz published_at
-    boolean is_current
-  }
   district_campaigns {
     uuid id PK
     varchar title
@@ -351,6 +345,13 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  consent_policies {
+    varchar version PK
+    text content
+    timestamptz published_at
+    uuid published_by_user_id
+    boolean is_current
+  }
   consent_records {
     uuid id PK
     uuid student_id FK
@@ -425,6 +426,7 @@ erDiagram
   students ||--o{ data_change_history : changes
   students ||--o{ student_contacts : has_contacts
   students ||--o{ consent_records : consents
+  consent_policies ||..o{ consent_records : policy_version
   import_batches ||--o{ import_errors : reports
   import_batches ||--o{ import_rows : stages
   students ||--o{ campaign_enrollments : enrolls
@@ -433,7 +435,8 @@ erDiagram
 
 **Notas del ERD tenant**
 
-- Las referencias a `public.users`, catálogos Core y `public.consent_policies` no son FK físicas: se representan en el diagrama independiente «Referencias entre schemas».
+- Las referencias a `public.users` y a los catálogos Core no son FK físicas: se representan en el diagrama independiente «Referencias entre schemas».
+- `consent_policies` vive en el schema de cada colegio porque **cada colegio publica su propia política** (decidido por Habith, 15 dic; `contratos.md §3.3`). La migración tenant crea la versión base `base-2026-12` y cada vez que el admin guarda un texto nace una versión nueva. `consent_records.policy_version` apunta a esa versión; `contratos.md` no declara FK física, así que se dibuja como referencia lógica.
 - `campaign_enrollments.campaign_id` usa `campaign_origin` como discriminador. Cuando vale `INSTITUTIONAL`, referencia lógicamente a `tenant.campaigns`; cuando vale `DISTRICT`, referencia a `public.district_campaigns`. La relación con `tenant.campaigns` se muestra aquí; la relación distrital aparece en el diagrama de referencias entre schemas. No es posible sustituir `campaign_origin` por `campaign_id`, porque el UUID no identifica por sí solo la tabla de destino.
 - `import_rows` es staging temporal: sus filas se eliminan al completar la importación y no se relacionan directamente con `students`.
 - `student_contacts` mantiene una relación 1:N con `students`; contiene `full_name`, `relationship`, `phone`, `email` (nullable), `is_legal_guardian`, `created_at` y `updated_at`. No almacena documento ni credenciales. **Nota (13 dic 2026):** quedó fuera de alcance y no se crea en S2 a S4; los datos del acudiente van en `consent_records` (ver `contratos.md §3.3` y `docs/context/DEBT.md`).
@@ -451,6 +454,7 @@ erDiagram
   public_users ||..o| students : referencia_logica_user_id
   public_users ||..o{ data_change_history : referencia_logica_changed_by_user_id
   public_users ||..o{ consent_records : referencia_logica_user_id
+  public_users ||..o{ consent_policies : referencia_logica_published_by_user_id
   public_users ||..o{ import_batches : referencia_logica_uploaded_by_user_id
   public_users ||..o{ campaigns : referencia_logica_created_by_user_id
   public_document_types ||..o{ students : referencia_logica_document_type_code
@@ -458,7 +462,6 @@ erDiagram
   public_grades ||..o{ students : referencia_logica_grade_code
   public_localities ||..o{ students : referencia_logica_locality_id
   public_neighborhoods ||..o{ students : referencia_logica_neighborhood_id
-  public_consent_policies ||..o{ consent_records : referencia_logica_policy_version
   public_district_campaigns ||..o{ campaign_enrollments : campana_distrital_logica
   public_student_profiles |o..|| students : referencia_logica_student_id
 ```
@@ -482,7 +485,6 @@ erDiagram
 | `public.grades` | Catálogo de grados | Código, nombre, orden y `is_active`; grado 0 (Transición) pendiente de decisión. |
 | `public.localities` | Catálogo de localidades | Código, nombre y `is_active`. |
 | `public.neighborhoods` | Catálogo de barrios | Localidad, nombre, código y `is_active`. |
-| `public.consent_policies` | Versiones de políticas de consentimiento | Texto normativo; no contiene datos de quien consiente. |
 | `public.district_campaigns` | Campañas distritales, alcance y elegibilidad | Criterios agregados; evitar incluir listas de personas. |
 | `public.notifications` | Notificaciones globales | El contrato consultado no detalla columnas; revisar al implementar para identificar datos personales. |
 | `public.school_metrics_daily` | Agregados diarios por colegio | Métricas agregadas; pueden derivarse de población estudiantil. |
@@ -491,6 +493,7 @@ erDiagram
 | `tenant.student_contacts` | Contactos asociados a un estudiante (relación 1:N) | Nombre, parentesco, teléfono y email (nullable); no almacena documento ni credenciales. Incluye `is_legal_guardian` y marcas de tiempo. |
 | `tenant.students` | Registro personal, académico y de contacto del estudiante | Nombres, documento, nacimiento, género, email, teléfono, dirección y ubicación residencial. |
 | `tenant.data_change_history` | Historial de cambios de campos del estudiante | Valores anteriores/nuevos, actor e identificador de estudiante; puede contener datos personales. |
+| `tenant.consent_policies` | Versiones de la política de datos del colegio | Texto normativo y el UUID del admin que lo publicó; no contiene datos de quien consiente. |
 | `tenant.consent_records` | Evidencia de consentimiento | Identidad del estudiante y del acudiente, documento, parentesco, IP, user-agent y fecha. |
 | `tenant.import_batches` | Metadatos de carga masiva | Nombre de archivo, hash, usuario que carga; evitar nombres de archivo con datos personales. |
 | `tenant.import_errors` | Errores de validación por fila/columna | Mensajes no deben reproducir datos personales de la fila. |

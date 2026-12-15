@@ -230,7 +230,7 @@ Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest`
 | `students` | S1 · HU-08 (tabla) / S2 (uso) | `id`, `user_id` (uuid de public.users, sin FK), `document_type_code`, `document_number`, `first_names`, `last_names`, `birth_date` date, `gender_code`, `email`, `phone`, `address`, `locality_id`, `neighborhood_id`, `grade_code`, `group_name` null, `status` StudentStatus, `ready_to_graduate` bool, `graduated_at` null, `occupation_status` null, `occupation_place` null, `occupation_since` null, `data_updated_at` (última actualización de datos, alimenta el semáforo), `created_at`, `updated_at`. `UNIQUE(document_number)`, `UNIQUE(user_id)`. **Opcionales (null) desde HU-08:** `phone` y `address` (si el colegio no los tiene, el estudiante los completa en las campañas), `group_name`, `graduated_at`, `occupation_*` y `data_updated_at` (null = nunca actualizado → rojo); los demás son obligatorios. `locality_id` y `neighborhood_id` son **NOT NULL** porque las métricas por localidad y barrio dependen de ellos (decidido por Habith en la revisión del #59). `status` por defecto `ACTIVE`, `ready_to_graduate` por defecto `false` |
 | `data_change_history` | S2 · HU-29/32 | `id`, `student_id`, `field`, `old_value` text, `new_value` text, `changed_by_user_id`, `source` ChangeSource, `changed_at` |
 | `student_contacts` | Fuera de alcance (ver `docs/context/DEBT.md`) | **No se crea en S2.** Ninguna tarea ni historia la usa: los datos del acudiente que exige la Ley 1581 van en `consent_records`. Diseño reservado por si se retoma: `id`, `student_id`, `full_name`, `relationship` (parentesco), `phone`, `email` nullable, `is_legal_guardian` bool, `created_at`, `updated_at`; relación 1:N con `students`; sin documento ni credenciales. |
-| `consent_policies` | S2 · HU-31 | `version` PK varchar, `content` text, `published_at`, `published_by_user_id` null (uuid de public.users, sin FK; null en la versión base), `is_current` bool. **Cada colegio tiene su propia política** (decidido por Habith, 15 dic): la responsabilidad del tratamiento de datos es de la institución. La migración tenant crea la versión base `base-2026-12` con un texto marcado "Pendiente de revisión del colegio" (`INSERT … ON CONFLICT DO NOTHING`, como Graduados). Cada vez que el admin guarda un texto se crea una versión nueva y la anterior queda con `is_current=false`; nada se borra. Índice único parcial `WHERE is_current` |
+| `consent_policies` | S2 · HU-31 | `version` PK varchar, `content` text, `published_at`, `published_by_user_id` null (uuid de public.users, sin FK; null en la versión base), `is_current` bool. **Cada colegio tiene su propia política** (decidido por Habith, 15 dic): la responsabilidad del tratamiento de datos es de la institución. La migración tenant crea la versión base `base-2026-12` con el texto base de §3.3.1 (`INSERT … ON CONFLICT DO NOTHING`, como Graduados). Cada vez que el admin guarda un texto se crea una versión nueva y la anterior queda con `is_current=false`; nada se borra. Índice único parcial `WHERE is_current` |
 | `consent_records` | S2 · HU-31 | `id`, `student_id`, `user_id`, `policy_version`, `given_by` ConsentGivenBy, `guardian_full_name`, `guardian_document_type`, `guardian_document_number`, `guardian_relationship`, `ip`, `user_agent`, `accepted_at`. **Solo INSERT**. Consentimiento obligatorio para usar el sistema, no para crear ni importar estudiantes (ADR 0004). |
 | `import_batches` | S2 · HU-37 | `id`, `file_name`, `file_sha256`, `status` ImportStatus, `total_rows`, `error_count`, `imported_count`, `uploaded_by_user_id`, `created_at`, `finished_at`. **S3 · HU-39 agrega** `progress` smallint 0–100 y `file_data` bytea null (el archivo mientras se valida en la cola; se borra al terminar la validación) |
 | `import_errors` | S2 · HU-37 | `id`, `batch_id`, `row_number`, `column`, `code`, `message` |
@@ -239,6 +239,27 @@ Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest`
 | `campaign_enrollments` | S3 · HU-44 | `id`, `student_id`, `campaign_origin` CampaignOrigin, `campaign_id`, `status` EnrollmentStatus, `enrolled_at`, `updated_at`. `UNIQUE(student_id, campaign_origin, campaign_id)` |
 
 Sin tablas de autenticación en los tenants. El vínculo con `public.users` es por UUID, validado en el servicio (no hay FK entre schemas).
+
+#### 3.3.1 Política de datos: la publica cada colegio (decidido por Habith, 15 dic)
+
+- **No hay una política global.** Cada colegio es responsable del tratamiento de los datos de sus estudiantes, así que su admin publica la política con `PUT /consents/policy` desde `/admin/consent-policy` (HU-31F). Nadie del equipo redacta la política de un colegio.
+- **Texto base:** para que un colegio recién creado no deje a sus estudiantes bloqueados, la migración tenant de HU-31 crea la versión `base-2026-12` con el texto de abajo. Es un texto genérico y corto, escrito por el equipo, que dice que el colegio todavía no lo ha revisado. Daniel lo copia tal cual en la migración; si hay que cambiarlo, se cambia aquí primero y se avisa a José.
+- El estudiante (o su acudiente) puede aceptar el texto base. Cuando el colegio publica su versión, todos sus estudiantes tienen que aceptar otra vez (`mustConsent=true`).
+- Antes de producción, el texto base y el flujo del acudiente se revisan con el área jurídica de la Alcaldía (ADR 0004).
+
+```text
+Política de tratamiento de datos personales (texto base, pendiente de revisión del colegio)
+
+El colegio es el responsable del tratamiento de los datos personales de sus estudiantes, de acuerdo con la Ley 1581 de 2012 y sus normas reglamentarias.
+
+Usamos tus datos de identificación, contacto, residencia y trayectoria escolar para mantener actualizado tu registro, invitarte a las campañas del colegio y de la Secretaría de Educación de Barranquilla y producir estadísticas. La Secretaría solo recibe cifras agregadas, nunca datos de una persona en particular.
+
+Si eres menor de edad, la autorización la da tu madre, padre o acudiente.
+
+Tienes derecho a conocer, actualizar y rectificar tus datos, pedir prueba de esta autorización, saber cómo se usan, revocarla o pedir que se supriman cuando no haya un deber legal de conservarlos, y presentar quejas ante la Superintendencia de Industria y Comercio. Para ejercerlos, comunícate con la secretaría del colegio.
+
+Este es un texto base. El colegio publicará su propia política y te pediremos aceptarla de nuevo.
+```
 
 ### 3.4 Criterios de elegibilidad de campañas (mismo formato en `public.district_campaigns` y `tenant.campaigns`) [S2 · HU-41 decide, S3 implementa]
 
