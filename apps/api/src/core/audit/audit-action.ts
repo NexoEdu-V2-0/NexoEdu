@@ -11,6 +11,7 @@ export type AuditAction =
   | 'TENANT_CREATED'
   | 'ADMIN_INVITED'
   | 'STUDENT_INVITED'
+  | 'STUDENT_PROFILE_VIEWED'
   | 'CROSS_TENANT_DENIED';
 
 /** Lo que recibe `AuditService.log()`. Actor, IP y correlationId salen del contexto. */
