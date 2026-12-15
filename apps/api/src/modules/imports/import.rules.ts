@@ -396,7 +396,9 @@ function findRepeated(
         row.rowNumber,
         field,
         ImportRowErrorCode.DUPLICATE_IN_FILE,
-        `${label} ${value} está repetido: ya aparece en la fila ${firstRow}.`,
+        // Sin el valor en el mensaje: import_errors no se borra y son datos de
+        // menores (Ley 1581). Con la fila y la columna el admin lo encuentra.
+        `${label} está repetido: ya aparece en la fila ${firstRow}.`,
       ),
     );
   }
@@ -451,7 +453,7 @@ export function classifyRowsAgainstDatabase(
             row.rowNumber,
             'email',
             ImportRowErrorCode.EMAIL_TAKEN,
-            `El correo ${row.email} ya lo usa otra cuenta.`,
+            'El correo ya lo usa otra cuenta.',
           ),
         );
       }
@@ -464,7 +466,7 @@ export function classifyRowsAgainstDatabase(
           row.rowNumber,
           'documentNumber',
           ImportRowErrorCode.DOCUMENT_IN_OTHER_SCHOOL,
-          `El documento ${row.documentNumber} ya pertenece a un estudiante de otro colegio.`,
+          'El documento ya pertenece a un estudiante de otro colegio.',
         ),
       );
       continue;
@@ -479,7 +481,7 @@ export function classifyRowsAgainstDatabase(
           row.rowNumber,
           'email',
           ImportRowErrorCode.EMAIL_TAKEN,
-          `El correo ${row.email} ya lo usa otra cuenta.`,
+          'El correo ya lo usa otra cuenta.',
         ),
       );
     }

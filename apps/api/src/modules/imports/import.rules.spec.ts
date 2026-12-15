@@ -288,6 +288,8 @@ describe('findDuplicatesInFile', () => {
       column: 'numero_documento',
     });
     expect(errors[0].message).toContain('fila 2');
+    // El mensaje se guarda para siempre en import_errors: no lleva el documento.
+    expect(errors[0].message).not.toContain('A1');
   });
 
   it('reporta correos repetidos en la columna correo', () => {
@@ -387,6 +389,18 @@ describe('classifyRowsAgainstDatabase', () => {
       }),
     );
     expect(result.actions.get(3)).toBe(ImportRowAction.UPDATE);
+  });
+
+  it('los mensajes no repiten el documento ni el correo (Ley 1581)', () => {
+    const result = classifyRowsAgainstDatabase(
+      rows,
+      taken,
+      [{ email: 'nuevo@x.co', userId: 'u-x' }],
+      't1',
+    );
+    for (const error of result.errors) {
+      expect(error.message).not.toMatch(/OTHER|nuevo@x\.co/);
+    }
   });
 
   it('con la base vacía todo es CREATE', () => {
