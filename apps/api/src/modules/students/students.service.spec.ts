@@ -104,7 +104,10 @@ describe('StudentsService.create', () => {
 
     await expect(service.create(input)).rejects.toMatchObject({
       status: 409,
-      response: { code: ErrorCode.STUDENT_DOCUMENT_TAKEN },
+      response: {
+        code: ErrorCode.STUDENT_DOCUMENT_TAKEN,
+        details: [{ field: 'documentNumber' }],
+      },
     });
     expect(identities.isDocumentTaken).toHaveBeenCalledWith(input.documentNumber);
     expect(identities.isEmailTaken).not.toHaveBeenCalled();
@@ -117,7 +120,7 @@ describe('StudentsService.create', () => {
 
     await expect(service.create(input)).rejects.toMatchObject({
       status: 409,
-      response: { code: ErrorCode.EMAIL_TAKEN },
+      response: { code: ErrorCode.EMAIL_TAKEN, details: [{ field: 'email' }] },
     });
     expect(identities.isEmailTaken).toHaveBeenCalledWith(input.email);
     expect(repository.create).not.toHaveBeenCalled();
@@ -134,7 +137,7 @@ describe('StudentsService.create', () => {
 
       await expect(service.create(input)).rejects.toMatchObject({
         status: 409,
-        response: { code },
+        response: { code, details: [{ field: conflict }] },
       });
       expect(repository.create).toHaveBeenCalledWith(input);
       expect(audit.log).not.toHaveBeenCalled();

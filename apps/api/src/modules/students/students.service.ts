@@ -19,15 +19,16 @@ import { StudentInvitationsService } from './student-invitations.service';
 import { StudentsRepository } from './students.repository';
 import type { StudentSummary } from './students.types';
 
+// El contrato (§6.1) pide decir en details qué campo chocó, así el formulario
+// del front puede marcar el input correcto sin interpretar el mensaje.
 function studentConflict(field: 'documentNumber' | 'email'): ConflictException {
-  return new ConflictException(
+  const message =
     field === 'documentNumber'
-      ? {
-          code: ErrorCode.STUDENT_DOCUMENT_TAKEN,
-          message: 'Ya existe un estudiante con ese documento.',
-        }
-      : { code: ErrorCode.EMAIL_TAKEN, message: 'Ya existe una cuenta con ese correo.' },
-  );
+      ? 'Ya existe un estudiante con ese documento.'
+      : 'Ya existe una cuenta con ese correo.';
+  const code =
+    field === 'documentNumber' ? ErrorCode.STUDENT_DOCUMENT_TAKEN : ErrorCode.EMAIL_TAKEN;
+  return new ConflictException({ code, message, details: [{ field, message }] });
 }
 
 /** Coordina el alta y la consulta de estudiantes del colegio actual. */
