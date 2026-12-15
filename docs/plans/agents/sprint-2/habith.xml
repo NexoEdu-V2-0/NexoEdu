@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 2 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño: HU-32 es tuya completa (base en S2, endpoint en S3). Desde el 14 dic también HU-38 (inserción todo o nada), que era de Daniel. -->
+<!-- Sprint 2 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño. Desde la noche del 14 dic, para que te quede tiempo de Scrum Master, HU-32 (base y endpoint) y HU-38 pasan a Oscar; te quedan HU-33 y lo ya hecho (HU-36, HU-41, HU-73). -->
 <assignment sprint="2" name="Estudiantes + carga masiva" person="Habith" role="Scrum Master, datos" start="2026-12-21" end="2026-12-27">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-2.md (T2.4, T2.11, T2.12, T2.17, T2.18)</file>
-    <file>docs/plans/contratos.md (§3.3, §3.4, §7 StudentHistoryService y getFreshnessLight)</file>
+    <file>docs/plans/sprint-2.md (T2.11, T2.12, T2.17, T2.18 y la sección "Traspasos")</file>
+    <file>docs/plans/contratos.md (§3.3, §3.4, §7 getFreshnessLight)</file>
     <file>docs/decisions/0014-integridad-de-datos.md</file>
   </read-first>
   <tasks>
@@ -15,17 +15,7 @@
       </steps>
       <acceptance source="Jira HU-33">Rangos exactos; función pura con pruebas usada por API e indicadores.</acceptance>
     </task>
-    <task order="2" id="T2.4" story="HU-32 (base adelantada)" jira="NEXOEDU-44" branch="feat/44-change-history-base" pr-title="feat(api): add data change history base [NEXOEDU-44]" due="2026-12-22">
-      <steps>
-        <step>Migración tenant data_change_history (contratos.md §3.3), creada con pnpm --filter api db:migrate:tenant:new data_change_history, que la envuelve en el DO (HU-77).</step>
-        <step>src/modules/students/student-history.rules.ts: diffStudent(before, after, fields) → [{field, oldValue, newValue}] solo con cambios reales (fechas a AAAA-MM-DD; null y "" equivalentes).</step>
-        <step>StudentHistoryService.recordChanges(tx, studentId, before, after, source): inserta filas y actualiza students.data_updated_at.</step>
-      </steps>
-      <tests>diffStudent: sin cambios, un cambio, fechas, nulos.</tests>
-      <acceptance source="Jira HU-32">El historial guarda campo, valor anterior, valor nuevo, usuario y fecha; data_updated_at alimenta el semáforo (criterio 2). El endpoint queda para T3.17.</acceptance>
-      <handoff>Avisar a Daniel (HU-29 la usa para guardar el historial).</handoff>
-    </task>
-    <task order="3" id="T2.12" status="done" story="HU-36" jira="NEXOEDU-48" points="2" branch="feat/48-import-template" pr-title="feat(api): add official import template [NEXOEDU-48]" due="2026-12-22">
+    <task order="2" id="T2.12" status="done" story="HU-36" jira="NEXOEDU-48" points="2" branch="feat/48-import-template" pr-title="feat(api): add official import template [NEXOEDU-48]" due="2026-12-22">
       <steps>
         <step>packages/shared/src/imports.ts: IMPORT_COLUMNS (key, header, required, example) con tipo_documento, numero_documento, nombres, apellidos, fecha_nacimiento (AAAA-MM-DD), genero, correo, telefono, direccion, localidad, barrio, grado, grupo, por_graduarse (SI/NO).</step>
         <step>src/modules/imports/template.builder.ts con exceljs: hoja Estudiantes con encabezados fijos y validaciones de lista desde una hoja oculta Listas (catálogos), hoja Instrucciones. GET /imports/template?format=xlsx|csv.</step>
@@ -33,14 +23,14 @@
       </steps>
       <acceptance source="Jira HU-36">Columnas fijas, hoja de instrucciones y listas desplegables (barrio, grado, tipo de documento); se descarga desde la pantalla y se acepta también el CSV con las mismas columnas.</acceptance>
     </task>
-    <task order="4" id="T2.17" status="done" story="HU-41" jira="NEXOEDU-53" points="3" branch="docs/53-adr-campaigns" pr-title="docs(api): add adr for district and institutional campaigns [NEXOEDU-53]" due="2026-12-23">
+    <task order="3" id="T2.17" status="done" story="HU-41" jira="NEXOEDU-53" points="3" branch="docs/53-adr-campaigns" pr-title="docs(api): add adr for district and institutional campaigns [NEXOEDU-53]" due="2026-12-23">
       <steps>
         <step>ADR 0007-campanas.md desde contratos.md §3.4: institucionales en el colegio, distritales en public con scope, inscripciones siempre en el colegio (campaign_enrollments con campaign_origin), criterios estructurados, Graduados is_system_campaign con system_key GRADUATES, consolidación distrital por métricas.</step>
         <step>Revisar con Daniel y Jorge el martes 22. Actualizar contratos.md si cambia algo.</step>
       </steps>
       <acceptance source="Jira HU-41">Institucionales en el schema del colegio y distritales en public con alcance (todos, por localidad o lista de colegios); criterios estructurados (grado, estado, localidad, barrio, edad); ADR en el repo.</acceptance>
     </task>
-    <task order="5" id="T2.18" status="done" story="HU-73" jira="NEXOEDU-312" points="3" branch="feat/312-least-privilege-db-roles" pr-title="feat(data): add least-privilege database roles [NEXOEDU-312]" due="2026-12-26">
+    <task order="4" id="T2.18" status="done" story="HU-73" jira="NEXOEDU-312" points="3" branch="feat/312-least-privilege-db-roles" pr-title="feat(data): add least-privilege database roles [NEXOEDU-312]" due="2026-12-26">
       <steps>
         <step>apps/api/prisma/sql/roles.sql con variables de psql (:runtime_password, :migrator_role), solo SQL estándar: nexoedu_runtime (CRUD en public y tenant_*, sin DDL; solo INSERT/SELECT en audit_logs y consent_records), nexoedu_backup (solo lectura). Migrador: postgres en Supabase, nexoedu_migrator en la Alcaldía. ALTER DEFAULT PRIVILEGES FOR ROLE &lt;migrador&gt;.</step>
         <step>Paso grantRuntimeAccess en el provisioning (GRANT USAGE ON SCHEMA) y bloque del script para colegios existentes. El provisioning es código de Jorge: tú haces el cambio y Jorge revisa el PR.</step>
@@ -48,17 +38,6 @@
         <step>ADR 0009. Cambiar DATABASE_URL de Render al rol runtime (usuario nexoedu_runtime.&lt;project-ref&gt;) y verificar /health.</step>
       </steps>
       <acceptance source="Jira HU-73">Los 4 criterios.</acceptance>
-    </task>
-    <task order="6" id="T2.14" reassigned-from="Daniel" reassigned-on="2026-12-14" story="HU-38" jira="NEXOEDU-50" points="5" branch="feat/50-import-all-or-nothing" pr-title="feat(api): add all-or-nothing import confirmation [NEXOEDU-50]" due="2026-12-27">
-      <depends-on>T2.13 de Jorge (lotes VALID con import_rows). Si HU-37 se atrasa, se prueba con un lote VALID armado a mano.</depends-on>
-      <starts-from>Arrancas donde Jorge deja HU-37: un import_batches en estado VALID con sus filas ya normalizadas en import_rows (las de documentos que ya existen en el colegio vienen marcadas como actualización, ADR 0014). No vuelves a leer el archivo ni a correr validateRow. De Daniel usas, sin modificarlos: PublicIdentityWriter.createManyStudentIdentities (ya en develop, ADR 0008), StudentIdentityService.findTakenDocuments/findTakenEmails (HU-27) y la emisión de invitaciones de OneTimeTokenService. Tu recordChanges (T2.4) guarda el historial con source IMPORT. De Jorge usas MailService (cola y límite diario, HU-49). Reglas: el endpoint vive en src/modules/imports (controller y service de confirmación); no cambias readers ni import.rules.ts (Jorge) ni el módulo students (Daniel); si necesitas algo nuevo de ellos, se lo pides para que lo exporten.</starts-from>
-      <steps>
-        <step>POST /imports/:id/confirm (IA): lote VALID del mismo colegio → IMPORTING; una transacción (ADR 0008): re-verifica documentos y correos y hace upsert por documento (ADR 0014): filas nuevas → createManyStudentIdentities + students.createMany en bloques de 500; documentos que ya están en el colegio → actualizar el estudiante y guardar cada campo cambiado en data_change_history con source IMPORT y el valor anterior. Los que no vienen en el archivo no se tocan.</step>
-        <step>Si algo falla: rollback total, lote FAILED con mensaje claro. Si sale bien: IMPORTED, imported_count, borra import_rows, tokens y STUDENT_INVITATION encolados (respetan límite diario), invitationsPending en el resumen, auditar IMPORT_CONFIRMED.</step>
-      </steps>
-      <tests>Confirmar dos veces no duplica; un documento existente en el colegio se actualiza y deja historial IMPORT; documento que aparece entre validar y confirmar revierte todo; medir 5.000 filas en Supabase y anotarlo en el PR.</tests>
-      <acceptance source="Jira HU-38 y ADR 0014">Una sola transacción que crea las filas nuevas y actualiza (upsert) las de documentos que ya están en el colegio; si falla no queda nada; invitaciones encoladas y resumen guardado. Donde el criterio 1 de Jira dice "se insertan", manda el ADR 0014.</acceptance>
-      <handoff>Entregas a José POST /imports/:id/confirm mergeado (domingo 27) y le avisas: HU-40 cambia el botón "Confirmar importación" de datos simulados a la llamada real. En S3, Jorge pasa esta confirmación a la cola (HU-39) partiendo de tu código: déjalo en un método de servicio que reciba el id del lote, sin lógica en el controller.</handoff>
     </task>
   </tasks>
   <scrum-master>

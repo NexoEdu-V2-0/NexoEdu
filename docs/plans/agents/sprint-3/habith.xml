@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 3 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md. Una HU, un dueño: HU-42, HU-44, HU-47, HU-50 y HU-32 (endpoint) son tuyas con todas sus subtareas; sus pantallas son de José (todo el frontend es suyo desde el 14 dic). -->
+<!-- Sprint 3 · Habith. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-3.md. Una HU, un dueño: HU-42, HU-44 y HU-47 son tuyas con todas sus subtareas (es una cadena: no se parte). Desde la noche del 14 dic HU-50 y el endpoint de HU-32 pasan a Oscar; sus pantallas son de José (todo el frontend es suyo desde el 14 dic). -->
 <assignment sprint="3" name="Campañas + graduados" person="Habith" role="Scrum Master, datos" start="2026-12-28" end="2027-01-03">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-3.md (T3.2, T3.4, T3.9, T3.12, T3.17)</file>
+    <file>docs/plans/sprint-3.md (T3.2, T3.4, T3.9 y la sección "Traspasos")</file>
     <file>docs/decisions/0007-campanas.md</file>
-    <file>docs/plans/contratos.md (§3.3, §3.4, §6.2 filas S3, §7 EligibilityService, NotificationsService y CampaignNotifier)</file>
+    <file>docs/plans/contratos.md (§3.3, §3.4, §6.2 filas S3, §7 EligibilityService, StudentHistoryService y CampaignNotifier)</file>
   </read-first>
   <tasks>
-    <task order="1" id="T3.12" story="HU-50" jira="NEXOEDU-62" points="2" branch="feat/62-notifications-api" pr-title="feat(api): add in-app notifications [NEXOEDU-62]" due="2026-12-29">
-      <steps>
-        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la notificación en packages/shared/src/notifications.ts y su fila en contratos.md §6.2. HU-50F (José) arranca contra eso con datos simulados.</step>
-        <step>Migración Core notifications (id, user_id, tenant_id, type, title, body, link, read_at, created_at; índice (user_id, read_at)).</step>
-        <step>NotificationsService.notify y notifyMany (inserción en bloque; en cola si hay Redis). GET /notifications, GET /notifications/unread-count, POST /notifications/:id/read; cada usuario solo las suyas.</step>
-      </steps>
-      <acceptance source="Jira HU-50">Contador de no leídas; se crea una notificación por campaña nueva elegible, recordatorio de Graduados e importación terminada; al leer, el contador baja.</acceptance>
-      <handoff>Avisar a Daniel (HU-43 la usa), Jorge (HU-39 la usa) y José (campana HU-50F). Los eventos se conectan cuando entren HU-43, HU-46 y HU-39.</handoff>
-    </task>
-    <task order="2" id="T3.2" story="HU-42" jira="NEXOEDU-54" points="8" branch="feat/54-campaign-eligibility" pr-title="feat(api): add campaign eligibility [NEXOEDU-54]" due="2026-12-30">
+    <task order="1" id="T3.2" story="HU-42" jira="NEXOEDU-54" points="8" branch="feat/54-campaign-eligibility" pr-title="feat(api): add campaign eligibility [NEXOEDU-54]" due="2026-12-30">
       <steps>
         <step>eligibility.rules.ts: isEligible(student, criteria, today) con edad en fecha de Bogotá; arreglos vacíos no filtran. Pruebas en tabla (sí/no por criterio).</step>
         <step>EligibilityRepository.listEligibleCampaigns(studentId): UNA consulta que une institucionales del colegio y distritales de public cuyo alcance incluye al colegio, activas por fechas, que cumplen criterios, con estado de inscripción. $queryRaw etiquetado; schema solo vía tenantSql(). Portar la lógica del CTE de la v1.</step>
@@ -26,7 +17,7 @@
       </steps>
       <acceptance source="Jira HU-42">Reglas de v1 adaptadas; una consulta para la lista; clasificación correcta en pruebas.</acceptance>
     </task>
-    <task order="3" id="T3.9" story="HU-47" jira="NEXOEDU-59" points="2" branch="feat/59-campaign-follow-up-api" pr-title="feat(api): add campaign follow-up metrics [NEXOEDU-59]" due="2026-12-31">
+    <task order="2" id="T3.9" story="HU-47" jira="NEXOEDU-59" points="2" branch="feat/59-campaign-follow-up-api" pr-title="feat(api): add campaign follow-up metrics [NEXOEDU-59]" due="2026-12-31">
       <steps>
         <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la fila de seguimiento en packages/shared/src/campaigns.ts y su fila en contratos.md §6.2. HU-47F (José) arranca contra eso con datos simulados.</step>
         <step>GET /campaigns/:origin/:id/follow-up → {eligible, enrolled, updated, missing, percentUpdated, students: PageResult} con filtro state=missing|enrolled|updated, usando countEligible y listEligibleStudentIds (T3.2). Institucional: colegio del admin. Distrital (SA): recorre los colegios del alcance con forSchema y suma.</step>
@@ -35,23 +26,15 @@
       <acceptance source="Jira HU-47">Conteos y porcentajes correctos; CSV descargable.</acceptance>
       <handoff>Avisar a José (vista de detalle HU-47F).</handoff>
     </task>
-    <task order="4" id="T3.4" story="HU-44" jira="NEXOEDU-56" points="3" branch="feat/56-my-campaigns-api" pr-title="feat(api): add student campaigns and enrollment [NEXOEDU-56]" due="2027-01-02">
+    <task order="3" id="T3.4" story="HU-44" jira="NEXOEDU-56" points="3" branch="feat/56-my-campaigns-api" pr-title="feat(api): add student campaigns and enrollment [NEXOEDU-56]" due="2027-01-02">
       <steps>
         <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la tarjeta de Mis campañas en packages/shared/src/campaigns.ts y su fila en contratos.md §6.2. HU-44F (José) arranca contra eso con datos simulados.</step>
         <step>GET /me/campaigns (ST) con listEligibleCampaigns. POST /me/campaigns/:origin/:id/enroll (re-verifica elegibilidad, idempotente, @SensitiveThrottle).</step>
-        <step>PUT /me/campaigns/:origin/:id/data: acepta SOLO fieldsToUpdate (documento, nacimiento y colegio jamás); transacción: update + recordChanges(..., 'STUDENT_CAMPAIGN') + data_updated_at = now() aunque no cambie nada + inscripción UPDATED; luego CampaignNotifier.onEnrollmentCompleted (HU-45, Daniel; firma en contratos.md §7).</step>
+        <step>PUT /me/campaigns/:origin/:id/data (recordChanges es de Oscar, T2.4; lo usas sin modificarlo): acepta SOLO fieldsToUpdate (documento, nacimiento y colegio jamás); transacción: update + recordChanges(..., 'STUDENT_CAMPAIGN') + data_updated_at = now() aunque no cambie nada + inscripción UPDATED; luego CampaignNotifier.onEnrollmentCompleted (HU-45, Daniel; firma en contratos.md §7).</step>
         <step>Aislamiento: campaña institucional de otro colegio o distrital fuera de alcance → 404.</step>
       </steps>
       <acceptance source="Jira HU-44">Los 3 criterios.</acceptance>
       <handoff>Avisar a José (pantalla HU-44F).</handoff>
-    </task>
-    <task order="5" id="T3.17" story="HU-32 (endpoint)" jira="NEXOEDU-44" points="2" branch="feat/44-history-endpoint" pr-title="feat(api): add student change history endpoint [NEXOEDU-44]" due="2027-01-02">
-      <steps>
-        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): ChangeHistoryItem en packages/shared/src/students.ts y su fila en contratos.md §6.2. HU-32F (José) arranca contra eso con datos simulados.</step>
-        <step>GET /students/:id/history (IA) paginado, más reciente primero, con nombre del autor (desde public.users). Sigue la HU que empezaste en S2 (T2.4).</step>
-      </steps>
-      <acceptance source="Jira HU-32">Cada cambio muestra campo, valor anterior, valor nuevo, autor y fecha, del más reciente al más antiguo.</acceptance>
-      <handoff>Avisar a José (pestaña Historial, HU-32F).</handoff>
     </task>
   </tasks>
   <do-not-touch>Campañas (CRUD) y correo de confirmación (Daniel); métricas y auditoría (Jorge); apps/web (las pantallas de tus HU son de José).</do-not-touch>

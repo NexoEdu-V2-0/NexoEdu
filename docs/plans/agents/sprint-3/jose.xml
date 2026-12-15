@@ -46,7 +46,7 @@
       <acceptance source="Jira HU-34">Graduar uno o varios marcados por graduarse; los que no cumplen se muestran con su motivo.</acceptance>
     </task>
     <task order="6" id="T3.17F" story="HU-32F" jira="NEXOEDU-363" points="1" branch="feat/363-student-history-tab" pr-title="feat(web): add student change history tab [NEXOEDU-363]" due="2027-01-03">
-      <depends-on>Contrato de T3.17 (Habith, lunes 28) y su endpoint (sábado 2); antes, datos simulados con TODO(T3.17).</depends-on>
+      <depends-on>Contrato de T3.17 (Oscar, lunes 28) y su endpoint (sábado 2); antes, datos simulados con TODO(T3.17).</depends-on>
       <steps>
         <step>Pestaña Historial en /admin/students/:id con el endpoint GET /api/students/:id/history, paginado.</step>
       </steps>
@@ -69,7 +69,7 @@
       <acceptance source="Jira HU-16">Cada fila muestra usuario, acción, colegio, fecha e IP (más rol y correlationId).</acceptance>
     </task>
     <task order="9" id="T3.12F" reassigned-from="Oscar" reassigned-on="2026-12-14" story="HU-50F" jira="NEXOEDU-371" points="1" branch="feat/371-notification-bell" pr-title="feat(web): add notification bell [NEXOEDU-371]" due="2026-12-31">
-      <depends-on>Contrato de T3.12 (Habith, lunes 28) y su back (martes 29); antes, datos simulados con TODO(T3.12).</depends-on>
+      <depends-on>Contrato de T3.12 (Oscar, lunes 28) y su back (martes 29); antes, datos simulados con TODO(T3.12).</depends-on>
       <steps><step>NotificationBell en la cabecera: contador (consulta cada 60 s), lista desplegable, marcar como leída.</step></steps>
       <acceptance source="Jira HU-50">Campana con no leídas; contador baja al leer.</acceptance>
     </task>

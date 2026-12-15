@@ -16,11 +16,11 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 |---|---|---|
 | Jorge | ADR 0015 en código, correo, validación de la carga | HU-77, HU-49, HU-37 |
 | Daniel | ADR 0008, Redis/BullMQ (HU-04, desde el 14 dic) y el back de activación, consentimiento, estudiantes (crear, listar, editar) y perfil | HU-04, HU-14, HU-31, HU-27, HU-28, HU-29, HU-30 (y el ADR 0008, parte de HU-38) |
-| Habith | Semáforo, plantilla, historial (toda la HU-32 es suya: base en S2, endpoint en S3), ADR de campañas, roles de BD e inserción todo o nada (HU-38, desde el 14 dic) | HU-33, HU-36, HU-32, HU-41, HU-73, HU-38 |
-| Oscar | Back de admins del colegio (HU-24, desde el 14 dic); prueba de punta a punta | HU-24 |
+| Habith | Semáforo, plantilla, ADR de campañas y roles de BD (HU-32 y HU-38 pasaron a Oscar la noche del 14 dic) | HU-33, HU-36, HU-41, HU-73 |
+| Oscar | Back de admins del colegio (HU-24), base del historial (toda la HU-32 es suya: base en S2, endpoint en S3) e inserción todo o nada (HU-38), desde el 14 dic; prueba de punta a punta | HU-24, HU-32, HU-38 |
 | José | **Todo el frontend del sprint** (desde el 14 dic): layout institucional, pantallas del admin del colegio (formulario, lista, detalle y edición de estudiantes, carga masiva), del estudiante (activación, consentimiento, perfil), de la política de datos del admin y de admins del colegio | HU-78, HU-27F, HU-28F, HU-29F, HU-40, HU-14F, HU-31F, HU-30F, HU-24F |
 
-> **Reparto S2-S4 del 14 dic (Habith):** todo el frontend pasa a José, incluidas las HU F que tenía Oscar. Para descargar a Daniel sin cortar sus cadenas, HU-24 (back) pasa a Oscar y HU-38 a Habith. Daniel se queda con la cadena de estudiantes (HU-27 → HU-28 → HU-29, mismo módulo) y con el consentimiento (HU-31, que sigue a HU-14). Dónde termina cada uno y desde dónde arranca el siguiente está en la sección [Traspasos](#traspasos-quién-entrega-qué-y-desde-dónde-arranca-el-siguiente).
+> **Reparto S2-S4 del 14 dic (Habith):** todo el frontend pasa a José, incluidas las HU F que tenía Oscar. Para descargar a Daniel sin cortar sus cadenas, HU-24 (back) pasa a Oscar y HU-38 a Habith. Esa misma noche Habith pasa a Oscar HU-38 y la HU-32 completa (base y endpoint) para tener tiempo de Scrum Master. Daniel se queda con la cadena de estudiantes (HU-27 → HU-28 → HU-29, mismo módulo) y con el consentimiento (HU-31, que sigue a HU-14). Dónde termina cada uno y desde dónde arranca el siguiente está en la sección [Traspasos](#traspasos-quién-entrega-qué-y-desde-dónde-arranca-el-siguiente).
 
 ## Tareas
 
@@ -61,7 +61,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
   7. Cuando entre Brevo, quitar de los logs de Render el enlace de activación con token (hoy sale por el adaptador de consola).
 - **Hecho cuando:** los 5 criterios de HU-49 se cumplen, un correo real llega desde Render y los logs de Render ya no muestran enlaces de activación con token.
 
-### T2.4 — Historial de cambios (base) (Habith) · subtareas de HU-32 adelantadas · NEXOEDU-44
+### T2.4 — Historial de cambios (base) (Oscar; era de Habith) · subtareas de HU-32 adelantadas · NEXOEDU-44
 
 - **Lunes 21 a martes 22.** Bloquea T2.9 (edición).
 - **Cómo:** migración tenant `data_change_history` creada con `pnpm --filter api db:migrate:tenant:new data_change_history` (HU-77 le pone la fecha al nombre y el bloque `DO`; `contratos.md §3.3`). Función pura `diffStudent(before, after, fields)` en `src/modules/students/student-history.rules.ts` que devuelve `[{ field, oldValue, newValue }]` solo para campos que cambiaron (normaliza fechas a `YYYY-MM-DD` y `null` vs vacío). `StudentHistoryService.recordChanges(tx, studentId, before, after, source)` inserta las filas y actualiza `students.data_updated_at`. Pruebas unitarias de `diffStudent` (sin cambios, un cambio, fechas, nulos).
@@ -122,7 +122,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.9 — HU-29 Editar datos académicos (back) (Daniel) · NEXOEDU-41 · 1 pt
 
-- **Depende de:** T2.4 (Habith, martes 22). **Primera subtarea, publicar el contrato (lun 21):** `UpdateStudentAcademicRequest` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-29F arranca contra eso.
+- **Depende de:** T2.4 (Oscar, martes 22). **Primera subtarea, publicar el contrato (lun 21):** `UpdateStudentAcademicRequest` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-29F arranca contra eso.
 - **Back (Daniel):** `PATCH /students/:id` con `UpdateStudentAcademicDto` (`gradeCode`, `status`, `groupName`, `readyToGraduate`). El DTO **no** tiene campo de colegio; si alguien lo manda, `forbidNonWhitelisted` responde 400. En una transacción: actualiza y llama `recordChanges(…, 'ADMIN_EDIT')`. Auditoría `STUDENT_UPDATED`.
 
 ### T2.9F — HU-29F Detalle y edición de estudiante (José) · NEXOEDU-354 · 1 pt
@@ -169,13 +169,13 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
   7. Pruebas unitarias de cada regla y e2e con archivos de ejemplo en `test/fixtures/imports/` (válido, con errores, duplicados internos, documento existente, demasiadas filas, archivo falso con extensión `.xlsx`).
 - **Hecho cuando:** los 5 criterios de HU-37 se cumplen.
 
-### T2.14 — HU-38 Inserción todo o nada (Habith; era de Daniel) · NEXOEDU-50 · 5 pts
+### T2.14 — HU-38 Inserción todo o nada (Oscar; era de Daniel y luego de Habith) · NEXOEDU-50 · 5 pts
 
 - **Arranca desde** el lote `VALID` que deja Jorge en HU-37 (ver [Traspasos](#traspasos-quién-entrega-qué-y-desde-dónde-arranca-el-siguiente), punto 2). **Depende de:** T2.1, T2.13, T2.3. **Cómo:** `POST /imports/:id/confirm` (IA): exige lote `VALID` del mismo colegio; pasa a `IMPORTING`; en **una** transacción (ADR 0008) vuelve a verificar documentos y correos y hace **upsert por documento** (ADR 0014): las filas nuevas crean identidad con `createManyStudentIdentities` y estudiante con `createMany`; las de documentos que ya están en el colegio actualizan al estudiante y dejan cada campo cambiado en `data_change_history` con `source = IMPORT` y el valor anterior. Los estudiantes que no vienen en el archivo no se tocan; si algo falla, todo se revierte y el lote queda `FAILED` con un mensaje claro. Si sale bien: `IMPORTED`, `imported_count`, borra `import_rows`, emite tokens y encola las invitaciones (respetan el límite diario), audita `IMPORT_CONFIRMED`. `ImportBatchSummary.invitationsPending` dice cuántas salen otro día. e2e: confirmar dos veces no duplica; un documento que aparece entre validar y confirmar revierte todo.
 
 ### T2.15 — HU-40 Pantalla de carga masiva (José) · NEXOEDU-52 · 3 pts
 
-- **Depende de:** T2.13 y T2.14 (Jorge y Habith); antes, datos simulados con `ImportBatchSummary`.
+- **Depende de:** T2.13 y T2.14 (Jorge y Oscar); antes, datos simulados con `ImportBatchSummary`.
 - **Cómo:** `/admin/imports`: pasos "1. Descarga la plantilla · 2. Sube tu archivo · 3. Revisa · 4. Confirma". Zona para soltar el archivo (valida tamaño en el navegador también), tabla de errores (fila, columna, mensaje) con paginación en cliente, botón "Descargar errores" (`errors.csv`), botón "Confirmar importación" solo si `VALID` con un `Dialog` de confirmación que muestra una advertencia fija (ADR 0014): la carga sobrescribe los datos de los estudiantes que ya existen, incluso los que ellos actualizaron en campañas, aviso de invitaciones pendientes, historial de cargas debajo.
 
 ### T2.16 — HU-24 Gestión de admins del colegio (back) (Oscar; era de Daniel) · NEXOEDU-36 · 2 pts
@@ -217,13 +217,13 @@ Cada back entra antes o el mismo día que su pantalla. El lunes 21 se mergean lo
 
 | Día | Habith | Jorge | Oscar | José | Daniel |
 |---|---|---|---|---|---|
-| Lun 21 | HU-33 · HU-36 · base HU-32 (trabajo) | **HU-77 (PR temprano, bloquea toda migración tenant)** · contrato de HU-37 · HU-49 | Contrato de HU-24 (PR) · HU-24 back | HU-14F y HU-31F (con datos simulados) · HU-27F | **ADR 0008 (PR mañana)** · contratos de HU-31, 27, 28 y 29 (PR) |
-| Mar 22 | Base HU-32 (PR) · HU-36 (PR) · revisión ADR 0007 | HU-49 (PR) · HU-37 | HU-24 back | HU-14F · HU-31F · HU-27F | HU-31 back · HU-27 back |
+| Lun 21 | HU-33 · HU-36 | **HU-77 (PR temprano, bloquea toda migración tenant)** · contrato de HU-37 · HU-49 | Contrato de HU-24 (PR) · base HU-32 · HU-24 back | HU-14F y HU-31F (con datos simulados) · HU-27F | **ADR 0008 (PR mañana)** · contratos de HU-31, 27, 28 y 29 (PR) |
+| Mar 22 | HU-36 (PR) · revisión ADR 0007 | HU-49 (PR) · HU-37 | Base HU-32 (PR) · HU-24 back | HU-14F · HU-31F · HU-27F | HU-31 back · HU-27 back |
 | Mié 23 | HU-41 (PR) · HU-73 | HU-37 | HU-24 back | HU-14F (PR) · HU-31F (PR) · HU-27F (PR) | HU-31 back (PR) · HU-27 back (PR) |
-| Jue 24 (festivo, sin PR) | HU-73 · HU-38 (contra un lote `VALID` armado a mano) | HU-37 | HU-24 back | HU-28F · HU-29F · HU-30F | HU-28 y HU-29 back |
-| Vie 25 (festivo, sin PR) | HU-38 | HU-37 | HU-24 back | HU-28F · HU-29F · HU-24F | HU-28 y HU-29 back |
-| Sáb 26 | HU-73 (PR) · HU-38 | HU-37 (PR) | HU-24 back (PR, en la mañana) | HU-28F, HU-29F, HU-30F y HU-24F (PR) · HU-40 | HU-28 y HU-29 back (PR, en la mañana) |
-| Dom 27 | HU-38 (PR) · review + retro + release | Correcciones | Prueba de punta a punta | HU-40 (PR) | Correcciones |
+| Jue 24 (festivo, sin PR) | HU-73 | HU-37 | HU-24 back · HU-38 (contra un lote `VALID` armado a mano) | HU-28F · HU-29F · HU-30F | HU-28 y HU-29 back |
+| Vie 25 (festivo, sin PR) | HU-73 | HU-37 | HU-24 back · HU-38 | HU-28F · HU-29F · HU-24F | HU-28 y HU-29 back |
+| Sáb 26 | HU-73 (PR) | HU-37 (PR) | HU-24 back (PR, en la mañana) · HU-38 | HU-28F, HU-29F, HU-30F y HU-24F (PR) · HU-40 | HU-28 y HU-29 back (PR, en la mañana) |
+| Dom 27 | Review + retro + release | Correcciones | HU-38 (PR) · prueba de punta a punta | HU-40 (PR) | Correcciones |
 
 Orden de merge: **T2.19 (antes del lunes 21) → T2.0 → T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.10 → T2.5F → T2.6 → T2.17 → T2.6F → T2.7 → T2.7F → T2.8 → T2.9 → T2.16 → T2.10F → T2.16F → T2.8F → T2.9F → T2.13 → T2.18 → T2.14 → T2.15.**
 
@@ -234,7 +234,8 @@ Cada HU tiene un solo dueño, pero estas usan o modifican código de otra person
 | HU | Dueño | Toca código de | Cómo se maneja |
 |---|---|---|---|
 | HU-73 Roles de BD | Habith | El provisioning de Jorge (`grantRuntimeAccess`) | Habith lo hace y Jorge revisa el PR. |
-| HU-38 Todo o nada | Habith | Las reglas y el staging de HU-37 (Jorge) y la escritura de identidad de Daniel (`PublicIdentityWriter`, `StudentIdentityService`) | Solo usa sus servicios exportados. Se respeta el orden de merge; si HU-37 se atrasa, HU-38 se prueba con un lote `VALID` armado a mano. |
+| HU-38 Todo o nada | Oscar | Las reglas y el staging de HU-37 (Jorge) y la escritura de identidad de Daniel (`PublicIdentityWriter`, `StudentIdentityService`) | Solo usa sus servicios exportados. Se respeta el orden de merge; si HU-37 se atrasa, HU-38 se prueba con un lote `VALID` armado a mano. |
+| HU-32 base (T2.4) | Oscar | El módulo `students` de Daniel | Agrega `student-history.rules.ts` y `StudentHistoryService` sin cambiar lo de Daniel y lo exporta; Daniel revisa el PR. |
 | HU-24 Admins del colegio | Oscar | El módulo `tenants` (Jorge y Daniel, S1) y `OneTimeTokenService` (Daniel) | Agrega endpoints sin cambiar los existentes; Daniel revisa el PR. |
 | HU-78 Layout institucional | José | El layout de HU-59 (Oscar, S1) | Oscar revisa el PR. Desde que entre, el layout es de José; las demás pantallas solo agregan entradas en `nav-items.ts`. |
 
@@ -242,13 +243,14 @@ Cada HU tiene un solo dueño, pero estas usan o modifican código de otra person
 
 Esta sección manda cuando una HU arranca sobre el trabajo de otra persona. Cada punto dice **qué entrega quién**, **cuándo** y **desde dónde arranca el siguiente, con qué reglas**. La regla general está en `AGENTS.md §3.7`.
 
-1. **HU-27 (Daniel) → HU-37 (Jorge) y HU-38 (Habith).** Daniel entrega `StudentIdentityService` (`isDocumentTaken`, `findTakenDocuments`, `isEmailTaken`, `findTakenEmails`) exportado por el módulo `students`, mergeado el **miércoles 23**. Jorge y Habith lo llaman sin modificarlo; si necesitan otro método, se lo piden a Daniel.
-2. **HU-37 (Jorge) → HU-38 (Habith).** Jorge entrega, el **sábado 26**, un lote en `import_batches` con estado `VALID` y sus filas normalizadas en `import_rows`. Las de documentos que ya existen en el colegio vienen marcadas como actualización (ADR 0014). Habith arranca en `POST /imports/:id/confirm` y no vuelve a leer el archivo ni a correr `validateRow`. Escribe con `PublicIdentityWriter.createManyStudentIdentities` (Daniel, ya en `develop`) y `recordChanges` (su T2.4) dentro de **una** transacción (ADR 0008). No cambia `readers/` ni `import.rules.ts`. Si HU-37 se atrasa, prueba con un lote `VALID` armado a mano en la e2e.
-3. **HU-37 y HU-38 → HU-40 (José).** José arranca el lunes 21 contra `ImportBatchSummary` e `ImportRowError` (contrato de Jorge) con datos simulados. Cambia a las llamadas reales cuando entran `GET /imports*` (Jorge, sábado 26) y `POST /imports/:id/confirm` (Habith, domingo 27).
-4. **HU-38 (Habith, S2) → HU-39 (Jorge, S3).** Habith deja la confirmación en un método del servicio de imports que recibe el id del lote, sin lógica en el controller. Jorge lo mueve a un worker de BullMQ en S3 sin reescribirlo.
+1. **HU-27 (Daniel) → HU-37 (Jorge) y HU-38 (Oscar).** Daniel entrega `StudentIdentityService` (`isDocumentTaken`, `findTakenDocuments`, `isEmailTaken`, `findTakenEmails`) exportado por el módulo `students`, mergeado el **miércoles 23**. Jorge y Oscar lo llaman sin modificarlo; si necesitan otro método, se lo piden a Daniel.
+2. **HU-37 (Jorge) → HU-38 (Oscar).** Jorge entrega, el **sábado 26**, un lote en `import_batches` con estado `VALID` y sus filas normalizadas en `import_rows`. Las de documentos que ya existen en el colegio vienen marcadas como actualización (ADR 0014). Oscar arranca en `POST /imports/:id/confirm` y no vuelve a leer el archivo ni a correr `validateRow`. Escribe con `PublicIdentityWriter.createManyStudentIdentities` (Daniel, ya en `develop`) y `recordChanges` (su T2.4) dentro de **una** transacción (ADR 0008). No cambia `readers/` ni `import.rules.ts`. Si HU-37 se atrasa, prueba con un lote `VALID` armado a mano en la e2e.
+3. **HU-37 y HU-38 → HU-40 (José).** José arranca el lunes 21 contra `ImportBatchSummary` e `ImportRowError` (contrato de Jorge) con datos simulados. Cambia a las llamadas reales cuando entran `GET /imports*` (Jorge, sábado 26) y `POST /imports/:id/confirm` (Oscar, domingo 27).
+4. **HU-38 (Oscar, S2) → HU-39 (Jorge, S3).** Oscar deja la confirmación en un método del servicio de imports que recibe el id del lote, sin lógica en el controller. Jorge lo mueve a un worker de BullMQ en S3 sin reescribirlo.
 5. **HU-14 (Daniel, hecha) → HU-24 (Oscar).** Oscar usa `OneTimeTokenService.issue` y el envío de invitación tal como quedaron en el #107 para invitar y reenviar a los admins. Trabaja solo en el módulo `tenants` y Daniel revisa su PR.
 6. **Contratos → pantallas de José.** Cada dueño de back publica su contrato el lunes 21: Daniel (HU-31, 27, 28, 29), Oscar (HU-24) y Jorge (HU-37). José arranca contra eso con datos simulados y `// TODO(T2.x)`. Cuando entra el back, el dueño le avisa y José cambia a la llamada real. Si el back necesita cambiar el contrato, el dueño del back actualiza el tipo en `@nexoedu/shared` y la fila de `contratos.md` en el mismo PR.
 7. **HU-31 (Daniel) → HU-31F (José).** José hace también la pantalla del admin para la política (`/admin/consent-policy`, `PUT /consents/policy`). Si el back cambia el texto base o el tipo de la política, Daniel avisa a José.
+8. **HU-32 base (Oscar, era de Habith) → HU-29 (Daniel), HU-38 (Oscar) y HU-44 (Habith, S3).** Oscar entrega `StudentHistoryService.recordChanges` exportado y mergeado el **martes 22**, con `diffStudent` en `student-history.rules.ts`. Quien lo usa lo llama dentro de su propia transacción y no lo modifica; si necesita otra fuente (`source`), se la pide a Oscar.
 
 ## Prueba de punta a punta del sprint (domingo 27, en Vercel + Render + Brevo)
 
@@ -277,6 +279,6 @@ Esta sección manda cuando una HU arranca sobre el trabajo de otra persona. Cada
 | Archivos de Excel grandes congelan la API | El límite de filas y tamaño lo evita; S3 (HU-39) mueve el proceso a la cola. |
 | Transacción grande en Supabase (5.000 filas) | `createMany` en bloques de 500 dentro de la misma transacción; medir con 5.000 filas el sábado. |
 | José queda con todo el frontend: 15 puntos en el sprint (Habith lo aceptó el 14 dic). | Orden si se atrasa: primero HU-14F y HU-31F (bloquean al estudiante), luego HU-27F, HU-28F, HU-29F y HU-40, y al final HU-30F y HU-24F. José avisa el miércoles 23 si no llega. |
-| Daniel sigue con la cadena de estudiantes (HU-27, 28 y 29 sobre el mismo módulo) y HU-31. | Ya se le quitaron HU-24 (Oscar) y HU-38 (Habith). Si aun así se atrasa, se avisa a Habith el miércoles 23. |
+| Daniel sigue con la cadena de estudiantes (HU-27, 28 y 29 sobre el mismo módulo) y HU-31. | Ya se le quitaron HU-24 y HU-38 (las dos con Oscar). Si aun así se atrasa, se avisa a Habith el miércoles 23. |
 | HU-77 (ADR 0015 en código) es el cuello de botella del sprint. | Si el lunes 21 no está el chequeo del `DO`, se retrasan cuatro HU de tres personas (HU-31, HU-32, HU-37 y los índices de HU-28). Jorge la hace primero y nadie mergea migraciones tenant antes. |
-| La cadena más larga es la de la carga masiva: HU-27 (Daniel) → HU-37 (Jorge) → HU-38 (Habith) → HU-40 (José). | Respetar el orden de merge y los puntos de entrega de la sección Traspasos. |
+| La cadena más larga es la de la carga masiva: HU-27 (Daniel) → HU-37 (Jorge) → HU-38 (Oscar) → HU-40 (José). | Respetar el orden de merge y los puntos de entrega de la sección Traspasos. |

@@ -25,7 +25,7 @@
         <step>Worker caído → FAILED; POST /imports/:id/retry reencola. Sin Redis: en línea como en S2 (mismo código). Al terminar, notificación al admin (T3.12).</step>
       </steps>
       <acceptance source="Jira HU-39">Proceso en worker con progreso; fallo marcado y reintentable.</acceptance>
-      <handoff>Avisar a José (barra de progreso HU-39F). Usa NotificationsService de Habith (T3.12).</handoff>
+      <handoff>Avisar a José (barra de progreso HU-39F). Usa NotificationsService de Oscar (T3.12).</handoff>
     </task>
     <task order="3" id="T3.19" story="HU-76" jira="NEXOEDU-343" points="3" branch="feat/343-campaign-image-storage" pr-title="feat(api): add campaign image storage [NEXOEDU-343]" due="2027-01-02">
       <read-first><file>docs/decisions/0012-almacenamiento-de-archivos.md</file></read-first>
