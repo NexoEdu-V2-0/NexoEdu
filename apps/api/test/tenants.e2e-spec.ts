@@ -12,6 +12,7 @@ import { loadConfig } from '../src/config/env';
 import { hashToken } from '../src/core/auth/one-time-token.service';
 import { TokenService } from '../src/core/auth/token.service';
 import { CorePrismaService } from '../src/core/prisma/core-prisma.service';
+import { latestTenantMigration } from '../src/tenant-platform/migrations/tenant-migrator';
 import { ProvisioningRepository } from '../src/tenant-platform/provisioning/provisioning.repository';
 import { PROVISIONING_ERROR_MESSAGES } from '../src/tenant-platform/provisioning/provisioning.rules';
 import { latestTenantMigration } from '../src/tenant-platform/migrations/tenant-migrator';
@@ -141,7 +142,12 @@ describe('POST /tenants: alta completa', () => {
     expect(tenant.schemaName).toMatch(/^tenant_[0-9a-f]{12}$/);
     expect(tenant.schemaVersion).toBe(latestTenantMigration());
     expect(await tablesOf(tenant.schemaName)).toEqual(
-      expect.arrayContaining(['students', '_prisma_migrations']),
+      expect.arrayContaining([
+        'students',
+        'consent_policies',
+        'consent_records',
+        '_prisma_migrations',
+      ]),
     );
 
     // Admin con el correo normalizado, sin contraseña y pendiente de activar.

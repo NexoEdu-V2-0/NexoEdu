@@ -70,7 +70,47 @@ model Student {
   updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
   changes          DataChangeHistory[]
 
+  consentRecords ConsentRecord[]
+
   @@map("students")
+}
+
+enum ConsentGivenBy {
+  STUDENT
+  GUARDIAN
+}
+
+/// Versiones de la política publicadas por el colegio.
+model ConsentPolicy {
+  version           String          @id @db.VarChar
+  content           String
+  publishedAt       DateTime        @default(now()) @map("published_at") @db.Timestamptz(3)
+  publishedByUserId String?         @map("published_by_user_id") @db.Uuid
+  isCurrent         Boolean         @map("is_current")
+  records           ConsentRecord[]
+
+  @@map("consent_policies")
+}
+
+/// Constancia de aceptación. Cada registro conserva la versión aceptada.
+model ConsentRecord {
+  id                     String         @id @default(uuid()) @db.Uuid
+  studentId              String         @map("student_id") @db.Uuid
+  userId                 String         @map("user_id") @db.Uuid
+  policyVersion          String         @map("policy_version") @db.VarChar
+  givenBy                ConsentGivenBy @map("given_by")
+  guardianFullName       String?        @map("guardian_full_name")
+  guardianDocumentType   String?        @map("guardian_document_type")
+  guardianDocumentNumber String?        @map("guardian_document_number")
+  guardianRelationship   String?        @map("guardian_relationship")
+  ip                     String?        @db.Inet
+  userAgent              String?        @map("user_agent")
+  acceptedAt             DateTime       @default(now()) @map("accepted_at") @db.Timestamptz(3)
+  student                Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  policy                 ConsentPolicy  @relation(fields: [policyVersion], references: [version], onDelete: Restrict)
+
+  @@index([studentId, userId, policyVersion])
+  @@map("consent_records")
 }
 
 /// Quién o qué provocó el cambio (espejo de ChangeSource en @nexoedu/shared).
