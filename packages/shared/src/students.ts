@@ -28,6 +28,26 @@ export interface FieldChange {
   newValue: string | null;
 }
 
+/** Datos que envía el administrador para crear un estudiante en su colegio. */
+export interface CreateStudentRequest {
+  documentTypeCode: string;
+  documentNumber: string;
+  firstNames: string;
+  lastNames: string;
+  /** Fecha de nacimiento en formato YYYY-MM-DD. */
+  birthDate: string;
+  genderCode: string;
+  email: string;
+  phone?: string | null;
+  address?: string | null;
+  localityId: number;
+  neighborhoodId: number;
+  gradeCode: string;
+  groupName?: string | null;
+  /** Solo se puede marcar en grado 11. Por defecto es false. */
+  readyToGraduate?: boolean;
+}
+
 /** Datos personales, de contacto y académicos publicados en el detalle del estudiante. */
 export interface StudentDetail {
   id: string;
