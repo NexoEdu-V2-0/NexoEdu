@@ -445,7 +445,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-37 | `GET /imports` con `PageQuery` | IA, T | → `PageResult<ImportBatchSummary>` (más reciente primero) |
 | S2 · HU-37 | `GET /imports/:id` | IA, T | → `ImportBatchDetail` (404 si no es del colegio) |
 | S2 · HU-37 | `GET /imports/:id/errors.csv` | IA, T | → CSV con encabezados `IMPORT_ERRORS_CSV_HEADERS`, celdas escapadas con `csvEscape` |
-| S2 · HU-38 | `POST /imports/:id/confirm` | IA, T | → `ImportBatchSummary` (IMPORTED). Desde S3 · HU-39 encola `imports:confirm` y el lote avanza en `progress` |
+| S2 · HU-38 | `POST /imports/:id/confirm` | IA, T | → `ImportBatchSummary` (IMPORTED). Upsert por documento (ADR 0014). Decidido por Habith (15 dic): una fila `UPDATE` cuyos datos son iguales a los del estudiante (según `diffStudent`, o `IS DISTINCT FROM` si se hace en SQL) **no se toca**: no se hace `UPDATE` de `students` (ni cambia `updated_at`), no se escribe historial y no se mueve `data_updated_at`. Solo se actualizan y registran las filas con cambios reales, así la trazabilidad dice cuándo cambió de verdad un dato. Desde S3 · HU-39 encola `imports:confirm` y el lote avanza en `progress` |
 | S3 · HU-39 | `POST /imports/:id/retry` | IA, T | → 202 `ImportBatchSummary`. Solo para lotes en `FAILED` (el worker cayó a mitad): los vuelve a encolar |
 | S3 · HU-32 | `GET /students/:id/history` | IA, T | → `PageResult<ChangeHistoryItem>` |
 | S3 · HU-34 | `POST /students/graduate` | IA, T | `{studentIds: string[]}` → `{ graduated: number, skipped: { studentId: string, reason: string }[] }`. Solo pasan los de grado 11 con `readyToGraduate`; los demás vuelven en `skipped` con el motivo |
