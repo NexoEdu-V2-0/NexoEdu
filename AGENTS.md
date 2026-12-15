@@ -32,7 +32,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 | `docs/plans/sprint-N.md` | Tareas del sprint (T<sprint>.<n>), dependencias, día a día, **orden de merge** y criterio de salida. |
 | [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
 | [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
-| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0007, 0009 y 0011 a 0015). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
+| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0009 y 0011 a 0015). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, PR y definición de terminado. |
 | [`docs/deploy.md`](docs/deploy.md) | Cómo se despliega (Vercel, Render, Supabase) y por qué hay dos URLs de base de datos. |
 
@@ -141,7 +141,7 @@ Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supab
 - Web y API en **Docker** (un `Dockerfile` por app). La web es el `dist` de Vite servido por nginx, que además hace de proxy de `/api/`. Tiene que funcionar igual en `docker compose up`, en Vercel + Render + Supabase y en los servidores de la Alcaldía.
 - **Configuración solo por variables de entorno.** En la API se leen **únicamente** en `apps/api/src/config/env.ts`; en la web, el navegador no lee variables: `API_URL` solo la usan `vite.config.ts` (desarrollo) y la plantilla de nginx del contenedor (se resuelve con `envsubst` al arrancar). Si algún día hace falta una variable pública, va como `VITE_*` y se lee solo en `src/config/env.ts`; nunca secretos, porque terminan en el navegador. Toda variable nueva va, en el mismo PR, en el `.env.example` de la app, en `render.yaml` (si aplica) y en la tabla de `contratos.md §9`.
 - **PostgreSQL estándar.** Permitido: `plpgsql` para triggers, `gen_random_uuid()`, arreglos, `jsonb`. Prohibido: extensiones que no traiga Postgres y cualquier función o API de un proveedor.
-- **Migraciones con el CLI de Prisma**, como paso aparte del despliegue. **La API nunca migra al arrancar.** Orden en cada despliegue: migrar Core → seed → migrar tenants → desplegar la API.
+- **Migraciones con el CLI de Prisma**, como paso aparte del despliegue. **La API nunca migra al arrancar.** Orden en cada despliegue: migrar Core → seed → migrar tenants → `roles.sql` (ADR 0009, con `psql`) → desplegar la API.
 - Dos URLs de base de datos: `DATABASE_URL` (pooler de transacciones, la usa la API) y `DIRECT_URL` (pooler de sesión, la usan migraciones y provisioning). En un Postgres propio pueden ser la misma.
 - Todo PR que agregue infraestructura (Redis, cron, colas, archivos) debe funcionar en `docker compose up` **y** explicar en el PR cómo se configura en Render.
 
@@ -241,7 +241,7 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 - `.github/rulesets/`, `.github/CODEOWNERS` y la configuración de ramas protegidas.
 - `.claude/settings.json` (apaga la atribución de Claude Code) y el workflow `.github/workflows/no-ai-marks.yml`.
 - Migraciones ya mergeadas.
-- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0008 y 0010 están reservados y 0005 a 0007, 0009 y 0011 a 0015 ya se usaron; mira `contratos.md §11`).
+- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0010 está reservado y 0005 a 0009 y 0011 a 0015 ya se usaron; mira `contratos.md §11`).
 - Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `src/router.tsx` de la web, el `index.ts` de shared o `contratos.md`.
 - Versiones de dependencias existentes, salvo que la tarea lo pida.
 

@@ -18,7 +18,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 | Daniel | ADR 0008, inserción todo o nada, Redis/BullMQ (HU-04, desde el 14 dic) y el back de activación, consentimiento, estudiantes (crear, listar, editar), perfil y admins del colegio | HU-38, HU-04, HU-14, HU-31, HU-27, HU-28, HU-29, HU-30, HU-24 |
 | Habith | Semáforo, plantilla, historial (toda la HU-32 es suya: base en S2, endpoint en S3), ADR de campañas, roles de BD | HU-33, HU-36, HU-32, HU-41, HU-73 |
 | Oscar | Pantallas del recorrido del estudiante (activación, consentimiento, perfil) y de admins del colegio; prueba de punta a punta | HU-14F, HU-31F, HU-30F, HU-24F |
-| José | Pantallas del admin del colegio: formulario, lista, detalle y edición de estudiantes, carga masiva | HU-27F, HU-28F, HU-29F, HU-40 |
+| José | Rediseño institucional del layout (HU-78, desde el 14 dic) y pantallas del admin del colegio: formulario, lista, detalle y edición de estudiantes, carga masiva | HU-78, HU-27F, HU-28F, HU-29F, HU-40 |
 
 ## Tareas
 
@@ -30,12 +30,16 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.1 — ADR 0008: transacción entre `public` y el colegio (Daniel) · parte de HU-38 · NEXOEDU-50
 
+- **Estado (14 dic): hecha.** ADR 0008 en el #105, aceptado por Habith el 14 dic. `PublicIdentityWriter` ya está en `develop`, con la prueba e2e que confirma que si falla el insert del colegio no queda nada en `public`.
+
 - **Lunes 21 por la mañana, antes de escribir HU-27.** Decide cómo crear a la vez `public.users`, `tenant_memberships`, `student_profiles` y `tenant.students` sin quedar a medias.
 - **Recomendación:** una sola transacción con el cliente del colegio (`forCurrentTenant().$transaction`), escribiendo las tres tablas de `public` con `$executeRaw` y plantilla etiquetada (`INSERT INTO public.users …`). Es la misma conexión, así que es atómica de verdad. Encapsularlo en `src/modules/students/public-identity.writer.ts` con JSDoc que explique por qué hay SQL a mano. Alternativa descartada: compensación (puede dejar basura si el proceso muere a mitad).
 - **ADR 0014:** la carga masiva usa staging (`import_rows`), validación completa y **upsert por documento**. El ADR 0008 diseña la transacción sobre esa base.
 - **Contrato:** `PublicIdentityWriter.createStudentIdentity(tx, input): Promise<{ userId: string }>` y `createManyStudentIdentities(tx, inputs[])` que usan HU-27 y HU-38.
 
 ### T2.2 — HU-04 Redis para trabajos en segundo plano (Daniel) · NEXOEDU-16 · 2 pts
+
+- **Estado (14 dic): hecha.** Mergeada en el #108 (`QueueModule`, `QueueService.isEnabled()`, Redis en Compose y `REDIS_URL` en `render.yaml`).
 
 - **Cambio de dueño (14 dic, Habith):** la hizo Daniel en el PR #108, así que la historia y sus subtareas (NEXOEDU-94, 95 y 96) pasan a su nombre. Jorge sigue con HU-49, que se monta sobre este `QueueModule`.
 
@@ -62,6 +66,8 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 - **Contrato:** cualquier código que modifique un estudiante (edición, campañas, perfil) llama `recordChanges` dentro de la misma transacción. La pantalla del historial y su endpoint quedan para S3.
 
 ### T2.5 — HU-14 Activación de cuenta por correo (back) (Daniel) · NEXOEDU-26 · 3 pts
+
+- **Estado (14 dic): back hecho.** Contrato en el #106 y back en el #107. Pendiente menor para Daniel: `POST /students/:id/resend-invitation` no revisa que la cuenta siga en `PENDING_ACTIVATION`; el JSDoc y Swagger prometen 410 y hoy reenvía igual (el enlace no sirve, pero sale un correo de más). Va con una prueba.
 
 - **Depende de:** T2.3 (correo; la interfaz `MailService` ya existe), `OneTimeTokenService` (S1). **Bloquea:** el flujo completo del estudiante y del admin.
 - **Primera subtarea, publicar el contrato (lun 21):** tipos de la respuesta de `GET /auth/activation/:token` (`{ email, requiresGuardianConsent }`) y de `POST /auth/activate` en `@nexoedu/shared/auth.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-14F arranca contra eso.
@@ -133,9 +139,13 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.11 — HU-33 Semáforo de vigencia (Habith) · NEXOEDU-45 · 2 pts
 
+- **Estado (14 dic): en curso.** La función pura `getFreshnessLight` y sus constantes ya entraron en el #98. Falta exponer `freshness` en `StudentListItem` y `StudentDetail`, que llegan con HU-28 y HU-30.
+
 - **Lunes 21 (lo usan T2.8 y T2.10).** `packages/shared/src/freshness.ts`: `getFreshnessLight(lastUpdate, today)` con días calculados en fechas de Bogotá; constantes `FRESHNESS_GREEN_MAX_DAYS = 90`, `FRESHNESS_YELLOW_MAX_DAYS = 180`. Pruebas en los bordes (90, 91, 180, 181, `null`). Exponer `freshness` en `StudentListItem` y `StudentDetail`. El `FreshnessChip` de S0 recibe el valor.
 
 ### T2.12 — HU-36 Plantilla oficial Excel/CSV (Habith) · NEXOEDU-48 · 2 pts
+
+- **Estado (14 dic): hecha.** Contrato de columnas en el #99 y `GET /imports/template` en el #100.
 
 - **Lunes 21 a martes 22.** Bloquea T2.13 y T2.15.
 - **Cómo:** contrato de columnas en `packages/shared/src/imports.ts`: `IMPORT_COLUMNS = [{ key: 'documentType', header: 'tipo_documento', required: true, example: 'TI' }, …]` con: `tipo_documento`, `numero_documento`, `nombres`, `apellidos`, `fecha_nacimiento` (`AAAA-MM-DD`), `genero`, `correo`, `telefono`, `direccion`, `localidad`, `barrio`, `grado`, `grupo`, `por_graduarse` (`SI`/`NO`). Generador con `exceljs` en `src/modules/imports/template.builder.ts`: hoja "Estudiantes" con encabezados fijos y validación de datos (listas desplegables desde los catálogos, que viven en una hoja oculta "Listas"), hoja "Instrucciones" con la descripción de cada columna. `GET /imports/template?format=xlsx|csv`. Documentar columnas en `docs/imports.md`.
@@ -175,12 +185,24 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.17 — HU-41 Modelo de campañas distritales e institucionales (Habith) · NEXOEDU-53 · 3 pts
 
+- **Estado (13 dic): hecha.** ADR 0007 aceptado (#101 y #102).
+
 - **Lunes 21 a miércoles 23.** Bloquea S3 completo.
 - **Cómo:** ADR `0007-campanas.md` partiendo de `contratos.md §3.4`: institucionales en el schema del colegio, distritales en `public.district_campaigns` con alcance, inscripciones siempre en el colegio del estudiante (`campaign_enrollments` con `campaign_origin`), criterios estructurados, campaña Graduados como `is_system_campaign` con `system_key='GRADUATES'`, cómo se consolidan las distritales (por métricas, S3). Revisar con Daniel y Jorge el martes 22. Actualizar `contratos.md` si algo cambia.
 
 ### T2.18 — HU-73 Roles de base de datos con mínimo privilegio (Habith) · NEXOEDU-312 · 3 pts
 
+- **Estado (14 dic): hecha.** `roles.sql`, `grantRuntimeAccess` y las e2e en el #103; ADR 0009, `deploy.md` y el paso del workflow en el #104. Habith confirmó el 14 dic que el secreto `RUNTIME_DB_PASSWORD` está en GitHub y que `DATABASE_URL` de Render ya usa `nexoedu_runtime`.
+
 - **Cómo:** `apps/api/prisma/sql/roles.sql` parametrizado con variables de `psql` (`:runtime_password`, `:migrator_role`), solo SQL estándar: `nexoedu_runtime` (CONNECT, USAGE y CRUD en `public` y en cada `tenant_*`, sin DDL; solo `INSERT, SELECT` en `audit_logs` y `consent_records`), `nexoedu_backup` (solo lectura para `pg_dump`). El migrador es `postgres` en Supabase y `nexoedu_migrator` (dueño de los schemas) en la Alcaldía. `ALTER DEFAULT PRIVILEGES FOR ROLE <migrador>` para tablas nuevas. El provisioning (código de Jorge; Habith lo hace y Jorge revisa el PR) agrega el paso `grantRuntimeAccess` (`GRANT USAGE ON SCHEMA "<schema>" TO nexoedu_runtime`), y el script tiene un bloque que lo aplica a los colegios existentes. Pruebas e2e conectando como runtime: `CREATE TABLE`, `DROP SCHEMA` y `UPDATE audit_logs` fallan. ADR 0009. Cambiar `DATABASE_URL` de Render al rol runtime (usuario con el formato de Supavisor `nexoedu_runtime.<ref>`) y verificar `/health`.
+
+### T2.19 — HU-78 Rediseño institucional del layout (José) · NEXOEDU-412 · 2 pts
+
+- **Historia nueva (14 dic, Habith):** José volvió y rediseñó el layout con la identidad de la Alcaldía (PR #110). HU-59 (NEXOEDU-71) sigue cerrada a nombre de Oscar en S1; esto es una mejora aparte, con historia y subtareas (NEXOEDU-413 y 414) de José.
+- **Antes del lunes 21**, para que las pantallas de S2 se monten ya sobre el layout nuevo. Mientras no entre, nadie más toca `src/layouts/` ni `src/components/layout/`.
+- **Cómo:** `components/layout/`: `AppShell`, `AppSidebar` (escritorio), `MobileSidebar` (drawer en 360 px), `AppHeader` (nombre del colegio y logos de la Alcaldía) y `SidebarContent`. El menú sigue saliendo de `nav-items.ts` (`navItemsByRole`); rutas, sesión y `RequireAuth` no cambian. El **menú de usuario** (nombre, rol y "Cerrar sesión") pasa del header al pie de la barra lateral; ahí mismo va "Cambiar contraseña" en S3 (T3.14F). El botón `accent` pasa a verde 600 por contraste AA.
+- **Antes de mergear:** rama al día con `develop`; SVG de los logos optimizados (hoy pesan ~86 KB cada uno); si el código pasa de ~400 líneas, se divide (primero el shell, luego logos y vitrina del design system). El PR no edita `sprint-1.md` ni `contratos.md`: eso ya lo hace este cambio de plan.
+- **Hecho cuando:** pruebas de `AppLayout` y `DesignSystemPage` en verde y el layout funciona en 360 px, 768 px y escritorio para los tres roles.
 
 ## Calendario y orden de merge
 
@@ -196,16 +218,17 @@ Cada back entra antes o el mismo día que su pantalla. El lunes 21 se mergean lo
 | Sáb 26 | HU-73 (PR) | HU-37 (PR) | HU-30F (PR) · HU-24F (PR) | HU-28F y HU-29F (PR) · HU-40 | HU-28, HU-29 y HU-24 back (PR, en la mañana) · HU-38 |
 | Dom 27 | Review + retro + release | Correcciones | Prueba de punta a punta | HU-40 (PR) | HU-38 (PR) |
 
-Orden de merge: **T2.0 → T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.10 → T2.5F → T2.6 → T2.17 → T2.6F → T2.7 → T2.7F → T2.8 → T2.9 → T2.16 → T2.10F → T2.16F → T2.8F → T2.9F → T2.13 → T2.18 → T2.14 → T2.15.**
+Orden de merge: **T2.19 (antes del lunes 21) → T2.0 → T2.1 → T2.2 → T2.11 → T2.12 → T2.3 → T2.4 → T2.5 → T2.10 → T2.5F → T2.6 → T2.17 → T2.6F → T2.7 → T2.7F → T2.8 → T2.9 → T2.16 → T2.10F → T2.16F → T2.8F → T2.9F → T2.13 → T2.18 → T2.14 → T2.15.**
 
 ## HU que tocan código de otros
 
-Cada HU tiene un solo dueño, pero estas dos usan o modifican código de otra persona. Se maneja así:
+Cada HU tiene un solo dueño, pero estas usan o modifican código de otra persona. Se maneja así:
 
 | HU | Dueño | Toca código de | Cómo se maneja |
 |---|---|---|---|
 | HU-73 Roles de BD | Habith | El provisioning de Jorge (`grantRuntimeAccess`) | Habith lo hace y Jorge revisa el PR. |
 | HU-38 Todo o nada | Daniel | Las reglas y el staging de HU-37 (Jorge) | Se respeta el orden de merge; si HU-37 se atrasa, HU-38 se prueba con un lote `VALID` armado a mano. |
+| HU-78 Layout institucional | José | El layout de HU-59 (Oscar, S1) | Oscar revisa el PR. Desde que entre, el layout es de José; las demás pantallas solo agregan entradas en `nav-items.ts`. |
 
 ## Prueba de punta a punta del sprint (domingo 27, en Vercel + Render + Brevo)
 
