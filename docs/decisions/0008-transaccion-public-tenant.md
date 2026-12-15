@@ -1,6 +1,6 @@
 # 0008 — Transacción entre public y el schema del colegio
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (Habith, 14 dic 2026)
 - **Fecha:** 2026-12-14
 - **Decide:** Daniel
 - **¿Se aparta del PDF de arquitectura?:** No

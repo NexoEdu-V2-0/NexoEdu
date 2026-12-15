@@ -76,7 +76,7 @@ Para que no haya huecos entre sprints, el plan **adelanta** piezas pequeñas que
 | Paso "crear campaña Graduados" en el provisioning | S1 (HU-22) | S1 como paso vacío; en S3 la crea la migración tenant (`INSERT … ON CONFLICT`) y se quita el paso (HU-46) | Las tablas de campañas nacen en S3. |
 | Endpoints de lectura de indicadores | S4 (HU-54/55) | S3 (HU-53) | En S4 el front solo pinta; el backend ya está listo y probado. |
 | Paquete `packages/shared` | S1 (HU-60) | S0 (esqueleto, Oscar) | Todos los PR desde S1 importan tipos de ahí. |
-| ESLint + Prettier + Jest base | sin historia | S0 (HU-03) | El CI corre `lint` y `test`; hoy no hay nada configurado. |
+| ESLint + Prettier + pruebas base (Jest al inicio; Vitest desde el 10 dic) | sin historia | S0 (HU-03) | El CI corre `lint` y `test`; hoy no hay nada configurado. |
 
 ### Reasignaciones (aprobadas por Habith el 9 dic)
 
