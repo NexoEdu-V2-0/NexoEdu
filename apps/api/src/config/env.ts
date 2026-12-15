@@ -40,6 +40,16 @@ export interface AppConfig {
   trustProxy: number;
   /** Límites de peticiones por minuto (HU-12). */
   throttle: ThrottleConfig;
+  /** Límites de la carga masiva de estudiantes (HU-37). */
+  imports: ImportsConfig;
+}
+
+/** Límites de la carga masiva de estudiantes. */
+export interface ImportsConfig {
+  /** Filas de datos máximas por archivo. */
+  maxRows: number;
+  /** Tamaño máximo del archivo, en megabytes. */
+  maxFileMb: number;
 }
 
 /** Límites de peticiones por minuto que se pueden cambiar por entorno. */
@@ -132,6 +142,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     swaggerAuth,
     trustProxy,
     throttle: loadThrottleConfig(env),
+    imports: {
+      maxRows: readInteger(env, 'IMPORT_MAX_ROWS', 5000, 1),
+      maxFileMb: readInteger(env, 'IMPORT_MAX_FILE_MB', 5, 1),
+    },
     auth: loadAuthConfig(env),
   };
 }
