@@ -42,3 +42,9 @@ export interface CurrentConsentPolicy {
   /** Fecha y hora de publicación en ISO 8601 UTC. */
   publishedAt: string;
 }
+
+/** Solicitud para publicar una nueva versión de la política del colegio. */
+export interface UpdateConsentPolicyRequest {
+  /** Texto plano de la política, con un máximo de 20 000 caracteres. */
+  content: string;
+}
