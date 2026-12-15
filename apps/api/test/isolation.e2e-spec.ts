@@ -392,8 +392,20 @@ describe('Perfil propio del estudiante', () => {
         where: { actorUserId: account.id, action: 'STUDENT_PROFILE_VIEWED', entityId: id },
       }),
     ).toMatchObject({ tenantId: schoolA.id });
+  });
 
-    await ctx.tenants.forSchema(schoolA.schemaName).student.delete({ where: { id } });
+  it('devuelve 404 para una cuenta de estudiante sin perfil en su colegio', async () => {
+    const email = `sin-perfil-${randomUUID()}@example.test`;
+    const password = `Prueba-${randomUUID()}`;
+    const account = await ctx.db.user.create({
+      data: {
+        email,
+        status: 'ACTIVE',
+        passwordHash: await ctx.app.get(PasswordHasher).hash(password),
+        memberships: { create: { tenantId: schoolA.id, role: 'STUDENT' } },
+      },
+    });
+    const authorization = await loginAs(ctx, { userId: account.id, email, password });
     const missing = await ctx
       .api()
       .get('/me/student')

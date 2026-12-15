@@ -42,12 +42,16 @@ DO $migration$ BEGIN
   CREATE UNIQUE INDEX "consent_policies_current_key" ON "consent_policies" ("is_current") WHERE "is_current";
 
   INSERT INTO "consent_policies" ("version", "content", "is_current")
-  VALUES ('base-2026-12', $policy$Pendiente de revisión del colegio
+  VALUES ('base-2026-12', $policy$Política de tratamiento de datos personales (texto base, pendiente de revisión del colegio)
 
-Al seleccionar «Acepto», autorizo a mi colegio a recopilar, consultar, almacenar y actualizar en NexoEdu mis datos de identificación, contacto y trayectoria académica para mantener mi registro como estudiante o egresado, gestionar campañas de actualización y elaborar indicadores educativos agregados.
+El colegio es el responsable del tratamiento de los datos personales de sus estudiantes, de acuerdo con la Ley 1581 de 2012 y sus normas reglamentarias.
 
-Si doy la autorización como representante legal de un estudiante menor de edad, autorizo el tratamiento de sus datos para esas mismas finalidades y el uso de mis datos de identificación y parentesco para dejar constancia de quién dio la autorización.
+Usamos tus datos de identificación, contacto, residencia y trayectoria escolar para mantener actualizado tu registro, invitarte a las campañas del colegio y de la Secretaría de Educación de Barranquilla y producir estadísticas. La Secretaría solo recibe cifras agregadas, nunca datos de una persona en particular.
 
-Puedo consultar, actualizar y corregir los datos, solicitar prueba de esta autorización y pedir su revocación o la supresión de los datos cuando corresponda, a través del canal oficial de atención del colegio.$policy$, true)
+Si eres menor de edad, la autorización la da tu madre, padre o acudiente.
+
+Tienes derecho a conocer, actualizar y rectificar tus datos, pedir prueba de esta autorización, saber cómo se usan, revocarla o pedir que se supriman cuando no haya un deber legal de conservarlos, y presentar quejas ante la Superintendencia de Industria y Comercio. Para ejercerlos, comunícate con la secretaría del colegio.
+
+Este es un texto base. El colegio publicará su propia política y te pediremos aceptarla de nuevo.$policy$, true)
   ON CONFLICT DO NOTHING;
 END $migration$;
