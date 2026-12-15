@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertTenantSchemaName,
+  checkTenantMigrationSql,
+  findInvalidMigrations,
   formatMigrationReport,
   hasFailures,
   parseAppliedMigrations,
   summarizeMigrationError,
   withSchema,
+  wrapInDoBlock,
   type MigrationReport,
 } from './tenant-migration.rules';
 
@@ -82,7 +85,12 @@ describe('summarizeMigrationError', () => {
 
 describe('formatMigrationReport y hasFailures', () => {
   const reports: MigrationReport[] = [
-    { schemaName: 'tenant_aaaaaaaaaaaa', result: 'APPLIED', appliedMigrations: ['m1'], error: null },
+    {
+      schemaName: 'tenant_aaaaaaaaaaaa',
+      result: 'APPLIED',
+      appliedMigrations: ['m1'],
+      error: null,
+    },
     { schemaName: 'tenant_bbbbbbbbbbbb', result: 'FAILED', appliedMigrations: [], error: 'falló' },
   ];
 
@@ -97,5 +105,72 @@ describe('formatMigrationReport y hasFailures', () => {
   it('marca la ejecución como fallida si un colegio falló', () => {
     expect(hasFailures(reports)).toBe(true);
     expect(hasFailures([reports[0]])).toBe(false);
+  });
+});
+
+describe('checkTenantMigrationSql', () => {
+  it('reconoce el bloque DO, con comentarios y espacios antes', () => {
+    const sql =
+      '\n-- CreateTable\n  DO $migration$ BEGIN\n  CREATE TABLE a (id int);\nEND $migration$;\n';
+    expect(checkTenantMigrationSql(sql)).toBe('DO_BLOCK');
+  });
+
+  it('reconoce la marca no-transaction con motivo', () => {
+    const sql =
+      '-- no-transaction: CREATE INDEX CONCURRENTLY\nCREATE INDEX CONCURRENTLY i ON a (id);';
+    expect(checkTenantMigrationSql(sql)).toBe('NO_TRANSACTION');
+  });
+
+  it.each([
+    ['SQL suelto', 'CREATE TABLE a (id int);'],
+    ['vacío', ''],
+    ['marca sin motivo', '-- no-transaction:\nCREATE INDEX CONCURRENTLY i ON a (id);'],
+    ['DO sin cerrar', 'DO $migration$ BEGIN\n  CREATE TABLE a (id int);\n'],
+    ['DO con otra etiqueta', 'DO $$ BEGIN\n  SELECT 1;\nEND $$;'],
+    ['SQL después del DO', 'DO $migration$ BEGIN\nEND $migration$;\nCREATE TABLE a (id int);'],
+  ])('marca MISSING: %s', (_name, sql) => {
+    expect(checkTenantMigrationSql(sql)).toBe('MISSING');
+  });
+});
+
+describe('wrapInDoBlock', () => {
+  it('envuelve, indenta y quita el CREATE SCHEMA de Prisma', () => {
+    const sql =
+      'CREATE SCHEMA IF NOT EXISTS "public";\n\n-- CreateTable\nCREATE TABLE a (\n  id int\n);\n';
+    expect(wrapInDoBlock(sql)).toBe(
+      'DO $migration$ BEGIN\n  -- CreateTable\n  CREATE TABLE a (\n    id int\n  );\nEND $migration$;\n',
+    );
+  });
+
+  it('el resultado pasa la revisión', () => {
+    expect(checkTenantMigrationSql(wrapInDoBlock('CREATE TABLE a (id int);'))).toBe('DO_BLOCK');
+  });
+
+  it('falla si no queda SQL después de limpiar', () => {
+    expect(() => wrapInDoBlock('CREATE SCHEMA IF NOT EXISTS "public";\n')).toThrow(/no tiene SQL/);
+    expect(() => wrapInDoBlock('  \n')).toThrow(/no tiene SQL/);
+  });
+
+  it('falla si ya está envuelta', () => {
+    const wrapped = wrapInDoBlock('CREATE TABLE a (id int);');
+    expect(() => wrapInDoBlock(wrapped)).toThrow(/ya está envuelta/);
+  });
+});
+
+describe('findInvalidMigrations', () => {
+  const wrapped = 'DO $migration$ BEGIN\n  SELECT 1;\nEND $migration$;';
+
+  it('devuelve solo las que no tienen DO ni marca, sin contar las legacy', () => {
+    const invalid = findInvalidMigrations([
+      { name: '20261211220754_tenant_init', sql: 'CREATE TABLE a (id int);' },
+      { name: '20261220000000_ok', sql: wrapped },
+      { name: '20261221000000_index', sql: '-- no-transaction: concurrently\nSELECT 1;' },
+      { name: '20261222000000_bad', sql: 'ALTER TABLE a ADD COLUMN b int;' },
+    ]);
+    expect(invalid).toEqual(['20261222000000_bad']);
+  });
+
+  it('devuelve vacío si no hay migraciones', () => {
+    expect(findInvalidMigrations([])).toEqual([]);
   });
 });

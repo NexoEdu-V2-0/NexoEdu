@@ -7,12 +7,15 @@
 export const TENANT_SCHEMA_PATTERN = /^tenant_[0-9a-f]{12}$/;
 
 /** Resultado de migrar un colegio. */
-export type MigrationResult = 'APPLIED' | 'SKIPPED' | 'FAILED';
+export type MigrationResult = 'APPLIED' | 'SKIPPED' | 'FAILED' | 'NOT_RUN';
 
 /** Lo que pasó con un colegio: lo devuelve TenantMigrator y lo imprime el runner. */
 export interface MigrationReport {
   schemaName: string;
-  /** APPLIED: aplicó al menos una · SKIPPED: ya estaba al día · FAILED: falló. */
+  /**
+   * APPLIED: aplicó al menos una · SKIPPED: ya estaba al día · FAILED: falló ·
+   * NOT_RUN: no se tocó porque el ensayo falló en otro colegio (ADR 0015).
+   */
   result: MigrationResult;
   /** Migraciones que se aplicaron en esta ejecución, en orden. */
   appliedMigrations: string[];
@@ -122,4 +125,75 @@ function truncate(text: string, max: number): string {
  */
 export function hasFailures(reports: MigrationReport[]): boolean {
   return reports.some((report) => report.result === 'FAILED');
+}
+
+/** Migraciones tenant que ya estaban mergeadas antes del ADR 0015: no llevan `DO` y no se tocan. */
+export const LEGACY_TENANT_MIGRATIONS = ['20261211220754_tenant_init'];
+
+/** Una migración tenant leída del disco. */
+export interface TenantMigrationFile {
+  name: string;
+  sql: string;
+}
+
+/** Cómo quedó una migración frente a la regla del ADR 0015. */
+export type TenantMigrationSqlCheck = 'DO_BLOCK' | 'NO_TRANSACTION' | 'MISSING';
+
+const DO_BLOCK_START = 'DO $migration$ BEGIN';
+const DO_BLOCK_END = 'END $migration$;';
+const NO_TRANSACTION_MARK = /^-- no-transaction:[ \t]*\S/;
+
+/**
+ * Revisa si el SQL de una migración tenant cumple el ADR 0015.
+ * @param sql contenido de `migration.sql`.
+ * @returns DO_BLOCK si va dentro de `DO $migration$ BEGIN … END $migration$;`,
+ *   NO_TRANSACTION si la primera línea es `-- no-transaction: <motivo>`, o
+ *   MISSING si no tiene ninguna de las dos.
+ */
+export function checkTenantMigrationSql(sql: string): TenantMigrationSqlCheck {
+  if (NO_TRANSACTION_MARK.test(sql.trimStart())) return 'NO_TRANSACTION';
+  // Se ignoran los comentarios del principio: Prisma suele dejar uno arriba.
+  const lines = sql.trim().split('\n');
+  while (lines.length > 0 && lines[0].trim().startsWith('--')) lines.shift();
+  const body = lines.join('\n').trim();
+  if (body.startsWith(DO_BLOCK_START) && body.endsWith(DO_BLOCK_END)) return 'DO_BLOCK';
+  return 'MISSING';
+}
+
+/**
+ * Envuelve el SQL que generó Prisma en el bloque `DO` del ADR 0015.
+ * Quita el `CREATE SCHEMA IF NOT EXISTS "public";` que Prisma agrega, porque el
+ * schema lo pone el runner.
+ * @param sql SQL tal como lo dejó `prisma migrate dev --create-only`.
+ * @returns el SQL con el bloque `DO`, con el cuerpo indentado.
+ * @throws Error si no queda nada que migrar o si ya viene envuelto.
+ */
+export function wrapInDoBlock(sql: string): string {
+  if (checkTenantMigrationSql(sql) !== 'MISSING') {
+    throw new Error('La migración ya está envuelta en el bloque DO (o marcada no-transaction).');
+  }
+  const body = sql
+    .split('\n')
+    .filter((line) => line.trim() !== 'CREATE SCHEMA IF NOT EXISTS "public";')
+    .join('\n')
+    .trim();
+  if (body === '') throw new Error('La migración no tiene SQL que aplicar.');
+  const indented = body
+    .split('\n')
+    .map((line) => (line === '' ? '' : `  ${line}`))
+    .join('\n');
+  return `${DO_BLOCK_START}\n${indented}\n${DO_BLOCK_END}\n`;
+}
+
+/**
+ * Nombres de las migraciones que incumplen el ADR 0015: sin `DO` ni marca
+ * `no-transaction`. Las legacy (ya mergeadas) se dejan pasar.
+ * @param migrations las migraciones del repo.
+ * @returns los nombres inválidos, en el mismo orden que llegaron.
+ */
+export function findInvalidMigrations(migrations: TenantMigrationFile[]): string[] {
+  return migrations
+    .filter((m) => !LEGACY_TENANT_MIGRATIONS.includes(m.name))
+    .filter((m) => checkTenantMigrationSql(m.sql) === 'MISSING')
+    .map((m) => m.name);
 }
