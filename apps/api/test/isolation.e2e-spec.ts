@@ -407,3 +407,20 @@ describe('Perfil propio del estudiante', () => {
     await ctx.api().get('/me/student').set('Authorization', adminA).expect(403);
   });
 });
+
+describe('Política de consentimiento por colegio', () => {
+  it('publica solo en el colegio del administrador que hace la petición', async () => {
+    const policy = () => ctx.api().get('/consents/current-policy').set('Authorization', adminB);
+    const before = await policy().expect(200);
+    const content = 'Política de prueba publicada por el colegio A.';
+    const updated = await ctx
+      .api()
+      .put('/consents/policy')
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .send({ content })
+      .expect(200);
+    expect(updated.body.content).toBe(content);
+    expect((await policy().expect(200)).body).toEqual(before.body);
+  });
+});

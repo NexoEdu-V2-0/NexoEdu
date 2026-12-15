@@ -165,24 +165,22 @@ describe('db:migrate:tenants (HU-08)', () => {
 describe('prueba previa de las migraciones (HU-77, ADR 0015)', () => {
   const newMigration = '29990101000000_add_nickname';
 
-  /** Copia tenant_init y le suma una migración nueva con DO que agrega una columna. */
+  /** Copia las migraciones vigentes y agrega una migración de prueba. */
   function writeTempMigrations(sql: string): void {
-    cpSync(
-      path.join(__dirname, '../prisma/tenant/migrations', latestTenantMigration()),
-      path.join(tempMigrationsDir, latestTenantMigration()),
-      { recursive: true },
-    );
+    cpSync(path.join(__dirname, '../prisma/tenant/migrations'), tempMigrationsDir, {
+      recursive: true,
+    });
     mkdirSync(path.join(tempMigrationsDir, newMigration), { recursive: true });
     writeFileSync(path.join(tempMigrationsDir, newMigration, 'migration.sql'), sql);
   }
 
   it('si la migración nueva falla en un colegio, no se aplica en ninguno', async () => {
-    // Antes de la migración nueva, los colegios de prueba ya tienen tenant_init (primer test).
+    // Antes de la migración nueva, los colegios de prueba ya tienen las migraciones del primer test.
     writeTempMigrations(
       'DO $migration$ BEGIN\n  ALTER TABLE "students" ADD COLUMN "nickname" TEXT;\nEND $migration$;\n',
     );
     // A este colegio le falta la tabla, así que la migración nueva no puede correr ahí.
-    await db.$executeRaw`DROP TABLE ${schemaId(brokenTableSchema)}.students`;
+    await db.$executeRaw`ALTER TABLE ${schemaId(brokenTableSchema)}.students RENAME TO students_unavailable`;
 
     const runDeploy = vi.fn(async () => '');
     const tempMigrator = new TenantMigrator(repository, directUrl, runDeploy, {
