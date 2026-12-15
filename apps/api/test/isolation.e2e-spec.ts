@@ -745,3 +745,54 @@ describe('Política de consentimiento por colegio', () => {
     expect((await policy().expect(200)).body).toEqual(before.body);
   });
 });
+
+describe('Cargas masivas por colegio', () => {
+  /** Deja un lote en el schema de un colegio, como lo haría `POST /imports`. */
+  async function createBatch(school: TestSchool, fileName: string) {
+    return ctx.tenants.forSchema(school.schemaName).importBatch.create({
+      data: {
+        fileName,
+        fileSha256: 'a'.repeat(64),
+        status: 'INVALID',
+        totalRows: 1,
+        errorCount: 1,
+        uploadedByUserId: school.admin.userId,
+        finishedAt: new Date(),
+        errors: {
+          create: { rowNumber: 2, column: 'grado', code: 'NOT_IN_CATALOG', message: 'Prueba' },
+        },
+      },
+      select: { id: true },
+    });
+  }
+
+  it('el lote de B responde 404 al admin de A (en detalle y en errors.csv) y no sale en su lista', async () => {
+    const batchA = await createBatch(schoolA, 'aislamiento-a.csv');
+    const batchB = await createBatch(schoolB, 'aislamiento-b.csv');
+
+    for (const path of [`/imports/${batchB.id}`, `/imports/${batchB.id}/errors.csv`]) {
+      const response = await ctx.api().get(path).set('Authorization', adminA).expect(404);
+      expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
+    }
+    // Mandar el colegio B por cabecera tampoco cambia de colegio.
+    await ctx
+      .api()
+      .get(`/imports/${batchB.id}`)
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(404);
+
+    const listA = await ctx.api().get('/imports').set('Authorization', adminA).expect(200);
+    const idsA = listA.body.items.map((item: { id: string }) => item.id);
+    expect(idsA).toContain(batchA.id);
+    expect(idsA).not.toContain(batchB.id);
+
+    // Y el mismo lote sí existe para su propio colegio.
+    const own = await ctx
+      .api()
+      .get(`/imports/${batchB.id}`)
+      .set('Authorization', adminB)
+      .expect(200);
+    expect(own.body.fileName).toBe('aislamiento-b.csv');
+  });
+});
