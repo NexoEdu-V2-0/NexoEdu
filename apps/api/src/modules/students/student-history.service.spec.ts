@@ -21,15 +21,14 @@ function setup() {
 describe('StudentHistoryService.recordChanges', () => {
   it('no escribe nada si no hubo cambios', async () => {
     const { service, repository } = setup();
-    const result = await service.recordChanges(
-      tx,
-      's-1',
+    const result = await service.recordChanges(tx, {
+      studentId: 's-1',
       before,
-      { ...before },
-      ['phone', 'address'],
-      'ADMIN_EDIT',
-      'u-1',
-    );
+      after: { ...before },
+      fields: ['phone', 'address'],
+      source: 'ADMIN_EDIT',
+      changedByUserId: 'u-1',
+    });
     expect(result).toEqual([]);
     expect(repository.insertChanges).not.toHaveBeenCalled();
     expect(repository.touchDataUpdatedAt).not.toHaveBeenCalled();
@@ -38,15 +37,14 @@ describe('StudentHistoryService.recordChanges', () => {
   it('inserta una fila por cambio con origen y usuario, y toca data_updated_at', async () => {
     const { service, repository } = setup();
     const after = { phone: '311', address: null };
-    const result = await service.recordChanges(
-      tx,
-      's-1',
+    const result = await service.recordChanges(tx, {
+      studentId: 's-1',
       before,
       after,
-      ['phone', 'address'],
-      'STUDENT_PROFILE',
-      'u-9',
-    );
+      fields: ['phone', 'address'],
+      source: 'STUDENT_PROFILE',
+      changedByUserId: 'u-9',
+    });
 
     expect(result).toHaveLength(2);
     const rows = repository.insertChanges.mock.calls[0][1];
@@ -75,15 +73,14 @@ describe('StudentHistoryService.recordChanges', () => {
 
   it('acepta changedByUserId null cuando lo hace el sistema', async () => {
     const { service, repository } = setup();
-    await service.recordChanges(
-      tx,
-      's-1',
+    await service.recordChanges(tx, {
+      studentId: 's-1',
       before,
-      { ...before, phone: '1' },
-      ['phone'],
-      'IMPORT',
-      null,
-    );
+      after: { ...before, phone: '1' },
+      fields: ['phone'],
+      source: 'IMPORT',
+      changedByUserId: null,
+    });
     expect(repository.insertChanges.mock.calls[0][1][0]).toMatchObject({ changedByUserId: null });
   });
 });

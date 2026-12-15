@@ -85,7 +85,7 @@
       <steps>
         <step>Publicar el contrato (lunes 21, PR pequeño mergeado ese día): UpdateStudentAcademicRequest en packages/shared/src/students.ts y su fila en contratos.md §6.2. HU-29F (José) arranca contra eso con datos simulados.</step>
         <step>PATCH /students/:id con UpdateStudentAcademicDto (gradeCode, status, groupName, readyToGraduate). Sin campo de colegio: forbidNonWhitelisted lo rechaza; prueba que lo demuestre.</step>
-        <step>En una transacción: update + StudentHistoryService.recordChanges(..., 'ADMIN_EDIT'). Auditar STUDENT_UPDATED.</step>
+        <step>En una transacción: update + StudentHistoryService.recordChanges(tx, { ..., source: 'ADMIN_EDIT' }). Auditar STUDENT_UPDATED.</step>
       </steps>
       <acceptance source="Jira HU-29">El back rechaza cambiar el colegio; cada cambio queda en el historial (HU-32).</acceptance>
       <handoff>Avisar a José (pantalla HU-29F).</handoff>
