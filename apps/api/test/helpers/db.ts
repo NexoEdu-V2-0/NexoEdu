@@ -34,6 +34,10 @@ export async function cleanUp(ctx: TestApp, tenantIds: string[], extraUserIds: s
   });
   const userIds = [...memberships.map((m) => m.userId), ...extraUserIds];
 
+  // Las notificaciones apuntan al usuario y al colegio con FK: van antes que ellos.
+  await db.notification.deleteMany({
+    where: { OR: [{ userId: { in: userIds } }, { tenantId: { in: tenantIds } }] },
+  });
   await db.oneTimeToken.deleteMany({ where: { userId: { in: userIds } } });
   await db.refreshToken.deleteMany({ where: { userId: { in: userIds } } });
   await db.studentProfile.deleteMany({ where: { tenantId: { in: tenantIds } } });

@@ -14,6 +14,7 @@ import { TenantsModule } from './core/tenants/tenants.module';
 import { StudentsModule } from './modules/students/students.module';
 import { ConsentsModule } from './modules/consents/consents.module';
 import { ImportsModule } from './modules/imports/imports.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 
 /** Módulo raíz: aquí se registran los módulos de la API. */
@@ -35,6 +36,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     StudentsModule,
     ConsentsModule,
     ImportsModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
 })
