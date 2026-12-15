@@ -21,6 +21,7 @@
 |---|---|
 | Tokens y estilos base | `apps/web/src/index.css` |
 | Componentes base | `apps/web/src/components/ui/` |
+| Layout de la app | `apps/web/src/components/layout/` |
 | Utilidad `cn` (shadcn) | `apps/web/src/lib/utils.ts` |
 | Configuración shadcn/ui | `apps/web/components.json` |
 | Alias `@/` | `apps/web/tsconfig.json` y `apps/web/vite.config.ts` |
@@ -30,6 +31,9 @@
 
 ### Assets disponibles (`apps/web/public/`)
 
+- `branding/alcaldia/alcaldia-isotipo-negative.svg`: isotipo de la Alcaldía en negativo, para el sidebar.
+- `branding/alcaldia/alcaldia-isotipo.svg`: isotipo de la Alcaldía a color.
+- `branding/alcaldia/alcaldia-logo-horizontal.svg` y `alcaldia-logo-horizontal-negative.svg`: logo horizontal de la Alcaldía, a color y en negativo.
 - `favicon.svg`: favicon (derivado del asset de ícono entregado).
 - `nexoedu-logo-color.svg`: logo horizontal color (con fondo original del SVG).
 - `nexoedu-logo-color-nobg.svg`: logo horizontal color, sin fondo.
@@ -76,6 +80,7 @@ El plan pedía escalas `50–950`; la paleta entregada llega hasta `900`. El cam
 ### Reglas de contraste
 
 - **Amarillo `#FFEA00`:** no usar como texto sobre blanco ni con texto blanco encima. Usar texto azul institucional `#142334`.
+- **Texto blanco sobre verde:** desde `green-600`; `green-500` (3,7:1) no cumple AA.
 - **Verde/azul institucional:** validar contraste según el fondo. Sobre azul oscuro, preferir blanco o verdes claros de la escala para texto.
 - **Estados:** no depender solo del color; acompañar con texto/icono cuando aplique.
 
@@ -109,7 +114,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 
 | Componente | Archivo | Uso |
 |---|---|---|
-| `Button` | `button.tsx` | Variantes de shadcn (`default`, `outline`, `secondary`, `ghost`, `destructive`, `link`) más las institucionales `accent` (verde) y `highlight` (amarillo con texto azul). Alto de 40 px para tocar bien en celular. |
+| `Button` | `button.tsx` | Variantes de shadcn (`default`, `outline`, `secondary`, `ghost`, `destructive`, `link`) más las institucionales `accent` (verde) y `highlight` (amarillo con texto azul). Alto de 40 px para tocar bien en celular. `accent` usa `green-600`: con texto blanco, `green-500` no llega a AA. |
 | `Input` | `input.tsx` | Campo de texto. El error se marca con `aria-invalid`. |
 | `NativeSelect` / `NativeSelectOption` | `native-select.tsx` | Selector nativo: funciona directo con `register` de react-hook-form y en el celular abre el selector del sistema. |
 | `Card` y partes | `card.tsx` | Contenedor base (`CardHeader`, `CardTitle`, `CardContent`, `CardFooter`…). |
@@ -117,6 +122,8 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 | `Table` y partes | `table.tsx` | Piezas de tabla; para listas usa `DataTable`. |
 | `Dialog` y partes | `dialog.tsx` | Modal accesible (foco atrapado, Escape, botón X). Se controla con `open` y `onOpenChange`. |
 | `Skeleton` | `skeleton.tsx` | Placeholder de carga. |
+| `DropdownMenu` y partes | `dropdown-menu.tsx` | Menú de opciones junto a un botón, con teclado. |
+| `Drawer` y partes | `drawer.tsx` | Panel deslizable sobre el `drawer` de Base UI: se cierra al deslizar o con Escape y atrapa el foco. Tiene añadida la prop `container`. |
 | `Field` y partes, `Label`, `Separator` | `field.tsx`, `label.tsx`, `separator.tsx` | Estructura de formularios (etiqueta, ayuda, error). |
 
 ### Propios (armados con los de shadcn)
@@ -162,16 +169,36 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 
 ---
 
-## 7. Accesibilidad y responsive
+## 7. Layout de la aplicación
+
+`AppShell` (`components/layout/AppShell.tsx`) arma todas las páginas privadas; `AppLayout` solo le pasa la sesión y la ruta. La vitrina usa el mismo componente.
+
+| Componente | Qué hace |
+|---|---|
+| `AppSidebar` | Escritorio (desde 1024 px). Se contrae; colapsado se expande con un clic en los isotipos, en un espacio vacío o en el botón del borde (aparece al pasar el cursor o con el teclado). |
+| `MobileSidebar` | Celular: panel desde la izquierda, sobre `Drawer`. |
+| `SidebarContent` | Marca, menú y usuario; lo comparten los dos anteriores. En el pie, la tarjeta abre el menú de la cuenta (con "Cambiar contraseña" aún sin activar) y el icono cierra la sesión; colapsado, se cierra desde el menú. |
+| `AppHeader` | Botón de menú (celular), organización, sección y un espacio `actions` para botones de la pantalla. Azul por debajo de 1024 px y blanco en escritorio. |
+
+La marca sale de la sesión: con colegio se muestra su nombre (con un ícono genérico hasta que exista su logo) y el superadmin ve la de la Alcaldía.
+
+El menú de cada rol sale de `nav-items.ts`; el nombre de la sección en la cabecera también.
+
+Chrome no recorta bien el desenfoque de la cabecera si hay un recorte redondeado dentro de otro. Si metes `AppShell` en un marco redondeado dentro de una `Card`, ponle `overflow-visible` a la `Card`.
+
+---
+
+## 8. Accesibilidad y responsive
 
 - Diseño mobile-first; revisar pantallas/componentes nuevos a **360px** de ancho.
 - Focus visible en controles interactivos.
 - No usar solo color para comunicar estado.
 - `Dialog` (Base UI): foco atrapado, nombre por `DialogTitle` y cierre con Escape.
+- El layout tiene enlace "Saltar al contenido", foco visible sobre fondo azul y nombres accesibles también con el sidebar colapsado.
 - Evitar `dangerouslySetInnerHTML` e `innerHTML` (regla del proyecto).
 
 ---
 
-## 8. Vitrina
+## 9. Vitrina
 
-La ruta `/design-system` muestra los componentes base y variantes (botones, campos, badges, freshness chips, tabla/paginación, cards, dialog, toast, skeleton y empty state). Sirve como referencia visual y punto de validación manual; no se enlaza en el menú.
+La ruta `/design-system` muestra los componentes base y variantes (botones, campos, badges, freshness chips, tabla/paginación, cards, dialog, toast, skeleton y empty state) y el layout completo en escritorio y en celular. Sirve como referencia visual y punto de validación manual; no se enlaza en el menú.

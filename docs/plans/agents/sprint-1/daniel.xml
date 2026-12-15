@@ -37,7 +37,7 @@
       <handoff>Avisar a Oscar (login y cliente) cuando esté en develop. Pedir a Habith JWT_ACCESS_SECRET y SEED_SUPERADMIN_* en Render y en el environment pruebas.</handoff>
     </task>
 
-    <task order="3" id="T1.4" story="HU-11" jira="NEXOEDU-23" points="3" branch="feat/23-roles-guards" pr-title="feat(api): add global jwt and roles guards [NEXOEDU-23]" due="2026-12-16">
+    <task order="3" id="T1.4" status="done" story="HU-11" jira="NEXOEDU-23" points="3" branch="feat/23-roles-guards" pr-title="feat(api): add global jwt and roles guards [NEXOEDU-23]" due="2026-12-16">
       <goal>Todo privado por defecto; cada rol accede solo a lo suyo.</goal>
       <steps>
         <step>src/common/decorators: @Public(), @Roles(...roles), @CurrentUser().</step>
@@ -50,7 +50,7 @@
       <handoff>Sigue T1.6 (TenantGuard) después de estos guards.</handoff>
     </task>
 
-    <task order="4" id="T1.6" story="HU-18" jira="NEXOEDU-30" points="5" branch="feat/30-tenant-guard" pr-title="feat(api): resolve tenant per request from membership [NEXOEDU-30]" due="2026-12-17">
+    <task order="4" id="T1.6" status="done" story="HU-18" jira="NEXOEDU-30" points="5" branch="feat/30-tenant-guard" pr-title="feat(api): resolve tenant per request from membership [NEXOEDU-30]" due="2026-12-17">
       <depends-on>T1.4 (JwtAuthGuard llena RequestContext.user).</depends-on>
       <steps>
         <step>Decorador @TenantScoped() y TenantGuard en src/tenant-platform/tenant-resolver.guard.ts: con RequestContext.user busca su membresía ACTIVE (única) y el colegio en Core (caché 30 s por usuario), exige ambos ACTIVE, llena RequestContext.tenant {id, schemaName, accessMode:'NORMAL'}.</step>
@@ -60,8 +60,9 @@
       <tests>100 peticiones intercaladas de dos colegios leen cada una su schemaName; membresía DISABLED → 403; error de BD simulado → 403.</tests>
       <acceptance source="Jira HU-18 y HU-12 (fail closed)">Tenant desde la membresía; contexto por AsyncLocalStorage; sin mezcla bajo concurrencia; deniega si no se puede resolver.</acceptance>
     </task>
-    <task order="5" id="T1.8" story="HU-22" jira="NEXOEDU-34" points="8" branch="feat/34-school-provisioning" pr-title="feat(api): add school registration with automatic provisioning [NEXOEDU-34]" due="2026-12-18">
+    <task order="5" id="T1.8" status="done" reassigned-to="Jorge" story="HU-22" jira="NEXOEDU-34" points="8" branch="feat/34-school-provisioning" pr-title="feat(api): add school registration with automatic provisioning [NEXOEDU-34]" due="2026-12-18">
       <goal>El superadmin registra un colegio y queda listo sin pasos manuales.</goal>
+      <note>Cambio del 12 dic (Habith): el back lo hizo Jorge en el #74 porque ya tenía el runner y la factory. Se deja aquí solo como referencia.</note>
       <depends-on>T1.4, T1.5 (TenantMigrator), T1.7 (TenantPrismaFactory), CatalogService.</depends-on>
       <steps>
         <step>src/core/tenants: TenantsModule, Controller, Service, Repository. CreateTenantDto implements CreateTenantRequest (name, daneCode 12 dígitos, neighborhoodId, adminEmail). TenantStatus, CreateTenantRequest y TenantSummary ya los publica Oscar en packages/shared/src/tenants.ts (T1.8f): impórtalos y agrega ahí TenantDetail (y UpdateTenantRequest cuando llegue).</step>
@@ -76,7 +77,7 @@
       <handoff>Avisar a Oscar (formulario) y a Jorge (fixtures de HU-20 pueden usar este servicio).</handoff>
     </task>
 
-    <task order="6" id="T1.13" story="HU-23 (back)" jira="NEXOEDU-35" points="1" branch="feat/35-school-list-api" pr-title="feat(api): add paginated school list and detail [NEXOEDU-35]" due="2026-12-18">
+    <task order="6" id="T1.13" status="done" story="HU-23 (back)" jira="NEXOEDU-35" points="1" branch="feat/35-school-list-api" pr-title="feat(api): add paginated school list and detail [NEXOEDU-35]" due="2026-12-18">
       <steps>
         <step>GET /tenants (SA): PageResult&lt;TenantSummary&gt; con search (nombre o DANE), status, localityId; paginación y orden en el servidor.</step>
         <step>GET /tenants/:id (SA): TenantDetail con admins, studentCount (count en el schema del colegio con forSchema, solo si ACTIVE) y schemaVersion.</step>

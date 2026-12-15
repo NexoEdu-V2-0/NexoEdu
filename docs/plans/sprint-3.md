@@ -152,7 +152,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T3.14F — HU-15F Pantallas de recuperación y cambio de contraseña (Oscar) · NEXOEDU-358 · 1 pt
 
 - **Depende de:** T3.14; antes de que entre el back, datos simulados con `// TODO(T3.14)`.
-- **Front (Oscar):** `/forgot-password`, `/reset-password/:token`, "Cambiar contraseña" en el menú de usuario.
+- **Front (Oscar):** `/forgot-password`, `/reset-password/:token`, "Cambiar contraseña" en el menú de usuario (pie de la barra lateral desde HU-78).
 
 ### T3.15 — HU-09 Datos demo (Oscar) · NEXOEDU-21 · 3 pts
 
