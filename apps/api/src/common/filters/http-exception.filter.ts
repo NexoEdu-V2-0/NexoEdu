@@ -10,6 +10,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   INVALID_CREDENTIALS: 'Correo o contraseña incorrectos.',
   UNAUTHORIZED: 'Debes iniciar sesión.',
   FORBIDDEN: 'No tienes permiso para hacer esto.',
+  CONSENT_REQUIRED: 'Debes aceptar la política vigente del colegio.',
   NOT_FOUND: 'No encontramos lo que buscas.',
   CONFLICT: 'El registro ya existe o choca con otro.',
   STUDENT_DOCUMENT_TAKEN: 'Ya existe un estudiante con ese documento.',
