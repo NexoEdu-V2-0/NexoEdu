@@ -3,6 +3,8 @@ import { AuthModule } from '../../core/auth/auth.module';
 import { PublicIdentityWriter } from './public-identity.writer';
 import { StudentHistoryRepository } from './student-history.repository';
 import { StudentHistoryService } from './student-history.service';
+import { StudentIdentityRepository } from './student-identity.repository';
+import { StudentIdentityService } from './student-identity.service';
 import { StudentInvitationsService } from './student-invitations.service';
 import { StudentProfileController } from './student-profile.controller';
 import { StudentProfileService } from './student-profile.service';
@@ -19,10 +21,12 @@ import { StudentsService } from './students.service';
     StudentsRepository,
     StudentInvitationsService,
     PublicIdentityWriter,
+    StudentIdentityRepository,
+    StudentIdentityService,
     StudentProfileService,
     StudentHistoryService,
     StudentHistoryRepository,
   ],
-  exports: [PublicIdentityWriter, StudentHistoryService],
+  exports: [PublicIdentityWriter, StudentIdentityService, StudentHistoryService],
 })
 export class StudentsModule {}
