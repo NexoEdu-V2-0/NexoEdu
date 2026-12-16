@@ -521,14 +521,29 @@ describe('Perfil propio del estudiante', () => {
     const updated = new Date();
     await ctx.tenants.forSchema(schoolA.schemaName).student.update({
       where: { id },
-      data: { userId: account.id, email, status: 'ALUMNI', dataUpdatedAt: updated },
+      data: {
+        userId: account.id,
+        email,
+        status: 'ALUMNI',
+        dataUpdatedAt: updated,
+        firstNames: 'Nombre Colegio',
+        lastNames: 'Apellido A',
+      },
     });
     // Aunque el UUID esté presente en dos schemas, el perfil sale de la membresía activa.
     await ctx.tenants.forSchema(schoolB.schemaName).student.update({
       where: { id: otherId },
-      data: { userId: account.id },
+      data: { userId: account.id, firstNames: 'Otro', lastNames: 'Colegio B' },
     });
     const authorization = await loginAs(ctx, { userId: account.id, email, password });
+    // El nombre de la sesión también sale del colegio de la membresía, aunque se mande otro.
+    const me = await ctx
+      .api()
+      .get('/me')
+      .set('Authorization', authorization)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(200);
+    expect(me.body.displayName).toBe('Nombre Apellido');
 
     const ownRequest = () => ctx.api().get('/consents/me').set('Authorization', authorization);
     const base = await ctx

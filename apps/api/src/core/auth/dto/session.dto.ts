@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role, type LoginResponse, type SessionUser } from '@nexoedu/shared';
 
 /** Identidad de sesión publicada en Swagger. */
@@ -20,6 +20,15 @@ export class SessionUserDto implements SessionUser {
 
   @ApiProperty()
   mustConsent!: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Primer nombre y primer apellido del estudiante. Null para el admin y el superadmin, que no tienen nombre guardado.',
+    example: 'Valentina Rojas',
+  })
+  displayName?: string | null;
 }
 
 /** Respuesta Swagger de inicio y renovación de sesión. */

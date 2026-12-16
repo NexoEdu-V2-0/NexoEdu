@@ -13,6 +13,7 @@ import { OneTimeTokenRepository } from './one-time-token.repository';
 import { OneTimeTokenService } from './one-time-token.service';
 import { PasswordHasher } from './password-hasher';
 import { RefreshTokenRepository } from './refresh-token.repository';
+import { SessionStudentRepository } from './session-student.repository';
 import { TokenService } from './token.service';
 
 /** Registra la autenticación de Core y el lector de la cookie de renovación. */
@@ -45,6 +46,7 @@ import { TokenService } from './token.service';
     AuthService,
     ActivationService,
     ActivationStudentRepository,
+    SessionStudentRepository,
     PasswordHasher,
     RefreshTokenRepository,
     TokenService,

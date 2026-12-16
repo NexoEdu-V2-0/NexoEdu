@@ -83,7 +83,7 @@
         <step>/student/profile: datos personales, de contacto y académicos con FreshnessChip y el texto "Tus datos se actualizaron hace N días".</step>
         <step>Hook useMyStudent en features/students/api.ts. Skeleton, EmptyState y toastApiError. Funciona en 360 px.</step>
         <step>Diseño: vistas PerfilEstudiante, PerfilMenu y PerfilDrawer360. Saludo "Hola, &lt;primer nombre&gt;. Estos son los datos que tu colegio tiene de ti."; vigencia con fecha ("hace 120 días (18/08/2026)") y aviso de campañas; el colegio sale de la sesión (tenantName); pie "Si ves un dato equivocado, avísale a tu colegio.". "Mi perfil" se abre desde la tarjeta de la cuenta.</step>
-        <step>Tarjeta de la cuenta con el nombre: usa SessionUser.displayName (pendiente back, Daniel; ver DEBT.md) y resuelve el TODO(T2.10F) de AccountMenu. Mientras no llegue, se muestra el correo.</step>
+        <step>Tarjeta de la cuenta con el nombre: usa SessionUser.displayName (ya llega desde el 16 dic; null para admin y superadmin) y resuelve el TODO(T2.10F) de AccountMenu. Mientras no llegue, se muestra el correo.</step>
       </steps>
       <acceptance source="Jira HU-30">El estudiante ve sus datos y su semáforo; un egresado sigue entrando.</acceptance>
     </task>
