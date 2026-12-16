@@ -153,6 +153,7 @@ packages/shared/src/
 ├── freshness.ts        # FreshnessLight, getFreshnessLight()    [S2 · HU-33]
 ├── consents.ts         # ConsentRequest, ConsentStatus, CurrentConsentPolicy, UpdateConsentPolicyRequest, CONSENT_POLICY_MAX_LENGTH [S2]
 ├── imports.ts          # IMPORT_COLUMNS, ImportRowError, ImportBatch* [S2]
+├── audit.ts            # AuditAction, AccessMode, AuditLogItem, ListAuditLogsQuery [S3 · HU-16]
 ├── campaigns.ts        # Campaign*, EligibilityCriteria        [S3]
 ├── notifications.ts    #                                       [S3]
 └── indicators.ts       # *Indicators, MetricPoint              [S3]
@@ -180,7 +181,7 @@ Desde S2 · HU-24, `admins` lista a todos los admins del colegio, **incluidos lo
 | `MembershipStatus` | `ACTIVE`, `DISABLED` | public |
 | `TenantStatus` | `PROVISIONING`, `ACTIVE`, `ERROR`, `INACTIVE` | public |
 | `OneTimeTokenPurpose` | `ACTIVATION`, `PASSWORD_RESET` | public |
-| `AccessMode` | `NORMAL`, `CONTEXTUAL_ACCESS` | public (audit) |
+| `AccessMode` | `NORMAL`, `CONTEXTUAL_ACCESS` | public (audit); espejado en `@nexoedu/shared/audit.ts` |
 | `StudentStatus` | `ACTIVE`, `ALUMNI`, `INACTIVE` | tenant |
 | `ChangeSource` | `ADMIN_EDIT`, `STUDENT_PROFILE`, `STUDENT_CAMPAIGN`, `IMPORT` | tenant |
 | `ConsentGivenBy` | `STUDENT`, `GUARDIAN` | tenant |
@@ -209,7 +210,7 @@ Desde S2 · HU-24, `admins` lista a todos los admins del colegio, **incluidos lo
 | `student_profiles` | `id`, `document_type_code`, `document_number`, `tenant_id`, `user_id`, `student_id` (id en el schema del colegio), `created_at` | `UNIQUE(document_number)`, `UNIQUE(user_id)`, FK `document_type_code → document_types.code`, FK `tenant_id → tenants.id`, FK `user_id → users.id`; `student_id` es referencia lógica al schema tenant — es el **registro global de documentos** |
 | `refresh_tokens` | `id`, `user_id`, `session_id` (familia), `token_hash` char(64), `expires_at`, `revoked_at`, `replaced_by_id` nullable (FK autorreferenciada), `ip`, `user_agent`, `created_at` | `UNIQUE(token_hash)`, `UNIQUE(replaced_by_id)` (admite múltiples NULL), FK `replaced_by_id → refresh_tokens.id` (`ON DELETE SET NULL`, `ON UPDATE RESTRICT`), índices `(user_id)`, `(session_id)` |
 | `one_time_tokens` | `id`, `user_id`, `purpose` OneTimeTokenPurpose, `token_hash` char(64), `expires_at`, `used_at`, `created_at` | `UNIQUE(token_hash)` |
-| `audit_logs` | `id`, `actor_user_id` null, `actor_role`, `tenant_id` null, `action` varchar(64), `entity_type`, `entity_id`, `access_mode` AccessMode, `ip`, `correlation_id`, `metadata` jsonb, `created_at` | índice `(tenant_id, created_at)`. **Solo INSERT** (trigger en S3 · HU-16, permisos en S2 · HU-73) |
+| `audit_logs` | `id`, `actor_user_id` null, `actor_role`, `tenant_id` null, `action` varchar(64), `entity_type`, `entity_id`, `access_mode` AccessMode, `ip`, `correlation_id`, `metadata` jsonb, `created_at` | índice `(tenant_id, created_at)`. **Solo INSERT** (permisos en S2 · HU-73; trigger que rechaza `UPDATE`, `DELETE` y `TRUNCATE` en S3 · HU-16) |
 | `tenant_migration_runs` | `id`, `tenant_id`, `migration_name`, `status` (`APPLIED`/`FAILED`/`SKIPPED`), `error`, `started_at`, `finished_at` | índice `(tenant_id)` |
 | `document_types` | `code` PK (`TI`, `CC`, `RC`, `CE`, `PPT`, `PA`, `NUIP`), `name`, `is_active` bool | catálogo |
 | `genders` | `code` PK, `name`, `is_active` bool | catálogo |
@@ -457,7 +458,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S3 · HU-44 | `GET /me/campaigns` · `POST /me/campaigns/:origin/:id/enroll` · `PUT /me/campaigns/:origin/:id/data` | ST, T | tarjetas, inscripción, actualización |
 | S3 · HU-46/47 | `GET /campaigns/:origin/:id/follow-up` · `GET …/follow-up.csv` · `POST …/remind` | IA (SA para distritales) | métricas y faltantes |
 | S3 · HU-50 | `GET /notifications` · `GET /notifications/unread-count` · `POST /notifications/:id/read` | autenticado | |
-| S3 · HU-16 | `GET /audit-logs` | SA | `PageQuery & {tenantId?, action?, from?, to?}` |
+| S3 · HU-16 | `GET /audit-logs` | SA | `ListAuditLogsQuery` de `@nexoedu/shared/audit.ts` → `PageResult<AuditLogItem>`. Orden `createdAt` descendente (no hay `sort` ni `search`). `from` y `to` son fechas `YYYY-MM-DD` de Bogotá, ambas incluidas; `from > to` responde 400 `VALIDATION_FAILED`. `actorEmail` y `tenantName` se buscan aparte porque `audit_logs` no tiene FK. La consulta no se audita |
 | S3 · HU-15 | `POST /auth/forgot-password` · `POST /auth/reset-password` · `POST /auth/change-password` | P / P / autenticado | respuesta idéntica exista o no el correo |
 | S3 · HU-53 | `GET /indicators/school?from&to` | IA, T | → `SchoolIndicators` |
 | S3 · HU-53 | `GET /indicators/district?from&to&localityId&campaignId` | SA | → `DistrictIndicators` |
@@ -474,8 +475,8 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 
 | Servicio | Firma | Creado en | Lo usan |
 |---|---|---|---|
-| `AuditService` | `log(entry: { action: AuditAction; entityType?: string; entityId?: string; tenantId?: string \| null; metadata?: Record<string, unknown> }): Promise<void>` — toma actor, IP, `correlationId` y `accessMode` del `RequestContext`. Nunca guarda contraseñas, tokens ni datos personales en `metadata`. | S1 · HU-12 (mínimo) · S3 · HU-16 (completo) | auth, tenants, students, imports, campaigns |
-| `AuditAction` | `'AUTH_LOGIN' \| 'AUTH_LOGIN_FAILED' \| 'AUTH_LOGOUT' \| 'AUTH_REFRESH_REUSE' \| 'TENANT_CREATED' \| 'TENANT_UPDATED' \| 'TENANT_DEACTIVATED' \| 'ADMIN_INVITED' \| 'ADMIN_DEACTIVATED' \| 'ADMIN_REACTIVATED' \| 'STUDENT_INVITED' \| 'STUDENT_PROFILE_VIEWED' \| 'STUDENT_VIEWED' \| 'STUDENT_CREATED' \| 'STUDENT_UPDATED' \| 'STUDENTS_GRADUATED' \| 'IMPORT_CONFIRMED' \| 'CONSENT_GIVEN' \| 'CONSENT_POLICY_UPDATED' \| 'CROSS_TENANT_DENIED' \| 'CONTEXTUAL_ACCESS_OPENED' \| 'MAIL_FAILED' \| …` (se agregan en el PR que los usa) | S1 | |
+| `AuditService` | `log(entry: { action: AuditAction; entityType?: string; entityId?: string; tenantId?: string \| null; actorUserId?: string \| null; metadata?: Record<string, unknown> }): Promise<void>` — toma actor, IP, `correlationId` y `accessMode` del `RequestContext`; `actorUserId` opcional solo para casos sin sesión (login fallido con un correo existente). Nunca guarda contraseñas, tokens ni datos personales en `metadata`. | S1 · HU-12 (mínimo) · S3 · HU-16 (completo) | auth, tenants, students, imports, campaigns |
+| `AuditAction` | Vive en `@nexoedu/shared/audit.ts`. `'AUTH_LOGIN' \| 'AUTH_LOGIN_FAILED' \| 'AUTH_LOGOUT' \| 'AUTH_REFRESH_REUSE' \| 'TENANT_CREATED' \| 'TENANT_UPDATED' \| 'TENANT_DEACTIVATED' \| 'ADMIN_INVITED' \| 'ADMIN_DEACTIVATED' \| 'ADMIN_REACTIVATED' \| 'STUDENT_INVITED' \| 'STUDENT_PROFILE_VIEWED' \| 'STUDENT_VIEWED' \| 'STUDENT_CREATED' \| 'STUDENT_UPDATED' \| 'STUDENTS_GRADUATED' \| 'IMPORT_CONFIRMED' \| 'CONSENT_GIVEN' \| 'CONSENT_POLICY_UPDATED' \| 'CROSS_TENANT_DENIED' \| 'CONTEXTUAL_ACCESS_OPENED' \| 'MAIL_FAILED' \| …` (se agregan en el PR que los usa) | S1 | |
 | `MailService` | `send(message: { to: string; template: MailTemplate; data: Record<string, string> }): Promise<void>` — por defecto **encola** (sin Redis envía directo y lanza si el proveedor falla); el adaptador lo elige `MAIL_PROVIDER` (`console` \| `smtp` \| `brevo`). `getPendingCount(): Promise<number>` (en cola o reprogramados por el límite diario) · `getFailedCount(): Promise<number>` (agotaron los 3 intentos); ambos 0 sin Redis. Detalle en `docs/mail.md`. | S1 · HU-22 (interfaz + `console`) · S2 · HU-49 (smtp, brevo, cola, límite diario) | provisioning, students, imports, campaigns, alerts |
 | `MailTemplate` | `'ADMIN_INVITATION' \| 'STUDENT_INVITATION' \| 'PASSWORD_RESET' \| 'CAMPAIGN_CONFIRMATION' \| 'CAMPAIGN_REMINDER' \| 'SECURITY_ALERT'` | S1/S2 | |
 | `OneTimeTokenService` | `issue(userId, purpose, ttl): Promise<string>` (devuelve el token en claro una sola vez; invalida los anteriores del mismo propósito) · `consume(token, purpose): Promise<userId>` · `hasValid(userId, purpose): Promise<boolean>` · `revokeAll(userId, purpose): Promise<void>` (cierra los enlaces vigentes) | S1 · HU-22 | activación, recuperación |
