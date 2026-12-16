@@ -1,0 +1,502 @@
+import { ImportStatus, type ImportBatchDetail, type ImportBatchSummary } from '@nexoedu/shared';
+import { CircleCheck, Download, LoaderCircle, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  downloadImportErrors,
+  useConfirmImport,
+  useImport,
+  useRetryImport,
+} from '@/features/imports/api';
+import { ConfirmImportDialog } from '@/features/imports/components/ConfirmImportDialog';
+import { ImportCounts } from '@/features/imports/components/ImportCounts';
+import { ImportErrorsTable } from '@/features/imports/components/ImportErrorsTable';
+import { ImportNotice } from '@/features/imports/components/ImportNotice';
+import { ImportResultCard } from '@/features/imports/components/ImportResultCard';
+import { ImportReviewing } from '@/features/imports/components/ImportReviewing';
+import { ImportStatusBadge } from '@/features/imports/components/ImportStatusBadge';
+import { ImportStepCard } from '@/features/imports/components/ImportStepCard';
+import { ImportStepper } from '@/features/imports/components/ImportStepper';
+import { ImportTimeline } from '@/features/imports/components/ImportTimeline';
+import {
+  countRowsWithErrors,
+  formatBogotaDateTime,
+  importTimeline,
+  invitationsSplit,
+  pluralize,
+} from '@/features/imports/imports.rules';
+import { ApiError } from '@/lib/api/client';
+import { toastApiError } from '@/lib/api/errors';
+import type { ImportWizardState } from './ImportNewPage';
+
+const NEW_IMPORT = '/admin/imports/new';
+
+/**
+ * Detalle de un lote (`/admin/imports/:id`). Tiene dos caras:
+ *
+ * - **Con pasos** (al llegar desde "Nueva carga", o con el lote en revisión,
+ *   válido o guardándose): revisión, confirmación y resultado, como un asistente.
+ * - **Desde el historial**: el resultado de una carga ya terminada, sin pasos.
+ */
+export function ImportDetailPage() {
+  const { id = '' } = useParams();
+  const location = useLocation();
+  const fromWizard = (location.state as ImportWizardState | null)?.fromWizard === true;
+  const batch = useImport(id);
+  const confirm = useConfirmImport();
+  const retry = useRetryImport();
+  const [confirmStep, setConfirmStep] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  // La respuesta de confirmar trae `invitationsPending`, que el detalle no guarda.
+  const [confirmResult, setConfirmResult] = useState<ImportBatchSummary | null>(null);
+
+  useEffect(() => {
+    if (batch.error && !isNotFound(batch.error)) toastApiError(batch.error);
+  }, [batch.error]);
+
+  if (batch.isPending) {
+    return (
+      <div className="flex flex-col gap-5" aria-label="Cargando la carga">
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-64 w-full max-w-[880px]" />
+      </div>
+    );
+  }
+
+  if (batch.isError) {
+    return (
+      <EmptyState
+        title={isNotFound(batch.error) ? 'No encontramos esta carga' : 'No pudimos cargar la carga'}
+        description={
+          isNotFound(batch.error)
+            ? 'Puede que el enlace esté mal. Búscala en el historial.'
+            : 'Revisa tu conexión e intenta de nuevo.'
+        }
+        action={
+          <Link to="/admin/imports" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+            Volver al historial
+          </Link>
+        }
+      />
+    );
+  }
+
+  const data = batch.data;
+  const justConfirmed = confirmResult !== null;
+  const withSteps =
+    fromWizard ||
+    justConfirmed ||
+    data.status === ImportStatus.VALIDATING ||
+    data.status === ImportStatus.VALID ||
+    data.status === ImportStatus.IMPORTING;
+
+  function handleConfirm() {
+    confirm.mutate(id, {
+      onSuccess: (result) => setConfirmResult(result),
+      onError: (error) => toastApiError(error),
+      onSettled: () => setDialogOpen(false),
+    });
+  }
+
+  function handleRetry() {
+    retry.mutate(id, { onError: (error) => toastApiError(error) });
+  }
+
+  const uploaded = `Subida el ${formatBogotaDateTime(data.createdAt)} · ${pluralize(data.totalRows, 'fila', 'filas')}`;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={withSteps ? `Carga ${data.fileName}` : data.fileName}
+        meta={
+          withSteps ? (
+            <span>{uploaded}</span>
+          ) : (
+            <>
+              <ImportStatusBadge status={data.status} />
+              <span>{uploaded}</span>
+            </>
+          )
+        }
+        back={{ to: '/admin/imports', label: 'Volver al historial' }}
+      />
+
+      <div className="flex w-full max-w-[880px] flex-col gap-5 text-[15px]">
+        {withSteps ? (
+          <StepsView
+            batch={data}
+            confirmStep={confirmStep}
+            confirmResult={confirmResult}
+            saving={confirm.isPending}
+            retrying={retry.isPending}
+            onContinue={() => setConfirmStep(true)}
+            onBack={() => setConfirmStep(false)}
+            onAskConfirm={() => setDialogOpen(true)}
+            onRetry={handleRetry}
+          />
+        ) : (
+          <HistoryView batch={data} retrying={retry.isPending} onRetry={handleRetry} />
+        )}
+      </div>
+
+      <ConfirmImportDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        fileName={data.fileName}
+        studentCount={data.newCount + data.updateCount}
+        forecast={data.invitationsForecast}
+        pending={confirm.isPending}
+        onConfirm={handleConfirm}
+      />
+    </div>
+  );
+}
+
+interface StepsViewProps {
+  batch: ImportBatchDetail;
+  confirmStep: boolean;
+  confirmResult: ImportBatchSummary | null;
+  saving: boolean;
+  retrying: boolean;
+  onContinue: () => void;
+  onBack: () => void;
+  onAskConfirm: () => void;
+  onRetry: () => void;
+}
+
+/** La carga como asistente: un paso según el estado del lote. */
+function StepsView({
+  batch,
+  confirmStep,
+  confirmResult,
+  saving,
+  retrying,
+  onContinue,
+  onBack,
+  onAskConfirm,
+  onRetry,
+}: StepsViewProps) {
+  const counts = [
+    { label: 'Filas leídas', value: batch.totalRows },
+    { label: 'Estudiantes nuevos', value: batch.newCount },
+    { label: 'Ya existen y se actualizan', value: batch.updateCount },
+  ];
+
+  if (batch.status === ImportStatus.VALIDATING) {
+    return (
+      <>
+        <ImportStepper current={3} />
+        <ImportReviewing fileName={batch.fileName} totalRows={batch.totalRows} />
+      </>
+    );
+  }
+
+  if (batch.status === ImportStatus.INVALID) {
+    return (
+      <>
+        <ImportStepper current={3} />
+        <ImportStepCard step={3} title="Revisa">
+          <ImportNotice tone="danger" title={errorsTitle(batch)}>
+            <p className="text-danger-700">
+              No se guardó ningún estudiante. Corrige el archivo y súbelo otra vez: la carga es de
+              todo o nada.
+            </p>
+          </ImportNotice>
+          <p className="flex flex-wrap gap-x-5 gap-y-2 text-text-secondary">
+            <span>
+              <strong className="text-baq-blue-600">{batch.totalRows}</strong> filas leídas
+            </span>
+            <span>
+              <strong className="text-danger-700">{batch.errorCount}</strong>{' '}
+              {batch.errorCount === 1 ? 'error' : 'errores'}
+            </span>
+          </p>
+          <ImportErrorsTable errors={batch.errors} />
+          <ErrorsActions batchId={batch.id} />
+        </ImportStepCard>
+      </>
+    );
+  }
+
+  if (saving || batch.status === ImportStatus.IMPORTING) {
+    return (
+      <>
+        <ImportStepper current={4} />
+        <ImportStepCard step={4} title="Confirma">
+          <SavingProgress progress={batch.progress} />
+        </ImportStepCard>
+      </>
+    );
+  }
+
+  if (batch.status === ImportStatus.VALID && !confirmStep) {
+    return (
+      <>
+        <ImportStepper current={3} />
+        <ImportStepCard step={3} title="Revisa">
+          <ImportNotice
+            tone="success"
+            title={`Archivo válido: ${pluralize(batch.totalRows, 'fila lista', 'filas listas')}`}
+          >
+            <p>No encontramos errores. Todavía no se guardó nada.</p>
+          </ImportNotice>
+          <ImportCounts items={counts} />
+          <div className="flex flex-wrap gap-2.5">
+            <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+              Subir otro archivo
+            </Link>
+            <Button size="lg" onClick={onContinue}>
+              Continuar
+            </Button>
+          </div>
+        </ImportStepCard>
+      </>
+    );
+  }
+
+  if (batch.status === ImportStatus.VALID) {
+    const split = invitationsSplit(batch.newCount, batch.invitationsForecast, undefined);
+    return (
+      <>
+        <ImportStepper current={4} />
+        <ImportStepCard step={4} title="Confirma">
+          <p className="leading-normal text-text-secondary">
+            Esto es lo que se va a guardar de{' '}
+            <strong className="wrap-anywhere text-baq-blue-600">{batch.fileName}</strong>:
+          </p>
+          <ImportCounts items={counts} />
+          {split ? (
+            <p className="leading-normal text-text-secondary">
+              {split.later > 0
+                ? `Las invitaciones salen por correo: hoy se envían ${split.today} y las otras ${split.later} salen otro día por el límite diario.`
+                : 'Las invitaciones salen hoy por correo.'}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="outline" size="lg" onClick={onBack}>
+              Atrás
+            </Button>
+            <Button variant="accent" size="lg" onClick={onAskConfirm}>
+              <CircleCheck aria-hidden="true" />
+              Confirmar importación
+            </Button>
+          </div>
+        </ImportStepCard>
+      </>
+    );
+  }
+
+  if (batch.status === ImportStatus.IMPORTED) {
+    const split = invitationsSplit(
+      batch.newCount,
+      undefined,
+      confirmResult?.invitationsPending ?? null,
+    );
+    return (
+      <>
+        <ImportStepper current={5} />
+        <ImportStepCard done title="Listo">
+          <ImportNotice tone="success" title="Importación lista">
+            <p>
+              Se guardaron {pluralize(batch.importedCount, 'estudiante', 'estudiantes')}:{' '}
+              {pluralize(batch.newCount, 'nuevo', 'nuevos')} y{' '}
+              {pluralize(batch.updateCount, 'actualizado', 'actualizados')}.
+            </p>
+          </ImportNotice>
+          {split && batch.newCount > 0 ? (
+            <p className="leading-normal text-text-secondary">
+              {split.later > 0
+                ? `Las invitaciones salen por correo. Hoy se enviaron ${split.today}; las otras ${split.later} salen otro día por el límite diario.`
+                : 'Las invitaciones salen hoy por correo.'}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2.5">
+            <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+              Hacer otra carga
+            </Link>
+            <Link to="/admin/imports" className={buttonVariants({ size: 'lg' })}>
+              Ver historial
+            </Link>
+          </div>
+          <p>
+            <Link
+              to="/admin/students"
+              className="font-semibold text-baq-blue-600 underline underline-offset-4"
+            >
+              Ver estudiantes importados
+            </Link>
+          </p>
+        </ImportStepCard>
+      </>
+    );
+  }
+
+  // FAILED: algo se cayó al guardar y la transacción se revirtió completa.
+  return (
+    <>
+      <ImportStepper current={4} />
+      <ImportStepCard step={4} title="Confirma">
+        <FailedNotice />
+        <FailedActions retrying={retrying} onRetry={onRetry} />
+      </ImportStepCard>
+    </>
+  );
+}
+
+/** Una carga terminada vista desde el historial, sin pasos. */
+function HistoryView({
+  batch,
+  retrying,
+  onRetry,
+}: {
+  batch: ImportBatchDetail;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  if (batch.status === ImportStatus.IMPORTED) {
+    return (
+      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <ImportResultCard batch={batch} />
+        <ImportStepCard title="Línea de tiempo">
+          <ImportTimeline events={importTimeline(batch)} />
+        </ImportStepCard>
+      </div>
+    );
+  }
+
+  if (batch.status === ImportStatus.INVALID) {
+    const rowsWithErrors = countRowsWithErrors(batch.errors);
+    return (
+      <Card className="gap-4 p-5 text-[15px]">
+        <ImportNotice tone="danger" title={errorsTitle(batch)}>
+          <p className="text-danger-700">
+            No se guardó ningún estudiante. Corrige el archivo y súbelo otra vez.
+          </p>
+        </ImportNotice>
+        <p className="text-text-secondary">
+          {pluralize(batch.totalRows, 'fila leída', 'filas leídas')} ·{' '}
+          {pluralize(batch.totalRows - rowsWithErrors, 'correcta', 'correctas')} · {rowsWithErrors}{' '}
+          con errores
+        </p>
+        <ImportErrorsTable errors={batch.errors} />
+        <ErrorsActions batchId={batch.id} />
+      </Card>
+    );
+  }
+
+  // FAILED (los demás estados siempre se ven con pasos).
+  const facts = [
+    { label: 'Archivo', value: batch.fileName },
+    ...(batch.uploadedByEmail ? [{ label: 'Subido por', value: batch.uploadedByEmail }] : []),
+    { label: 'Fecha', value: formatBogotaDateTime(batch.createdAt) },
+    { label: 'Filas leídas', value: batch.totalRows },
+  ];
+  return (
+    <Card className="gap-4 p-5 text-[15px]">
+      <FailedNotice />
+      <ImportCounts items={facts} />
+      <FailedActions retrying={retrying} onRetry={onRetry} />
+    </Card>
+  );
+}
+
+/** "Descargar errores" y "Subir otro archivo", para un lote con errores. */
+function ErrorsActions({ batchId }: { batchId: string }) {
+  const [downloading, setDownloading] = useState(false);
+
+  async function handleDownload() {
+    setDownloading(true);
+    try {
+      await downloadImportErrors(batchId);
+    } catch (error) {
+      toastApiError(error);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2.5">
+      <Button variant="outline" size="lg" disabled={downloading} onClick={handleDownload}>
+        <Download aria-hidden="true" />
+        Descargar errores
+      </Button>
+      <Link to={NEW_IMPORT} className={buttonVariants({ size: 'lg' })}>
+        <Upload aria-hidden="true" />
+        Subir otro archivo
+      </Link>
+    </div>
+  );
+}
+
+/** Barra de "Guardando estudiantes…". Sin `progress` (llega en S3) no dice porcentaje. */
+function SavingProgress({ progress }: { progress?: number }) {
+  return (
+    <div className="flex flex-col gap-3.5 py-2">
+      <div role="status" className="flex items-center gap-3">
+        <LoaderCircle
+          className="size-7 shrink-0 animate-spin text-baq-blue-600"
+          aria-hidden="true"
+        />
+        <div>
+          <p className="font-semibold">Guardando estudiantes…</p>
+          <p className="text-text-secondary">Esto puede tardar un momento. No cierres la página.</p>
+        </div>
+      </div>
+      {progress !== undefined ? (
+        <>
+          <div
+            role="progressbar"
+            aria-label="Avance de la importación"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            className="h-2.5 overflow-hidden rounded-full bg-border-subtle"
+          >
+            <div className="h-full bg-baq-green-600" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="text-sm text-text-muted">{progress} %</p>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function FailedNotice() {
+  return (
+    <ImportNotice tone="danger" title="No se pudo guardar la importación">
+      <p className="text-danger-700">
+        No se guardó ningún estudiante. Ocurrió un problema al guardar; puedes intentarlo de nuevo.
+        Si vuelve a pasar, avisa a soporte con el nombre del archivo.
+      </p>
+    </ImportNotice>
+  );
+}
+
+function FailedActions({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
+  return (
+    <div className="flex flex-wrap gap-2.5">
+      <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+        <Upload aria-hidden="true" />
+        Subir otro archivo
+      </Link>
+      <Button size="lg" disabled={retrying} onClick={onRetry}>
+        Intentar de nuevo
+      </Button>
+    </div>
+  );
+}
+
+function errorsTitle(batch: ImportBatchDetail): string {
+  const rows = countRowsWithErrors(batch.errors);
+  return `El archivo tiene ${pluralize(batch.errorCount, 'error', 'errores')} en ${pluralize(rows, 'fila', 'filas')}`;
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}

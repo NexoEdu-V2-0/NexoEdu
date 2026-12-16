@@ -184,7 +184,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 
 La marca sale de la sesión: con colegio se muestra su nombre (con un ícono genérico hasta que exista su logo) y el superadmin ve la de la Alcaldía.
 
-El menú de cada rol sale de `nav-items.ts`; el nombre de la sección en la cabecera también. El admin del colegio ve Estudiantes; el estudiante no tiene menú (su "Mi perfil" va en el popover de la cuenta). El menú del celular mide 324 px (máximo 90 %) y deja detrás un velo azul al 55 %.
+El menú de cada rol sale de `nav-items.ts`; el nombre de la sección en la cabecera también. El admin del colegio ve Estudiantes y Carga masiva; el estudiante no tiene menú (su "Mi perfil" va en el popover de la cuenta). El menú del celular mide 324 px (máximo 90 %) y deja detrás un velo azul al 55 %.
 
 Chrome no recorta bien el desenfoque de la cabecera si hay un recorte redondeado dentro de otro. Si metes `AppShell` en un marco redondeado dentro de una `Card`, ponle `overflow-visible` a la `Card`.
 
