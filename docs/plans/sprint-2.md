@@ -125,6 +125,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Depende de:** T2.4 (Oscar, martes 22). **Primera subtarea, publicar el contrato (lun 21):** `UpdateStudentAcademicRequest` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-29F arranca contra eso.
 - **Back (Daniel):** `PATCH /students/:id` con `UpdateStudentAcademicDto` (`gradeCode`, `status`, `groupName`, `readyToGraduate`). El DTO **no** tiene campo de colegio; si alguien lo manda, `forbidNonWhitelisted` responde 400. En una transacción: actualiza y llama `recordChanges(tx, { …, source: 'ADMIN_EDIT' })`. Auditoría `STUDENT_UPDATED`.
+- **Reglas del PATCH (Habith, 15 dic, dudas de Daniel):** `status` solo `ACTIVE` ↔ `INACTIVE` (a `ALUMNI` o desde `ALUMNI` → 400, eso es HU-34); `readyToGraduate: true` solo con grado 11, así que cambiar de 11 a otro grado con la marca en `true` → 400, salvo que venga `readyToGraduate: false` en la misma petición; `{}` → 400 `VALIDATION_FAILED`; sin cambios reales → 200 con el detalle, sin historial ni auditoría. Detalle en `contratos.md §6.2`. Las reglas van como funciones puras en un `*.rules.ts` con sus pruebas.
 
 ### T2.9F — HU-29F Detalle y edición de estudiante (José) · NEXOEDU-354 · 1 pt
 
