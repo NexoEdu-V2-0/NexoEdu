@@ -172,11 +172,11 @@ describe('Sesión de Core', () => {
     for (const result of [badPassword, unknownAccount, inactive]) {
       expect(result.body).toEqual({ ...expected, correlationId: expect.any(String) });
     }
-    // El intento fallido queda auditado sin actor (no sabemos quién es) y sin la contraseña.
+    // El intento fallido queda auditado con la cuenta (el correo existe) y sin la contraseña.
     const failed = await db.auditLog.findFirstOrThrow({
       where: { action: 'AUTH_LOGIN_FAILED', correlationId: badPassword.body.correlationId },
     });
-    expect(failed.actorUserId).toBeNull();
+    expect(failed.actorUserId).toBe(adminId);
     expect(JSON.stringify(failed)).not.toContain('password-incorrecto');
     await api()
       .post('/auth/login')
