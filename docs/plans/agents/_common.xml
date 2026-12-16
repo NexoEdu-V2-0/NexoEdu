@@ -28,7 +28,7 @@
     <rule>Haz SOLO la tarea pedida. No refactorices, no renombres, no "mejores" código ajeno, no actualices dependencias que la tarea no pide.</rule>
     <rule>Si la tarea depende de algo que aún no está en develop, construye contra el contrato de contratos.md con datos simulados y deja un TODO con el id de la tarea que lo completa, por ejemplo: // TODO(T1.3): usar AuthService real.</rule>
     <rule>Si encuentras una contradicción entre el plan, el contrato y el código existente, detente y repórtala a la persona; no decidas tú.</rule>
-    <rule>Un PR por tarea. Si pasa de ~400 líneas (sin contar lockfile ni migraciones generadas), divídelo.</rule>
+    <rule>Un PR por tarea. Si pasa de ~1000 líneas (sin contar lockfile ni migraciones generadas), divídelo.</rule>
   </working-method>
 
   <stack>
