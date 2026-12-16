@@ -132,7 +132,7 @@ Resumen corto, para José y su IA, de las decisiones de backend que afectan al f
 
 Los tipos de S3 y S4 los publica cada dueño del back el primer día del sprint; hasta entonces, datos simulados.
 
-**7.1 Tope de campañas.** Máximo 20 campañas institucionales abiertas por colegio (borradores, programadas y activas; Graduados y las distritales no cuentan). Al crear o reabrir puede llegar 409 `CAMPAIGN_LIMIT_REACHED`: se muestra con `toastApiError`. No hay botón "Eliminar": una campaña se cierra, y se puede reabrir o extender con `PATCH` y una nueva fecha de cierre. **Por qué:** decisión de Habith del 12 dic para que un colegio no acumule campañas abiertas sin control (la API lo garantiza con un candado por colegio, así dos altas al mismo tiempo no pasan el tope). No se borra porque los datos se conservan siempre.
+**7.1 Tope de campañas.** Máximo 20 campañas institucionales abiertas por colegio (borradores, programadas y activas; Graduados y las distritales no cuentan). Al crear o reabrir puede llegar 409 `CAMPAIGN_LIMIT_REACHED`: se muestra con `toastApiError`. No hay botón "Eliminar": una campaña se cierra, y se puede reabrir o extender con `PATCH` y una nueva fecha de cierre. **Por qué:** es un límite de protección (Habith, 12 dic): evita que un colegio llene la base de datos con miles de campañas. La API lo garantiza con un candado por colegio, así dos altas al mismo tiempo no pasan el tope. No se borra porque los datos se conservan siempre.
 
 **7.2 Graduados.** Cada colegio la tiene sola desde que nace; va fija arriba en `/admin/campaigns`. El formulario solo deja editar título, descripción y mensaje del correo; no se reabre ni se extiende. **Por qué:** sus criterios (grado 11 "por graduarse") y fechas son del sistema.
 
