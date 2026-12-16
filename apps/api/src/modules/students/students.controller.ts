@@ -1,6 +1,19 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiNoContentResponse,
@@ -9,15 +22,16 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Role, type PageResult } from '@nexoedu/shared';
+import { Role, type PageResult, type StudentDetail, type StudentListItem } from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
+import { CreateStudentDto } from './dto/create-student.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
-import { StudentPageDto, StudentSummaryDto } from './dto/student-summary.dto';
+import { StudentDetailDto } from './dto/student-detail.dto';
+import { StudentPageDto } from './dto/student-list-item.dto';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
 import { StudentInvitationsService } from './student-invitations.service';
 import { StudentsService } from './students.service';
-import type { StudentSummary } from './students.types';
 
 /** Estudiantes del colegio del administrador que hace la petición. */
 @ApiTags('Estudiantes')
@@ -32,6 +46,17 @@ export class StudentsController {
     private readonly invitations: StudentInvitationsService,
   ) {}
 
+  /** Crea un estudiante en el colegio del administrador e intenta invitarlo. */
+  @Post()
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Crear un estudiante en el colegio' })
+  @ApiCreatedResponse({ type: StudentDetailDto })
+  @ApiBadRequestResponse({ description: 'Los datos del estudiante no son válidos.' })
+  @ApiConflictResponse({ description: 'El documento o el correo ya están registrados.' })
+  create(@Body() input: CreateStudentDto): Promise<StudentDetail> {
+    return this.students.create(input);
+  }
+
   /** Reenvía la invitación de un estudiante pendiente del propio colegio. */
   @Post(':id/resend-invitation')
   @HttpCode(204)
@@ -44,20 +69,24 @@ export class StudentsController {
     return this.invitations.resend(id);
   }
 
-  /** Lista paginada de los estudiantes del colegio. */
+  /** Lista paginada y filtrada de los estudiantes del colegio. */
   @Get()
-  @ApiOperation({ summary: 'Listar estudiantes del colegio' })
+  @ApiOperation({
+    summary: 'Listar estudiantes del colegio',
+    description: 'Búsqueda y filtros en el servidor. Egresados al final y luego por apellidos.',
+  })
   @ApiOkResponse({ type: StudentPageDto })
-  list(@Query() query: ListStudentsQueryDto): Promise<PageResult<StudentSummary>> {
-    return this.students.list(query.page, query.pageSize);
+  @ApiBadRequestResponse({ description: 'Algún filtro no es válido o no existe.' })
+  list(@Query() query: ListStudentsQueryDto): Promise<PageResult<StudentListItem>> {
+    return this.students.list(query);
   }
 
-  /** Un estudiante del colegio. */
+  /** Detalle de un estudiante del colegio. */
   @Get(':id')
-  @ApiOperation({ summary: 'Consultar un estudiante del colegio' })
-  @ApiOkResponse({ type: StudentSummaryDto })
+  @ApiOperation({ summary: 'Consultar el detalle de un estudiante del colegio' })
+  @ApiOkResponse({ type: StudentDetailDto })
   @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
-  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<StudentSummary> {
+  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<StudentDetail> {
     return this.students.findOne(id);
   }
 }

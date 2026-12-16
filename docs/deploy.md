@@ -138,6 +138,19 @@ La API no usa el usuario `postgres`: usa `nexoedu_runtime`, que no puede crear n
 
 Para rotar la contraseña: se corre el paso 2 con la nueva y se actualizan el secreto y Render.
 
+## Alertas y reinicio automático (HU-74)
+
+- **Render:** `healthCheckPath: /health` (en `render.yaml`). Si el health check falla,
+  Render reinicia el servicio solo.
+- **Docker / Alcaldía:** el `HEALTHCHECK` del Dockerfile consulta `/health` y marca la API
+  como `unhealthy` (se ve en `docker ps` y en los logs). `restart: unless-stopped` en
+  `docker-compose.yml` la vuelve a levantar si el proceso se cae. Ojo: Docker solo no
+  reinicia un contenedor `unhealthy` que sigue vivo. A propósito **no** hacemos que la API
+  se cierre sola cuando falla `/health`: es más difícil de entender y puede dejarla
+  reiniciándose en bucle.
+- **Alertas por correo:** se configuran con las variables `ALERT_*` (ver `apps/api/.env.example`).
+  Sin `ALERT_EMAIL_TO` las alertas quedan apagadas.
+
 ## Llevarlo a otro servidor (Alcaldía)
 
 Sin cambiar código:

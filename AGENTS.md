@@ -30,6 +30,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 |---|---|
 | [`docs/plans/contratos.md`](docs/plans/contratos.md) | **Fuente única de verdad**: carpetas, tablas, enums, endpoints, tipos compartidos, errores, variables de entorno, scripts, ADR reservados. Si algo no está ahí, **no lo inventes: pregunta.** |
 | `docs/plans/sprint-N.md` | Tareas del sprint (T<sprint>.<n>), dependencias, día a día, **orden de merge** y criterio de salida. |
+| [`docs/plans/guia-frontend.md`](docs/plans/guia-frontend.md) | Si tocas `apps/web`: cómo conecta cada pantalla con la API y por qué (resumen de `contratos.md` para el front). |
 | [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
 | [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
 | [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0009 y 0011 a 0015). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
@@ -45,7 +46,7 @@ Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N
 1. **Primero un plan corto**: pasos, archivos que vas a crear o tocar y cómo lo vas a probar. Espera la aprobación de la persona antes de escribir código.
 2. **Haz solo la tarea pedida.** No refactorices, no renombres, no "mejores" código ajeno, no actualices dependencias que la tarea no pide. Si quieres proponer otra librería, estructura o contrato, se pregunta a Habith antes.
 3. Si la tarea depende de algo que aún no está en `develop`, construye contra el contrato de `contratos.md` con datos simulados y deja un TODO con la tarea que lo completa: `// TODO(T1.3): usar AuthService real`.
-4. **Un PR por tarea.** Si pasa de ~400 líneas (sin contar el lockfile ni migraciones generadas), divídelo.
+4. **Un PR por tarea.** Si pasa de ~1000 líneas (sin contar el lockfile ni migraciones generadas), divídelo.
 5. Antes de abrir el PR deben pasar en local: `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`.
 6. **Una HU, un dueño.** Cada historia y todas sus subtareas son de una sola persona. Si una historia tiene back y pantalla, se parte: la HU de back conserva la clave y su pantalla es la HU hermana con sufijo F (por ejemplo HU-14 y HU-14F). La primera subtarea de cada HU de back es publicar el contrato (tipos en `@nexoedu/shared` y fila en `contratos.md`) el primer día del sprint; la HU F arranca contra ese contrato con datos simulados.
 7. **Traspasos entre personas.** Si tu HU arranca sobre lo que dejó otra persona, el punto de partida es lo que ya está mergeado en `develop`: un servicio exportado (`contratos.md §7` y §7.1), una fila de `contratos.md §6.2` o un estado de datos (por ejemplo, un lote `VALID`). Lee la sección "Traspasos" de tu `sprint-N.md` y el bloque `<starts-from>` de tu XML: dicen qué entrega quién, cuándo y con qué reglas. Usa esos servicios sin modificarlos; si te falta algo, pídeselo al dueño. Si lo que recibes no está mergeado el día acordado, trabaja contra el contrato con datos simulados y deja un TODO con la tarea, como en el punto 3.

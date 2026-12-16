@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { IMPORT_COLUMNS, IMPORT_TEMPLATE_FORMATS } from './imports';
+import {
+  IMPORT_COLUMNS,
+  IMPORT_ERRORS_CSV_HEADERS,
+  IMPORT_TEMPLATE_FORMATS,
+  ImportRowErrorCode,
+  ImportStatus,
+} from './imports';
 
 describe('IMPORT_COLUMNS', () => {
   it('no repite encabezados ni claves', () => {
@@ -37,5 +43,27 @@ describe('IMPORT_COLUMNS', () => {
 describe('IMPORT_TEMPLATE_FORMATS', () => {
   it('ofrece xlsx y csv', () => {
     expect([...IMPORT_TEMPLATE_FORMATS]).toEqual(['xlsx', 'csv']);
+  });
+});
+
+describe('ImportStatus', () => {
+  it('tiene exactamente los 6 estados del contrato', () => {
+    expect(Object.values(ImportStatus).sort()).toEqual(
+      ['FAILED', 'IMPORTED', 'IMPORTING', 'INVALID', 'VALID', 'VALIDATING'].sort(),
+    );
+  });
+});
+
+describe('ImportRowErrorCode', () => {
+  it('usa como valor el mismo nombre de la clave', () => {
+    for (const [key, value] of Object.entries(ImportRowErrorCode)) {
+      expect(value).toBe(key);
+    }
+  });
+});
+
+describe('IMPORT_ERRORS_CSV_HEADERS', () => {
+  it('respeta el orden del reporte', () => {
+    expect([...IMPORT_ERRORS_CSV_HEADERS]).toEqual(['fila', 'columna', 'codigo', 'mensaje']);
   });
 });

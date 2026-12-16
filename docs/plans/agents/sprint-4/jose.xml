@@ -3,6 +3,7 @@
 <assignment sprint="4" name="Tableros + release" person="José" role="Frontend" start="2027-01-04" end="2027-01-09" code-freeze="2027-01-06T23:59-05:00">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/guia-frontend.md (cómo conecta cada pantalla con la API y por qué: sesión, errores, paginación, consentimiento, carga masiva, campañas)</file>
     <file>docs/plans/sprint-4.md (T4.1, T4.2, T4.3, T4.4F, T4.5F, T4.9)</file>
     <file>docs/plans/contratos.md (§6.2 filas S3 y S4 de indicadores, §8)</file>
     <file>docs/indicators/README.md</file>

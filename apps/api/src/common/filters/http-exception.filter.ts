@@ -1,7 +1,15 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { ErrorCode, type ApiErrorBody } from '@nexoedu/shared';
+import { AlertService } from '../../infrastructure/alerts/alert.service';
 
 /** Mensaje genérico en español para cada código, cuando el error no trae uno propio. */
 const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
@@ -13,7 +21,14 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   CONSENT_REQUIRED: 'Debes aceptar la política vigente del colegio.',
   NOT_FOUND: 'No encontramos lo que buscas.',
   CONFLICT: 'El registro ya existe o choca con otro.',
+  STUDENT_DOCUMENT_TAKEN: 'Ya existe un estudiante con ese documento.',
+  EMAIL_TAKEN: 'Ya existe una cuenta con ese correo.',
   RATE_LIMITED: 'Hiciste demasiadas solicitudes. Intenta de nuevo en un minuto.',
+  IMPORT_TOO_MANY_ROWS: 'El archivo tiene más filas de las permitidas.',
+  IMPORT_INVALID_TEMPLATE:
+    'El archivo no usa la plantilla oficial. Descárgala y vuelve a intentarlo.',
+  IMPORT_FILE_TOO_LARGE: 'El archivo es demasiado grande.',
+  FILE_TYPE_NOT_ALLOWED: 'Ese tipo de archivo no está permitido.',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde.',
 };
 
@@ -73,8 +88,12 @@ function isErrorCode(value: unknown): value is ErrorCode {
  *   `correlationId` para poder encontrarlo cuando alguien reporte el error.
  */
 @Catch()
+@Injectable()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger('HttpExceptionFilter');
+
+  /** @param alerts cuenta los 5xx para avisar al equipo si se disparan. */
+  constructor(private readonly alerts: AlertService) {}
 
   /** Convierte la excepción en la respuesta HTTP estándar. */
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -92,6 +111,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       this.logger.error(
         `[${correlationId}] ${request.method} ${request.route?.path ?? '<ruta sin resolver>'}: ${detail}`,
       );
+      // Sin await: la respuesta no espera al correo, y recordSecurityEvent nunca lanza.
+      void this.alerts.recordSecurityEvent('SERVER_ERROR');
     }
     response.status(body.statusCode).json(body);
   }
