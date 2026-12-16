@@ -120,7 +120,7 @@ export class ImportsRepository {
         where,
         select: BATCH_SELECT,
         // El id desempata lotes con el mismo valor para que las páginas no se mezclen.
-        orderBy: [{ [query.sort.field]: query.sort.direction }, { id: query.sort.direction }],
+        orderBy: [toOrderBy(query.sort), { id: query.sort.direction }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
@@ -270,5 +270,23 @@ export class ImportsRepository {
       uploadedByUserId: batch.uploadedByUserId,
       finishedAt: batch.finishedAt,
     };
+  }
+}
+
+/**
+ * Traduce el orden pedido a la columna de Prisma. Va campo por campo, sin armar
+ * el nombre de la propiedad con el texto de la consulta: así solo se puede ordenar
+ * por columnas que escribimos aquí, aunque el DTO dejara pasar otro valor.
+ */
+function toOrderBy({ field, direction }: ImportSort): Prisma.ImportBatchOrderByWithRelationInput {
+  switch (field) {
+    case 'fileName':
+      return { fileName: direction };
+    case 'totalRows':
+      return { totalRows: direction };
+    case 'errorCount':
+      return { errorCount: direction };
+    default:
+      return { createdAt: direction };
   }
 }
