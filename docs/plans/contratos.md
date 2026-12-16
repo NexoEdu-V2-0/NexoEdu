@@ -452,8 +452,12 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S3 · HU-32 | `GET /students/:id/history` | IA, T | → `PageResult<ChangeHistoryItem>` |
 | S3 · HU-34 | `POST /students/graduate` | IA, T | `{studentIds: string[]}` → `{ graduated: number, skipped: { studentId: string, reason: string }[] }`. Solo pasan los de grado 11 con `readyToGraduate`; los demás vuelven en `skipped` con el motivo |
 | S3 · HU-35 | `PUT /me/student/occupation` | ST (egresado), T | `OccupationRequest` → `StudentDetail` |
-| S3 · HU-43 | `POST/GET/PATCH /campaigns` (institucional) | IA, T | `CampaignInput` → `CampaignDetail`. `POST` con `@SensitiveThrottle()`; 409 `CAMPAIGN_LIMIT_REACHED` si el colegio ya tiene 20 abiertas al crear o al reabrir una cerrada con `PATCH` (§3.4). **No hay `DELETE`** para ninguna campaña: una campaña se cierra, no se borra, porque los datos se conservan siempre (§3) |
-| S3 · HU-43 | `POST/GET/PATCH /district-campaigns` | SA | `DistrictCampaignInput` → `CampaignDetail` |
+| S3 · HU-43 | `POST /campaigns` | IA, T | `CampaignInput` → 201 `CampaignDetail`. `@SensitiveThrottle()`; 409 `CAMPAIGN_LIMIT_REACHED` si el colegio ya tiene 20 abiertas (§3.4) |
+| S3 · HU-43 | `GET /campaigns` · `GET /campaigns/:id` | IA, T | Lista: `PageQuery` → `PageResult<CampaignDetail>`. Detalle: → `CampaignDetail` del colegio actual, o 404 si no existe allí |
+| S3 · HU-43 | `PATCH /campaigns/:id` | IA, T | `CampaignPatch` → `CampaignDetail`. Para reabrir o extender, enviar el nuevo `endsAt` (§3.4). 409 `CAMPAIGN_LIMIT_REACHED` al reabrir con 20 abiertas, `CAMPAIGN_ALREADY_STARTED` si se intenta cambiar los criterios tras el inicio o `SYSTEM_CAMPAIGN_LOCKED` si se intenta editar un campo protegido de Graduados |
+| S3 · HU-43 | `POST /district-campaigns` | SA | `DistrictCampaignInput` → 201 `CampaignDetail`. Alcance `ALL`, `LOCALITIES` por localidad del colegio o `TENANTS` por ID de colegio |
+| S3 · HU-43 | `GET /district-campaigns` · `GET /district-campaigns/:id` | SA | Lista: `PageQuery` → `PageResult<CampaignDetail>`. Detalle: → `CampaignDetail`, o 404 si no existe |
+| S3 · HU-43 | `PATCH /district-campaigns/:id` | SA | `DistrictCampaignPatch` → `CampaignDetail`. 409 `CAMPAIGN_ALREADY_STARTED` si se intenta cambiar criterios o alcance tras el inicio |
 | S3 · HU-76 | `PUT /campaigns/:id/image` · `PUT /district-campaigns/:id/image` (multipart `image`) | IA, T · SA | → `CampaignDetail` con `imageUrl` firmada (o `null`) |
 | S3 · HU-76 | `GET /files/:key?exp&sig` (solo con `STORAGE_PROVIDER=local`) | P (la firma es la autorización) | → la imagen |
 | S3 · HU-44 | `GET /me/campaigns` · `POST /me/campaigns/:origin/:id/enroll` · `PUT /me/campaigns/:origin/:id/data` | ST, T | tarjetas, inscripción, actualización |
@@ -467,6 +471,8 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S4 · HU-57 | `GET /indicators/school.csv` · `GET /indicators/district.csv` | IA / SA | CSV con celdas escapadas |
 | S4 · HU-17 | `POST /auth/mfa/setup` · `POST /auth/mfa/verify` · `POST /auth/login/mfa` | SA | TOTP |
 | S4 · HU-21 | `POST /tenants/:id/contextual-access` · `DELETE /contextual-access` | SA | `{reason}` → `{expiresAt}` |
+
+Las campañas se cierran con `PATCH` y `status: 'CLOSED'`. **No hay `DELETE`** para ningún origen. Las altas aceptan `DRAFT` o `ACTIVE`, incluido el inicio programado. Cada `CampaignDetail` incluye `origin`, `isSystemCampaign` e `imageUrl` (nula mientras no haya una portada disponible). Solo Graduados lleva `endsAt: null`.
 
 Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activación, inscripción, importación y exportación con límites propios en `THROTTLE_*`.
 
