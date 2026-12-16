@@ -128,7 +128,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T3.12 — HU-50 Notificaciones in-app (back) (Oscar; era de Habith) · NEXOEDU-62 · 2 pts
 
 - **Primera subtarea, publicar el contrato (lun 28):** el tipo de la notificación en `@nexoedu/shared/notifications.ts`, con sus filas en `contratos.md §6.2`. Mergeado el lunes; HU-50F arranca contra eso.
-- **Back (Oscar):** migración Core `notifications` (`id`, `user_id`, `tenant_id`, `type`, `title`, `body`, `link`, `read_at`, `created_at`, índice `(user_id, read_at)`). `NotificationsService.notify` y `notifyMany` (inserción en bloque). Endpoints de `contratos.md §6.2`; cada usuario solo ve las suyas. Eventos: campaña nueva para elegibles (T3.3, usa `listEligibleStudentIds` de su T3.2), recordatorio de Graduados (T3.5), importación terminada (T3.11). Los eventos se conectan cuando entren HU-43, HU-46 y HU-39.
+- **Back (Oscar):** migración Core `notifications` (`id`, `user_id`, `tenant_id`, `type`, `title`, `body`, `link`, `read_at`, `created_at`, índice `(user_id, read_at)`). `NotificationsService.notify(userId, { type, title, body, link?, tenantId? })` y `notifyMany(userIds, …)` (`tenantId` es `string | null`; quien llama lo toma del `RequestContext`). `notifyMany` NO usa cola: inserta en bloque con `createMany` en lotes de 1.000, porque con ~2.000 elegibles son 2 consultas y las únicas colas que existen son `mail`, `imports`, `metrics` y `reminders` (decidido por Habith el 15 dic). La firma no cambia si algún día pasa a cola. El módulo vive en `src/modules/notifications/` (tabla en `public` vía `CorePrismaService`). Endpoints de `contratos.md §6.2`; cada usuario solo ve las suyas. Eventos: campaña nueva para elegibles (T3.3, usa `listEligibleStudentIds` de su T3.2), recordatorio de Graduados (T3.5), importación terminada (T3.11). Los eventos se conectan cuando entren HU-43, HU-46 y HU-39.
 
 ### T3.12F — HU-50F Campana de notificaciones (José; era de Oscar) · NEXOEDU-371 · 1 pt
 
@@ -246,7 +246,7 @@ Esta sección manda cuando una HU arranca sobre el trabajo de otra persona (regl
 |---|---|
 | La consulta de elegibilidad es lenta | Índices en `students(grade_code, status, locality_id)`; medir con demo; si pasa de 200 ms, materializar por colegio. |
 | Fin de año: menos horas disponibles | Las historias Should (HU-15, HU-34, HU-35, HU-39, HU-76) se cortan primero si al miércoles 30 hay atraso; HU-42/43/44/46/53 no se cortan. |
-| Notificar a muchos elegibles bloquea la petición | `notifyMany` va en la cola si hay Redis. |
+| Notificar a muchos elegibles bloquea la petición | `notifyMany` inserta en lotes de 1.000 con `createMany`, sin cola (con ~2.000 elegibles son 2 consultas; decidido por Habith el 15 dic). |
 | Render dormido no corre el cron | En pruebas las métricas se recalculan a mano (`POST /indicators/recalculate` o `metrics:run`) antes de revisar tableros o de la demo. |
 | Las tablas de campañas (T3.1) se atrasan el lunes 28. | Bloquean HU-42 (Habith), HU-43 (Daniel) y HU-76 (Jorge). Daniel las hace primero y las mergea esa mañana. |
 | José tiene todo el frontend: 17 puntos y 13 pantallas (Habith lo aceptó el 14 dic). | Arranca el lunes 28 con datos simulados contra los contratos. Orden si va tarde: lo del estudiante (HU-44F, HU-15F), luego campañas del admin (HU-43F, HU-46F, HU-47F) y al final el resto; HU-39F y HU-76F se mueven con sus HU de back. Avisa el miércoles 30. |
