@@ -23,6 +23,7 @@ export const AuditAction = {
   MAIL_FAILED: 'MAIL_FAILED',
   CONSENT_GIVEN: 'CONSENT_GIVEN',
   CONSENT_POLICY_UPDATED: 'CONSENT_POLICY_UPDATED',
+  IMPORT_CONFIRMED: 'IMPORT_CONFIRMED',
 } as const;
 
 /** Qué pasó: una de las acciones sensibles que se auditan. */
