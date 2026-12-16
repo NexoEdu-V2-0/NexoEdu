@@ -1,9 +1,10 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ImportRowErrorCode,
   ImportStatus,
   type ImportBatchDetail,
   type ImportBatchSummary,
+  type ImportInvitationsForecast,
   type ImportRowError,
   type PageResult,
 } from '@nexoedu/shared';
@@ -70,12 +71,51 @@ export class ImportBatchSummaryDto implements ImportBatchSummary {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   finishedAt!: string | null;
+
+  @ApiPropertyOptional({ description: 'Correo de quien subió el archivo.' })
+  uploadedByEmail?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'Fin de la revisión. El archivo se revisa al subirlo, así que es igual a createdAt.',
+  })
+  validatedAt?: string | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'Invitaciones entregadas al servicio de correo al confirmar (null si no creó estudiantes).',
+  })
+  invitationsSent?: number | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
+  invitationsSentAt?: string | null;
+}
+
+/** Pronóstico de invitaciones publicado en Swagger. */
+export class ImportInvitationsForecastDto implements ImportInvitationsForecast {
+  @ApiProperty({ description: 'Las que salen hoy.' })
+  today!: number;
+
+  @ApiProperty({ description: 'Las que quedan para otro día por el límite diario de correos.' })
+  later!: number;
 }
 
 /** Detalle de un lote publicado en Swagger. */
 export class ImportBatchDetailDto extends ImportBatchSummaryDto implements ImportBatchDetail {
   @ApiProperty({ type: [ImportRowErrorDto] })
   errors!: ImportRowErrorDto[];
+
+  @ApiPropertyOptional({
+    type: ImportInvitationsForecastDto,
+    nullable: true,
+    description: 'Solo con el lote VALID: cuántas invitaciones saldrían hoy al confirmar.',
+  })
+  invitationsForecast?: ImportInvitationsForecastDto | null;
 }
 
 /** Página del historial publicada en Swagger. */

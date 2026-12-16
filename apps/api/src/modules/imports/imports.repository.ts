@@ -9,10 +9,20 @@ import type {
   StoredStudentFields,
   StudentUpdateData,
 } from './import-confirm.rules';
+import type { ImportSort } from './imports-list.rules';
 import type { ImportBatchRow, ImportErrorRow } from './imports.mapper';
 
 /** Transacción abierta en el schema del colegio; el servicio solo la pasa de mano en mano. */
 export type ImportTransaction = Prisma.TransactionClient;
+
+/** Página del historial con sus filtros, ya validados por el DTO. */
+export interface ImportPageQuery {
+  page: number;
+  pageSize: number;
+  search?: string;
+  status?: ImportStatus;
+  sort: ImportSort;
+}
 
 /** Un estudiante del colegio con los campos que una carga puede cambiar. */
 export interface StoredStudent extends StoredStudentFields {
@@ -59,6 +69,8 @@ const BATCH_SELECT = {
   uploadedByUserId: true,
   createdAt: true,
   finishedAt: true,
+  invitationsSent: true,
+  invitationsSentAt: true,
 } as const;
 
 /**
@@ -96,26 +108,27 @@ export class ImportsRepository {
     });
   }
 
-  /** Una página del historial, del lote más reciente al más antiguo, con el total. */
-  async findPage(
-    page: number,
-    pageSize: number,
-  ): Promise<{ items: ImportBatchRow[]; total: number }> {
+  /** Una página del historial con su búsqueda, filtro de estado y orden, más el total. */
+  async findPage(query: ImportPageQuery): Promise<{ items: ImportBatchRow[]; total: number }> {
     const db = this.tenants.forCurrentTenant();
+    const where: Prisma.ImportBatchWhereInput = {
+      status: query.status,
+      fileName: query.search ? { contains: query.search, mode: 'insensitive' } : undefined,
+    };
     const [items, total] = await Promise.all([
       db.importBatch.findMany({
+        where,
         select: BATCH_SELECT,
-        // El id desempata lotes con la misma fecha para que las páginas no se mezclen.
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        // El id desempata lotes con el mismo valor para que las páginas no se mezclen.
+        orderBy: [{ [query.sort.field]: query.sort.direction }, { id: query.sort.direction }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
       }),
-      db.importBatch.count(),
+      db.importBatch.count({ where }),
     ]);
     return { items, total };
   }
 
-  /** Un lote del colegio, o null si no existe en este colegio. */
   findById(id: string): Promise<ImportBatchRow | null> {
     return this.tenants
       .forCurrentTenant()
@@ -223,6 +236,19 @@ export class ImportsRepository {
    * conviene dejar guardados. Va fuera de la transacción de la carga, porque esa
    * ya se revirtió y este cambio tiene que quedar guardado.
    */
+  /**
+   * Anota cuántas invitaciones de la carga se le entregaron al servicio de correo.
+   * @param id lote ya confirmado.
+   * @param sent invitaciones entregadas.
+   * @param sentAt momento de la entrega.
+   */
+  async recordInvitations(id: string, sent: number, sentAt: Date): Promise<void> {
+    await this.tenants.forCurrentTenant().importBatch.update({
+      where: { id },
+      data: { invitationsSent: sent, invitationsSentAt: sentAt },
+    });
+  }
+
   async markFailed(id: string, finishedAt: Date): Promise<void> {
     const db = this.tenants.forCurrentTenant();
     const { count } = await db.importBatch.updateMany({

@@ -954,6 +954,26 @@ describe('Cargas masivas por colegio', () => {
     expect(own.body.fileName).toBe('aislamiento-b.csv');
   });
 
+  it('buscar o filtrar el historial no trae lotes de otro colegio', async () => {
+    const batchB = await createBatch(schoolB, 'busqueda-solo-b.csv');
+
+    const search = await ctx
+      .api()
+      .get('/imports?search=busqueda-solo-b&status=INVALID')
+      .set('Authorization', adminA)
+      .expect(200);
+    expect(search.body.items.map((item: { id: string }) => item.id)).not.toContain(batchB.id);
+    expect(search.body.total).toBe(0);
+
+    const own = await ctx
+      .api()
+      .get('/imports?search=busqueda-solo-b')
+      .set('Authorization', adminB)
+      .expect(200);
+    expect(own.body.items.map((item: { id: string }) => item.id)).toEqual([batchB.id]);
+    expect(own.body.items[0].uploadedByEmail).toBe(schoolB.admin.email);
+  });
+
   it('el admin de A no puede confirmar el lote de B: 404 y el lote sigue VALID con sus filas', async () => {
     const batchB = await ctx.tenants.forSchema(schoolB.schemaName).importBatch.create({
       data: {

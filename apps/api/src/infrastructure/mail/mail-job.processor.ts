@@ -2,7 +2,7 @@ import { DelayedError } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import type { AuditService } from '../../core/audit/audit.service';
 import type { AlertService } from '../alerts/alert.service';
-import { bogotaDateKey, maskEmail, nextDailyWindow } from './mail.rules';
+import { dailyCounterKey, maskEmail, nextDailyWindow } from './mail.rules';
 import type { MailMessage } from './mail.types';
 
 /** Lo mínimo que usamos del `Job` de BullMQ (así se prueba sin Redis). */
@@ -56,7 +56,7 @@ export class MailJobProcessor {
    */
   async process(job: MailJobLike, token?: string): Promise<void> {
     const now = this.now();
-    const key = `mail:sent:${bogotaDateKey(now)}`;
+    const key = dailyCounterKey(now);
     const sentToday = await this.counter.incr(key);
     if (sentToday === 1) await this.counter.expire(key, COUNTER_TTL_SECONDS);
 

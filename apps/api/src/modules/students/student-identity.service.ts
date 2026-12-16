@@ -41,6 +41,20 @@ export class StudentIdentityService {
   }
 
   /**
+   * Busca el correo de cada cuenta, por ejemplo para mostrar quién subió una carga.
+   * @param userIds Cuentas de una página (máximo 100).
+   * @returns Un mapa id → correo. Una cuenta que no existe no aparece.
+   */
+  async findEmailsByUserIds(userIds: readonly string[]): Promise<Map<string, string>> {
+    // Igual que findPendingActivation: las cuentas están en public y entre schemas
+    // no hay join, así que va en una consulta aparte con los ids de la página.
+    const unique = [...new Set(userIds)];
+    if (unique.length === 0) return new Map();
+    const users = await this.repository.findEmailsByIds(unique);
+    return new Map(users.map(({ id, email }) => [id, email]));
+  }
+
+  /**
    * Dice cuáles de estas cuentas siguen pendientes de activación.
    * @param userIds Cuentas de una página de la lista (máximo 100).
    * @returns Los ids pendientes; vacío si no llega ninguno.

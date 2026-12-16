@@ -14,6 +14,7 @@ import {
   type ImportRowAction,
   type ImportRowError,
   type ImportTemplateFormat,
+  type ListImportsQuery,
   type PageResult,
 } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
@@ -47,7 +48,14 @@ import {
   UPDATE_FIELDS,
   type ConfirmRow,
 } from './import-confirm.rules';
-import { toBatchDetail, toBatchSummary, toRowErrors } from './imports.mapper';
+import { forecastInvitations, parseImportSort } from './imports-list.rules';
+import {
+  toBatchDetail,
+  toBatchSummary,
+  toRowErrors,
+  type ImportBatchRow,
+  type ImportErrorRow,
+} from './imports.mapper';
 import { ImportsRepository, type ImportTransaction, type NewImportRow } from './imports.repository';
 import { readCsv } from './readers/csv.reader';
 import { detectImportFileType, type ImportFileType } from './readers/file-signature';
@@ -202,7 +210,7 @@ export class ImportsService {
     };
     if (errors.length > 0) {
       const saved = await this.repository.createInvalidBatch(batch, errors);
-      return toBatchDetail(saved, errors);
+      return this.toDetail(saved, errors);
     }
     const rows = this.toImportRows(prepared, database.actions);
     const counts = {
@@ -210,16 +218,30 @@ export class ImportsService {
       updateCount: rows.filter((row) => row.action === 'UPDATE').length,
     };
     const saved = await this.repository.createValidBatch({ ...batch, ...counts }, rows);
-    return toBatchDetail(saved, []);
+    return this.toDetail(saved, []);
   }
 
   /**
-   * Historial de cargas del colegio, de la más reciente a la más antigua.
-   * @param query Página y tamaño de página.
+   * Historial de cargas del colegio. Por defecto, de la más reciente a la más antigua.
+   * @param query Página, búsqueda por nombre de archivo, estado y orden (ya validados).
    */
-  async list(query: { page: number; pageSize: number }): Promise<PageResult<ImportBatchSummary>> {
-    const { items, total } = await this.repository.findPage(query.page, query.pageSize);
-    return { items: items.map(toBatchSummary), total, page: query.page, pageSize: query.pageSize };
+  async list(query: ListImportsQuery): Promise<PageResult<ImportBatchSummary>> {
+    const { items, total } = await this.repository.findPage({
+      page: query.page,
+      pageSize: query.pageSize,
+      search: query.search || undefined,
+      status: query.status,
+      sort: parseImportSort(query.sort),
+    });
+    const emails = await this.identities.findEmailsByUserIds(
+      items.map((item) => item.uploadedByUserId),
+    );
+    return {
+      items: items.map((item) => toBatchSummary(item, emails.get(item.uploadedByUserId))),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
   }
 
   /**
@@ -230,7 +252,36 @@ export class ImportsService {
   async getDetail(id: string): Promise<ImportBatchDetail> {
     const batch = await this.repository.findById(id);
     if (!batch) throw batchNotFound();
-    return toBatchDetail(batch, await this.repository.findErrors(id));
+    return this.toDetail(batch, await this.repository.findErrors(id));
+  }
+
+  /**
+   * Detalle de un lote con lo que pide la pantalla: el correo de quien lo subió y,
+   * si el lote está VALID, cuántas invitaciones saldrían hoy al confirmarlo.
+   */
+  private async toDetail(
+    batch: ImportBatchRow,
+    errors: ImportErrorRow[],
+  ): Promise<ImportBatchDetail> {
+    const emails = await this.identities.findEmailsByUserIds([batch.uploadedByUserId]);
+    const invitationsForecast =
+      batch.status === 'VALID'
+        ? forecastInvitations(batch.newCount, await this.remainingMailsToday())
+        : null;
+    return toBatchDetail(batch, errors, {
+      uploadedByEmail: emails.get(batch.uploadedByUserId),
+      invitationsForecast,
+    });
+  }
+
+  /** Cupo de correos que queda hoy; si Redis no responde, se pronostica sin tope. */
+  private async remainingMailsToday(): Promise<number | null> {
+    try {
+      return await this.mail.getRemainingToday();
+    } catch {
+      this.logger.error('No se pudo consultar el cupo diario de correos.');
+      return null;
+    }
   }
 
   /**
@@ -293,7 +344,10 @@ export class ImportsService {
       throw error;
     }
 
-    await this.sendInvitations(outcome.createdUserIds);
+    const invitationsSent = await this.sendInvitations(outcome.createdUserIds);
+    if (outcome.createdUserIds.length > 0) {
+      await this.repository.recordInvitations(batchId, invitationsSent, new Date());
+    }
     await this.audit.log({
       action: 'IMPORT_CONFIRMED',
       entityType: 'import_batch',
@@ -428,10 +482,16 @@ export class ImportsService {
   }
 
   /** Invita una por una a las cuentas creadas; un fallo no tumba la carga ya confirmada. */
-  private async sendInvitations(userIds: string[]): Promise<void> {
+  /**
+   * Manda la invitación de cada estudiante nuevo.
+   * @returns cuántas se le entregaron al servicio de correo (las que fallaron no cuentan).
+   */
+  private async sendInvitations(userIds: string[]): Promise<number> {
+    let sent = 0;
     for (const userId of userIds) {
       try {
         await this.activation.resendStudentInvitation(userId);
+        sent += 1;
       } catch {
         // Igual que el alta individual: el admin puede reenviar la invitación.
         this.logger.error('No se pudo enviar la invitación de un estudiante importado.');
@@ -444,6 +504,7 @@ export class ImportsService {
           .catch(() => this.logger.error('No se pudo registrar el fallo de la invitación.'));
       }
     }
+    return sent;
   }
 
   /** Correos en espera; si la cola no responde, null (los datos ya están guardados). */
