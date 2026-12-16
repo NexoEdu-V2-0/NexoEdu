@@ -1,11 +1,6 @@
 /** Pasos del provisioning, en el orden en que corren (contratos.md §7). */
 export type ProvisioningStep =
-  | 'CREATE_SCHEMA'
-  | 'MIGRATE'
-  | 'GRANT_RUNTIME_ACCESS'
-  | 'GRADUATES_CAMPAIGN'
-  | 'INVITE_ADMIN'
-  | 'MARK_ACTIVE';
+  'CREATE_SCHEMA' | 'MIGRATE' | 'GRANT_RUNTIME_ACCESS' | 'INVITE_ADMIN' | 'MARK_ACTIVE';
 
 /**
  * Lo que se guarda en `tenants.provisioning_error` cuando falla un paso.
@@ -18,7 +13,6 @@ export const PROVISIONING_ERROR_MESSAGES: Record<ProvisioningStep, string> = {
   CREATE_SCHEMA: 'No se pudo crear el espacio de datos del colegio.',
   MIGRATE: 'No se pudieron crear las tablas del colegio.',
   GRANT_RUNTIME_ACCESS: 'No se pudieron dar los permisos de acceso al colegio.',
-  GRADUATES_CAMPAIGN: 'No se pudo crear la campaña de graduados.',
   INVITE_ADMIN: 'No se pudo enviar la invitación al administrador.',
   MARK_ACTIVE: 'No se pudo activar el colegio.',
 };
