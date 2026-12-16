@@ -1,7 +1,8 @@
+import { Role } from '@nexoedu/shared';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { navItemsByRole } from '@/components/layout/nav-items';
+import { navItemsByRole, sectionLabelFor } from '@/components/layout/nav-items';
 import { AppLayout } from './AppLayout';
 
 // Simulamos una sesión de superadmin (datos ficticios) sin pasar por la API.
@@ -240,8 +241,28 @@ describe('navItemsByRole', () => {
     }
   });
 
-  it('el admin del colegio ve Estudiantes; el estudiante no tiene menú', () => {
-    expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual(['Estudiantes']);
+  it('el admin del colegio ve Estudiantes y Carga masiva; el estudiante no tiene menú', () => {
+    expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
+      'Estudiantes',
+      'Carga masiva',
+    ]);
     expect(navItemsByRole.STUDENT).toEqual([]);
+  });
+});
+
+describe('sectionLabelFor', () => {
+  it('usa la entrada del menú también en sus subrutas', () => {
+    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/schools/new')).toBe('Colegios');
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports')).toBe('Carga masiva');
+  });
+
+  it('nombra aparte las páginas de la carga y el perfil, como el diseño', () => {
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports/new')).toBe('Nueva carga');
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports/b1')).toBe('Detalle de carga');
+    expect(sectionLabelFor(Role.STUDENT, '/student/profile')).toBe('Mi perfil');
+  });
+
+  it('sin sección usa "Gestión Escolar"', () => {
+    expect(sectionLabelFor(Role.STUDENT, '/otra')).toBe('Gestión Escolar');
   });
 });
