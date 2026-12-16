@@ -1,6 +1,7 @@
 import { DelayedError } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import type { AuditService } from '../../core/audit/audit.service';
+import type { AlertService } from '../alerts/alert.service';
 import { bogotaDateKey, maskEmail, nextDailyWindow } from './mail.rules';
 import type { MailMessage } from './mail.types';
 
@@ -35,6 +36,7 @@ export class MailJobProcessor {
    * @param deliver entrega directa del correo (plantilla + adaptador).
    * @param audit auditoría de los fallos definitivos.
    * @param dailyLimit máximo de correos por día.
+   * @param alerts cuenta los correos fallidos para avisar al equipo (HU-74).
    * @param now reloj, para las pruebas.
    */
   constructor(
@@ -42,6 +44,7 @@ export class MailJobProcessor {
     private readonly deliver: (message: MailMessage) => Promise<void>,
     private readonly audit: Pick<AuditService, 'log'>,
     private readonly dailyLimit: number,
+    private readonly alerts: Pick<AlertService, 'recordSecurityEvent'>,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -88,5 +91,7 @@ export class MailJobProcessor {
       // Un fallo de auditoría no debe tumbar el worker.
       this.logger.error('No se pudo registrar la auditoría del correo fallido');
     }
+    // Si fallara la propia alerta (Brevo caído) y la contáramos, se haría un bucle.
+    if (template !== 'SECURITY_ALERT') await this.alerts.recordSecurityEvent('MAIL_FAILED');
   }
 }

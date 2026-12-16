@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@n
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { ErrorCode, type ApiErrorBody } from '@nexoedu/shared';
+import type { AlertService } from '../../infrastructure/alerts/alert.service';
 
 /** Mensaje genérico en español para cada código, cuando el error no trae uno propio. */
 const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
@@ -83,6 +84,9 @@ function isErrorCode(value: unknown): value is ErrorCode {
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger('HttpExceptionFilter');
 
+  /** @param alerts cuenta los 5xx para avisar al equipo si se disparan. */
+  constructor(private readonly alerts: Pick<AlertService, 'recordSecurityEvent'>) {}
+
   /** Convierte la excepción en la respuesta HTTP estándar. */
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
@@ -99,6 +103,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       this.logger.error(
         `[${correlationId}] ${request.method} ${request.route?.path ?? '<ruta sin resolver>'}: ${detail}`,
       );
+      // Sin await: la respuesta no espera al correo, y recordSecurityEvent nunca lanza.
+      void this.alerts.recordSecurityEvent('SERVER_ERROR');
     }
     response.status(body.statusCode).json(body);
   }

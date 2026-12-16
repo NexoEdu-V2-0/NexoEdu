@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { createValidationPipe } from './common/pipes/validation.pipe';
+import { AlertService } from './infrastructure/alerts/alert.service';
 import { isOriginAllowed, type AppConfig } from './config/env';
 
 /**
@@ -36,5 +37,5 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   });
 
   app.useGlobalPipes(createValidationPipe());
-  app.useGlobalFilters(new HttpExceptionFilter());
+  app.useGlobalFilters(new HttpExceptionFilter(app.get(AlertService)));
 }

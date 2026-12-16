@@ -16,6 +16,7 @@ function build(deliver = vi.fn().mockResolvedValue(undefined)) {
     { deliver },
     { log: vi.fn() } as unknown as AuditService,
     300,
+    { recordSecurityEvent: vi.fn() },
   );
   service.onModuleInit();
   return { service, deliver };
