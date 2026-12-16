@@ -101,7 +101,7 @@ Todo el frontend de S2 a S4 pasa a José. Jorge, Oscar y Habith toman el resto s
 |---|---|---|---|
 | S2 | HU-14F, HU-31F (con la pantalla del admin para la política), HU-30F, HU-24F | Oscar → **José** | Todo el frontend es de José. |
 | S2 | HU-24 (back) | Daniel → **Oscar** | Va en el módulo `tenants`, fuera de la cadena de estudiantes. |
-| S2 | HU-38 | Daniel → Habith → **Oscar** | Arranca desde el lote `VALID` de Jorge (HU-37) y usa `PublicIdentityWriter` (ya en `develop`) y su propio `recordChanges` (T2.4). |
+| S2 | HU-38 | Daniel → Habith → Oscar → **Jorge** (16 dic) | Arranca desde su propio lote `VALID` (HU-37) y usa `PublicIdentityWriter` y el `recordChanges` de Oscar (T2.4), los dos ya en `develop`. Pasa a Jorge para adelantar la carga masiva. |
 | S2 y S3 | HU-32 completa (base T2.4 en S2, endpoint T3.17 en S3) | Habith → **Oscar** | La HU pasa entera, con su base y su endpoint. La base no espera a nadie (solo a HU-77 el lunes 21). |
 | S3 | HU-15F, HU-16F, HU-35F, HU-44F, HU-50F, HU-25F | Oscar → **José** | Todo el frontend es de José. |
 | S3 | HU-25 (back) | Daniel → **Oscar** | Sigue en `tenants` después de HU-24. |
