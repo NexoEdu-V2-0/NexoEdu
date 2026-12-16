@@ -28,7 +28,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Lunes 21 a primera hora, antes de la primera migración tenant del sprint.** Comprobar si `prisma migrate deploy` envuelve cada migración en una transacción: una migración de prueba de dos sentencias donde la segunda falla. Si la primera quedó aplicada, no la envuelve, y desde ahí cada SQL de migración tenant lleva `BEGIN;` al inicio y `COMMIT;` al final (se revisa en el PR igual que la regla de no poner el nombre del schema).
 - **Hecho cuando:** el resultado y la regla final están en `contratos.md §4.2`. Hasta entonces no se mergea ninguna migración tenant nueva.
-- **Resultado (12 dic):** Prisma no envuelve las migraciones. En lugar de `BEGIN;`/`COMMIT;` se usa un bloque `DO`, más una prueba previa en todos los colegios y `resolve` automático ([ADR 0015](../decisions/0015-transaccion-en-migraciones-tenant.md), `contratos.md §4.2`). Queda para Jorge en S2: el script `db:migrate:tenant:new`, el chequeo del `DO` en el CI y en el runner, la prueba previa y el `resolve` automático. Hasta que esté el chequeo, sigue sin mergearse ninguna migración tenant nueva (HU-31, HU-32, HU-37 y los índices de HU-28 esperan por esto).
+- **Resultado (12 dic):** Prisma no envuelve las migraciones. En lugar de `BEGIN;`/`COMMIT;` se usa un bloque `DO`, más una prueba previa en todos los colegios y `resolve` automático ([ADR 0015](../decisions/0015-transaccion-en-migraciones-tenant.md), `contratos.md §4.2`). Queda para Jorge en S2: el script `db:migrate:tenant:new`, el chequeo del `DO` en el CI y en el runner, la prueba previa y el `resolve` automático. Hasta que esté el chequeo, sigue sin mergearse ninguna migración tenant nueva (HU-31, HU-32, HU-37 esperan por esto).
 
 ### T2.1 — ADR 0008: transacción entre `public` y el colegio (Daniel) · parte de HU-38 · NEXOEDU-50
 
@@ -111,13 +111,14 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T2.8 — HU-28 Lista de estudiantes con filtros (back) (Daniel) · NEXOEDU-40 · 1 pt
 
 - **Primera subtarea, publicar el contrato (lun 21):** `StudentListItem` (con `freshness`) y la query de filtros de `GET /students` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-28F arranca contra eso.
-- **Back (Daniel):** ampliar `GET /students` del S1: `search` (nombre, apellido o documento, `ILIKE` con índice), `grade`, `status`, `freshness` (`GREEN|YELLOW|RED`, traducido a rangos de `data_updated_at` en SQL), orden con egresados al final y luego por apellidos. Cada ítem trae `freshness` calculado con `getFreshnessLight` (T2.11). Índices en la migración tenant correspondiente (necesita el chequeo de T2.0).
+- **Back (Daniel):** ampliar `GET /students` del S1: `search` (nombre, apellido o documento, `ILIKE` sin distinguir mayúsculas; no ignora tildes), `grade`, `status`, `freshness` (`GREEN|YELLOW|RED`, traducido a rangos de `data_updated_at` en SQL). Sin `status` trae `ACTIVE` y `ALUMNI`. Una sola consulta Prisma ordenada por `status` (el enum ya pone a los egresados después de los activos), apellidos, nombres e `id`; sin `sort`. Cada ítem trae `freshness` calculado con `getFreshnessLight` (T2.11) y `pendingActivation` (una consulta a `public.users` por página con `StudentIdentityService`). `GET /students/:id` pasa a `StudentDetail` y audita `STUDENT_VIEWED`. Campos exactos en `contratos.md §6.2`.
+- **Decisiones del 15 dic (Habith, dudas de Daniel):** sin `pg_trgm` ni `unaccent` (búsqueda sin tildes queda en `DEBT.md`), sin migración de índices (pocos miles de filas por colegio; HU-28 ya no espera el chequeo de T2.0) y las pruebas de orden usan apellidos sin tildes ni ñ, porque el orden de esos caracteres depende del collation de cada base.
 - **Tipo local de S1:** `StudentSummary` de `src/modules/students/students.types.ts` se reemplaza por `StudentListItem` de `@nexoedu/shared` (sin quitar campos) y se borra.
 
 ### T2.8F — HU-28F Lista de estudiantes (José) · NEXOEDU-353 · 2 pts
 
 - **Depende de:** el contrato de T2.8 (lun 21) y T2.11 (`FreshnessChip`); antes de que entre el back, datos simulados con `// TODO(T2.8)`.
-- **Front (José):** `/admin/students`: tabla con búsqueda (300 ms), filtros, paginación del servidor, `FreshnessChip`, sección "Egresados" al final, acciones "Ver", "Editar", "Reenviar invitación" (si no ha activado).
+- **Front (José):** `/admin/students`: tabla con búsqueda (300 ms), filtros, paginación del servidor, `FreshnessChip`, sección "Egresados" al final, acciones "Ver", "Editar", "Reenviar invitación" (solo si `pendingActivation`). Sin filtro de estado no aparecen los inactivos.
 - **Tipo local de S1:** cuando entre `FreshnessLight` en shared (HU-33), `FreshnessChip` lo importa de ahí y se borra `apps/web/src/types/freshness.ts`.
 
 ### T2.9 — HU-29 Editar datos académicos (back) (Daniel) · NEXOEDU-41 · 1 pt
@@ -280,5 +281,5 @@ Esta sección manda cuando una HU arranca sobre el trabajo de otra persona. Cada
 | Transacción grande en Supabase (5.000 filas) | `createMany` en bloques de 500 dentro de la misma transacción; medir con 5.000 filas el sábado. |
 | José queda con todo el frontend: 15 puntos en el sprint (Habith lo aceptó el 14 dic). | Orden si se atrasa: primero HU-14F y HU-31F (bloquean al estudiante), luego HU-27F, HU-28F, HU-29F y HU-40, y al final HU-30F y HU-24F. José avisa el miércoles 23 si no llega. |
 | Daniel sigue con la cadena de estudiantes (HU-27, 28 y 29 sobre el mismo módulo) y HU-31. | Ya se le quitaron HU-24 y HU-38 (las dos con Oscar). Si aun así se atrasa, se avisa a Habith el miércoles 23. |
-| HU-77 (ADR 0015 en código) es el cuello de botella del sprint. | Si el lunes 21 no está el chequeo del `DO`, se retrasan cuatro HU de tres personas (HU-31, HU-32, HU-37 y los índices de HU-28). Jorge la hace primero y nadie mergea migraciones tenant antes. |
+| HU-77 (ADR 0015 en código) es el cuello de botella del sprint. | Si el lunes 21 no está el chequeo del `DO`, se retrasan tres HU de tres personas (HU-31, HU-32 y HU-37). Jorge la hace primero y nadie mergea migraciones tenant antes. |
 | La cadena más larga es la de la carga masiva: HU-27 (Daniel) → HU-37 (Jorge) → HU-38 (Oscar) → HU-40 (José). | Respetar el orden de merge y los puntos de entrega de la sección Traspasos. |
