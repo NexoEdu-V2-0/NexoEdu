@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -16,6 +17,7 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiBody,
+  ApiConflictResponse,
   ApiConsumes,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -37,7 +39,12 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
 import { loadImportsConfig } from '../../config/env';
-import { ImportBatchDetailDto, ImportBatchPageDto, UploadImportDto } from './dto/import-batch.dto';
+import {
+  ImportBatchDetailDto,
+  ImportBatchPageDto,
+  ImportBatchSummaryDto,
+  UploadImportDto,
+} from './dto/import-batch.dto';
 import { ListImportsQueryDto } from './dto/list-imports-query.dto';
 import { TemplateQueryDto } from './dto/template-query.dto';
 import { ImportFileTooLargeInterceptor } from './import-file-too-large.interceptor';
@@ -117,6 +124,22 @@ export class ImportsController {
   @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ImportBatchDetail> {
     return this.imports.getDetail(id);
+  }
+
+  /** Confirma un lote VALID: crea y actualiza estudiantes todo o nada. */
+  @Post(':id/confirm')
+  @HttpCode(200)
+  @SensitiveThrottle()
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Confirmar una carga masiva validada (todo o nada)' })
+  @ApiOkResponse({ type: ImportBatchSummaryDto })
+  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiConflictResponse({
+    description:
+      'IMPORT_NOT_CONFIRMABLE (el lote no está VALID) o CONFLICT (un documento o correo se registró después de validar; el lote queda FAILED).',
+  })
+  confirm(@Param('id', ParseUUIDPipe) id: string): Promise<ImportBatchSummary> {
+    return this.imports.confirm(id);
   }
 
   /** Reporte de errores del lote en CSV, para corregir el archivo en Excel. */
