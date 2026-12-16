@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { Role, type ImportBatchDetail } from '@nexoedu/shared';
+import { Role, type CreateStudentRequest, type ImportBatchDetail } from '@nexoedu/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TokenService } from '../src/core/auth/token.service';
 import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
@@ -425,5 +425,236 @@ describe('GET /imports, /imports/:id y errors.csv', () => {
     const token = ctx.app.get(TokenService).signAccessToken(student, randomUUID());
     await ctx.api().get('/imports').set('Authorization', `Bearer ${token}`).expect(403);
     await ctx.api().get('/imports').expect(401);
+  });
+});
+
+describe('POST /imports/:id/confirm', () => {
+  /** Sube un archivo y devuelve el lote (se espera VALID). */
+  async function uploadValid(rows: ReturnType<typeof validImportRow>[]) {
+    const batch = (await upload(buildImportCsv(rows)).expect(201)).body as ImportBatchDetail;
+    expect(batch.status).toBe('VALID');
+    return batch;
+  }
+
+  const confirm = (batchId: string, auth = adminAuth) =>
+    ctx.api().post(`/imports/${batchId}/confirm`).set('Authorization', auth);
+
+  const tenantDb = () => ctx.tenants.forSchema(school.schemaName);
+
+  /** Un estudiante del colegio con su identidad en public, y la fila de archivo que lo repite igual. */
+  async function createExistingStudent() {
+    const studentId = await createStudent(ctx, school);
+    const identity = await registerIdentity(school, studentId);
+    const student = await tenantDb().student.findUniqueOrThrow({ where: { id: studentId } });
+    const neighborhood = await ctx.db.neighborhood.findUniqueOrThrow({
+      where: { id: student.neighborhoodId },
+      include: { locality: true },
+    });
+    const sameRow = validImportRow(identity.documentNumber, identity.email, {
+      firstNames: student.firstNames,
+      lastNames: student.lastNames,
+      birthDate: student.birthDate.toISOString().slice(0, 10),
+      gender: student.genderCode,
+      phone: '',
+      address: '',
+      locality: neighborhood.locality.name,
+      neighborhood: neighborhood.name,
+      grade: student.gradeCode,
+      group: '',
+    });
+    return { student, sameRow };
+  }
+
+  it('crea los estudiantes y sus identidades en public y deja el lote IMPORTED', async () => {
+    const rows = [1, 2, 3].map(() => validImportRow(newDocument(), newEmail()));
+    const batch = await uploadValid(rows);
+
+    const response = await confirm(batch.id).expect(200);
+
+    expect(response.body).toMatchObject({
+      id: batch.id,
+      status: 'IMPORTED',
+      totalRows: 3,
+      newCount: 3,
+      importedCount: 3,
+      invitationsPending: 0,
+    });
+    expect(response.body.finishedAt).not.toBeNull();
+    expect(await savedRows(batch.id)).toBe(0);
+
+    for (const row of rows) {
+      const student = await tenantDb().student.findUniqueOrThrow({
+        where: { documentNumber: row.documentNumber },
+      });
+      expect(student).toMatchObject({ email: row.email, gradeCode: '11', status: 'ACTIVE' });
+      expect(student.dataUpdatedAt).not.toBeNull();
+      // Las tres tablas de public quedan unidas por el mismo usuario.
+      const account = await ctx.db.user.findUniqueOrThrow({
+        where: { id: student.userId },
+        include: { memberships: true, studentProfile: true },
+      });
+      expect(account.email).toBe(row.email);
+      expect(account.memberships).toEqual([
+        expect.objectContaining({ tenantId: school.id, role: 'STUDENT', status: 'ACTIVE' }),
+      ]);
+      expect(account.studentProfile).toMatchObject({
+        documentNumber: row.documentNumber,
+        studentId: student.id,
+        tenantId: school.id,
+      });
+      // Cada cuenta nueva recibió su enlace de activación.
+      expect(await ctx.db.oneTimeToken.count({ where: { userId: student.userId } })).toBe(1);
+    }
+
+    const audit = await ctx.db.auditLog.findFirstOrThrow({
+      where: { action: 'IMPORT_CONFIRMED', entityId: batch.id },
+    });
+    expect(audit.metadata).toEqual({ createdCount: 3, updatedCount: 0, unchangedCount: 0 });
+  });
+
+  it('confirmar dos veces responde 409 IMPORT_NOT_CONFIRMABLE y no duplica nada', async () => {
+    const row = validImportRow(newDocument(), newEmail());
+    const batch = await uploadValid([row]);
+    await confirm(batch.id).expect(200);
+
+    const second = await confirm(batch.id).expect(409);
+    expect(second.body.code).toBe('IMPORT_NOT_CONFIRMABLE');
+    expect(await tenantDb().student.count({ where: { documentNumber: row.documentNumber } })).toBe(
+      1,
+    );
+    expect(await ctx.db.user.count({ where: { email: row.email } })).toBe(1);
+  });
+
+  it('dos confirmaciones a la vez: una gana y la otra recibe 409', async () => {
+    const batch = await uploadValid([validImportRow(newDocument(), newEmail())]);
+    const replies = await Promise.all([confirm(batch.id), confirm(batch.id)]);
+    expect(replies.map(({ status }) => status).sort()).toEqual([200, 409]);
+  });
+
+  it('un lote INVALID responde 409 y uno que no existe 404', async () => {
+    const invalid = (
+      await upload(
+        buildImportCsv([validImportRow(newDocument(), newEmail(), { grade: '99' })]),
+      ).expect(201)
+    ).body as ImportBatchDetail;
+    const response = await confirm(invalid.id).expect(409);
+    expect(response.body.code).toBe('IMPORT_NOT_CONFIRMABLE');
+    await confirm(randomUUID()).expect(404);
+    await ctx
+      .api()
+      .post('/imports/no-es-un-uuid/confirm')
+      .set('Authorization', adminAuth)
+      .expect(400);
+    await ctx.api().post(`/imports/${invalid.id}/confirm`).expect(401);
+  });
+
+  it('un documento que ya está en el colegio se actualiza, deja historial IMPORT y conserva su correo', async () => {
+    const { student, sameRow } = await createExistingStudent();
+    const newRow = validImportRow(newDocument(), newEmail());
+    const batch = await uploadValid([
+      newRow,
+      // Mismos datos que el estudiante, salvo el nombre y el grado.
+      { ...sameRow, firstNames: 'Nombre Editado', grade: '10' },
+    ]);
+    expect(batch).toMatchObject({ newCount: 1, updateCount: 1 });
+
+    const response = await confirm(batch.id).expect(200);
+    expect(response.body).toMatchObject({ status: 'IMPORTED', importedCount: 2 });
+
+    const after = await tenantDb().student.findUniqueOrThrow({ where: { id: student.id } });
+    expect(after).toMatchObject({ firstNames: 'Nombre Editado', gradeCode: '10' });
+    expect(after.email).toBe(student.email);
+    expect(after.dataUpdatedAt).not.toBeNull();
+
+    const history = await tenantDb().dataChangeHistory.findMany({
+      where: { studentId: student.id },
+      orderBy: { field: 'asc' },
+    });
+    expect(history.map((h) => [h.field, h.oldValue, h.newValue, h.source])).toEqual([
+      ['firstNames', student.firstNames, 'Nombre Editado', 'IMPORT'],
+      ['gradeCode', '9', '10', 'IMPORT'],
+    ]);
+    expect(history[0].changedByUserId).toBe(school.admin.userId);
+
+    const audit = await ctx.db.auditLog.findFirstOrThrow({
+      where: { action: 'IMPORT_CONFIRMED', entityId: batch.id },
+    });
+    expect(audit.metadata).toEqual({ createdCount: 1, updatedCount: 1, unchangedCount: 0 });
+    // El estudiante existente no recibe otra invitación.
+    expect(await ctx.db.oneTimeToken.count({ where: { userId: student.userId } })).toBe(0);
+  });
+
+  it('una fila UPDATE sin cambios no toca al estudiante ni escribe historial', async () => {
+    const { student, sameRow } = await createExistingStudent();
+    const batch = await uploadValid([sameRow]);
+    expect(batch.updateCount).toBe(1);
+
+    const response = await confirm(batch.id).expect(200);
+    expect(response.body).toMatchObject({ status: 'IMPORTED', importedCount: 1 });
+
+    const after = await tenantDb().student.findUniqueOrThrow({ where: { id: student.id } });
+    expect(after.updatedAt).toEqual(student.updatedAt);
+    expect(after.dataUpdatedAt).toEqual(student.dataUpdatedAt);
+    expect(await tenantDb().dataChangeHistory.count({ where: { studentId: student.id } })).toBe(0);
+    const audit = await ctx.db.auditLog.findFirstOrThrow({
+      where: { action: 'IMPORT_CONFIRMED', entityId: batch.id },
+    });
+    expect(audit.metadata).toEqual({ createdCount: 0, updatedCount: 0, unchangedCount: 1 });
+  });
+
+  it('un documento creado entre validar y confirmar responde 409, deja el lote FAILED y no guarda nada', async () => {
+    const taken = newDocument();
+    const other = validImportRow(newDocument(), newEmail());
+    const batch = await uploadValid([validImportRow(taken, newEmail()), other]);
+
+    // Alguien da de alta ese documento después de que el archivo se validó.
+    const barrio = await ctx.db.neighborhood.findFirstOrThrow({ where: { isActive: true } });
+    const form: CreateStudentRequest = {
+      documentTypeCode: 'TI',
+      documentNumber: taken,
+      firstNames: 'Ana',
+      lastNames: 'Pérez',
+      birthDate: `${new Date().getUTCFullYear() - 15}-05-10`,
+      genderCode: 'F',
+      email: newEmail(),
+      localityId: barrio.localityId,
+      neighborhoodId: barrio.id,
+      gradeCode: '9',
+    };
+    await ctx.api().post('/students').set('Authorization', adminAuth).send(form).expect(201);
+
+    const response = await confirm(batch.id).expect(409);
+    expect(response.body.code).toBe('CONFLICT');
+    expect(JSON.stringify(response.body)).not.toContain(taken);
+
+    const saved = await ctx.api().get(`/imports/${batch.id}`).set('Authorization', adminAuth);
+    expect(saved.body).toMatchObject({ status: 'FAILED', importedCount: 0 });
+    expect(saved.body.finishedAt).not.toBeNull();
+    // Ni el otro estudiante del lote, ni su identidad en public.
+    expect(
+      await tenantDb().student.count({ where: { documentNumber: other.documentNumber } }),
+    ).toBe(0);
+    expect(await ctx.db.user.count({ where: { email: other.email } })).toBe(0);
+    expect(await savedRows(batch.id)).toBe(0);
+    // Y el lote fallido no se puede confirmar de nuevo.
+    const again = await confirm(batch.id).expect(409);
+    expect(again.body.code).toBe('IMPORT_NOT_CONFIRMABLE');
+  });
+
+  it('rechaza a un estudiante con 403', async () => {
+    const batch = await uploadValid([validImportRow(newDocument(), newEmail())]);
+    const student = {
+      id: randomUUID(),
+      email: '',
+      role: Role.STUDENT,
+      tenantId: school.id,
+      tenantName: school.name,
+      mustConsent: false,
+    };
+    const token = ctx.app.get(TokenService).signAccessToken(student, randomUUID());
+    await confirm(batch.id, `Bearer ${token}`).expect(403);
+    expect(
+      (await ctx.api().get(`/imports/${batch.id}`).set('Authorization', adminAuth)).body.status,
+    ).toBe('VALID');
   });
 });
