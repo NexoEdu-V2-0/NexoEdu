@@ -8,7 +8,7 @@
     <file>docs/decisions/0014-integridad-de-datos.md</file>
   </read-first>
   <tasks>
-    <task order="1" id="T2.11" status="in-progress" story="HU-33" jira="NEXOEDU-45" points="2" branch="feat/45-freshness-light" pr-title="feat(shared): add data freshness light function [NEXOEDU-45]" due="2026-12-21">
+    <task order="1" id="T2.11" status="done" story="HU-33" jira="NEXOEDU-45" points="2" branch="feat/45-freshness-light" pr-title="feat(shared): add data freshness light function [NEXOEDU-45]" due="2026-12-21">
       <steps>
         <step>packages/shared/src/freshness.ts: FreshnessLight = 'GREEN' | 'YELLOW' | 'RED'; getFreshnessLight(lastUpdate: Date | null, today: Date) con días en fecha de Bogotá; constantes FRESHNESS_GREEN_MAX_DAYS=90, FRESHNESS_YELLOW_MAX_DAYS=180.</step>
         <step>Pruebas en 90, 91, 180, 181 días y null. Quitar el tipo local del FreshnessChip (TODO(T2.11)).</step>

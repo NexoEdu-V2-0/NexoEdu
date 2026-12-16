@@ -146,7 +146,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T2.11 — HU-33 Semáforo de vigencia (Habith) · NEXOEDU-45 · 2 pts
 
-- **Estado (15 dic): en curso.** La función pura `getFreshnessLight` y sus constantes entraron en el #98, y `StudentDetail` ya trae `freshness` (#111, lo usa `GET /me/student` del #112). Falta `StudentListItem`, que llega con HU-28, y su uso en los indicadores (S3).
+- **Estado (16 dic): hecha.** La función pura `getFreshnessLight` y sus constantes entraron en el #98, `StudentDetail` trae `freshness` desde el #111 y `StudentListItem` con el filtro `freshness` de `GET /students` llegaron con HU-28 (#144 a #148). Su uso en los indicadores es parte de HU-53 (S3, Jorge).
 
 - **Lunes 21 (lo usan T2.8 y T2.10).** `packages/shared/src/freshness.ts`: `getFreshnessLight(lastUpdate, today)` con días calculados en fechas de Bogotá; constantes `FRESHNESS_GREEN_MAX_DAYS = 90`, `FRESHNESS_YELLOW_MAX_DAYS = 180`. Pruebas en los bordes (90, 91, 180, 181, `null`). Exponer `freshness` en `StudentListItem` y `StudentDetail`. El `FreshnessChip` de S0 recibe el valor.
 
