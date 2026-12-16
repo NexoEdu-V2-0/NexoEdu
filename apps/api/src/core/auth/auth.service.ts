@@ -6,6 +6,7 @@ import {
   runWithRequestContext,
   type RequestContextData,
 } from '../../common/context/request-context';
+import { AlertService } from '../../infrastructure/alerts/alert.service';
 import { ConsentsService } from '../../modules/consents/consents.service';
 import { normalizeEmail } from '../../common/utils/normalize-email';
 import { AuditService } from '../audit/audit.service';
@@ -25,6 +26,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly consents: ConsentsService,
+    private readonly alerts: AlertService,
   ) {}
 
   /** Abre una sesión válida o rechaza todas las credenciales inválidas con el mismo 401. */
@@ -34,6 +36,7 @@ export class AuthService {
     const user = validPassword ? await this.resolveUser(account) : null;
     if (!user) {
       await this.audit.log({ action: 'AUTH_LOGIN_FAILED' });
+      await this.alerts.recordSecurityEvent('LOGIN_FAILED');
       throw invalidCredentials();
     }
 
