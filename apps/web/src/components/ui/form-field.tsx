@@ -22,11 +22,15 @@ export interface FormFieldProps {
  */
 export function FormField({ label, htmlFor, error, hint, children }: FormFieldProps) {
   return (
-    <Field data-invalid={error ? true : undefined}>
-      <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
+    // Medidas del sistema de diseño: etiqueta de 15 px y ayuda o error de 13 px.
+    // Con error, `Field` pinta de rojo la etiqueta y el texto; el borde lo pone el control.
+    <Field data-invalid={error ? true : undefined} className="gap-1.5">
+      <FieldLabel htmlFor={htmlFor} className="text-[15px]">
+        {label}
+      </FieldLabel>
       {children}
-      {hint && !error ? <FieldDescription>{hint}</FieldDescription> : null}
-      {error ? <FieldError>{error}</FieldError> : null}
+      {hint && !error ? <FieldDescription className="text-[13px]">{hint}</FieldDescription> : null}
+      {error ? <FieldError className="text-[13px]">{error}</FieldError> : null}
     </Field>
   );
 }

@@ -254,6 +254,22 @@ export function DesignSystemPage() {
         </Card>
 
         <Card className="gap-0 p-5">
+          <h2 className="text-xl font-semibold text-baq-blue-600">Franja de marca</h2>
+          <p className="mt-1 text-sm text-text-secondary">
+            Ocupa el ancho de su contenedor. Variantes azul (por defecto) y roja; el grosor se
+            ajusta con <code>thickness</code>.
+          </p>
+          <div className="mt-4 flex flex-col gap-3 text-sm text-text-secondary">
+            <span>Azul · 6 px</span>
+            <BrandStripe />
+            <span>Roja · 6 px</span>
+            <BrandStripe variant="red" />
+            <span>Azul · 12 px</span>
+            <BrandStripe thickness={12} />
+          </div>
+        </Card>
+
+        <Card className="gap-0 p-5">
           <h2 className="text-xl font-semibold text-baq-blue-600">Campos de formulario</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <FormField label="Nombre" htmlFor="demo-name" hint="Como aparece en el documento.">

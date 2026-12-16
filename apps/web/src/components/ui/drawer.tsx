@@ -94,10 +94,13 @@ function DrawerContent({
   className,
   children,
   container,
+  overlayClassName,
   ...props
 }: DrawerPrimitive.Popup.Props & {
   /** Añadido: dibuja el panel dentro de ese elemento y no sobre la ventana (vitrina). */
   container?: DrawerPrimitive.Portal.Props['container'];
+  /** Añadido: clases del velo de atrás (el menú del celular lo quiere más oscuro). */
+  overlayClassName?: string;
 }) {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer();
   const swipeAxis = swipeDirection === 'down' || swipeDirection === 'up' ? 'y' : 'x';
@@ -106,7 +109,7 @@ function DrawerContent({
     <DrawerPortal data-slot="drawer-portal" container={container}>
       {(modal === true || container) && (
         <DrawerOverlay
-          className={cn(container && 'absolute min-h-0')}
+          className={cn(container && 'absolute min-h-0', overlayClassName)}
           data-snap-points={hasSnapPoints ? '' : undefined}
         />
       )}

@@ -89,7 +89,7 @@ function CampaignCoverIcon({ status }: { status: CampaignDisplayState }) {
   if (status === 'draft') {
     return (
       <svg
-        className="h-14 w-14"
+        className="h-10 w-10"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -104,7 +104,7 @@ function CampaignCoverIcon({ status }: { status: CampaignDisplayState }) {
   if (status === 'upcoming') {
     return (
       <svg
-        className="h-14 w-14"
+        className="h-10 w-10"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -121,7 +121,7 @@ function CampaignCoverIcon({ status }: { status: CampaignDisplayState }) {
   if (status === 'closed') {
     return (
       <svg
-        className="h-14 w-14"
+        className="h-10 w-10"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -135,7 +135,7 @@ function CampaignCoverIcon({ status }: { status: CampaignDisplayState }) {
 
   return (
     <svg
-      className="h-14 w-14"
+      className="h-10 w-10"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -180,7 +180,7 @@ export function CampaignCard({
       tabIndex={onClick ? 0 : undefined}
     >
       {imageUrl ? (
-        <div className="h-40 w-full overflow-hidden bg-bg-media">
+        <div className="h-[110px] w-full overflow-hidden bg-bg-media">
           <img
             src={imageUrl}
             alt={imageAlt ?? title}
@@ -191,7 +191,7 @@ export function CampaignCard({
       ) : (
         <div
           className={cn(
-            'flex h-40 w-full items-center justify-center transition-colors',
+            'flex h-[110px] w-full items-center justify-center transition-colors',
             config.coverClassName,
           )}
         >
@@ -199,22 +199,25 @@ export function CampaignCard({
         </div>
       )}
 
-      <div className="flex flex-1 flex-col justify-between p-5">
+      <div className="flex flex-1 flex-col justify-between p-4">
         <div>
           <div className="flex items-start justify-between gap-3">
-            <h3 className="truncate text-lg font-bold text-baq-blue-600" title={title}>
+            <h3
+              className="truncate font-brand text-[17px] font-semibold text-baq-blue-600"
+              title={title}
+            >
               {title}
             </h3>
             <Badge variant={config.badgeVariant} className="shrink-0">
               {config.label}
             </Badge>
           </div>
-          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-text-secondary">
+          <p className="mt-2 line-clamp-2 text-sm leading-normal text-text-secondary">
             {description}
           </p>
         </div>
 
-        <div className="mt-5 flex items-center justify-between pt-2">
+        <div className="mt-3 flex items-center justify-between">
           {avatars && avatars.length > 0 ? (
             <div className="flex -space-x-2">
               {avatars.map((avatar) => (
@@ -235,7 +238,7 @@ export function CampaignCard({
               ) : null}
             </div>
           ) : (
-            <span className={cn('text-xs font-semibold', footerTextClassName)}>{footerText}</span>
+            <span className={cn('text-[13px]', footerTextClassName)}>{footerText}</span>
           )}
 
           <svg

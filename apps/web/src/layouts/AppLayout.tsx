@@ -16,7 +16,10 @@ export function AppLayout() {
   if (!user) return null;
 
   // Las subrutas (p. ej. /superadmin/schools/new) se quedan en la sección de su menú.
+  // "Mi perfil" no está en el menú (va en el de la cuenta), así que se nombra aparte.
   const section = navItemsByRole[user.role].find((item) => pathname.startsWith(item.href));
+  const sectionLabel =
+    section?.label ?? (pathname.startsWith('/student/profile') ? 'Mi perfil' : 'Gestión Escolar');
 
   // Con colegio se muestra su marca; sin colegio (superadmin), la de la Alcaldía.
   // TODO: usar el logo del colegio cuando la API lo entregue (propuesta de marca por colegio).
@@ -34,7 +37,7 @@ export function AppLayout() {
       institutionLabel={school ?? 'Alcaldía de Barranquilla'}
       organizationIsotipo={school ? null : undefined}
       organizationSubtitle={school ? 'Institución educativa' : undefined}
-      sectionLabel={section?.label ?? 'Gestión Escolar'}
+      sectionLabel={sectionLabel}
     >
       <Outlet />
     </AppShell>
