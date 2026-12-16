@@ -10,6 +10,7 @@ function setup() {
   const repository = {
     findDocuments: vi.fn<StudentIdentityRepository['findDocuments']>(),
     findEmails: vi.fn<StudentIdentityRepository['findEmails']>(),
+    findPendingActivation: vi.fn<StudentIdentityRepository['findPendingActivation']>(),
   };
   const service = new StudentIdentityService(repository as unknown as StudentIdentityRepository);
   return { service, repository };
@@ -68,5 +69,20 @@ describe('StudentIdentityService', () => {
       { email: adminEmail, userId: 'user-3' },
     ]);
     expect(repository.findEmails).toHaveBeenCalledExactlyOnceWith(emails);
+  });
+
+  it('devuelve las cuentas pendientes de activación en una sola consulta', async () => {
+    const { service, repository } = setup();
+    repository.findPendingActivation.mockResolvedValue([{ id: 'user-1' }]);
+
+    const pending = await service.findPendingActivation(['user-1', 'user-2']);
+    expect([...pending]).toEqual(['user-1']);
+    expect(repository.findPendingActivation).toHaveBeenCalledExactlyOnceWith(['user-1', 'user-2']);
+  });
+
+  it('no consulta public si la página viene vacía', async () => {
+    const { service, repository } = setup();
+    await expect(service.findPendingActivation([])).resolves.toEqual(new Set());
+    expect(repository.findPendingActivation).not.toHaveBeenCalled();
   });
 });

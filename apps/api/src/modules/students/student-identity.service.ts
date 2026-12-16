@@ -39,4 +39,17 @@ export class StudentIdentityService {
       userId: id,
     }));
   }
+
+  /**
+   * Dice cuáles de estas cuentas siguen pendientes de activación.
+   * @param userIds Cuentas de una página de la lista (máximo 100).
+   * @returns Los ids pendientes; vacío si no llega ninguno.
+   */
+  async findPendingActivation(userIds: readonly string[]): Promise<Set<string>> {
+    // Las cuentas viven en public y los estudiantes en el schema del colegio, y entre
+    // schemas no hay join. Por eso es una consulta aparte, solo con los de la página.
+    if (userIds.length === 0) return new Set();
+    const pending = await this.repository.findPendingActivation(userIds);
+    return new Set(pending.map(({ id }) => id));
+  }
 }
