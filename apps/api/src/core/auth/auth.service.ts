@@ -35,7 +35,9 @@ export class AuthService {
     const validPassword = await this.passwords.verify(input.password, account?.passwordHash);
     const user = validPassword ? await this.resolveUser(account) : null;
     if (!user) {
-      await this.audit.log({ action: 'AUTH_LOGIN_FAILED' });
+      // Si el correo existe guardamos la cuenta (útil para detectar ataques a un usuario);
+      // el correo escrito nunca va en metadata porque puede ser cualquier texto.
+      await this.audit.log({ action: 'AUTH_LOGIN_FAILED', actorUserId: account?.id ?? null });
       await this.alerts.recordSecurityEvent('LOGIN_FAILED');
       throw invalidCredentials();
     }
