@@ -1,6 +1,7 @@
 import { Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
 import { Queue, Worker, type Job } from 'bullmq';
 import { AuditService } from '../../core/audit/audit.service';
+import { AlertService } from '../alerts/alert.service';
 import { QUEUES } from '../queue/queue.constants';
 import { QueueService } from '../queue/queue.service';
 import { MailJobProcessor } from './mail-job.processor';
@@ -41,6 +42,7 @@ export class MailService implements OnModuleInit, OnApplicationShutdown {
     private readonly adapter: MailAdapter,
     private readonly audit: AuditService,
     private readonly dailyLimit: number,
+    private readonly alerts: Pick<AlertService, 'recordSecurityEvent'>,
   ) {}
 
   /** Crea la cola y el worker si hay Redis; si no, deja el modo directo. */
@@ -53,6 +55,7 @@ export class MailService implements OnModuleInit, OnApplicationShutdown {
       (message) => this.deliverNow(message),
       this.audit,
       this.dailyLimit,
+      this.alerts,
     );
     // BullMQ duplica la conexión para las lecturas bloqueantes del worker; la
     // compartida ya trae maxRetriesPerRequest: null, que BullMQ exige.

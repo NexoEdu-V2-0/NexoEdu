@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MailJobProcessor, type MailJobLike } from './mail-job.processor';
 
 const now = new Date('2027-01-01T15:00:00Z');
+const alerts = { recordSecurityEvent: vi.fn().mockResolvedValue(undefined) };
 
 function fakeCounter(start = 0) {
   let value = start;
@@ -31,7 +32,14 @@ describe('MailJobProcessor.process', () => {
   it('entrega y pone vencimiento al contador del día de Bogotá cuando es el primero', async () => {
     const counter = fakeCounter();
     const deliver = vi.fn().mockResolvedValue(undefined);
-    const processor = new MailJobProcessor(counter, deliver, { log: vi.fn() }, 2, () => now);
+    const processor = new MailJobProcessor(
+      counter,
+      deliver,
+      { log: vi.fn() },
+      2,
+      alerts,
+      () => now,
+    );
 
     await processor.process(fakeJob(), 'tok');
 
@@ -44,7 +52,14 @@ describe('MailJobProcessor.process', () => {
     const counter = fakeCounter(2);
     const deliver = vi.fn();
     const job = fakeJob();
-    const processor = new MailJobProcessor(counter, deliver, { log: vi.fn() }, 2, () => now);
+    const processor = new MailJobProcessor(
+      counter,
+      deliver,
+      { log: vi.fn() },
+      2,
+      alerts,
+      () => now,
+    );
 
     await expect(processor.process(job, 'tok')).rejects.toBeInstanceOf(DelayedError);
 
@@ -60,6 +75,7 @@ describe('MailJobProcessor.process', () => {
       vi.fn().mockRejectedValue(new Error('caído')),
       { log: vi.fn() },
       10,
+      alerts,
       () => now,
     );
 
@@ -69,12 +85,15 @@ describe('MailJobProcessor.process', () => {
 });
 
 describe('MailJobProcessor.handleFailed', () => {
-  beforeEach(() => vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined));
+  beforeEach(() => {
+    alerts.recordSecurityEvent.mockClear();
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
   afterEach(() => vi.restoreAllMocks());
 
   const build = (log = vi.fn().mockResolvedValue(undefined)) => ({
     log,
-    processor: new MailJobProcessor(fakeCounter(), vi.fn(), { log }, 10),
+    processor: new MailJobProcessor(fakeCounter(), vi.fn(), { log }, 10, alerts),
   });
 
   it('no audita mientras queden intentos', async () => {
@@ -94,6 +113,20 @@ describe('MailJobProcessor.handleFailed', () => {
     const logged = String(vi.mocked(Logger.prototype.error).mock.calls[0]?.[0]);
     expect(logged).toContain('r******@c******.edu.co');
     expect(logged).not.toContain('rectora@');
+  });
+
+  it('cuenta el fallo como alerta, salvo si el correo fallido era la propia alerta', async () => {
+    const { processor } = build();
+    await processor.handleFailed(fakeJob({ attemptsMade: 3 }));
+    expect(alerts.recordSecurityEvent).toHaveBeenCalledExactlyOnceWith('MAIL_FAILED');
+
+    alerts.recordSecurityEvent.mockClear();
+    const alertJob = fakeJob({
+      attemptsMade: 3,
+      data: { to: 'equipo@nexoedu.co', template: 'SECURITY_ALERT', data: {} },
+    });
+    await processor.handleFailed(alertJob);
+    expect(alerts.recordSecurityEvent).not.toHaveBeenCalled();
   });
 
   it('un fallo de auditoría no revienta el worker', async () => {
