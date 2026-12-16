@@ -86,6 +86,21 @@ describe('Aislamiento entre colegios', () => {
     expect(idsOf(listB.body)).toEqual([...studentsB].sort());
   });
 
+  it('el admin de un colegio no puede leer la auditoría (HU-16)', async () => {
+    for (const token of [adminA, adminB]) {
+      const response = await ctx.api().get('/audit-logs').set('Authorization', token).expect(403);
+      expect(response.body).toMatchObject({ statusCode: 403 });
+    }
+    // Mandar el colegio por query o cabecera tampoco abre la puerta.
+    await ctx
+      .api()
+      .get('/audit-logs')
+      .query({ tenantId: schoolB.id })
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(403);
+  });
+
   it('pedir un estudiante de B con la sesión de A responde 404, no 403', async () => {
     const response = await ctx
       .api()
