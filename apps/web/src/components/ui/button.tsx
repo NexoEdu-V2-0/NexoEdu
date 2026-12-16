@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 // Medidas del sistema de diseño: radio de 10 px, texto de 15 px en semibold y,
 // deshabilitado, fondo blanco con texto apagado (más legible que bajar la opacidad).
-const buttonVariants = cva(
+const buttonClasses = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-[10px] border border-transparent bg-clip-padding text-[15px] font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:border-border disabled:bg-white disabled:text-baq-blue-300 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
@@ -50,12 +50,25 @@ const buttonVariants = cva(
   },
 );
 
+/**
+ * Clases de un botón, para darle aspecto de botón a otro elemento (por ejemplo,
+ * un `Link`). Añadido: pasan por `cn` para que las de la variante reemplacen a las
+ * de la base; sin eso un `Link` outline quedaba con `border-transparent` y
+ * `border-border` a la vez, y el borde no se veía.
+ *
+ * @param props Variante, tamaño y clases extra.
+ * @returns Las clases ya combinadas.
+ */
+function buttonVariants(props?: Parameters<typeof buttonClasses>[0]): string {
+  return cn(buttonClasses(props));
+}
+
 function Button({
   className,
   variant = 'default',
   size = 'default',
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonClasses>) {
   return (
     <ButtonPrimitive
       data-slot="button"
