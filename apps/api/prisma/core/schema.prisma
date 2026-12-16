@@ -335,3 +335,55 @@ model Neighborhood {
   @@unique([localityId, name])
   @@map("neighborhoods")
 }
+
+enum CampaignOrigin {
+  DISTRICT
+  INSTITUTIONAL
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+enum CampaignScope {
+  ALL
+  LOCALITIES
+  TENANTS
+}
+
+/// Estados de estudiante usados como criterios en las campañas distritales.
+enum StudentStatus {
+  ACTIVE
+  ALUMNI
+  INACTIVE
+}
+
+/// Una sola campaña distrital para todos los colegios de su alcance.
+model DistrictCampaign {
+  id                      String          @id @default(uuid()) @db.Uuid
+  title                   String
+  description             String
+  startsAt                DateTime        @map("starts_at") @db.Timestamptz(3)
+  endsAt                  DateTime        @map("ends_at") @db.Timestamptz(3)
+  status                  CampaignStatus
+  scope                   CampaignScope
+  scopeLocalityIds        Int[]           @default([]) @map("scope_locality_ids") @db.SmallInt
+  scopeTenantIds          String[]        @default([]) @map("scope_tenant_ids") @db.Uuid
+  criteriaGrades          String[]        @default([]) @map("criteria_grades")
+  criteriaStatuses        StudentStatus[] @default([]) @map("criteria_statuses")
+  criteriaLocalityIds     Int[]           @default([]) @map("criteria_locality_ids") @db.SmallInt
+  criteriaNeighborhoodIds Int[]           @default([]) @map("criteria_neighborhood_ids") @db.SmallInt
+  criteriaMinAge          Int?            @map("criteria_min_age") @db.SmallInt
+  criteriaMaxAge          Int?            @map("criteria_max_age") @db.SmallInt
+  criteriaReadyToGraduate Boolean?        @map("criteria_ready_to_graduate")
+  fieldsToUpdate          String[]        @map("fields_to_update")
+  emailMessage            String          @map("email_message")
+  imageKey                String?         @map("image_key")
+  createdByUserId         String          @map("created_by_user_id") @db.Uuid
+  createdAt               DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("district_campaigns")
+}
