@@ -502,12 +502,12 @@ Cuando una HU arranca sobre lo que dejó otra persona, el punto de entrega es **
 
 | Entrega | Dueño | Qué entrega (contrato) | Quién arranca desde ahí |
 |---|---|---|---|
-| HU-27 (S2) | Daniel | `StudentIdentityService` exportado por `students` | HU-37 (Jorge), HU-38 (Oscar) |
-| HU-37 (S2) | Jorge | Lote en `import_batches` con `status = VALID` y filas normalizadas en `import_rows` (las de actualización marcadas, ADR 0014) | HU-38 (Oscar) |
-| HU-38 (S2) | Oscar | Confirmación en un método del servicio de imports que recibe el id del lote (sin lógica en el controller) | HU-39 (Jorge, S3, la pasa a la cola) |
+| HU-27 (S2) | Daniel | `StudentIdentityService` exportado por `students` | HU-37 y HU-38 (Jorge) |
+| HU-37 (S2) | Jorge | Lote en `import_batches` con `status = VALID` y filas normalizadas en `import_rows` (las de actualización marcadas, ADR 0014) | HU-38 (Jorge desde el 16 dic) |
+| HU-38 (S2) | Jorge (16 dic; era de Oscar) | Confirmación en un método del servicio de imports que recibe el id del lote (sin lógica en el controller) | HU-39 (Jorge, S3, la pasa a la cola) |
 | HU-14 (S2, hecha) | Daniel | `OneTimeTokenService.issue` y envío de invitación (#107) | HU-24 (Oscar) |
 | HU-27/28/29 (S2) | Daniel | Módulo `students` (servicio, repositorio, `PATCH /students/:id`) | HU-34, HU-35 y el endpoint de HU-32 (Oscar, S3), que agregan métodos nuevos sin cambiar los existentes |
-| HU-32 base (S2) | Oscar | `StudentHistoryService.recordChanges` | HU-29 (Daniel), HU-38, HU-34/35 y el endpoint de HU-32 (Oscar), HU-44 (Habith) |
+| HU-32 base (S2) | Oscar | `StudentHistoryService.recordChanges` | HU-29 (Daniel), HU-38 (Jorge), HU-34/35 y el endpoint de HU-32 (Oscar), HU-44 (Habith) |
 | HU-50 (S3) | Oscar | `NotificationsService` (`notify`, `notifyMany`) | HU-43 y HU-46 (Daniel), HU-39 (Jorge), que solo lo llaman |
 | HU-24 (S2) | Oscar | Endpoints de admins en el módulo `tenants` | HU-25 (Oscar, S3) |
 | HU-53 (S3) | Jorge | `GET /indicators/school` y `/district`, `SchoolIndicators` y `DistrictIndicators` | HU-54 y HU-55 (José), HU-57 (Oscar) |
