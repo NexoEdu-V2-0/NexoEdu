@@ -70,7 +70,8 @@ model Student {
   updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
   changes          DataChangeHistory[]
 
-  consentRecords ConsentRecord[]
+  consentRecords      ConsentRecord[]
+  campaignEnrollments CampaignEnrollment[]
 
   @@map("students")
 }
@@ -209,4 +210,64 @@ model ImportRow {
 
   @@index([batchId])
   @@map("import_rows")
+}
+
+enum CampaignOrigin {
+  DISTRICT
+  INSTITUTIONAL
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+enum EnrollmentStatus {
+  ENROLLED
+  UPDATED
+}
+
+/// Campaña del colegio. Graduados se crea en la migración de cada schema.
+model Campaign {
+  id                      String          @id @default(uuid()) @db.Uuid
+  title                   String
+  description             String
+  startsAt                DateTime        @map("starts_at") @db.Timestamptz(3)
+  endsAt                  DateTime?       @map("ends_at") @db.Timestamptz(3)
+  status                  CampaignStatus
+  isSystemCampaign        Boolean         @default(false) @map("is_system_campaign")
+  systemKey               String?         @map("system_key")
+  criteriaGrades          String[]        @default([]) @map("criteria_grades")
+  criteriaStatuses        StudentStatus[] @default([]) @map("criteria_statuses")
+  criteriaLocalityIds     Int[]           @default([]) @map("criteria_locality_ids") @db.SmallInt
+  criteriaNeighborhoodIds Int[]           @default([]) @map("criteria_neighborhood_ids") @db.SmallInt
+  criteriaMinAge          Int?            @map("criteria_min_age") @db.SmallInt
+  criteriaMaxAge          Int?            @map("criteria_max_age") @db.SmallInt
+  criteriaReadyToGraduate Boolean?        @map("criteria_ready_to_graduate")
+  fieldsToUpdate          String[]        @map("fields_to_update")
+  emailMessage            String          @map("email_message")
+  imageKey                String?         @map("image_key")
+  /// Usuario en public.users, sin FK. Graduados queda sin autor.
+  createdByUserId         String?         @map("created_by_user_id") @db.Uuid
+  createdAt               DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("campaigns")
+}
+
+/// Inscripción en el colegio del estudiante, incluso si la campaña es distrital.
+model CampaignEnrollment {
+  id             String           @id @default(uuid()) @db.Uuid
+  studentId      String           @map("student_id") @db.Uuid
+  student        Student          @relation(fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  campaignOrigin CampaignOrigin   @map("campaign_origin")
+  /// El origen indica si la campaña vive en este schema o en public.
+  campaignId     String           @map("campaign_id") @db.Uuid
+  status         EnrollmentStatus
+  enrolledAt     DateTime         @default(now()) @map("enrolled_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([studentId, campaignOrigin, campaignId])
+  @@map("campaign_enrollments")
 }
