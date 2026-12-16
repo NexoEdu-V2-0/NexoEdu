@@ -107,3 +107,25 @@ export interface StudentListItem {
   /** La cuenta aún no se activa: el front muestra "Reenviar invitación". */
   pendingActivation: boolean;
 }
+
+/**
+ * Cambios académicos que el admin hace a un estudiante de su colegio (HU-29).
+ * Todos son opcionales, pero debe venir al menos uno. No hay campo de colegio:
+ * el estudiante no se puede mover de colegio desde aquí.
+ */
+export interface UpdateStudentAcademicRequest {
+  /** Código del catálogo de grados. */
+  gradeCode?: string;
+  /**
+   * Solo ACTIVE ↔ INACTIVE. Graduar (pasar a ALUMNI) es de HU-34, y un egresado
+   * no vuelve a ACTIVE ni a INACTIVE desde aquí.
+   */
+  status?: StudentStatus;
+  /** `null` borra el grupo. */
+  groupName?: string | null;
+  /**
+   * Solo en grado 11. Si se cambia el grado de 11 a otro y la marca está puesta,
+   * hay que mandar `false` en la misma petición.
+   */
+  readyToGraduate?: boolean;
+}
