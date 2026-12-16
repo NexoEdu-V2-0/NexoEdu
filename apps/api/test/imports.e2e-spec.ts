@@ -346,6 +346,73 @@ describe('GET /imports, /imports/:id y errors.csv', () => {
     expect(page.body.total).toBe(list.body.total);
   });
 
+  it('busca por nombre de archivo, filtra por estado y ordena el historial', async () => {
+    // Un prefijo propio de esta prueba, para no mezclarse con los lotes de las demás.
+    const tag = `orden-${randomUUID().slice(0, 6)}`;
+    const valid = (
+      await upload(
+        buildImportCsv([validImportRow(newDocument(), newEmail())]),
+        `${tag}-b.csv`,
+      ).expect(201)
+    ).body as ImportBatchDetail;
+    const invalid = (
+      await upload(
+        buildImportCsv([validImportRow(newDocument(), newEmail(), { gender: 'Z' })]),
+        `${tag}-a.csv`,
+      ).expect(201)
+    ).body as ImportBatchDetail;
+
+    const list = (query: string) =>
+      ctx.api().get(`/imports?${query}`).set('Authorization', adminAuth).expect(200);
+    const ids = (body: { items: { id: string }[] }) => body.items.map((item) => item.id);
+
+    // Sin distinguir mayúsculas.
+    const found = await list(`search=${tag.toUpperCase()}`);
+    expect(found.body.total).toBe(2);
+    expect(ids(found.body)).toEqual([invalid.id, valid.id]);
+
+    const onlyValid = await list(`search=${tag}&status=VALID`);
+    expect(ids(onlyValid.body)).toEqual([valid.id]);
+
+    const byName = await list(`search=${tag}&sort=fileName`);
+    expect(ids(byName.body)).toEqual([invalid.id, valid.id]);
+    const byNameDesc = await list(`search=${tag}&sort=-fileName`);
+    expect(ids(byNameDesc.body)).toEqual([valid.id, invalid.id]);
+
+    expect(found.body.items[0]).toMatchObject({
+      uploadedByEmail: school.admin.email,
+      validatedAt: invalid.createdAt,
+      invitationsSent: null,
+      invitationsSentAt: null,
+    });
+  });
+
+  it('rechaza un orden o un estado que no existen con 400', async () => {
+    for (const query of ['sort=nombre', 'sort=-uploadedByUserId', 'status=BORRADO']) {
+      await ctx.api().get(`/imports?${query}`).set('Authorization', adminAuth).expect(400);
+    }
+  });
+
+  it('el detalle de un lote VALID trae quién lo subió y el pronóstico de invitaciones', async () => {
+    const uploaded = (
+      await upload(
+        buildImportCsv([1, 2].map(() => validImportRow(newDocument(), newEmail()))),
+      ).expect(201)
+    ).body as ImportBatchDetail;
+
+    const response = await ctx
+      .api()
+      .get(`/imports/${uploaded.id}`)
+      .set('Authorization', adminAuth)
+      .expect(200);
+    expect(response.body).toMatchObject({
+      status: 'VALID',
+      uploadedByEmail: school.admin.email,
+      // Las pruebas corren sin Redis: sin límite diario, todas salen hoy.
+      invitationsForecast: { today: 2, later: 0 },
+    });
+  });
+
   it('GET /imports/:id devuelve el lote con sus errores', async () => {
     const uploaded = (
       await upload(
@@ -478,8 +545,10 @@ describe('POST /imports/:id/confirm', () => {
       newCount: 3,
       importedCount: 3,
       invitationsPending: 0,
+      invitationsSent: 3,
     });
     expect(response.body.finishedAt).not.toBeNull();
+    expect(response.body.invitationsSentAt).not.toBeNull();
     expect(await savedRows(batch.id)).toBe(0);
 
     for (const row of rows) {

@@ -70,3 +70,13 @@ export function parseMailFrom(from: string): MailSender {
   if (/^[^<>\s]+@[^<>\s]+$/.test(from.trim())) return { name: 'NexoEdu', email: from.trim() };
   throw new Error('MAIL_FROM no tiene un correo válido');
 }
+
+/**
+ * Clave de Redis donde el worker cuenta los correos enviados en el día de Bogotá.
+ * La usan el worker (para respetar el límite) y el pronóstico de invitaciones de la carga.
+ * @param now momento de referencia.
+ * @returns por ejemplo `mail:sent:2026-12-16`.
+ */
+export function dailyCounterKey(now: Date): string {
+  return `mail:sent:${bogotaDateKey(now)}`;
+}

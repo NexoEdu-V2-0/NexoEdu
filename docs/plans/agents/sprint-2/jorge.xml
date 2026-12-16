@@ -61,11 +61,8 @@
       <handoff>Entregas a José POST /imports/:id/confirm mergeado (domingo 27) y le avisas: HU-40 cambia el botón "Confirmar importación" de datos simulados a la llamada real. En S3 tú mismo la pasas a la cola (HU-39): déjala en un método de servicio que reciba el id del lote, sin lógica en el controller.</handoff>
     </task>
   </tasks>
-  <pending-back requested-by="José" requested-on="2026-12-16" for="HU-40 (pantalla de carga masiva, PR #165 a #167)" owner="Jorge">
-    <step>GET /imports acepta ListImportsQuery de @nexoedu/shared: search (ILIKE sobre file_name), status y sort (fileName, createdAt, totalRows, errorCount; con - descendente; por defecto -createdAt). Hoy ListImportsQueryDto responde 400 por forbidNonWhitelisted.</step>
-    <step>Campos opcionales del lote: uploadedByEmail (de public.users por id, sin FK entre schemas), validatedAt (columna nueva validated_at en una migración tenant con el DO, ADR 0015), invitationsSent e invitationsSentAt (contador del procesador de la cola mail o id del lote en el trabajo).</step>
-    <step>invitationsForecast { today, later } solo con el lote VALID: today = min(newCount, cupo que queda hoy según MAIL_DAILY_LIMIT menos enviados y getPendingCount()); sin Redis, today = newCount.</step>
-    <step>progress y POST /imports/:id/retry siguen en S3 · HU-39. Detalle de cada punto en docs/context/DEBT.md ("Pendiente back de HU-40").</step>
-  </pending-back>
+  <!-- 16 dic: lo que pedía la pantalla de HU-40 (filtros y orden de GET /imports, uploadedByEmail,
+       validatedAt, invitationsSent/At e invitationsForecast) ya está en develop, hecho por Habith
+       sin HU nueva. Solo quedan progress y retry, que son tuyos en S3 · HU-39. -->
   <do-not-touch>Transacción y escritura de identidad (Daniel); consentimiento (Daniel); plantilla (Habith); apps/web.</do-not-touch>
 </assignment>

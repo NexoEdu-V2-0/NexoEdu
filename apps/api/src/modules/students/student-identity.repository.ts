@@ -23,6 +23,14 @@ export class StudentIdentityRepository {
   }
 
   /** Devuelve las cuentas de la lista que todavía no se han activado. */
+  /** Correo de cada una de estas cuentas. */
+  findEmailsByIds(userIds: readonly string[]) {
+    return this.db.user.findMany({
+      where: { id: { in: [...userIds] } },
+      select: { id: true, email: true },
+    });
+  }
+
   findPendingActivation(userIds: readonly string[]) {
     return this.db.user.findMany({
       where: { id: { in: [...userIds] }, status: 'PENDING_ACTIVATION' },

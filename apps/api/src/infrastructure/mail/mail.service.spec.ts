@@ -44,4 +44,9 @@ describe('MailService sin Redis', () => {
     expect(await service.getPendingCount()).toBe(0);
     expect(await service.getFailedCount()).toBe(0);
   });
+
+  it('sin Redis no hay cupo diario: getRemainingToday devuelve null', async () => {
+    const { service } = build();
+    expect(await service.getRemainingToday()).toBeNull();
+  });
 });
