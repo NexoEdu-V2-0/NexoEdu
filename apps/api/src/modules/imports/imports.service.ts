@@ -1,5 +1,11 @@
-import { createHash } from 'node:crypto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   ErrorCode,
   type CatalogsResponse,
@@ -12,7 +18,12 @@ import {
 } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
 import { loadImportsConfig } from '../../config/env';
+import { AuditService } from '../../core/audit/audit.service';
+import { ActivationService } from '../../core/auth/activation.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
+import { MailService } from '../../infrastructure/mail/mail.service';
+import { PublicIdentityWriter } from '../students/public-identity.writer';
+import { StudentHistoryService } from '../students/student-history.service';
 import { StudentIdentityService } from '../students/student-identity.service';
 import {
   assertTemplateHeaders,
@@ -24,8 +35,20 @@ import {
   validateRow,
   type NormalizedImportRow,
 } from './import.rules';
+import {
+  CREATE_BLOCK_SIZE,
+  chunk,
+  findConfirmConflicts,
+  isUniqueViolation,
+  notConfirmableMessage,
+  toComparableStudent,
+  toNewStudentData,
+  toUpdateData,
+  UPDATE_FIELDS,
+  type ConfirmRow,
+} from './import-confirm.rules';
 import { toBatchDetail, toBatchSummary, toRowErrors } from './imports.mapper';
-import { ImportsRepository, type NewImportRow } from './imports.repository';
+import { ImportsRepository, type ImportTransaction, type NewImportRow } from './imports.repository';
 import { readCsv } from './readers/csv.reader';
 import { detectImportFileType, type ImportFileType } from './readers/file-signature';
 import type { ReadResult } from './readers/reader.types';
@@ -72,6 +95,20 @@ function badRequest(code: ErrorCode, message: string, details?: unknown): BadReq
   return new BadRequestException({ code, message, details });
 }
 
+/** Lo que dejó la transacción de la confirmación. */
+interface ConfirmOutcome {
+  /** Cuentas nuevas, para enviarles la invitación después del commit. */
+  createdUserIds: string[];
+  updatedCount: number;
+  unchangedCount: number;
+}
+
+/**
+ * Una fila del lote chocó con datos que aparecieron después de validar. Es de uso
+ * interno: el servicio la convierte en el 409 sin decir qué documento o correo fue.
+ */
+class ImportConflictError extends Error {}
+
 /** Un lote que no existe en este colegio (404; nunca decimos si es de otro). */
 function batchNotFound(): NotFoundException {
   return new NotFoundException({ code: ErrorCode.NOT_FOUND, message: 'No encontramos esa carga.' });
@@ -105,13 +142,20 @@ function toRowData(row: NormalizedImportRow): NewImportRow['data'] {
   return data;
 }
 
-/** Carga masiva de estudiantes: plantilla (HU-36) y validación previa (HU-37). */
+/** Carga masiva de estudiantes: plantilla (HU-36), validación previa (HU-37) y confirmación (HU-38). */
 @Injectable()
 export class ImportsService {
+  private readonly logger = new Logger(ImportsService.name);
+
   constructor(
     private readonly catalogs: CatalogService,
     private readonly identities: StudentIdentityService,
     private readonly repository: ImportsRepository,
+    private readonly identityWriter: PublicIdentityWriter,
+    private readonly history: StudentHistoryService,
+    private readonly activation: ActivationService,
+    private readonly audit: AuditService,
+    private readonly mail: MailService,
   ) {}
 
   /**
@@ -201,6 +245,224 @@ export class ImportsService {
       content: UTF8_BOM + buildErrorsCsv(errors),
       fileName: `errores-carga-${id.slice(0, 8)}.csv`,
     };
+  }
+
+  /**
+   * Confirma un lote VALID: crea los estudiantes nuevos y actualiza los que ya
+   * están en el colegio, todo o nada (ADR 0004, 0008 y 0014).
+   *
+   * Toda la lógica vive aquí y recibe solo el id del lote a propósito: HU-39 la
+   * pasará a un worker de BullMQ sin reescribirla.
+   *
+   * Reglas que conviene tener presentes:
+   * - El lote se reclama con un UPDATE condicional VALID a IMPORTING, así dos
+   *   confirmaciones a la vez no duplican nada.
+   * - Una fila UPDATE sin cambios reales no toca al estudiante ni escribe
+   *   historial (decisión de Habith, 15 dic), pero sí cuenta en `importedCount`:
+   *   `importedCount` son todas las filas aplicadas (nuevas + actualizadas +
+   *   sin cambios), así coincide con las filas del archivo.
+   * - El correo de una cuenta existente no se cambia: es su login.
+   * - Las invitaciones salen después del commit y solo para las cuentas creadas;
+   *   si un envío falla se audita `MAIL_FAILED` y la carga sigue IMPORTED.
+   *
+   * @param batchId Lote del colegio de la petición.
+   * @returns El resumen del lote ya IMPORTED, con `invitationsPending`.
+   * @throws NotFoundException (404) si el lote no existe en este colegio.
+   * @throws ConflictException (409) `IMPORT_NOT_CONFIRMABLE` si el lote no está VALID, o
+   *   `CONFLICT` si entre validar y confirmar alguien tomó un documento o correo
+   *   (el lote queda FAILED y no se guarda nada).
+   */
+  async confirm(batchId: string): Promise<ImportBatchSummary> {
+    if (!(await this.repository.claimForConfirmation(batchId))) {
+      throw await this.notConfirmable(batchId);
+    }
+
+    let outcome: ConfirmOutcome;
+    try {
+      outcome = await this.applyBatch(batchId);
+    } catch (error) {
+      await this.failBatch(batchId);
+      if (error instanceof ImportConflictError || isUniqueViolation(error)) {
+        throw new ConflictException({
+          code: ErrorCode.CONFLICT,
+          // Sin listar documentos ni correos: son datos de menores y de otras cuentas.
+          message:
+            'Algunos documentos o correos de la carga ya están registrados desde que se validó el archivo. Vuelve a subir el archivo para validarlo de nuevo.',
+        });
+      }
+      throw error;
+    }
+
+    await this.sendInvitations(outcome.createdUserIds);
+    await this.audit.log({
+      action: 'IMPORT_CONFIRMED',
+      entityType: 'import_batch',
+      entityId: batchId,
+      metadata: {
+        createdCount: outcome.createdUserIds.length,
+        updatedCount: outcome.updatedCount,
+        unchangedCount: outcome.unchangedCount,
+      },
+    });
+
+    const batch = await this.repository.findById(batchId);
+    if (!batch) throw batchNotFound();
+    return { ...toBatchSummary(batch), invitationsPending: await this.countPendingMails() };
+  }
+
+  /** El error que corresponde cuando no se pudo reclamar el lote: no existe o no está VALID. */
+  private async notConfirmable(batchId: string): Promise<Error> {
+    const batch = await this.repository.findById(batchId);
+    if (!batch) return batchNotFound();
+    return new ConflictException({
+      code: ErrorCode.IMPORT_NOT_CONFIRMABLE,
+      message: notConfirmableMessage(batch.status),
+    });
+  }
+
+  /** Verifica de nuevo y escribe todo el lote en una sola transacción. */
+  private async applyBatch(batchId: string): Promise<ConfirmOutcome> {
+    const { id: tenantId } = RequestContext.getTenantOrThrow();
+    const userId = RequestContext.getUserOrThrow().id;
+    const rows = await this.repository.findRows(batchId);
+
+    const [documents, emails] = await Promise.all([
+      this.identities.findTakenDocuments(uniqueNonEmpty(rows.map((r) => r.data.documentNumber))),
+      this.identities.findTakenEmails(
+        uniqueNonEmpty(rows.filter((r) => r.action === 'CREATE').map((r) => r.data.email)),
+      ),
+    ]);
+    const conflicts = findConfirmConflicts(rows, documents, emails, tenantId);
+    if (conflicts.length > 0) {
+      // Solo la cantidad: nada de documentos ni correos en los logs (datos de menores).
+      this.logger.warn(`Confirmación con ${conflicts.length} fila(s) en conflicto.`);
+      throw new ImportConflictError();
+    }
+
+    return this.repository.transaction(async (tx) => {
+      const createdUserIds = await this.createStudents(
+        tx,
+        rows.filter((row) => row.action === 'CREATE'),
+      );
+      const updates = await this.updateStudents(
+        tx,
+        rows.filter((row) => row.action === 'UPDATE'),
+        userId,
+      );
+      await this.repository.completeBatch(
+        tx,
+        batchId,
+        createdUserIds.length + updates.updatedCount + updates.unchangedCount,
+        new Date(),
+      );
+      return { createdUserIds, ...updates };
+    });
+  }
+
+  /** Crea identidades en `public` y estudiantes del colegio, en bloques de 500. */
+  private async createStudents(tx: ImportTransaction, rows: ConfirmRow[]): Promise<string[]> {
+    const userIds: string[] = [];
+    const now = new Date();
+    for (const block of chunk(rows, CREATE_BLOCK_SIZE)) {
+      const studentIds = block.map(() => randomUUID());
+      const identities = await this.identityWriter.createManyStudentIdentities(
+        tx,
+        block.map(({ data }, index) => ({
+          studentId: studentIds[index],
+          email: data.email,
+          documentTypeCode: data.documentTypeCode,
+          documentNumber: data.documentNumber,
+        })),
+      );
+      // El writer devuelve los userId en el mismo orden que recibió las filas.
+      await this.repository.createStudents(
+        tx,
+        block.map(({ data }, index) =>
+          toNewStudentData(
+            data,
+            { studentId: studentIds[index], userId: identities[index].userId },
+            now,
+          ),
+        ),
+      );
+      userIds.push(...identities.map((identity) => identity.userId));
+    }
+    return userIds;
+  }
+
+  /** Actualiza por documento solo a quienes tienen cambios reales y deja su historial. */
+  private async updateStudents(
+    tx: ImportTransaction,
+    rows: ConfirmRow[],
+    changedByUserId: string,
+  ): Promise<{ updatedCount: number; unchangedCount: number }> {
+    const students = await this.repository.findStudentsByDocuments(
+      tx,
+      rows.map((row) => row.data.documentNumber),
+    );
+    const byDocument = new Map(students.map((student) => [student.documentNumber, student]));
+    let updatedCount = 0;
+
+    for (const { data } of rows) {
+      const stored = byDocument.get(data.documentNumber);
+      // Existía al verificar; si ya no está, alguien lo borró mientras confirmábamos.
+      if (!stored) throw new ImportConflictError();
+
+      const before = toComparableStudent(stored);
+      const after = toUpdateData(data);
+      // recordChanges compara y no escribe nada si no hay cambios; en ese caso
+      // tampoco tocamos al estudiante (así updated_at y data_updated_at se quedan).
+      const changes = await this.history.recordChanges(tx, {
+        studentId: stored.id,
+        before,
+        after,
+        fields: UPDATE_FIELDS,
+        source: 'IMPORT',
+        changedByUserId,
+      });
+      if (changes.length === 0) continue;
+      await this.repository.updateStudent(tx, stored.id, after);
+      updatedCount += 1;
+    }
+    return { updatedCount, unchangedCount: rows.length - updatedCount };
+  }
+
+  /** Invita una por una a las cuentas creadas; un fallo no tumba la carga ya confirmada. */
+  private async sendInvitations(userIds: string[]): Promise<void> {
+    for (const userId of userIds) {
+      try {
+        await this.activation.resendStudentInvitation(userId);
+      } catch {
+        // Igual que el alta individual: el admin puede reenviar la invitación.
+        this.logger.error('No se pudo enviar la invitación de un estudiante importado.');
+        await this.audit
+          .log({
+            action: 'MAIL_FAILED',
+            entityType: 'mail',
+            metadata: { template: 'STUDENT_INVITATION' },
+          })
+          .catch(() => this.logger.error('No se pudo registrar el fallo de la invitación.'));
+      }
+    }
+  }
+
+  /** Correos en espera; si la cola no responde, null (los datos ya están guardados). */
+  private async countPendingMails(): Promise<number | null> {
+    try {
+      return await this.mail.getPendingCount();
+    } catch {
+      this.logger.error('No se pudo consultar la cola de correos.');
+      return null;
+    }
+  }
+
+  /** Marca el lote FAILED; si eso también falla solo queda en el log, para no tapar el error original. */
+  private async failBatch(batchId: string): Promise<void> {
+    try {
+      await this.repository.markFailed(batchId, new Date());
+    } catch {
+      this.logger.error('No se pudo marcar una carga como fallida.');
+    }
   }
 
   /** Revisa el tipo, lee el archivo y comprueba que use la plantilla oficial. */

@@ -50,6 +50,69 @@ let refreshInFlight: Promise<LoginResponse | null> | null = null;
  * @throws {ApiError} Si la API responde con un error.
  */
 export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<T> {
+  const response = await sendWithRenewal(path, init);
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+/**
+ * Descarga un archivo de la API (plantilla, `errors.csv`…) y lo guarda en el
+ * equipo con el nombre que manda la API en `Content-Disposition`.
+ *
+ * Un `<a href="/api/...">` no sirve: esas rutas piden el access token en la
+ * cabecera y un enlace no lo manda. Por eso se pide con el token, se convierte
+ * en `Blob` y se dispara la descarga desde un enlace temporal.
+ *
+ * @param path Ruta de la API sin el prefijo `/api`, por ejemplo `/imports/template?format=csv`.
+ * @param fallbackName Nombre del archivo si la API no manda uno.
+ * @throws {ApiError} Si la API responde con un error.
+ */
+export async function apiDownload(path: string, fallbackName = 'archivo'): Promise<void> {
+  const response = await sendWithRenewal(path, {});
+  const blob = await response.blob();
+  const name = fileNameFromDisposition(response.headers.get('content-disposition')) ?? fallbackName;
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Saca el nombre del archivo de una cabecera `Content-Disposition`.
+ *
+ * @param header Valor de la cabecera, por ejemplo `attachment; filename="errores.csv"`.
+ * @returns El nombre, o `null` si no viene.
+ */
+export function fileNameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  // Primero la forma con tildes y espacios (filename*=UTF-8''…); luego la simple.
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1].trim());
+    } catch {
+      // Si viene mal codificado, probamos con la forma simple.
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain?.[1]?.trim() || null;
+}
+
+/**
+ * Manda la petición y, si la API responde 401, renueva la sesión una vez y la
+ * repite. Lo comparten {@link apiFetch} y {@link apiDownload}.
+ *
+ * @returns La respuesta ya revisada (2xx).
+ * @throws {ApiError} Si la API responde con un error.
+ */
+async function sendWithRenewal(path: string, init: ApiFetchInit): Promise<Response> {
   let response = await send(path, init);
 
   // Las rutas de /auth no se reintentan: un 401 en el login es una clave mala, y
@@ -68,10 +131,7 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
   if (!response.ok) {
     throw await toApiError(response);
   }
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return (await response.json()) as T;
+  return response;
 }
 
 // Quien quiere enterarse de las renovaciones que hace apiFetch por un 401.

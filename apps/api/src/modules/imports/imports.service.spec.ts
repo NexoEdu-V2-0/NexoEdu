@@ -1,12 +1,18 @@
 import { ErrorCode, IMPORT_COLUMNS } from '@nexoedu/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { runWithRequestContext } from '../../common/context/request-context';
+import type { AuditService } from '../../core/audit/audit.service';
+import type { ActivationService } from '../../core/auth/activation.service';
+import type { MailService } from '../../infrastructure/mail/mail.service';
+import type { PublicIdentityWriter } from '../students/public-identity.writer';
+import type { StudentHistoryService } from '../students/student-history.service';
 import type { CatalogService } from '../../core/catalogs/catalog.service';
 import type { StudentIdentityService } from '../students/student-identity.service';
 import { ImportsService } from './imports.service';
 import type { ImportBatchRow } from './imports.mapper';
 import type { ImportsRepository } from './imports.repository';
 
+const TX = { name: 'tx' };
 const TENANT_ID = 'tenant-1';
 const USER_ID = 'user-1';
 
@@ -47,13 +53,47 @@ function setup() {
     findPage: vi.fn(),
     findById: vi.fn(),
     findErrors: vi.fn().mockResolvedValue([]),
+    claimForConfirmation: vi.fn().mockResolvedValue(true),
+    findRows: vi.fn().mockResolvedValue([]),
+    transaction: vi.fn().mockImplementation((work: (tx: unknown) => Promise<unknown>) => work(TX)),
+    createStudents: vi.fn().mockResolvedValue(undefined),
+    findStudentsByDocuments: vi.fn().mockResolvedValue([]),
+    updateStudent: vi.fn().mockResolvedValue(undefined),
+    completeBatch: vi.fn().mockResolvedValue(undefined),
+    markFailed: vi.fn().mockResolvedValue(undefined),
   };
+  const identityWriter = {
+    createManyStudentIdentities: vi
+      .fn()
+      .mockImplementation(async (_tx: unknown, inputs: unknown[]) =>
+        inputs.map((_, index) => ({ userId: `account-${index}` })),
+      ),
+  };
+  const history = { recordChanges: vi.fn().mockResolvedValue([]) };
+  const activation = { resendStudentInvitation: vi.fn().mockResolvedValue(undefined) };
+  const audit = { log: vi.fn().mockResolvedValue(undefined) };
+  const mail = { getPendingCount: vi.fn().mockResolvedValue(0) };
   const service = new ImportsService(
     catalogs as unknown as CatalogService,
     identities as unknown as StudentIdentityService,
     repository as unknown as ImportsRepository,
+    identityWriter as unknown as PublicIdentityWriter,
+    history as unknown as StudentHistoryService,
+    activation as unknown as ActivationService,
+    audit as unknown as AuditService,
+    mail as unknown as MailService,
   );
-  return { service, catalogs, identities, repository };
+  return {
+    service,
+    catalogs,
+    identities,
+    repository,
+    identityWriter,
+    history,
+    activation,
+    audit,
+    mail,
+  };
 }
 
 /** Una fila válida de la plantilla, por clave de columna. */
@@ -303,5 +343,215 @@ describe('ImportsService.getTemplate', () => {
     expect(file.contentType).toBe('text/csv; charset=utf-8');
     expect(file.buffer.toString('utf8')).toContain('tipo_documento,numero_documento');
     expect(catalogs.getAll).not.toHaveBeenCalled();
+  });
+});
+
+const BATCH_ID = '11111111-aaaa-bbbb-cccc-222222222222';
+
+/** Fila guardada de un lote, con los datos mínimos que usa la confirmación. */
+function confirmRow(
+  rowNumber: number,
+  action: 'CREATE' | 'UPDATE',
+  documentNumber: string,
+  extra: Record<string, unknown> = {},
+) {
+  return {
+    rowNumber,
+    action,
+    data: {
+      documentTypeCode: 'TI',
+      documentNumber,
+      firstNames: 'Prueba',
+      lastNames: 'Carga',
+      birthDate: '2010-05-03',
+      genderCode: 'F',
+      email: `${documentNumber.toLowerCase()}@example.test`,
+      phone: null,
+      address: null,
+      localityName: 'Norte',
+      neighborhoodName: 'Abajo',
+      localityId: 1,
+      neighborhoodId: 2,
+      gradeCode: '11',
+      groupName: null,
+      readyToGraduate: false,
+      ...extra,
+    },
+  };
+}
+
+/** Estudiante guardado con los mismos datos que `confirmRow` (sin cambios). */
+const storedStudent = (documentNumber: string, extra: Record<string, unknown> = {}) => ({
+  id: `student-${documentNumber}`,
+  documentNumber,
+  firstNames: 'Prueba',
+  lastNames: 'Carga',
+  birthDate: new Date('2010-05-03'),
+  genderCode: 'F',
+  phone: null,
+  address: null,
+  localityId: 1,
+  neighborhoodId: 2,
+  gradeCode: '11',
+  groupName: null,
+  readyToGraduate: false,
+  ...extra,
+});
+
+describe('ImportsService.confirm', () => {
+  it('responde 404 si el lote no existe en el colegio', async () => {
+    const { service, repository } = setup();
+    repository.claimForConfirmation.mockResolvedValue(false);
+    repository.findById.mockResolvedValue(null);
+    const { status, body } = await rejection(inRequest(() => service.confirm(BATCH_ID)));
+    expect(status).toBe(404);
+    expect(body).toMatchObject({ code: ErrorCode.NOT_FOUND, message: 'No encontramos esa carga.' });
+    expect(repository.transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['IMPORTED', 'ya se importó'],
+    ['INVALID', 'tiene errores'],
+    ['IMPORTING', 'se está importando'],
+    ['FAILED', 'falló'],
+  ] as const)('responde 409 IMPORT_NOT_CONFIRMABLE si el lote está %s', async (state, text) => {
+    const { service, repository } = setup();
+    repository.claimForConfirmation.mockResolvedValue(false);
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: state }));
+    const { status, body } = await rejection(inRequest(() => service.confirm(BATCH_ID)));
+    expect(status).toBe(409);
+    expect(body?.code).toBe(ErrorCode.IMPORT_NOT_CONFIRMABLE);
+    expect(body?.message).toContain(text);
+    expect(repository.transaction).not.toHaveBeenCalled();
+  });
+
+  it('crea, actualiza, invita y audita; devuelve el resumen con invitationsPending', async () => {
+    const { service, repository, identityWriter, history, activation, audit, mail, identities } =
+      setup();
+    repository.findRows.mockResolvedValue([
+      confirmRow(2, 'CREATE', 'A1'),
+      confirmRow(3, 'CREATE', 'A2'),
+      confirmRow(4, 'UPDATE', 'B1', { firstNames: 'Editado' }),
+      confirmRow(5, 'UPDATE', 'B2'),
+    ]);
+    identities.findTakenDocuments.mockResolvedValue([
+      { documentNumber: 'B1', tenantId: TENANT_ID, userId: 'u1' },
+      { documentNumber: 'B2', tenantId: TENANT_ID, userId: 'u2' },
+    ]);
+    repository.findStudentsByDocuments.mockResolvedValue([
+      storedStudent('B1'),
+      storedStudent('B2'),
+    ]);
+    // Solo B1 tiene cambios reales.
+    history.recordChanges.mockImplementation(async (_tx: unknown, input: { studentId: string }) =>
+      input.studentId === 'student-B1'
+        ? [{ field: 'firstNames', oldValue: 'Prueba', newValue: 'Editado' }]
+        : [],
+    );
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTED' }));
+    mail.getPendingCount.mockResolvedValue(7);
+
+    const summary = await inRequest(() => service.confirm(BATCH_ID));
+
+    expect(identityWriter.createManyStudentIdentities).toHaveBeenCalledTimes(1);
+    expect(repository.createStudents).toHaveBeenCalledWith(
+      TX,
+      expect.arrayContaining([
+        expect.objectContaining({ userId: 'account-1', documentNumber: 'A2' }),
+      ]),
+    );
+    expect(repository.updateStudent).toHaveBeenCalledTimes(1);
+    expect(repository.updateStudent).toHaveBeenCalledWith(
+      TX,
+      'student-B1',
+      expect.objectContaining({ firstNames: 'Editado' }),
+    );
+    expect(history.recordChanges).toHaveBeenCalledWith(
+      TX,
+      expect.objectContaining({ source: 'IMPORT', changedByUserId: USER_ID }),
+    );
+    expect(repository.completeBatch).toHaveBeenCalledWith(TX, BATCH_ID, 4, expect.any(Date));
+    expect(activation.resendStudentInvitation.mock.calls).toEqual([['account-0'], ['account-1']]);
+    expect(audit.log).toHaveBeenCalledWith({
+      action: 'IMPORT_CONFIRMED',
+      entityType: 'import_batch',
+      entityId: BATCH_ID,
+      metadata: { createdCount: 2, updatedCount: 1, unchangedCount: 1 },
+    });
+    expect(repository.markFailed).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({ id: BATCH_ID, status: 'IMPORTED', invitationsPending: 7 });
+  });
+
+  it('inserta las filas nuevas en bloques de 500', async () => {
+    const { service, repository, identityWriter } = setup();
+    repository.findRows.mockResolvedValue(
+      Array.from({ length: 1001 }, (_, i) => confirmRow(i + 2, 'CREATE', `D${i}`)),
+    );
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTED' }));
+    await inRequest(() => service.confirm(BATCH_ID));
+    expect(identityWriter.createManyStudentIdentities.mock.calls.map((c) => c[1].length)).toEqual([
+      500, 500, 1,
+    ]);
+  });
+
+  it('un fallo al enviar una invitación se audita como MAIL_FAILED y no rompe la respuesta', async () => {
+    const { service, repository, activation, audit } = setup();
+    repository.findRows.mockResolvedValue([confirmRow(2, 'CREATE', 'A1')]);
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTED' }));
+    activation.resendStudentInvitation.mockRejectedValue(new Error('smtp caído'));
+
+    const summary = await inRequest(() => service.confirm(BATCH_ID));
+
+    expect(summary.status).toBe('IMPORTED');
+    expect(audit.log).toHaveBeenCalledWith({
+      action: 'MAIL_FAILED',
+      entityType: 'mail',
+      metadata: { template: 'STUDENT_INVITATION' },
+    });
+    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'IMPORT_CONFIRMED' }));
+  });
+
+  it('un documento tomado desde la validación marca FAILED y responde 409 CONFLICT sin escribir', async () => {
+    const { service, repository, identities, identityWriter, audit } = setup();
+    repository.findRows.mockResolvedValue([confirmRow(2, 'CREATE', 'A1')]);
+    identities.findTakenDocuments.mockResolvedValue([
+      { documentNumber: 'A1', tenantId: 'otro', userId: 'u9' },
+    ]);
+
+    const { status, body } = await rejection(inRequest(() => service.confirm(BATCH_ID)));
+
+    expect(status).toBe(409);
+    expect(body?.code).toBe(ErrorCode.CONFLICT);
+    expect(body?.message).not.toContain('A1');
+    expect(repository.markFailed).toHaveBeenCalledWith(BATCH_ID, expect.any(Date));
+    expect(repository.transaction).not.toHaveBeenCalled();
+    expect(identityWriter.createManyStudentIdentities).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('una violación de unicidad dentro de la transacción también es 409 y deja FAILED', async () => {
+    const { service, repository, identityWriter } = setup();
+    repository.findRows.mockResolvedValue([confirmRow(2, 'CREATE', 'A1')]);
+    identityWriter.createManyStudentIdentities.mockRejectedValue({ code: 'P2002' });
+
+    const { status, body } = await rejection(inRequest(() => service.confirm(BATCH_ID)));
+
+    expect(status).toBe(409);
+    expect(body?.code).toBe(ErrorCode.CONFLICT);
+    expect(repository.markFailed).toHaveBeenCalledTimes(1);
+  });
+
+  it('otro error deja FAILED y se relanza; si marcar FAILED falla, igual se relanza el original', async () => {
+    const { service, repository, history, identities } = setup();
+    repository.findRows.mockResolvedValue([confirmRow(2, 'UPDATE', 'B1')]);
+    identities.findTakenDocuments.mockResolvedValue([
+      { documentNumber: 'B1', tenantId: TENANT_ID, userId: 'u1' },
+    ]);
+    repository.findStudentsByDocuments.mockResolvedValue([storedStudent('B1')]);
+    history.recordChanges.mockRejectedValue(new Error('falla inesperada'));
+    repository.markFailed.mockRejectedValue(new Error('tampoco se pudo'));
+
+    await expect(inRequest(() => service.confirm(BATCH_ID))).rejects.toThrow('falla inesperada');
+    expect(repository.markFailed).toHaveBeenCalledTimes(1);
   });
 });

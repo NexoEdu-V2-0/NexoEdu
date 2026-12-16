@@ -30,6 +30,12 @@ export interface SessionUser {
   tenantId: string | null;
   tenantName: string | null;
   mustConsent: boolean;
+  /**
+   * Nombre para mostrar en la tarjeta de la cuenta (por ejemplo, "Valentina Rojas").
+   * Pendiente back (HU-30F): mientras no llegue, la web muestra el correo.
+   * `null` cuando la persona no tiene nombre guardado.
+   */
+  displayName?: string | null;
 }
 
 /** Respuesta de inicio y renovación de sesión. `expiresIn` se expresa en segundos. */

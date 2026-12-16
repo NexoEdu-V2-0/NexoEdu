@@ -119,7 +119,7 @@ apps/web/
     ├── pages/superadmin/campaigns/…  [S3]
     ├── pages/superadmin/DashboardPage.tsx [S4 · HU-55]
     ├── pages/admin/students/…        [S2]
-    ├── pages/admin/ImportsPage.tsx   [S2 · HU-40]
+    ├── pages/admin/imports/          # ImportsPage (/admin/imports, historial) · ImportNewPage (/admin/imports/new, pasos 1 y 2) · ImportDetailPage (/admin/imports/:id, revisión, confirmación y resultado) [S2 · HU-40]
     ├── pages/admin/ConsentPolicyPage.tsx [S2 · HU-31F]
     ├── pages/admin/campaigns/…       [S3]
     ├── pages/admin/DashboardPage.tsx [S4 · HU-54]
@@ -128,9 +128,9 @@ apps/web/
     ├── pages/student/ConsentPage.tsx [S2 · HU-31F] (ruta /consent)
     ├── pages/DesignSystemPage.tsx    # vitrina de componentes, ruta /design-system [S0 · HU-58]
     ├── components/ui/                # componentes base (shadcn/ui adaptados) [S0]
-    ├── components/layout/            # nav-items [S1 · HU-59]; AppShell, AppSidebar, MobileSidebar, AppHeader, SidebarContent [S2 · HU-78]; campana [S3]
-    ├── features/<dominio>/           # api.ts (hooks TanStack Query), componentes del dominio
-    ├── lib/api/client.ts             # apiFetch [S1 · HU-60]
+    ├── components/layout/            # nav-items [S1 · HU-59]; AppShell, AppSidebar, MobileSidebar, AppHeader, SidebarContent [S2 · HU-78]; AccountMenu (tarjeta, popover e isla de la cuenta), PageHeader (banda de título) [S2 · HU-40]; campana [S3]
+    ├── features/<dominio>/           # api.ts (hooks TanStack Query), componentes del dominio (features/imports/ [S2 · HU-40])
+    ├── lib/api/client.ts             # apiFetch [S1 · HU-60] · apiDownload [S2 · HU-40]
     └── lib/auth/session.tsx          # SessionProvider (token en memoria) [S1 · HU-13]
 ```
 
@@ -420,7 +420,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S1 · HU-10 | `POST /auth/login` | P | `LoginRequest {email,password}` → `LoginResponse {accessToken, expiresIn, user: SessionUser}` + cookie |
 | S1 · HU-10 | `POST /auth/refresh` | P (cookie) | → `LoginResponse` + cookie rotada |
 | S1 · HU-10 | `POST /auth/logout` | autenticado | → 204, revoca la sesión y borra la cookie |
-| S1 · HU-10 | `GET /me` | autenticado | → `SessionUser {id, email, role, tenantId, tenantName, mustConsent}` |
+| S1 · HU-10 | `GET /me` | autenticado | → `SessionUser {id, email, role, tenantId, tenantName, mustConsent, displayName?}`. **Pendiente back (HU-30F):** llenar `displayName`, el nombre que muestra la tarjeta de la cuenta del diseño. Va en todas las respuestas que traen `SessionUser` (`/auth/login`, `/auth/refresh`, `/auth/activate`, `GET /me`). Para el estudiante: primer nombre y primer apellido de `tenant.students`. Para admin y superadmin: `null` hasta que se guarde su nombre (hoy `public.users` no lo tiene). Mientras no llegue, la web muestra el correo. Nota de implementación en `DEBT.md` |
 | S1 · HU-22 | `POST /tenants` | SA | `CreateTenantRequest {name, daneCode, neighborhoodId, adminEmail}` → 202 `TenantSummary` (status PROVISIONING). 409 si el DANE ya existe o si `adminEmail` ya tiene cuenta (el admin de un colegio nuevo siempre es una cuenta nueva, por la regla de una sola membresía activa). Campos extra → 400 (el cliente nunca elige `schemaName`, `slug` ni `status`) |
 | S1 · HU-22 | `POST /tenants/:id/retry-provisioning` | SA | → 202 `TenantSummary`. Acepta colegios en `ERROR` o en `PROVISIONING` (si la API se reinició a mitad). 409 si está `ACTIVE`/`INACTIVE` o se está preparando en ese momento; 404 si no existe |
 | S1 · HU-23 | `GET /tenants` | SA | `PageQuery & {status?, localityId?}` (el filtro `localityId` se aplica a través de `neighborhoods`) → `PageResult<TenantSummary>` |
@@ -444,11 +444,11 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-31 | `GET /consents/me` | ST, T | → `ConsentStatus {mustConsent, requiresGuardianConsent}`. `mustConsent` indica que falta aceptar la versión vigente; `requiresGuardianConsent` indica que el estudiante es menor de 18 años según la fecha de Bogotá |
 | S2 · HU-36 | `GET /imports/template?format=xlsx|csv` | IA, T | → archivo |
 | S2 · HU-37 | `POST /imports` (multipart `file`) | IA, T | → 201 `ImportBatchDetail` (VALID o INVALID con `errors`). Un archivo con filas inválidas **no** es un error HTTP: responde 201 con el lote `INVALID`. 400 `IMPORT_INVALID_TEMPLATE` si los encabezados difieren de `IMPORT_COLUMNS`, 400 `IMPORT_TOO_MANY_ROWS` si pasa de `IMPORT_MAX_ROWS`, 413 `IMPORT_FILE_TOO_LARGE` si pasa de `IMPORT_MAX_FILE_MB`, 400 `FILE_TYPE_NOT_ALLOWED` si no es .xlsx/.csv por extensión y firma del archivo. **Desde S3 · HU-39** responde 202 con el lote en `VALIDATING` y la validación corre en la cola `imports` (sin Redis se procesa en línea, igual que en S2) |
-| S2 · HU-37 | `GET /imports` con `PageQuery` | IA, T | → `PageResult<ImportBatchSummary>` (más reciente primero) |
-| S2 · HU-37 | `GET /imports/:id` | IA, T | → `ImportBatchDetail` (404 si no es del colegio) |
+| S2 · HU-37 | `GET /imports` con `PageQuery` | IA, T | → `PageResult<ImportBatchSummary>` (más reciente primero). **Pendiente back (HU-40):** aceptar `ListImportsQuery` de `@nexoedu/shared`: `search` (parte del nombre del archivo, sin distinguir mayúsculas), `status` (`ImportStatus`) y `sort` (`fileName`, `createdAt`, `totalRows`, `errorCount`, con `-` para descendente; por defecto `-createdAt`). Hoy `ListImportsQueryDto` solo acepta `page` y `pageSize` y responde 400 a lo demás |
+| S2 · HU-37 | `GET /imports/:id` | IA, T | → `ImportBatchDetail` (404 si no es del colegio). **Pendiente back (HU-40):** llenar los campos opcionales `uploadedByEmail`, `validatedAt`, `invitationsSent`, `invitationsSentAt` (también en `GET /imports`) e `invitationsForecast` `{ today, later }` (solo con el lote `VALID`). Detalle en `docs/context/DEBT.md` |
 | S2 · HU-37 | `GET /imports/:id/errors.csv` | IA, T | → CSV con encabezados `IMPORT_ERRORS_CSV_HEADERS`, celdas escapadas con `csvEscape` |
 | S2 · HU-38 | `POST /imports/:id/confirm` | IA, T | → `ImportBatchSummary` (IMPORTED). Upsert por documento (ADR 0014). Decidido por Habith (15 dic): una fila `UPDATE` cuyos datos son iguales a los del estudiante (según `diffStudent`, o `IS DISTINCT FROM` si se hace en SQL) **no se toca**: no se hace `UPDATE` de `students` (ni cambia `updated_at`), no se escribe historial y no se mueve `data_updated_at`. Solo se actualizan y registran las filas con cambios reales, así la trazabilidad dice cuándo cambió de verdad un dato. Responde 200 `ImportBatchSummary` con `status IMPORTED`, `importedCount` e `invitationsPending`; 404 si el lote no es del colegio; 409 `IMPORT_NOT_CONFIRMABLE` si el lote no está `VALID` (el paso VALID→IMPORTING es un update condicional, así dos confirmaciones a la vez no duplican nada). Si algo falla dentro de la transacción se revierte todo y el lote queda `FAILED` (por ejemplo, un documento o correo que alguien tomó entre validar y confirmar). En filas `UPDATE` no se cambia el correo de la cuenta existente (es su login), solo los datos del estudiante en el colegio, con historial `source = IMPORT`. Las invitaciones `STUDENT_INVITATION` salen solo para las filas `CREATE`, después del commit (un fallo de envío no revierte la carga: se audita `MAIL_FAILED` y el admin usa el reenvío). Audita `IMPORT_CONFIRMED` con conteos en metadata y sin datos personales. Desde S3 · HU-39 encola `imports:confirm` y el lote avanza en `progress` |
-| S3 · HU-39 | `POST /imports/:id/retry` | IA, T | → 202 `ImportBatchSummary`. Solo para lotes en `FAILED` (el worker cayó a mitad): los vuelve a encolar |
+| S3 · HU-39 | `POST /imports/:id/retry` | IA, T | → 202 `ImportBatchSummary`. Solo para lotes en `FAILED` (el worker cayó a mitad): los vuelve a encolar. La pantalla de HU-40 ya lo llama desde "Intentar de nuevo" (hasta S3 responde 404 y se muestra el error) |
 | S3 · HU-32 | `GET /students/:id/history` | IA, T | → `PageResult<ChangeHistoryItem>` |
 | S3 · HU-34 | `POST /students/graduate` | IA, T | `{studentIds: string[]}` → `{ graduated: number, skipped: { studentId: string, reason: string }[] }`. Solo pasan los de grado 11 con `readyToGraduate`; los demás vuelven en `skipped` con el motivo |
 | S3 · HU-35 | `PUT /me/student/occupation` | ST (egresado), T | `OccupationRequest` → `StudentDetail` |

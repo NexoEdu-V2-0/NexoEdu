@@ -953,4 +953,40 @@ describe('Cargas masivas por colegio', () => {
       .expect(200);
     expect(own.body.fileName).toBe('aislamiento-b.csv');
   });
+
+  it('el admin de A no puede confirmar el lote de B: 404 y el lote sigue VALID con sus filas', async () => {
+    const batchB = await ctx.tenants.forSchema(schoolB.schemaName).importBatch.create({
+      data: {
+        fileName: 'confirmar-b.csv',
+        fileSha256: 'b'.repeat(64),
+        status: 'VALID',
+        totalRows: 1,
+        newCount: 1,
+        uploadedByUserId: schoolB.admin.userId,
+        finishedAt: new Date(),
+        rows: {
+          create: {
+            rowNumber: 2,
+            action: 'CREATE',
+            data: { documentNumber: 'AISLAMIENTO1', email: 'aislamiento-confirmar@example.test' },
+          },
+        },
+      },
+      select: { id: true },
+    });
+
+    const response = await ctx
+      .api()
+      .post(`/imports/${batchB.id}/confirm`)
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(404);
+    expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
+
+    const stored = await ctx.tenants
+      .forSchema(schoolB.schemaName)
+      .importBatch.findUniqueOrThrow({ where: { id: batchB.id }, include: { rows: true } });
+    expect(stored.status).toBe('VALID');
+    expect(stored.rows).toHaveLength(1);
+  });
 });
