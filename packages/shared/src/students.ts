@@ -1,4 +1,5 @@
 import type { FreshnessLight } from './freshness';
+import type { PageQuery } from './pagination';
 
 /** Estados del estudiante en el colegio. El rol de su cuenta sigue siendo STUDENT. */
 export const StudentStatus = {
@@ -72,4 +73,37 @@ export interface StudentDetail {
   /** Última actualización de datos en ISO 8601 UTC, si existe. */
   dataUpdatedAt: string | null;
   freshness: FreshnessLight;
+}
+
+/**
+ * Filtros de `GET /students` (HU-28). El orden es fijo (egresados al final y luego
+ * por apellidos), así que `sort` no se acepta.
+ */
+export interface ListStudentsQuery extends Omit<PageQuery, 'sort'> {
+  /** Código del catálogo de grados, por ejemplo `'9'`. */
+  grade?: string;
+  /** Si no llega, la lista trae ACTIVE y ALUMNI; los INACTIVE solo salen pidiéndolos. */
+  status?: StudentStatus;
+  /** Semáforo de vigencia de los datos. */
+  freshness?: FreshnessLight;
+}
+
+/**
+ * Fila de la lista de estudiantes del colegio. Sin correo, teléfono ni fecha de
+ * nacimiento: son datos de menores y solo salen en el detalle.
+ */
+export interface StudentListItem {
+  id: string;
+  documentTypeCode: string;
+  documentNumber: string;
+  firstNames: string;
+  lastNames: string;
+  gradeCode: string;
+  groupName: string | null;
+  status: StudentStatus;
+  /** Última actualización de datos en ISO 8601 UTC, si existe. */
+  dataUpdatedAt: string | null;
+  freshness: FreshnessLight;
+  /** La cuenta aún no se activa: el front muestra "Reenviar invitación". */
+  pendingActivation: boolean;
 }
