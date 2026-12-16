@@ -9,6 +9,7 @@ import {
   hashToken,
 } from '../src/core/auth/one-time-token.service';
 import { PasswordHasher } from '../src/core/auth/password-hasher';
+import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
 import { ConsentsService } from '../src/modules/consents/consents.service';
@@ -146,6 +147,21 @@ describe('Aislamiento entre colegios', () => {
       where: { action: 'STUDENT_VIEWED', entityId: studentsB[1] },
     });
     expect(after).toBe(before);
+  });
+
+  it('editar un estudiante de B desde A responde 404 y B queda igual (HU-29)', async () => {
+    const db = ctx.tenants.forSchema(schoolB.schemaName);
+    const before = await db.student.findUniqueOrThrow({ where: { id: studentsB[0] } });
+    await ctx
+      .api()
+      .patch(`/students/${studentsB[0]}`)
+      .set('Authorization', adminA)
+      .send({ gradeCode: '10', status: 'INACTIVE' })
+      .expect(404);
+
+    const after = await db.student.findUniqueOrThrow({ where: { id: studentsB[0] } });
+    expect(after).toEqual(before);
+    expect(await db.dataChangeHistory.count({ where: { studentId: studentsB[0] } })).toBe(0);
   });
 
   it('mandar el colegio B por cabecera no cambia de colegio', async () => {
@@ -797,6 +813,46 @@ describe('Política de consentimiento por colegio', () => {
     expect((await policy().expect(200)).body).toEqual(before.body);
   });
 });
+
+describe('Notificaciones in-app', () => {
+  it('un usuario de otro colegio no las ve ni puede marcarlas como leídas', async () => {
+    const { notifications } = await seedNotifications();
+    const forA = await ctx.api().get('/notifications').set('Authorization', adminA).expect(200);
+    const forB = await ctx.api().get('/notifications').set('Authorization', adminB).expect(200);
+    const idsA = forA.body.items.map((n: { id: string }) => n.id);
+    expect(idsA).toContain(notifications.a);
+    expect(idsA).not.toContain(notifications.b);
+    expect(forB.body.items.map((n: { id: string }) => n.id)).not.toContain(notifications.a);
+
+    // 404 y no 403: así B no puede adivinar qué ids existen en A.
+    await ctx
+      .api()
+      .post(`/notifications/${notifications.a}/read`)
+      .set('Authorization', adminB)
+      .expect(404);
+    const untouched = await ctx.db.notification.findUniqueOrThrow({
+      where: { id: notifications.a },
+    });
+    expect(untouched.readAt).toBeNull();
+  });
+});
+
+/** Crea una notificación para el admin de cada colegio y devuelve sus ids. */
+async function seedNotifications() {
+  const service = ctx.app.get(NotificationsService);
+  const input = {
+    type: 'IMPORT_FINISHED',
+    title: 'Carga lista',
+    body: 'Terminó la carga.',
+  } as const;
+  await service.notify(schoolA.admin.userId, { ...input, tenantId: schoolA.id });
+  await service.notify(schoolB.admin.userId, { ...input, tenantId: schoolB.id });
+  const [a, b] = await Promise.all([
+    ctx.db.notification.findFirstOrThrow({ where: { userId: schoolA.admin.userId } }),
+    ctx.db.notification.findFirstOrThrow({ where: { userId: schoolB.admin.userId } }),
+  ]);
+  return { notifications: { a: a.id, b: b.id } };
+}
 
 describe('Cargas masivas por colegio', () => {
   /** Deja un lote en el schema de un colegio, como lo haría `POST /imports`. */

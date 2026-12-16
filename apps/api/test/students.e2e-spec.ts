@@ -177,3 +177,108 @@ describe('GET /students/:id (HU-28)', () => {
     expect(logs[0].metadata ?? {}).toEqual({});
   });
 });
+
+describe('PATCH /students/:id (HU-29)', () => {
+  /** Manda el cambio con la sesión del admin del colegio. */
+  const patch = (id: string, body: object) =>
+    ctx.api().patch(`/students/${id}`).set('Authorization', admin).send(body);
+
+  const historyOf = (id: string) =>
+    ctx.tenants.forSchema(school.schemaName).dataChangeHistory.findMany({
+      where: { studentId: id },
+      orderBy: { field: 'asc' },
+    });
+
+  it('cambia grado y grupo, deja cada campo en el historial y audita STUDENT_UPDATED', async () => {
+    const id = await createStudent(ctx, school, { firstNames: 'Gabriel', lastNames: 'Ortiz' });
+
+    const response = await patch(id, { gradeCode: '10', groupName: ' 10B ' }).expect(200);
+    expect(response.body).toMatchObject({
+      id,
+      gradeCode: '10',
+      groupName: '10B',
+      status: 'ACTIVE',
+      freshness: 'GREEN',
+    });
+    expect(response.body.dataUpdatedAt).not.toBeNull();
+
+    expect(await historyOf(id)).toEqual([
+      expect.objectContaining({
+        field: 'gradeCode',
+        oldValue: '9',
+        newValue: '10',
+        source: 'ADMIN_EDIT',
+        changedByUserId: school.admin.userId,
+      }),
+      expect.objectContaining({ field: 'groupName', oldValue: null, newValue: '10B' }),
+    ]);
+    const logs = await ctx.db.auditLog.findMany({
+      where: { action: 'STUDENT_UPDATED', entityId: id },
+    });
+    expect(logs).toHaveLength(1);
+    expect(logs[0].metadata).toEqual({ fields: ['gradeCode', 'groupName'] });
+  });
+
+  it('si nada cambia responde 200 sin historial, sin auditoría y sin tocar la fecha', async () => {
+    const id = await createStudent(ctx, school, { firstNames: 'Hugo', lastNames: 'Pardo' });
+    const before = await ctx.tenants
+      .forSchema(school.schemaName)
+      .student.findUniqueOrThrow({ where: { id } });
+
+    await patch(id, { gradeCode: '9', status: 'ACTIVE' }).expect(200);
+
+    expect(await historyOf(id)).toEqual([]);
+    expect(
+      await ctx.db.auditLog.count({ where: { action: 'STUDENT_UPDATED', entityId: id } }),
+    ).toBe(0);
+    const after = await ctx.tenants
+      .forSchema(school.schemaName)
+      .student.findUniqueOrThrow({ where: { id } });
+    expect(after.dataUpdatedAt).toEqual(before.dataUpdatedAt);
+    expect(after.updatedAt).toEqual(before.updatedAt);
+  });
+
+  it('pasa de activo a inactivo y de vuelta', async () => {
+    const id = await createStudent(ctx, school, { firstNames: 'Ivan', lastNames: 'Rojas' });
+    await patch(id, { status: 'INACTIVE' }).expect(200);
+    const response = await patch(id, { status: 'ACTIVE' }).expect(200);
+    expect(response.body.status).toBe('ACTIVE');
+  });
+
+  it.each([
+    { body: {}, why: 'cuerpo vacío' },
+    { body: { tenantId: randomUUID() }, why: 'campo de colegio' },
+    { body: { gradeCode: '10', schemaName: 'tenant_000000000000' }, why: 'schema del colegio' },
+    { body: { gradeCode: 'X9' }, why: 'grado que no existe' },
+    { body: { gradeCode: null }, why: 'grado en null' },
+    { body: { status: 'ALUMNI' }, why: 'graduar desde aquí' },
+    { body: { readyToGraduate: true }, why: 'marca fuera de grado 11' },
+  ])('responde 400 por $why y no cambia nada', async ({ body }) => {
+    const id = await createStudent(ctx, school, { firstNames: 'Julia', lastNames: 'Suarez' });
+    const response = await patch(id, body).expect(400);
+    expect(response.body.code).toBe('VALIDATION_FAILED');
+    expect(await historyOf(id)).toEqual([]);
+  });
+
+  it('bajar de grado 11 exige quitar la marca en la misma petición', async () => {
+    const id = await createStudent(ctx, school, { firstNames: 'Karen', lastNames: 'Tovar' });
+    await ctx.tenants.forSchema(school.schemaName).student.update({
+      where: { id },
+      data: { gradeCode: '11', readyToGraduate: true },
+    });
+
+    const rejected = await patch(id, { gradeCode: '10' }).expect(400);
+    expect(rejected.body.details).toEqual([expect.objectContaining({ field: 'readyToGraduate' })]);
+    await patch(id, { gradeCode: '10', readyToGraduate: false }).expect(200);
+  });
+
+  it('un egresado no vuelve a activo desde aquí', async () => {
+    const id = await createStudent(ctx, school, { firstNames: 'Luis', lastNames: 'Uribe' });
+    await ctx.tenants.forSchema(school.schemaName).student.update({
+      where: { id },
+      data: { status: 'ALUMNI' },
+    });
+    const response = await patch(id, { status: 'ACTIVE' }).expect(400);
+    expect(response.body.details).toEqual([expect.objectContaining({ field: 'status' })]);
+  });
+});

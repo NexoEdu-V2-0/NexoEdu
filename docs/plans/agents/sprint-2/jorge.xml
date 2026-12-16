@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sprint 2 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño: HU-77, HU-49 y HU-37 son tuyas con todas sus subtareas. HU-04 pasó a Daniel el 14 dic. -->
+<!-- Sprint 2 · Jorge. Usar junto con ../_common.xml. Detalle: docs/plans/sprint-2.md. Una HU, un dueño: HU-77, HU-49, HU-37 y HU-38 son tuyas con todas sus subtareas. HU-04 pasó a Daniel el 14 dic; HU-38 te llega de Oscar el 16 dic. -->
 <assignment sprint="2" name="Estudiantes + carga masiva" person="Jorge" role="Datos, apoyo backend" start="2026-12-21" end="2026-12-27">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
@@ -47,8 +47,19 @@
       </steps>
       <tests>Unitarias por regla; e2e con test/fixtures/imports/ (válido, con errores, duplicados internos, documento existente, demasiadas filas, archivo falso con extensión .xlsx).</tests>
       <acceptance source="Jira HU-37 y ADR 0014">Los 5 criterios. El 1 se lee con el ADR 0014: un documento que ya existe en este colegio no es error (la fila queda como actualización); solo es error si está en otro colegio.</acceptance>
-      <handoff>Entregas a Oscar (HU-38, confirmación; era de Daniel y luego de Habith) el lote VALID con sus import_rows normalizadas y las filas de actualización marcadas (ADR 0014), y a José (HU-40) GET /imports, GET /imports/:id y errors.csv mergeados. Avísales a los dos el día del merge.</handoff>
+      <handoff>El lote VALID (con HU-38 ya es tuya desde el 16 dic) con sus import_rows normalizadas y las filas de actualización marcadas (ADR 0014), y a José (HU-40) GET /imports, GET /imports/:id y errors.csv mergeados. Avísales a los dos el día del merge.</handoff>
+    </task>
+    <task order="4" id="T2.14" reassigned-from="Oscar" reassigned-on="2026-12-16" story="HU-38" jira="NEXOEDU-50" points="5" branch="feat/50-import-all-or-nothing" pr-title="feat(api): add all-or-nothing import confirmation [NEXOEDU-50]" due="2026-12-27">
+      <depends-on>T2.13 (tuya, mergeada) y T2.4 de Oscar (mergeada). No esperas a nadie.</depends-on>
+      <starts-from>Habith te pasa esta HU el 16 dic (era de Oscar; antes de Daniel y de Habith) para adelantar la carga masiva, porque conoces el lote de HU-37. Arrancas de tu propio HU-37 ya mergeado (#139, #142, #143): un import_batches en estado VALID con sus filas ya normalizadas en import_rows (las de documentos que ya existen en el colegio vienen marcadas como actualización, ADR 0014). No vuelves a leer el archivo ni a correr validateRow. De Daniel usas, sin modificarlos: PublicIdentityWriter.createManyStudentIdentities (ya en develop, ADR 0008), StudentIdentityService.findTakenDocuments/findTakenEmails (HU-27) y la emisión de invitaciones de OneTimeTokenService. StudentHistoryService.recordChanges de Oscar (T2.4, ya en develop, #131) guarda el historial con source IMPORT. De Jorge usas MailService (cola y límite diario, HU-49). Reglas: el endpoint vive en src/modules/imports (controller y service de confirmación); no cambias el módulo students (Daniel) ni student-history (Oscar); si necesitas algo nuevo de ellos, se lo pides para que lo exporten.</starts-from>
+      <steps>
+        <step>POST /imports/:id/confirm (IA): lote VALID del mismo colegio → IMPORTING; una transacción (ADR 0008): re-verifica documentos y correos y hace upsert por documento (ADR 0014): filas nuevas → createManyStudentIdentities + students.createMany en bloques de 500; documentos que ya están en el colegio → actualizar el estudiante y guardar cada campo cambiado en data_change_history con source IMPORT y el valor anterior. Los que no vienen en el archivo no se tocan. Decidido por Habith (15 dic): si una fila de actualización no trae cambios (diffStudent vacío, o IS DISTINCT FROM en SQL), no se hace UPDATE de students (ni cambia updated_at), no se escribe historial y no se mueve data_updated_at; solo se actualizan las filas con cambios reales.</step>
+        <step>Si algo falla: rollback total, lote FAILED con mensaje claro. Si sale bien: IMPORTED, imported_count, borra import_rows, tokens y STUDENT_INVITATION encolados (respetan límite diario), invitationsPending en el resumen, auditar IMPORT_CONFIRMED.</step>
+      </steps>
+      <tests>Confirmar dos veces no duplica; un documento existente en el colegio se actualiza y deja historial IMPORT; documento que aparece entre validar y confirmar revierte todo; medir 5.000 filas en Supabase y anotarlo en el PR.</tests>
+      <acceptance source="Jira HU-38 y ADR 0014">Una sola transacción que crea las filas nuevas y actualiza (upsert) las de documentos que ya están en el colegio; si falla no queda nada; invitaciones encoladas y resumen guardado. Donde el criterio 1 de Jira dice "se insertan", manda el ADR 0014.</acceptance>
+      <handoff>Entregas a José POST /imports/:id/confirm mergeado (domingo 27) y le avisas: HU-40 cambia el botón "Confirmar importación" de datos simulados a la llamada real. En S3 tú mismo la pasas a la cola (HU-39): déjala en un método de servicio que reciba el id del lote, sin lógica en el controller.</handoff>
     </task>
   </tasks>
-  <do-not-touch>Transacción y escritura de identidad (Daniel); confirmación todo o nada (Oscar, HU-38); consentimiento (Daniel); plantilla (Habith); apps/web.</do-not-touch>
+  <do-not-touch>Transacción y escritura de identidad (Daniel); consentimiento (Daniel); plantilla (Habith); apps/web.</do-not-touch>
 </assignment>

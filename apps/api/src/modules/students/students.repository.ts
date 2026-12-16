@@ -5,6 +5,7 @@ import { Prisma } from '../../generated/tenant/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { PublicIdentityWriter } from './public-identity.writer';
 import type { UpdatedAtRange } from './students-list.rules';
+import type { AcademicData } from './student-update.rules';
 
 /**
  * Campos de la lista. Sin correo, teléfono ni nacimiento (datos de menores).
@@ -182,6 +183,27 @@ export class StudentsRepository {
     return this.tenants.forCurrentTenant().student.findUnique({
       where: { userId },
       select: DETAIL_SELECT,
+    });
+  }
+
+  /**
+   * Guarda los datos académicos y, en la misma transacción, lo que haga `recordHistory`.
+   * Si cualquiera de los dos falla, no se guarda nada.
+   * @param id Estudiante del colegio actual (quien llama ya comprobó que existe).
+   * @param data Datos académicos como deben quedar.
+   * @param recordHistory Escribe el historial con la misma transacción.
+   * @returns El detalle ya actualizado.
+   */
+  updateAcademic(
+    id: string,
+    data: AcademicData,
+    recordHistory: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ): Promise<StudentDetailRow> {
+    return this.tenants.forCurrentTenant().$transaction(async (tx) => {
+      await tx.student.update({ where: { id }, data, select: { id: true } });
+      await recordHistory(tx);
+      // Leemos al final porque el historial mueve data_updated_at.
+      return tx.student.findUniqueOrThrow({ where: { id }, select: DETAIL_SELECT });
     });
   }
 

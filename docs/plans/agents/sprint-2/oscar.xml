@@ -3,8 +3,7 @@
 <assignment sprint="2" name="Estudiantes + carga masiva" person="Oscar" role="Datos y analítica, apoyo backend" start="2026-12-21" end="2026-12-27">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
-    <file>docs/plans/sprint-2.md (T2.4, T2.16, T2.14, la sección "Traspasos" y la prueba de punta a punta)</file>
-    <file>docs/decisions/0008-transaccion-public-tenant.md y 0014-integridad-de-datos.md (HU-38)</file>
+    <file>docs/plans/sprint-2.md (T2.4, T2.16, la sección "Traspasos" y la prueba de punta a punta)</file>
     <file>docs/plans/contratos.md (§3.3 data_change_history, §6.2 filas S2, §7 y §7.1, §8)</file>
     <file>packages/shared/src/tenants.ts</file>
     <file>apps/api/src/core/tenants/ (el módulo donde va HU-24) y src/core/auth/one-time-token.service.ts (OneTimeTokenService)</file>
@@ -19,7 +18,7 @@
       </steps>
       <tests>diffStudent: sin cambios, un cambio, fechas, nulos.</tests>
       <acceptance source="Jira HU-32">El historial guarda campo, valor anterior, valor nuevo, usuario y fecha; data_updated_at alimenta el semáforo (criterio 2). El endpoint queda para T3.17.</acceptance>
-      <handoff>Entregas a Daniel StudentHistoryService.recordChanges mergeado el martes 22 y le avisas: HU-29 la usa para guardar el historial. También la usas tú en HU-38 y la usa Habith en HU-44 (S3).</handoff>
+      <handoff>Entregas a Daniel StudentHistoryService.recordChanges mergeado el martes 22 y le avisas: HU-29 la usa para guardar el historial. También la usa Jorge en HU-38 (16 dic) y Habith en HU-44 (S3).</handoff>
     </task>
     <task order="2" id="T2.16" reassigned-from="Daniel" reassigned-on="2026-12-14" story="HU-24" jira="NEXOEDU-36" points="2" branch="feat/36-school-admins-api" pr-title="feat(api): add school admin management endpoints [NEXOEDU-36]" due="2026-12-26">
       <starts-from>Arrancas desde lo que ya está en develop: el módulo tenants de S1 (alta, lista y detalle de colegios con TenantDetail.admins), OneTimeTokenService.issue (emite el enlace de activación y solo sirve para cuentas PENDING_ACTIVATION) y el envío de invitación que usa HU-14 (Daniel, #107). No esperas a nadie. Reglas: no tocas src/modules/students ni src/core/auth salvo para llamar a sus servicios exportados; el correo sale por MailService (si HU-49 de Jorge aún no entra, sale por el adaptador de consola, igual sirve).</starts-from>
@@ -31,20 +30,9 @@
       <acceptance source="Jira HU-24">Los 3 criterios.</acceptance>
       <handoff>Entregas a José los endpoints mergeados (sábado 26 en la mañana) y le avisas: HU-24F cambia los datos simulados por las llamadas reales. Si algo del contrato cambia, actualizas el tipo en shared y la fila de contratos.md en el mismo PR.</handoff>
     </task>
-    <task order="3" id="T2.14" reassigned-from="Habith" reassigned-on="2026-12-14" story="HU-38" jira="NEXOEDU-50" points="5" branch="feat/50-import-all-or-nothing" pr-title="feat(api): add all-or-nothing import confirmation [NEXOEDU-50]" due="2026-12-27">
-      <depends-on>T2.13 de Jorge (lotes VALID con import_rows). Si HU-37 se atrasa, se prueba con un lote VALID armado a mano.</depends-on>
-      <starts-from>Arrancas donde Jorge deja HU-37: un import_batches en estado VALID con sus filas ya normalizadas en import_rows (las de documentos que ya existen en el colegio vienen marcadas como actualización, ADR 0014). No vuelves a leer el archivo ni a correr validateRow. De Daniel usas, sin modificarlos: PublicIdentityWriter.createManyStudentIdentities (ya en develop, ADR 0008), StudentIdentityService.findTakenDocuments/findTakenEmails (HU-27) y la emisión de invitaciones de OneTimeTokenService. Tu recordChanges (T2.4, la base que haces tú este sprint) guarda el historial con source IMPORT. De Jorge usas MailService (cola y límite diario, HU-49). Reglas: el endpoint vive en src/modules/imports (controller y service de confirmación); no cambias readers ni import.rules.ts (Jorge) ni el módulo students (Daniel); si necesitas algo nuevo de ellos, se lo pides para que lo exporten.</starts-from>
-      <steps>
-        <step>POST /imports/:id/confirm (IA): lote VALID del mismo colegio → IMPORTING; una transacción (ADR 0008): re-verifica documentos y correos y hace upsert por documento (ADR 0014): filas nuevas → createManyStudentIdentities + students.createMany en bloques de 500; documentos que ya están en el colegio → actualizar el estudiante y guardar cada campo cambiado en data_change_history con source IMPORT y el valor anterior. Los que no vienen en el archivo no se tocan. Decidido por Habith (15 dic): si una fila de actualización no trae cambios (diffStudent vacío, o IS DISTINCT FROM en SQL), no se hace UPDATE de students (ni cambia updated_at), no se escribe historial y no se mueve data_updated_at; solo se actualizan las filas con cambios reales.</step>
-        <step>Si algo falla: rollback total, lote FAILED con mensaje claro. Si sale bien: IMPORTED, imported_count, borra import_rows, tokens y STUDENT_INVITATION encolados (respetan límite diario), invitationsPending en el resumen, auditar IMPORT_CONFIRMED.</step>
-      </steps>
-      <tests>Confirmar dos veces no duplica; un documento existente en el colegio se actualiza y deja historial IMPORT; documento que aparece entre validar y confirmar revierte todo; medir 5.000 filas en Supabase y anotarlo en el PR.</tests>
-      <acceptance source="Jira HU-38 y ADR 0014">Una sola transacción que crea las filas nuevas y actualiza (upsert) las de documentos que ya están en el colegio; si falla no queda nada; invitaciones encoladas y resumen guardado. Donde el criterio 1 de Jira dice "se insertan", manda el ADR 0014.</acceptance>
-      <handoff>Entregas a José POST /imports/:id/confirm mergeado (domingo 27) y le avisas: HU-40 cambia el botón "Confirmar importación" de datos simulados a la llamada real. En S3, Jorge pasa esta confirmación a la cola (HU-39) partiendo de tu código: déjalo en un método de servicio que reciba el id del lote, sin lógica en el controller.</handoff>
-    </task>
-    <task order="4" id="T2.e2e" due="2026-12-27">
+    <task order="3" id="T2.e2e" due="2026-12-27">
       <goal>Ejecutar la prueba de punta a punta de sprint-2.md en Vercel + Render + Brevo y reportar los fallos.</goal>
     </task>
   </tasks>
-  <do-not-touch>apps/web (todo el frontend es de José); en apps/api, todo lo que no sea el módulo tenants para HU-24: estudiantes y consentimiento (Daniel), correo, readers e import.rules.ts (Jorge). Para HU-32 base tocas solo la migración data_change_history y student-history.rules.ts / StudentHistoryService dentro de src/modules/students; para HU-38, la confirmación en src/modules/imports.</do-not-touch>
+  <do-not-touch>apps/web (todo el frontend es de José); en apps/api, todo lo que no sea el módulo tenants para HU-24: estudiantes y consentimiento (Daniel), correo, readers e import.rules.ts (Jorge). Para HU-32 base tocas solo la migración data_change_history y student-history.rules.ts / StudentHistoryService dentro de src/modules/students. HU-38 (confirmación de la carga) pasó a Jorge el 16 dic.</do-not-touch>
 </assignment>
