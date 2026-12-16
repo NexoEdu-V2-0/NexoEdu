@@ -57,6 +57,10 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+    # Docker reinicia la API si el proceso se cae. El HEALTHCHECK del Dockerfile
+    # la marca unhealthy y eso queda en `docker ps` y en los logs, pero Docker
+    # solo (sin Swarm) no reinicia un contenedor unhealthy que sigue vivo.
+    restart: unless-stopped
     environment:
       NODE_ENV: development
       SWAGGER_ENABLED: 'false'

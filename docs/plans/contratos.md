@@ -492,7 +492,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `tenantSql(schemaName)` | Helper en `src/tenant-platform/` que valida `^tenant_[0-9a-f]{12}$` y devuelve el identificador citado (`Prisma.raw`) para usar dentro de `$queryRaw` etiquetado. Única forma permitida de poner un schema en SQL crudo. | S1 · HU-19 | elegibilidad, métricas, seguimiento |
 | `CampaignNotifier` | `onEnrollmentCompleted(enrollment)`: encola `CAMPAIGN_CONFIRMATION` | S3 · HU-45 | inscripción (HU-44) |
 | `StorageService` | `put(key, data: Buffer, contentType): Promise<void>` · `getSignedUrl(key): Promise<string>` · `delete(key): Promise<void>`; adaptador por `STORAGE_PROVIDER` (`local` \| `azure`). Solo el adaptador `azure` importa `@azure/storage-blob` (ADR 0012) | S3 · HU-76 | campaigns |
-| `AlertService` | `recordSecurityEvent(type)`; envía correo cuando pasa el umbral | S3 · HU-74 | auth, tenant guard, filtro de errores |
+| `AlertService` | `recordSecurityEvent(type: SecurityEventType): Promise<void>` con `SecurityEventType = 'LOGIN_FAILED' \| 'CROSS_TENANT_DENIED' \| 'SERVER_ERROR' \| 'MAIL_FAILED'`. Cuenta el evento en una ventana deslizante y envía `SECURITY_ALERT` a `ALERT_EMAIL_TO` al pasar el umbral (pausa de 30 min por tipo). **Nunca lanza**: sus errores van al log. | S3 · HU-74 | auth, tenant guard, filtro de errores, mail (`MAIL_FAILED`) |
 
 Transacción todo o nada entre `public` y el schema del colegio (HU-27, HU-38): como son dos clientes Prisma, se usa **un solo cliente** para la transacción: el cliente del colegio con SQL calificado a `public` mediante `$executeRaw` con plantilla etiquetada para `users`, `tenant_memberships` y `student_profiles`, encapsulado en `PublicIdentityWriter`. Lo fija el ADR 0008 (T2.1, lunes 21 de diciembre, antes de que arranque HU-27). No se usa compensación (crear en public y borrarlo si falla el colegio) porque deja basura si el proceso muere a mitad.
 
@@ -564,7 +564,12 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `MAIL_DAILY_LIMIT` | api | S2 | `300` | |
 | `REDIS_URL` | api | S2 · HU-04 | `redis://localhost:6379` | Opcional. Acepta `redis://` y `rediss://`. Si falta o no conecta al arrancar, la API arranca sin colas y avisa. En Compose usa `redis://redis:6379`. |
 | `IMPORT_MAX_ROWS`, `IMPORT_MAX_FILE_MB` | api | S2 · HU-37 | `5000`, `5` | |
-| `ALERT_EMAIL_TO`, `ALERT_FAILED_LOGIN_THRESHOLD`, `ALERT_WINDOW_MINUTES` … | api | S3 · HU-74 | — | |
+| `ALERT_EMAIL_TO` | api | S3 · HU-74 | — | Opcional. Correo del equipo que recibe las alertas; en minúsculas y sin espacios. Sin él las alertas quedan apagadas. |
+| `ALERT_WINDOW_MINUTES` | api | S3 · HU-74 | `10` | Ventana deslizante en minutos (mínimo 1). La pausa entre alertas del mismo tipo es fija: 30 min. |
+| `ALERT_FAILED_LOGIN_THRESHOLD` | api | S3 · HU-74 | `20` | Logins fallidos en la ventana (mínimo 1). |
+| `ALERT_CROSS_TENANT_THRESHOLD` | api | S3 · HU-74 | `5` | Accesos denegados entre colegios en la ventana (mínimo 1). |
+| `ALERT_SERVER_ERROR_THRESHOLD` | api | S3 · HU-74 | `10` | Errores 5xx en la ventana (mínimo 1). |
+| `ALERT_MAIL_FAILED_THRESHOLD` | api | S3 · HU-74 | `3` | Correos que agotaron reintentos en la ventana (mínimo 1). |
 | `METRICS_CRON` | api | S3 · HU-53 | `0 5 * * *` (hora del servidor en UTC) | |
 | `REMINDERS_CRON` | api | S4 · HU-51 | `0 13 * * 1` | |
 | `LOG_LEVEL` | api | S4 · HU-67 | `info` | |
