@@ -30,6 +30,9 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   IMPORT_FILE_TOO_LARGE: 'El archivo es demasiado grande.',
   FILE_TYPE_NOT_ALLOWED: 'Ese tipo de archivo no está permitido.',
   IMPORT_NOT_CONFIRMABLE: 'Esta carga no se puede confirmar en este momento.',
+  CAMPAIGN_LIMIT_REACHED: 'El colegio ya tiene 20 campañas abiertas.',
+  CAMPAIGN_ALREADY_STARTED: 'La campaña ya empezó.',
+  SYSTEM_CAMPAIGN_LOCKED: 'Este campo de Graduados está protegido.',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde.',
 };
 

@@ -1,0 +1,256 @@
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  CAMPAIGN_FIELDS_TO_UPDATE,
+  CampaignScope,
+  CampaignStatus,
+  ErrorCode,
+  MAX_OPEN_CAMPAIGNS_PER_SCHOOL,
+  type CampaignDetail,
+  type CampaignInput,
+  type CampaignPatch,
+  type DistrictCampaignInput,
+  type DistrictCampaignPatch,
+  type EligibilityCriteria,
+} from '@nexoedu/shared';
+import { isDeepStrictEqual } from 'node:util';
+
+const bogotaDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Bogota',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function criteriaColumns(criteria: EligibilityCriteria = {}) {
+  return {
+    criteriaGrades: [...(criteria.grades ?? [])].sort(),
+    criteriaStatuses: [...(criteria.statuses ?? [])].sort(),
+    criteriaLocalityIds: [...(criteria.localityIds ?? [])].sort((a, b) => a - b),
+    criteriaNeighborhoodIds: [...(criteria.neighborhoodIds ?? [])].sort((a, b) => a - b),
+    criteriaMinAge: criteria.minAge ?? null,
+    criteriaMaxAge: criteria.maxAge ?? null,
+    criteriaReadyToGraduate: criteria.readyToGraduate ?? null,
+  };
+}
+
+/** Datos de una campaña que se usan para editarla y armar la respuesta. */
+export interface CampaignRow extends ReturnType<typeof criteriaColumns> {
+  id: string;
+  title: string;
+  description: string;
+  emailMessage: string;
+  fieldsToUpdate: string[];
+  status: CampaignStatus;
+  startsAt: Date;
+  endsAt: Date | null;
+}
+
+/** Alcance distrital tal como se guarda, con las listas sin uso vacías. */
+export interface DistrictScope {
+  scope: CampaignScope;
+  scopeLocalityIds: number[];
+  scopeTenantIds: string[];
+}
+
+function readCriteria(row: CampaignRow): EligibilityCriteria {
+  return {
+    grades: row.criteriaGrades,
+    statuses: row.criteriaStatuses,
+    localityIds: row.criteriaLocalityIds,
+    neighborhoodIds: row.criteriaNeighborhoodIds,
+    minAge: row.criteriaMinAge ?? undefined,
+    maxAge: row.criteriaMaxAge ?? undefined,
+    readyToGraduate: row.criteriaReadyToGraduate ?? undefined,
+  };
+}
+
+/** Indica si otro alta o reapertura superaría el máximo de campañas abiertas. */
+export function isCampaignLimitReached(openCount: number): boolean {
+  return openCount >= MAX_OPEN_CAMPAIGNS_PER_SCHOOL;
+}
+
+/** Valida el tope con el conteo obtenido bajo el candado del colegio. */
+export function assertCampaignCapacity(openCount: number): void {
+  if (isCampaignLimitReached(openCount)) {
+    throw new ConflictException({
+      code: ErrorCode.CAMPAIGN_LIMIT_REACHED,
+      message:
+        'El colegio ya tiene 20 campañas abiertas (borradores, programadas o activas). Espera a que alguna cierre para crear o reabrir otra.',
+    });
+  }
+}
+
+/** Explica un dato de campaña inválido con el formato común de errores HTTP. */
+export function invalidCampaign(field: string, message: string): never {
+  throw new BadRequestException({
+    code: ErrorCode.VALIDATION_FAILED,
+    message: 'Hay datos inválidos en la campaña.',
+    details: [{ field, message }],
+  });
+}
+
+function assertCriteria(criteria?: EligibilityCriteria): void {
+  if (
+    criteria?.minAge !== undefined &&
+    criteria.maxAge !== undefined &&
+    criteria.maxAge < criteria.minAge
+  ) {
+    invalidCampaign('criteria.maxAge', 'La edad máxima debe ser mayor o igual a la mínima.');
+  }
+}
+
+function lockedSchedule(row: CampaignRow, endsAt: Date | undefined, now: Date): boolean {
+  return (
+    row.startsAt <= now || (endsAt !== undefined && endsAt.getTime() !== row.endsAt?.getTime())
+  );
+}
+
+function alreadyStarted(): never {
+  throw new ConflictException({
+    code: ErrorCode.CAMPAIGN_ALREADY_STARTED,
+    message:
+      'El inicio, los criterios y el alcance están bloqueados después de iniciar o al cambiar el cierre.',
+  });
+}
+
+/** Calcula el cierre por fecha aunque todavía figure como activa o borrador en la base. */
+export function campaignStatus(
+  row: Pick<CampaignRow, 'endsAt' | 'status'>,
+  now: Date,
+): CampaignStatus {
+  return row.endsAt && row.endsAt < now ? CampaignStatus.CLOSED : row.status;
+}
+
+/** Valida las fechas y devuelve los datos listos para guardar el alta. */
+export function newCampaign(input: CampaignInput, actorId: string, now: Date) {
+  const startsAt = new Date(input.startsAt);
+  const endsAt = new Date(input.endsAt);
+  if (startsAt < now) invalidCampaign('startsAt', 'El inicio no puede quedar en el pasado.');
+  if (endsAt <= startsAt) invalidCampaign('endsAt', 'El cierre debe ser posterior al inicio.');
+  assertCriteria(input.criteria);
+  const { title, description, emailMessage, fieldsToUpdate, status } = input;
+  return {
+    title,
+    description,
+    emailMessage,
+    fieldsToUpdate,
+    status,
+    startsAt,
+    endsAt,
+    createdByUserId: actorId,
+    ...criteriaColumns(input.criteria),
+  };
+}
+
+/** Valida una edición frente al estado actual, incluida la reapertura por fecha de Bogotá. */
+export function campaignChanges(row: CampaignRow, input: CampaignPatch, now: Date) {
+  const { title, description, emailMessage, fieldsToUpdate, criteria } = input;
+  const startsAt = input.startsAt === undefined ? undefined : new Date(input.startsAt);
+  const endsAt = input.endsAt === undefined ? undefined : new Date(input.endsAt);
+  const changesStart = startsAt !== undefined && startsAt.getTime() !== row.startsAt.getTime();
+  const changesEnd = endsAt !== undefined && endsAt.getTime() !== row.endsAt?.getTime();
+  const changesCriteria =
+    criteria !== undefined &&
+    !isDeepStrictEqual(criteriaColumns(criteria), criteriaColumns(readCriteria(row)));
+  const closed = campaignStatus(row, now) === CampaignStatus.CLOSED;
+  if ((changesStart || changesCriteria) && lockedSchedule(row, endsAt, now)) {
+    alreadyStarted();
+  }
+  if (changesEnd && bogotaDate.format(endsAt) <= bogotaDate.format(now)) {
+    invalidCampaign('endsAt', 'El nuevo cierre debe ser posterior a hoy en Bogotá.');
+  }
+  const nextEnd = endsAt ?? row.endsAt;
+  if (nextEnd && nextEnd <= (startsAt ?? row.startsAt)) {
+    invalidCampaign('endsAt', 'El cierre debe ser posterior al inicio.');
+  }
+  if (closed && !changesEnd && input.status && input.status !== CampaignStatus.CLOSED) {
+    invalidCampaign('endsAt', 'Envía un nuevo cierre para reabrir la campaña.');
+  }
+  assertCriteria(criteria);
+  return {
+    title,
+    description,
+    emailMessage,
+    fieldsToUpdate,
+    startsAt,
+    endsAt,
+    status: closed && changesEnd ? CampaignStatus.ACTIVE : input.status,
+    ...(criteria !== undefined ? criteriaColumns(criteria) : {}),
+  };
+}
+
+/** Combina y valida el alcance distrital; las listas de otros alcances se vacían. */
+export function districtScope(
+  input: DistrictCampaignInput | DistrictCampaignPatch,
+  before?: DistrictScope & CampaignRow,
+  now?: Date,
+): DistrictScope {
+  const scope = input.scope ?? before?.scope ?? CampaignScope.ALL;
+  const localityIds = (input.scopeLocalityIds ?? before?.scopeLocalityIds ?? [])
+    .slice()
+    .sort((a, b) => a - b);
+  const tenantIds = (input.scopeTenantIds ?? before?.scopeTenantIds ?? []).slice().sort();
+  const endsAt = input.endsAt === undefined ? undefined : new Date(input.endsAt);
+  if (
+    before &&
+    now &&
+    lockedSchedule(before, endsAt, now) &&
+    (scope !== before.scope ||
+      !isDeepStrictEqual(
+        localityIds,
+        [...before.scopeLocalityIds].sort((a, b) => a - b),
+      ) ||
+      !isDeepStrictEqual(tenantIds, [...before.scopeTenantIds].sort()))
+  ) {
+    alreadyStarted();
+  }
+  const result = {
+    scope,
+    scopeLocalityIds: scope === CampaignScope.LOCALITIES ? localityIds : [],
+    scopeTenantIds: scope === CampaignScope.TENANTS ? tenantIds : [],
+  };
+  if (scope === CampaignScope.LOCALITIES && !result.scopeLocalityIds.length) {
+    invalidCampaign('scopeLocalityIds', 'Selecciona al menos una localidad.');
+  }
+  if (scope === CampaignScope.TENANTS && !result.scopeTenantIds.length) {
+    invalidCampaign('scopeTenantIds', 'Selecciona al menos un colegio.');
+  }
+  return result;
+}
+
+/** Convierte campañas de ambos orígenes en la respuesta HTTP común. */
+export function toCampaignDetail(
+  row: CampaignRow & ({ isSystemCampaign: boolean } | (DistrictScope & { endsAt: Date })),
+  now: Date,
+): CampaignDetail {
+  const common = {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    emailMessage: row.emailMessage,
+    fieldsToUpdate: CAMPAIGN_FIELDS_TO_UPDATE.filter((field) => row.fieldsToUpdate.includes(field)),
+    criteria: readCriteria(row),
+    startsAt: row.startsAt.toISOString(),
+    status: campaignStatus(row, now),
+    imageUrl: null,
+  };
+  if ('scope' in row) {
+    return {
+      ...common,
+      origin: 'DISTRICT',
+      isSystemCampaign: false,
+      endsAt: row.endsAt.toISOString(),
+      scope: row.scope,
+      scopeLocalityIds: row.scopeLocalityIds,
+      scopeTenantIds: row.scopeTenantIds,
+    };
+  }
+  return row.endsAt === null
+    ? { ...common, origin: 'INSTITUTIONAL', isSystemCampaign: true, endsAt: null }
+    : {
+        ...common,
+        origin: 'INSTITUTIONAL',
+        isSystemCampaign: false,
+        endsAt: row.endsAt.toISOString(),
+      };
+}

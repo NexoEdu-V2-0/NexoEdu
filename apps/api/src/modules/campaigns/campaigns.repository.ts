@@ -1,0 +1,124 @@
+import { Injectable } from '@nestjs/common';
+import { CampaignStatus, type PageQuery } from '@nexoedu/shared';
+import { RequestContext } from '../../common/context/request-context';
+import { CorePrismaService } from '../../core/prisma/core-prisma.service';
+import type { Campaign, Prisma as TenantPrisma } from '../../generated/tenant/client';
+import type { DistrictCampaign, Prisma as CorePrisma } from '../../generated/core/client';
+import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
+
+type CapacityCheck = (openCount: number) => void;
+type PrepareInstitutionalPatch = (
+  row: Campaign | null,
+  now: Date,
+  count: () => Promise<number>,
+) => Promise<TenantPrisma.CampaignUpdateInput>;
+type PrepareDistrictPatch = (
+  row: DistrictCampaign | null,
+  now: Date,
+) => CorePrisma.DistrictCampaignUpdateInput;
+
+/** Persistencia de campañas institucionales y distritales en su schema correspondiente. */
+@Injectable()
+export class CampaignsRepository {
+  constructor(
+    private readonly tenants: TenantPrismaFactory,
+    private readonly core: CorePrismaService,
+  ) {}
+
+  /** Obtiene la página actual del colegio o del distrito, según el origen. */
+  async list(query: PageQuery, district: boolean) {
+    const { page, pageSize, search, sort } = query;
+    const where = search ? { title: { contains: search, mode: 'insensitive' as const } } : {};
+    const options = {
+      where,
+      orderBy: [campaignOrder(sort), { id: 'asc' as const }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    };
+    if (district) {
+      const model = this.core.districtCampaign;
+      return this.core.$transaction([model.findMany(options), model.count({ where })]);
+    }
+    const db = this.tenants.forCurrentTenant();
+    return db.$transaction([db.campaign.findMany(options), db.campaign.count({ where })]);
+  }
+
+  /** Busca por UUID en el origen y colegio resueltos por la ruta. */
+  find(id: string, district: boolean) {
+    return district
+      ? this.core.districtCampaign.findUnique({ where: { id } })
+      : this.tenants.forCurrentTenant().campaign.findUnique({ where: { id } });
+  }
+
+  /** Serializa el conteo y el alta de un mismo colegio. */
+  createInstitutional(
+    prepare: (now: Date) => TenantPrisma.CampaignCreateInput,
+    assertCapacity: CapacityCheck,
+  ) {
+    return this.withSchoolLock(async (tx, now) => {
+      const data = prepare(now);
+      assertCapacity(await countOpen(tx, now));
+      return tx.campaign.create({ data });
+    });
+  }
+
+  /** Crea una sola fila para la campaña distrital, en public. */
+  createDistrict(data: CorePrisma.DistrictCampaignCreateInput) {
+    return this.core.districtCampaign.create({ data });
+  }
+
+  /** Lee, verifica y edita dentro del mismo candado que usa el alta. */
+  updateInstitutional(id: string, prepare: PrepareInstitutionalPatch) {
+    return this.withSchoolLock(async (tx, now) => {
+      const before = await tx.campaign.findUnique({ where: { id } });
+      const data = await prepare(before, now, () => countOpen(tx, now));
+      return tx.campaign.update({ where: { id }, data });
+    });
+  }
+
+  /** Serializa ediciones distritales de una misma campaña. */
+  updateDistrict(id: string, prepare: PrepareDistrictPatch) {
+    return this.core.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${'district-campaign:' + id}, 0))`;
+      const before = await tx.districtCampaign.findUnique({ where: { id } });
+      return tx.districtCampaign.update({ where: { id }, data: prepare(before, new Date()) });
+    });
+  }
+
+  private withSchoolLock<T>(work: (tx: TenantPrisma.TransactionClient, now: Date) => Promise<T>) {
+    const tenantId = RequestContext.getTenantOrThrow().id;
+    return this.tenants.forCurrentTenant().$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('campaign-limit:' || ${tenantId}, 0))`;
+      return work(tx, new Date());
+    });
+  }
+}
+
+function campaignOrder(
+  sort: PageQuery['sort'],
+): Pick<TenantPrisma.CampaignOrderByWithRelationInput, 'title' | 'startsAt' | 'createdAt'> {
+  switch (sort) {
+    case 'title':
+      return { title: 'asc' };
+    case '-title':
+      return { title: 'desc' };
+    case 'startsAt':
+      return { startsAt: 'asc' };
+    case '-startsAt':
+      return { startsAt: 'desc' };
+    case 'createdAt':
+      return { createdAt: 'asc' };
+    default:
+      return { createdAt: 'desc' };
+  }
+}
+
+function countOpen(tx: TenantPrisma.TransactionClient, now: Date): Promise<number> {
+  return tx.campaign.count({
+    where: {
+      isSystemCampaign: false,
+      status: { in: [CampaignStatus.DRAFT, CampaignStatus.ACTIVE] },
+      endsAt: { gte: now },
+    },
+  });
+}

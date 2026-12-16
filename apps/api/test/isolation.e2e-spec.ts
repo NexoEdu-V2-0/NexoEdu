@@ -1025,3 +1025,168 @@ describe('Cargas masivas por colegio', () => {
     expect(stored.rows).toHaveLength(1);
   });
 });
+
+describe('Gestión de campañas (HU-43)', () => {
+  const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+  const payload = () => ({
+    title: 'Campaña de prueba',
+    description: 'Actualiza tu correo.',
+    startsAt: future(2),
+    endsAt: future(3),
+    status: CampaignStatus.DRAFT,
+    fieldsToUpdate: ['email'],
+    emailMessage: 'Gracias.',
+  });
+
+  it('aísla el alta, la consulta, la lista y la edición institucional por colegio', async () => {
+    const input = payload();
+    const created = await ctx
+      .api()
+      .post('/campaigns')
+      .set('Authorization', adminA)
+      .send(input)
+      .expect(201);
+    expect(created.body).toMatchObject({ ...input, origin: 'INSTITUTIONAL', imageUrl: null });
+    const url = `/campaigns/${created.body.id}`;
+    await ctx.api().get(url).set('Authorization', adminB).expect(404);
+    await ctx
+      .api()
+      .patch(url)
+      .set('Authorization', adminB)
+      .send({ title: 'Otro colegio' })
+      .expect(404);
+    const patch = await ctx
+      .api()
+      .patch(url)
+      .set('Authorization', adminA)
+      .send({ status: 'ACTIVE' })
+      .expect(200);
+    expect(patch.body.status).toBe('ACTIVE');
+    const other = await ctx
+      .api()
+      .get('/campaigns?search=prueba')
+      .set('Authorization', adminB)
+      .expect(200);
+    expect(other.body).toMatchObject({ items: [], total: 0 });
+    const own = await ctx
+      .api()
+      .get('/campaigns?search=prueba&pageSize=1')
+      .set('Authorization', adminA)
+      .expect(200);
+    expect(own.body).toMatchObject({ items: [{ id: created.body.id }], total: 1, pageSize: 1 });
+    for (const [sort, firstTitle] of [
+      ['title', input.title],
+      ['-title', 'Graduados'],
+    ]) {
+      const sorted = await ctx
+        .api()
+        .get('/campaigns')
+        .query({ pageSize: 1, sort })
+        .set('Authorization', adminA)
+        .expect(200);
+      expect(sorted.body).toMatchObject({ items: [{ title: firstTitle }], total: 2 });
+    }
+    const logs = await ctx.db.auditLog.findMany({
+      where: { entityId: created.body.id, tenantId: schoolA.id },
+    });
+    expect(logs.map((log) => log.action)).toEqual(
+      expect.arrayContaining(['CAMPAIGN_CREATED', 'CAMPAIGN_UPDATED']),
+    );
+  });
+
+  it('protege Graduados y audita el intento de cambiar un campo protegido', async () => {
+    const db = ctx.tenants.forSchema(schoolA.schemaName);
+    const graduates = await db.campaign.findFirstOrThrow({ where: { isSystemCampaign: true } });
+    const url = `/campaigns/${graduates.id}`;
+    const denied = await ctx
+      .api()
+      .patch(url)
+      .set('Authorization', adminA)
+      .send({ endsAt: null })
+      .expect(409);
+    expect(denied.body.code).toBe('SYSTEM_CAMPAIGN_LOCKED');
+    expect(
+      await ctx.db.auditLog.findFirst({ where: { entityId: graduates.id, tenantId: schoolA.id } }),
+    ).toMatchObject({ action: 'CAMPAIGN_UPDATED', metadata: { reason: 'SYSTEM_CAMPAIGN_LOCKED' } });
+    const edited = await ctx
+      .api()
+      .patch(url)
+      .set('Authorization', adminA)
+      .send({ title: 'Graduados del colegio' })
+      .expect(200);
+    expect(edited.body).toMatchObject({
+      title: 'Graduados del colegio',
+      endsAt: null,
+      isSystemCampaign: true,
+    });
+  });
+
+  it('restringe el CRUD distrital al superadmin y bloquea criterios y alcance al iniciar', async () => {
+    const token = await loginAs(ctx, superAdmin);
+    await ctx.api().get('/district-campaigns').set('Authorization', adminA).expect(403);
+    const result = await ctx
+      .api()
+      .post('/district-campaigns')
+      .set('Authorization', token)
+      .send({ ...payload(), scope: 'LOCALITIES', scopeLocalityIds: [1] })
+      .expect(201);
+    const url = `/district-campaigns/${result.body.id}`;
+    expect(result.body).toMatchObject({
+      origin: 'DISTRICT',
+      scope: 'LOCALITIES',
+      scopeLocalityIds: [1],
+    });
+    await ctx.api().get(url).set('Authorization', token).expect(200);
+    await ctx.db.districtCampaign.update({
+      where: { id: result.body.id },
+      data: { startsAt: future(-1), status: 'ACTIVE' },
+    });
+    for (const fields of [{ scope: 'ALL' }, { criteria: { grades: ['11'] } }]) {
+      const response = await ctx
+        .api()
+        .patch(url)
+        .set('Authorization', token)
+        .send(fields)
+        .expect(409);
+      expect(response.body.code).toBe('CAMPAIGN_ALREADY_STARTED');
+    }
+  });
+
+  it('serializa un alta y una reapertura concurrentes con 19 abiertas en el colegio', async () => {
+    const db = ctx.tenants.forSchema(schoolB.schemaName);
+    const data = { ...payload(), createdByUserId: schoolB.admin.userId };
+    await db.campaign.createMany({ data: Array.from({ length: 19 }, () => data) });
+    const closed = await db.campaign.create({ data: { ...data, status: 'CLOSED' } });
+    const expired = await db.campaign.create({
+      data: { ...data, startsAt: future(-3), endsAt: future(-2), status: 'ACTIVE' },
+    });
+    const expiredDetail = await ctx
+      .api()
+      .get(`/campaigns/${expired.id}`)
+      .set('Authorization', adminB)
+      .expect(200);
+    expect(expiredDetail.body.status).toBe('CLOSED');
+    const [created, reopened] = await Promise.all([
+      ctx.api().post('/campaigns').set('Authorization', adminB).send(payload()),
+      ctx
+        .api()
+        .patch(`/campaigns/${closed.id}`)
+        .set('Authorization', adminB)
+        .send({ endsAt: future(4) }),
+    ]);
+    expect([created.status, reopened.status].sort()).toEqual([
+      created.status === 201 ? 201 : 200,
+      409,
+    ]);
+    expect((created.status === 409 ? created : reopened).body.code).toBe('CAMPAIGN_LIMIT_REACHED');
+    expect(
+      await db.campaign.count({
+        where: {
+          isSystemCampaign: false,
+          status: { in: ['DRAFT', 'ACTIVE'] },
+          endsAt: { gte: new Date() },
+        },
+      }),
+    ).toBe(20);
+  });
+});
