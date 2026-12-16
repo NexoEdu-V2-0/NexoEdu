@@ -1,10 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import type { PageQuery } from '@nexoedu/shared';
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { ImportStatus, type ImportSortField, type ListImportsQuery } from '@nexoedu/shared';
+import { Transform, Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { DEFAULT_IMPORT_SORT, IMPORT_SORT_VALUES } from '../imports-list.rules';
 
-/** Página que se pide de `GET /imports`. El historial no tiene búsqueda ni orden propios. */
-export class ListImportsQueryDto implements Pick<PageQuery, 'page' | 'pageSize'> {
+/** Filtros y orden de `GET /imports` (historial de cargas, HU-37 y HU-40). */
+export class ListImportsQueryDto implements ListImportsQuery {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)
@@ -19,4 +20,28 @@ export class ListImportsQueryDto implements Pick<PageQuery, 'page' | 'pageSize'>
   @Min(1)
   @Max(100)
   pageSize: number = 20;
+
+  @ApiPropertyOptional({ description: 'Parte del nombre del archivo (sin distinguir mayúsculas).' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
+  @ApiPropertyOptional({
+    enum: Object.values(ImportStatus),
+    description: 'Solo los lotes en este estado.',
+  })
+  @IsOptional()
+  @IsIn(Object.values(ImportStatus))
+  status?: ImportStatus;
+
+  @ApiPropertyOptional({
+    enum: IMPORT_SORT_VALUES,
+    default: DEFAULT_IMPORT_SORT,
+    description: 'Campo de orden; con `-` delante es descendente.',
+  })
+  @IsOptional()
+  @IsIn(IMPORT_SORT_VALUES, { message: 'El orden no es válido.' })
+  sort?: ImportSortField | `-${ImportSortField}`;
 }

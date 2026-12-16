@@ -160,22 +160,27 @@ enum ImportRowAction {
 
 /// Un archivo subido para la carga masiva de estudiantes.
 model ImportBatch {
-  id               String          @id @default(uuid()) @db.Uuid
-  fileName         String          @map("file_name")
+  id                String        @id @default(uuid()) @db.Uuid
+  fileName          String        @map("file_name")
   /// Huella del archivo (hex). Sirve para reconocer el mismo archivo subido dos veces.
-  fileSha256       String          @map("file_sha256")
-  status           ImportStatus
-  totalRows        Int             @map("total_rows")
-  errorCount       Int             @default(0) @map("error_count")
-  newCount         Int             @default(0) @map("new_count")
-  updateCount      Int             @default(0) @map("update_count")
-  importedCount    Int             @default(0) @map("imported_count")
+  fileSha256        String        @map("file_sha256")
+  status            ImportStatus
+  totalRows         Int           @map("total_rows")
+  errorCount        Int           @default(0) @map("error_count")
+  newCount          Int           @default(0) @map("new_count")
+  updateCount       Int           @default(0) @map("update_count")
+  importedCount     Int           @default(0) @map("imported_count")
   /// Usuario en public.users (sin FK: está en otro schema).
-  uploadedByUserId String          @map("uploaded_by_user_id") @db.Uuid
-  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  finishedAt       DateTime?       @map("finished_at") @db.Timestamptz(3)
-  errors           ImportError[]
-  rows             ImportRow[]
+  uploadedByUserId  String        @map("uploaded_by_user_id") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  finishedAt        DateTime?     @map("finished_at") @db.Timestamptz(3)
+  /// Invitaciones que la confirmación le entregó al servicio de correo (HU-40).
+  /// Con Redis quedan en cola y salen según el límite diario. Null si el lote no se confirmó.
+  invitationsSent   Int?          @map("invitations_sent")
+  /// Cuándo se entregaron esas invitaciones al servicio de correo.
+  invitationsSentAt DateTime?     @map("invitations_sent_at") @db.Timestamptz(3)
+  errors            ImportError[]
+  rows              ImportRow[]
 
   /// El historial de cargas se lista de la más reciente a la más antigua.
   @@index([createdAt])

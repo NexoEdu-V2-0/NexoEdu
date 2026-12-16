@@ -5,6 +5,7 @@ import { AlertService } from '../alerts/alert.service';
 import { QUEUES } from '../queue/queue.constants';
 import { QueueService } from '../queue/queue.service';
 import { MailJobProcessor } from './mail-job.processor';
+import { dailyCounterKey } from './mail.rules';
 import { renderMail } from './templates';
 import type { MailAdapter, MailMessage } from './mail.types';
 
@@ -92,6 +93,21 @@ export class MailService implements OnModuleInit, OnApplicationShutdown {
     if (!this.queue) return 0;
     const counts = await this.queue.getJobCounts('waiting', 'delayed', 'prioritized');
     return Object.values(counts).reduce((total, count) => total + count, 0);
+  }
+
+  /**
+   * Cuántos correos más pueden salir hoy según el límite diario (`MAIL_DAILY_LIMIT`).
+   * Resta los ya enviados hoy y los que esperan en la cola.
+   * @returns el cupo que queda hoy, o `null` sin Redis: en modo directo no hay tope.
+   */
+  async getRemainingToday(): Promise<number | null> {
+    const connection = this.queues.connection;
+    if (!this.queue || !connection) return null;
+    const sentToday = Number(await connection.get(dailyCounterKey(new Date()))) || 0;
+    // Contamos todo lo pendiente, también lo reprogramado para mañana. Así el
+    // pronóstico se queda corto antes que prometer correos que no van a salir hoy.
+    const pending = await this.getPendingCount();
+    return Math.max(0, this.dailyLimit - sentToday - pending);
   }
 
   /** Cuántos correos agotaron sus reintentos (se conservan los últimos 500). 0 sin Redis. */

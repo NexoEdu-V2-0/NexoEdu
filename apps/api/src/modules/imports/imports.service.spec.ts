@@ -30,6 +30,8 @@ const savedBatch = (status: 'VALID' | 'INVALID', extra: Partial<ImportBatchRow> 
     uploadedByUserId: USER_ID,
     createdAt: new Date('2026-12-15T10:00:00Z'),
     finishedAt: new Date('2026-12-15T10:00:01Z'),
+    invitationsSent: null,
+    invitationsSentAt: null,
     ...extra,
   }) satisfies ImportBatchRow;
 
@@ -46,6 +48,11 @@ function setup() {
   const identities = {
     findTakenDocuments: vi.fn().mockResolvedValue([]),
     findTakenEmails: vi.fn().mockResolvedValue([]),
+    findEmailsByUserIds: vi
+      .fn()
+      .mockImplementation(
+        async (ids: string[]) => new Map(ids.map((id) => [id, 'admin@example.test'])),
+      ),
   };
   const repository = {
     createInvalidBatch: vi.fn().mockImplementation(async () => savedBatch('INVALID')),
@@ -61,6 +68,7 @@ function setup() {
     updateStudent: vi.fn().mockResolvedValue(undefined),
     completeBatch: vi.fn().mockResolvedValue(undefined),
     markFailed: vi.fn().mockResolvedValue(undefined),
+    recordInvitations: vi.fn().mockResolvedValue(undefined),
   };
   const identityWriter = {
     createManyStudentIdentities: vi
@@ -72,7 +80,10 @@ function setup() {
   const history = { recordChanges: vi.fn().mockResolvedValue([]) };
   const activation = { resendStudentInvitation: vi.fn().mockResolvedValue(undefined) };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
-  const mail = { getPendingCount: vi.fn().mockResolvedValue(0) };
+  const mail = {
+    getPendingCount: vi.fn().mockResolvedValue(0),
+    getRemainingToday: vi.fn().mockResolvedValue(null),
+  };
   const service = new ImportsService(
     catalogs as unknown as CatalogService,
     identities as unknown as StudentIdentityService,
@@ -291,16 +302,69 @@ describe('ImportsService.validateUpload', () => {
 });
 
 describe('ImportsService historial', () => {
-  it('lista con total y devuelve fechas ISO', async () => {
+  it('lista con total, fechas ISO y el correo de quien subió cada lote', async () => {
     const { service, repository } = setup();
     repository.findPage.mockResolvedValue({ items: [savedBatch('VALID')], total: 7 });
     const page = await service.list({ page: 2, pageSize: 1 });
-    expect(repository.findPage).toHaveBeenCalledWith(2, 1);
+    expect(repository.findPage).toHaveBeenCalledWith({
+      page: 2,
+      pageSize: 1,
+      search: undefined,
+      status: undefined,
+      sort: { field: 'createdAt', direction: 'desc' },
+    });
     expect(page).toMatchObject({ total: 7, page: 2, pageSize: 1 });
     expect(page.items[0]).toMatchObject({
       createdAt: '2026-12-15T10:00:00.000Z',
+      validatedAt: '2026-12-15T10:00:00.000Z',
+      uploadedByEmail: 'admin@example.test',
       invitationsPending: null,
+      invitationsSent: null,
     });
+  });
+
+  it('pasa la búsqueda, el estado y el orden al repositorio', async () => {
+    const { service, repository } = setup();
+    repository.findPage.mockResolvedValue({ items: [], total: 0 });
+    await service.list({
+      page: 1,
+      pageSize: 20,
+      search: 'notas',
+      status: 'INVALID',
+      sort: 'fileName',
+    });
+    expect(repository.findPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 20,
+      search: 'notas',
+      status: 'INVALID',
+      sort: { field: 'fileName', direction: 'asc' },
+    });
+  });
+
+  it('el detalle de un lote VALID trae el pronóstico de invitaciones con el cupo del día', async () => {
+    const { service, repository, mail } = setup();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { newCount: 500 }));
+    mail.getRemainingToday.mockResolvedValue(120);
+    const detail = await service.getDetail(BATCH_ID);
+    expect(detail.invitationsForecast).toEqual({ today: 120, later: 380 });
+    expect(detail.uploadedByEmail).toBe('admin@example.test');
+  });
+
+  it('el detalle de un lote que no es VALID no trae pronóstico', async () => {
+    const { service, repository, mail } = setup();
+    repository.findById.mockResolvedValue(savedBatch('INVALID'));
+    const detail = await service.getDetail(BATCH_ID);
+    expect(detail.invitationsForecast).toBeNull();
+    expect(mail.getRemainingToday).not.toHaveBeenCalled();
+  });
+
+  it('si Redis no responde, el pronóstico se hace sin tope', async () => {
+    const { service, repository, mail } = setup();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { newCount: 30 }));
+    mail.getRemainingToday.mockRejectedValue(new Error('redis caído'));
+    const detail = await service.getDetail(BATCH_ID);
+    expect(detail.invitationsForecast).toEqual({ today: 30, later: 0 });
   });
 
   it('getDetail y getErrorsCsv responden 404 si el lote no existe', async () => {
@@ -472,6 +536,7 @@ describe('ImportsService.confirm', () => {
     );
     expect(repository.completeBatch).toHaveBeenCalledWith(TX, BATCH_ID, 4, expect.any(Date));
     expect(activation.resendStudentInvitation.mock.calls).toEqual([['account-0'], ['account-1']]);
+    expect(repository.recordInvitations).toHaveBeenCalledWith(BATCH_ID, 2, expect.any(Date));
     expect(audit.log).toHaveBeenCalledWith({
       action: 'IMPORT_CONFIRMED',
       entityType: 'import_batch',
@@ -509,6 +574,8 @@ describe('ImportsService.confirm', () => {
       metadata: { template: 'STUDENT_INVITATION' },
     });
     expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'IMPORT_CONFIRMED' }));
+    // La invitación que falló no cuenta como enviada.
+    expect(repository.recordInvitations).toHaveBeenCalledWith(BATCH_ID, 0, expect.any(Date));
   });
 
   it('un documento tomado desde la validación marca FAILED y responde 409 CONFLICT sin escribir', async () => {

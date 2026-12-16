@@ -1,6 +1,7 @@
 import {
   type ImportBatchDetail,
   type ImportBatchSummary,
+  type ImportInvitationsForecast,
   type ImportRowError,
   type ImportRowErrorCode,
   type ImportStatus,
@@ -19,6 +20,8 @@ export interface ImportBatchRow {
   uploadedByUserId: string;
   createdAt: Date;
   finishedAt: Date | null;
+  invitationsSent: number | null;
+  invitationsSentAt: Date | null;
 }
 
 /** Fila de `import_errors` tal como la entrega el repositorio. */
@@ -29,8 +32,12 @@ export interface ImportErrorRow {
   message: string;
 }
 
-/** Convierte un lote de la base al resumen del contrato (fechas ISO, sin datos internos). */
-export function toBatchSummary(row: ImportBatchRow): ImportBatchSummary {
+/**
+ * Convierte un lote de la base al resumen del contrato (fechas ISO, sin datos internos).
+ * @param row lote de la base.
+ * @param uploadedByEmail correo de quien lo subió; no llega si la cuenta ya no existe.
+ */
+export function toBatchSummary(row: ImportBatchRow, uploadedByEmail?: string): ImportBatchSummary {
   return {
     id: row.id,
     fileName: row.fileName,
@@ -43,8 +50,14 @@ export function toBatchSummary(row: ImportBatchRow): ImportBatchSummary {
     // Lo llena HU-38 al confirmar la carga; antes de eso no hay invitaciones.
     invitationsPending: null,
     uploadedByUserId: row.uploadedByUserId,
+    uploadedByEmail,
     createdAt: row.createdAt.toISOString(),
+    // El archivo se revisa completo en la misma petición que lo sube, y el lote se
+    // guarda ya revisado (VALID o INVALID). Por eso la revisión termina al crearlo.
+    validatedAt: row.createdAt.toISOString(),
     finishedAt: row.finishedAt?.toISOString() ?? null,
+    invitationsSent: row.invitationsSent,
+    invitationsSentAt: row.invitationsSentAt?.toISOString() ?? null,
   };
 }
 
@@ -59,7 +72,20 @@ export function toRowErrors(rows: ImportErrorRow[]): ImportRowError[] {
   }));
 }
 
-/** Arma el detalle de un lote: su resumen más los errores por fila. */
-export function toBatchDetail(row: ImportBatchRow, errors: ImportErrorRow[]): ImportBatchDetail {
-  return { ...toBatchSummary(row), errors: toRowErrors(errors) };
+/**
+ * Arma el detalle de un lote: su resumen más los errores por fila.
+ * @param row lote de la base.
+ * @param errors errores por fila (vacío si el lote es VALID).
+ * @param extras correo de quien lo subió y pronóstico de invitaciones (solo con el lote VALID).
+ */
+export function toBatchDetail(
+  row: ImportBatchRow,
+  errors: ImportErrorRow[],
+  extras: { uploadedByEmail?: string; invitationsForecast?: ImportInvitationsForecast | null } = {},
+): ImportBatchDetail {
+  return {
+    ...toBatchSummary(row, extras.uploadedByEmail),
+    errors: toRowErrors(errors),
+    invitationsForecast: extras.invitationsForecast ?? null,
+  };
 }

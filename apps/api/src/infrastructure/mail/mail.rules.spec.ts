@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bogotaDateKey, maskEmail, nextDailyWindow, parseMailFrom } from './mail.rules';
+import {
+  bogotaDateKey,
+  dailyCounterKey,
+  maskEmail,
+  nextDailyWindow,
+  parseMailFrom,
+} from './mail.rules';
 
 describe('maskEmail', () => {
   it('deja la primera letra del usuario y del dominio', () => {
@@ -22,6 +28,12 @@ describe('bogotaDateKey', () => {
     // 02:00 UTC del 2 de enero todavía es 1 de enero a las 21:00 en Bogotá.
     expect(bogotaDateKey(new Date('2027-01-02T02:00:00Z'))).toBe('2027-01-01');
     expect(bogotaDateKey(new Date('2027-01-02T05:00:00Z'))).toBe('2027-01-02');
+  });
+});
+
+describe('dailyCounterKey', () => {
+  it('arma la clave del contador con el día de Bogotá', () => {
+    expect(dailyCounterKey(new Date('2027-01-02T02:00:00Z'))).toBe('mail:sent:2027-01-01');
   });
 });
 

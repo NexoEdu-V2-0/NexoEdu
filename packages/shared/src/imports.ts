@@ -228,17 +228,23 @@ export interface ImportBatchSummary {
   /** Fecha ISO 8601 en UTC; null mientras el lote no termina. */
   finishedAt: string | null;
 
-  // Campos que pide la pantalla de carga masiva (HU-40) y que el back todavía no
-  // llena: son opcionales para que la API siga compilando. Ver docs/context/DEBT.md,
-  // "Pendiente back de HU-40". Si no llegan, la pantalla no muestra ese bloque.
+  // Campos que pide la pantalla de carga masiva (HU-40). Siguen opcionales para que
+  // la pantalla funcione igual si alguno no llega: en ese caso no muestra ese bloque.
 
-  /** Pendiente back (HU-40): correo de quien subió el archivo ("Subido por …" y línea de tiempo). */
+  /** Correo de quien subió el archivo ("Subido por …" y línea de tiempo). */
   uploadedByEmail?: string;
-  /** Pendiente back (HU-40): fecha ISO 8601 en UTC en que terminó la revisión (VALID o INVALID). */
+  /**
+   * Fecha ISO 8601 en UTC en que terminó la revisión (VALID o INVALID). El archivo se
+   * revisa en la misma petición que lo sube, así que coincide con `createdAt`.
+   */
   validatedAt?: string | null;
-  /** Pendiente back (HU-40): invitaciones ya enviadas de este lote ("80 de 80 enviadas"). */
+  /**
+   * Invitaciones que la confirmación le entregó al servicio de correo ("80 de 80
+   * enviadas"). Con Redis quedan en cola y salen según el límite diario. Null si el
+   * lote no creó estudiantes.
+   */
   invitationsSent?: number | null;
-  /** Pendiente back (HU-40): fecha ISO 8601 en UTC del último envío de invitaciones del lote. */
+  /** Fecha ISO 8601 en UTC en que se entregaron esas invitaciones. */
   invitationsSentAt?: string | null;
   /** Pendiente back (S3 · HU-39): avance de 0 a 100 mientras el lote está en IMPORTING. */
   progress?: number;
@@ -257,8 +263,8 @@ export interface ImportBatchDetail extends ImportBatchSummary {
   /** Vacío salvo que el lote sea INVALID. Va ordenado por `rowNumber`. */
   errors: ImportRowError[];
   /**
-   * Pendiente back (HU-40): pronóstico de invitaciones antes de confirmar. Solo con el
-   * lote en VALID; null en los demás estados.
+   * Pronóstico de invitaciones antes de confirmar. Solo con el lote en VALID; null en
+   * los demás estados. Sin Redis no hay límite diario y todas salen hoy.
    */
   invitationsForecast?: ImportInvitationsForecast | null;
 }
@@ -269,21 +275,17 @@ export const IMPORT_SORT_FIELDS = ['fileName', 'createdAt', 'totalRows', 'errorC
 /** Un campo de orden del historial. */
 export type ImportSortField = (typeof IMPORT_SORT_FIELDS)[number];
 
-/**
- * Consulta de `GET /imports`. Hoy la API solo acepta `page` y `pageSize`.
- * `search`, `status` y `sort` son **pendiente back (HU-40)**: hasta que lleguen,
- * la API responde 400 si se mandan (`forbidNonWhitelisted`).
- */
+/** Consulta de `GET /imports`: página, búsqueda, filtro de estado y orden (HU-40). */
 export interface ListImportsQuery {
   /** Página, desde 1. */
   page: number;
   /** Tamaño de página (máximo 100). */
   pageSize: number;
-  /** Pendiente back (HU-40): parte del nombre del archivo, sin distinguir mayúsculas. */
+  /** Parte del nombre del archivo, sin distinguir mayúsculas. */
   search?: string;
-  /** Pendiente back (HU-40): solo los lotes en este estado. */
+  /** Solo los lotes en este estado. */
   status?: ImportStatus;
-  /** Pendiente back (HU-40): `campo` ascendente o `-campo` descendente. Por defecto `-createdAt`. */
+  /** `campo` ascendente o `-campo` descendente. Por defecto `-createdAt`. */
   sort?: ImportSortField | `-${ImportSortField}`;
 }
 
