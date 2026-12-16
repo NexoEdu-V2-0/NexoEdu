@@ -213,9 +213,14 @@ export interface ImportBatchSummary {
    * El diálogo de confirmación (HU-40) lo usa para avisar cuántos se sobrescriben (ADR 0014).
    */
   updateCount: number;
-  /** Se queda en 0 hasta que HU-38 confirma la carga. */
+  /** Se queda en 0 hasta que HU-38 confirma la carga; ahí se llena con el resultado. */
   importedCount: number;
-  /** Lo llena HU-38; es null antes de confirmar. */
+  /**
+   * Solo lo llena la respuesta de `POST /imports/:id/confirm` (HU-38): cuántos correos quedan
+   * en espera en la cola de correo justo después de encolar las invitaciones, porque el límite
+   * diario puede pasarlas a otro día (0 si no hay Redis). En `GET /imports` y
+   * `GET /imports/:id` sigue en null, porque no se guarda en la base.
+   */
   invitationsPending: number | null;
   uploadedByUserId: string;
   /** Fecha ISO 8601 en UTC. */
