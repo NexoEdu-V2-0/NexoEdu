@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { Role, type CreateStudentRequest } from '@nexoedu/shared';
+import {
+  CampaignOrigin,
+  CampaignStatus,
+  EnrollmentStatus,
+  Role,
+  StudentStatus,
+  type CreateStudentRequest,
+} from '@nexoedu/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runWithRequestContext } from '../src/common/context/request-context';
 import { OneTimeTokenRepository } from '../src/core/auth/one-time-token.repository';
@@ -77,6 +84,49 @@ afterAll(async () => {
 const idsOf = (body: { items: { id: string }[] }) => body.items.map((s) => s.id).sort();
 
 describe('Aislamiento entre colegios', () => {
+  it('cada colegio recibe su propio Graduados al provisionarse', async () => {
+    const dbA = ctx.tenants.forSchema(schoolA.schemaName);
+    const dbB = ctx.tenants.forSchema(schoolB.schemaName);
+    const [campaignsA, campaignsB] = await Promise.all([
+      dbA.campaign.findMany(),
+      dbB.campaign.findMany(),
+    ]);
+    for (const campaigns of [campaignsA, campaignsB]) {
+      expect(campaigns).toMatchObject([
+        {
+          title: 'Graduados',
+          systemKey: 'GRADUATES',
+          isSystemCampaign: true,
+          status: CampaignStatus.ACTIVE,
+          endsAt: null,
+          createdByUserId: null,
+          criteriaGrades: ['11'],
+          criteriaStatuses: [StudentStatus.ACTIVE],
+          criteriaReadyToGraduate: true,
+          fieldsToUpdate: ['email', 'phone', 'address', 'localityId', 'neighborhoodId'],
+        },
+      ]);
+    }
+    const [graduatesA] = campaignsA;
+    expect(await dbB.campaign.findUnique({ where: { id: graduatesA!.id } })).toBeNull();
+  });
+
+  it('la inscripción pertenece al colegio y es única por estudiante, origen y campaña', async () => {
+    const dbA = ctx.tenants.forSchema(schoolA.schemaName);
+    const dbB = ctx.tenants.forSchema(schoolB.schemaName);
+    const campaign = await dbA.campaign.findFirstOrThrow({ where: { systemKey: 'GRADUATES' } });
+    const data = {
+      studentId: studentsA[0]!,
+      campaignOrigin: CampaignOrigin.INSTITUTIONAL,
+      campaignId: campaign.id,
+      status: EnrollmentStatus.ENROLLED,
+    };
+    const enrollment = await dbA.campaignEnrollment.create({ data });
+    await expect(dbA.campaignEnrollment.create({ data })).rejects.toMatchObject({ code: 'P2002' });
+    await expect(dbB.campaignEnrollment.create({ data })).rejects.toMatchObject({ code: 'P2003' });
+    expect(await dbB.campaignEnrollment.findUnique({ where: { id: enrollment.id } })).toBeNull();
+  });
+
   it('el admin de A solo ve los estudiantes de A (y el de B solo los de B)', async () => {
     const listA = await ctx.api().get('/students').set('Authorization', adminA).expect(200);
     expect(idsOf(listA.body)).toEqual([...studentsA].sort());

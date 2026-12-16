@@ -13,3 +13,4 @@ export * from './students';
 export * from './consents';
 export * from './audit';
 export * from './notifications';
+export * from './campaigns';
