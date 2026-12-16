@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, setSessionRenewedListener } from './client';
+import {
+  ApiError,
+  apiDownload,
+  apiFetch,
+  fileNameFromDisposition,
+  setSessionRenewedListener,
+} from './client';
 import { clear, getAccessToken, setAccessToken } from './token-store';
 
 // Fetch de mentira: cada prueba decide qué responde la "API" según la ruta.
@@ -179,5 +185,69 @@ describe('apiFetch', () => {
     const error = await apiFetch('/health').catch((caught: unknown) => caught);
 
     expect(error).toMatchObject({ status: 502, code: 'INTERNAL_ERROR' });
+  });
+});
+
+describe('apiDownload', () => {
+  beforeEach(() => {
+    setAccessToken('token-vigente');
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn(() => 'blob:1'),
+      revokeObjectURL: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    clear();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('pide el archivo con el token y lo descarga con el nombre que manda la API', async () => {
+    const fetchMock = mockFetch(
+      () =>
+        new Response('fila,columna', {
+          headers: { 'Content-Disposition': 'attachment; filename="errores-lote.csv"' },
+        }),
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    let downloadName = '';
+    click.mockImplementation(function (this: HTMLAnchorElement) {
+      downloadName = this.download;
+    });
+
+    await apiDownload('/imports/1/errors.csv', 'errores.csv');
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(url)).toBe('/api/imports/1/errors.csv');
+    expect(authHeader(init as RequestInit)).toBe('Bearer token-vigente');
+    expect(click).toHaveBeenCalledOnce();
+    expect(downloadName).toBe('errores-lote.csv');
+  });
+
+  it('lanza ApiError y no descarga nada si la API responde con error', async () => {
+    mockFetch(() =>
+      Response.json(
+        { statusCode: 404, code: 'NOT_FOUND', message: 'No existe.', correlationId: 'c' },
+        { status: 404 },
+      ),
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    await expect(apiDownload('/imports/x/errors.csv')).rejects.toBeInstanceOf(ApiError);
+    expect(click).not.toHaveBeenCalled();
+  });
+});
+
+describe('fileNameFromDisposition', () => {
+  it('lee la forma simple y la codificada', () => {
+    expect(fileNameFromDisposition('attachment; filename="plantilla.xlsx"')).toBe('plantilla.xlsx');
+    expect(fileNameFromDisposition("attachment; filename*=UTF-8''a%C3%B1o.csv")).toBe('año.csv');
+  });
+
+  it('devuelve null si no hay nombre', () => {
+    expect(fileNameFromDisposition(null)).toBeNull();
+    expect(fileNameFromDisposition('attachment')).toBeNull();
   });
 });
