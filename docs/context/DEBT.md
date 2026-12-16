@@ -39,6 +39,13 @@
   - **`invitationsSent` e `invitationsSentAt`**: cuántas invitaciones `STUDENT_INVITATION` del lote ya salieron y cuándo fue el último envío. Pide guardar el id del lote en el trabajo de correo (o un contador en `import_batches` que actualice el procesador de la cola `mail`).
   - **`invitationsForecast { today, later }`** (solo con el lote `VALID`): con `newCount` invitaciones por enviar, `today = min(newCount, cupo que queda hoy)` y `later = newCount - today`. El cupo sale del límite diario de correo (`MAIL_DAILY_LIMIT`) menos lo ya enviado hoy y lo que está en cola (`MailService.getPendingCount()`). Sin Redis no hay tope: `today = newCount`, `later = 0`.
   - **`progress`** y **`POST /imports/:id/retry`**: ya estaban planeados en S3 · HU-39. "Intentar de nuevo" llama a `retry` desde ya.
+  - **Dueño:** Jorge (módulo `imports`, HU-37/38/39). Está en su XML de S2 como `<pending-back>`.
+- **Pendiente back de las pantallas de estudiantes (HU-27F a HU-30F).** Revisé las vistas `Est*` y `Perfil*` del diseño contra `@nexoedu/shared/students.ts`. El formulario, la lista (sin orden por columna, con filtros de grado, estado y vigencia), el detalle, el diálogo de edición y el perfil caben en el contrato que ya está en `develop`. Lo único que falta:
+  - **`SessionUser.displayName`**: la tarjeta de la cuenta del diseño muestra nombre y correo ("Valentina Rojas · valentina.rojas@…"), pero `public.users` no guarda nombre. El campo ya está en `@nexoedu/shared/auth.ts` como opcional y en `contratos.md §6.2` (fila de `GET /me`).
+    - **Estudiante:** al armar la sesión (`AuthService`, en login, refresh, activate y `GET /me`), leer `first_names` y `last_names` de `tenant.students` con el `student_id` de `public.student_profiles`, usando el cliente del schema del colegio (`TenantPrismaFactory`). Sin join entre schemas. Se muestra el primer nombre y el primer apellido.
+    - **Admin y superadmin:** `null` por ahora. Para mostrar su nombre hace falta una columna `full_name` en `public.users` (migración Core) y pedirlo al crear el admin (HU-22/HU-24). Queda para cuando Habith lo priorice.
+    - **Mientras no llegue:** la web muestra el correo en la primera línea, como hoy.
+    - **Dueño:** Daniel, por confirmar con Habith (los nombres viven en el módulo `students`). Está en su XML de S2 como `<pending-back>`.
 
 ## Overrides de dependencias (`pnpm-workspace.yaml`)
 

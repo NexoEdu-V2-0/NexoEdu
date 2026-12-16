@@ -7,6 +7,8 @@
     <file>docs/plans/sprint-2.md (T2.19, T2.7F, T2.8F, T2.9F, T2.15)</file>
     <file>docs/plans/contratos.md (§6.2 filas S2, §8)</file>
     <file>packages/shared/src/students.ts, imports.ts, freshness.ts</file>
+    <file>Diseño "NexoEdu web: vistas actuales" (artifact de José, slug 2435e7e9-2fee-4886-9824-adcb540218a8): páginas Componentes y Admin del colegio. Cada vista está en escritorio y en 360 px. El diseño manda sobre el texto de las tareas; si pide algo que la API no tiene, se amplía el contrato como opcional y queda "Pendiente back" (decisión de José, 16 dic).</file>
+    <file>docs/context/DEBT.md ("Pendiente back de HU-40" y "Pendiente back de las pantallas de estudiantes")</file>
   </read-first>
   <tasks>
     <task order="0" id="T2.19" story="HU-78" jira="NEXOEDU-412" points="2" branch="feat/71-app-shell" pr-title="feat(web): redesign app layout with institutional identity [NEXOEDU-412]" due="2026-12-20" status="done">
@@ -25,6 +27,7 @@
       <steps>
         <step>/admin/students/new con react-hook-form + zod tipado con CreateStudentRequest; localidad → barrio con useCatalogs; casilla "Por graduarse" solo si grado 11.</step>
         <step>Éxito: toast "Estudiante creado. Se envió la invitación a &lt;correo&gt;" y navega al detalle. 409 con mensaje del backend en el campo correspondiente.</step>
+        <step>Diseño: vistas EstNuevo y EstNuevoErrores (y sus 360). Secciones Identificación, Datos personales, Contacto, Residencia y Datos académicos; ayudas bajo cada campo ("Solo números y letras, sin puntos ni espacios.", "Debe tener entre 4 y 25 años.", "Solo muestra los barrios de la localidad elegida."); aviso arriba "No se pudo guardar. Revisa los campos marcados en rojo." y el 409 de documento como "Ya hay un estudiante con este documento en NexoEdu.". Cabe en CreateStudentRequest: no hay pendiente de back.</step>
       </steps>
       <acceptance source="Jira HU-27">Formulario con los campos de la v1 (documento, nombres, fecha de nacimiento, contacto, dirección, barrio, grado) y la casilla por graduarse solo en grado 11; al guardar se envía la invitación.</acceptance>
     </task>
@@ -34,6 +37,7 @@
         <step>/admin/students: búsqueda (300 ms), filtros grado, estado y semáforo, paginación del servidor, FreshnessChip, sección Egresados al final.</step>
         <step>Acciones por fila: Ver, Editar, Reenviar invitación (solo si pendingActivation es true). Sin filtro de estado la API no trae inactivos; para verlos se filtra por estado Inactivo. La búsqueda no ignora tildes. Registrar en nav-items.ts.</step>
         <step>Cuando entre FreshnessLight en @nexoedu/shared (HU-33, Habith, lunes 21): FreshnessChip lo importa de shared y se borra apps/web/src/types/freshness.ts (tiene el TODO(T2.11) que lo pide).</step>
+        <step>Diseño: vistas EstLista y EstListaVacia (y sus 360). PageHeader con "Nuevo estudiante"; total ("642 estudiantes") desde PageResult.total; 20 por página con el resumen del paginador; ayuda "Escribe las tildes: «Jose» no encuentra «José»."; marca "Invitación pendiente" bajo el documento; vigencia con FreshnessChip y "Hace N días" / "Nunca se ha actualizado"; fila de grupo "Egresados"; tarjetas en 360 px; sin resultados: "No hay estudiantes con esos filtros" con "Limpiar filtros". El diseño no ordena por columna, así que no se pide sort: no hay pendiente de back.</step>
       </steps>
       <acceptance source="Jira HU-28">Búsqueda y filtros en el servidor; egresados agrupados al final.</acceptance>
     </task>
@@ -41,12 +45,15 @@
       <depends-on>Contrato de T2.9 (Daniel, lunes 21) y su back (sábado 26 en la mañana); antes, datos simulados con TODO(T2.9).</depends-on>
       <steps>
         <step>/admin/students/:id: datos del estudiante y botón "Editar datos académicos" que abre un Dialog (grado, estado, grupo, por graduarse).</step>
+        <step>Diseño: vistas EstDetalle y EstEditar (y sus 360). Detalle con tarjetas Vigencia de los datos, Datos académicos (con "Graduado el"), Datos personales, Contacto y Residencia; los códigos se muestran con su nombre del catálogo (useCatalogs). Al llegar desde "Nuevo estudiante" sale el toast de creación. En el diálogo, el estado solo ofrece Activo e Inactivo, "Déjalo vacío para quitar el grupo" manda groupName null y, si el grado deja de ser 11, la casilla se desmarca sola y se manda readyToGraduate false en la misma petición (regla del PATCH). Cabe en el contrato: no hay pendiente de back.</step>
       </steps>
       <acceptance source="Jira HU-29">El formulario no ofrece cambiar el colegio; tras guardar, el cambio queda en el historial.</acceptance>
     </task>
     <task order="4" id="T2.15" story="HU-40" jira="NEXOEDU-52" points="3" branch="feat/52-bulk-import-screen" pr-title="feat(web): add bulk import screen [NEXOEDU-52]" due="2026-12-27">
       <depends-on>T2.13 (Jorge, sábado 26) y T2.14 (Jorge desde el 16 dic, domingo 27); antes, datos simulados con ImportBatchSummary.</depends-on>
       <steps>
+        <step>Estado (16 dic): PR apilados #164 (design system y shell) → #165 (contrato) → #166 (dominio de imports) → #167 (pantallas). Siguiendo el diseño (vistas Imp*) son tres rutas: /admin/imports (historial con búsqueda, filtro de estado y orden), /admin/imports/new (pasos 1 y 2) y /admin/imports/:id (revisión, confirmación y resultado).</step>
+        <step>Pendiente back (Jorge, ver DEBT.md): filtros y orden de GET /imports, uploadedByEmail, validatedAt, invitationsSent/invitationsSentAt, invitationsForecast, progress y retry (HU-39). El front manda los filtros solo cuando se usan y oculta lo que no llega. Confirmar usa POST /imports/:id/confirm con TODO(T2.14) hasta que se mergee el #162.</step>
         <step>/admin/imports con pasos 1 Descarga la plantilla · 2 Sube tu archivo · 3 Revisa · 4 Confirma.</step>
         <step>Descargas (plantilla y errors.csv) con apiDownload, que se crea en lib/api/client.ts en esta tarea (contratos.md §8); subida con FormData en el campo file. Un lote INVALID llega con 201, no como error: se mira status (guia-frontend.md §6).</step>
         <step>Zona para soltar archivo (valida tamaño y extensión en el navegador), tabla de errores (fila, columna, mensaje), "Descargar errores" (errors.csv), "Confirmar importación" solo si VALID con Dialog de confirmación que muestra una advertencia fija (ADR 0014): la carga sobrescribe los datos de los estudiantes que ya existen, incluso los que ellos actualizaron en campañas, aviso de invitaciones pendientes, historial de cargas.</step>
@@ -75,6 +82,8 @@
       <steps>
         <step>/student/profile: datos personales, de contacto y académicos con FreshnessChip y el texto "Tus datos se actualizaron hace N días".</step>
         <step>Hook useMyStudent en features/students/api.ts. Skeleton, EmptyState y toastApiError. Funciona en 360 px.</step>
+        <step>Diseño: vistas PerfilEstudiante, PerfilMenu y PerfilDrawer360. Saludo "Hola, &lt;primer nombre&gt;. Estos son los datos que tu colegio tiene de ti."; vigencia con fecha ("hace 120 días (18/08/2026)") y aviso de campañas; el colegio sale de la sesión (tenantName); pie "Si ves un dato equivocado, avísale a tu colegio.". "Mi perfil" se abre desde la tarjeta de la cuenta.</step>
+        <step>Tarjeta de la cuenta con el nombre: usa SessionUser.displayName (pendiente back, Daniel; ver DEBT.md) y resuelve el TODO(T2.10F) de AccountMenu. Mientras no llegue, se muestra el correo.</step>
       </steps>
       <acceptance source="Jira HU-30">El estudiante ve sus datos y su semáforo; un egresado sigue entrando.</acceptance>
     </task>
