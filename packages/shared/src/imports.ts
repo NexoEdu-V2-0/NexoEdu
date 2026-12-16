@@ -227,12 +227,64 @@ export interface ImportBatchSummary {
   createdAt: string;
   /** Fecha ISO 8601 en UTC; null mientras el lote no termina. */
   finishedAt: string | null;
+
+  // Campos que pide la pantalla de carga masiva (HU-40) y que el back todavía no
+  // llena: son opcionales para que la API siga compilando. Ver docs/context/DEBT.md,
+  // "Pendiente back de HU-40". Si no llegan, la pantalla no muestra ese bloque.
+
+  /** Pendiente back (HU-40): correo de quien subió el archivo ("Subido por …" y línea de tiempo). */
+  uploadedByEmail?: string;
+  /** Pendiente back (HU-40): fecha ISO 8601 en UTC en que terminó la revisión (VALID o INVALID). */
+  validatedAt?: string | null;
+  /** Pendiente back (HU-40): invitaciones ya enviadas de este lote ("80 de 80 enviadas"). */
+  invitationsSent?: number | null;
+  /** Pendiente back (HU-40): fecha ISO 8601 en UTC del último envío de invitaciones del lote. */
+  invitationsSentAt?: string | null;
+  /** Pendiente back (S3 · HU-39): avance de 0 a 100 mientras el lote está en IMPORTING. */
+  progress?: number;
+}
+
+/** Cuántas invitaciones saldrían al confirmar, según el límite diario de correos. */
+export interface ImportInvitationsForecast {
+  /** Las que salen hoy. */
+  today: number;
+  /** Las que quedan para otro día por el límite diario. */
+  later: number;
 }
 
 /** Detalle de un lote: el resumen más los errores por fila. */
 export interface ImportBatchDetail extends ImportBatchSummary {
   /** Vacío salvo que el lote sea INVALID. Va ordenado por `rowNumber`. */
   errors: ImportRowError[];
+  /**
+   * Pendiente back (HU-40): pronóstico de invitaciones antes de confirmar. Solo con el
+   * lote en VALID; null en los demás estados.
+   */
+  invitationsForecast?: ImportInvitationsForecast | null;
+}
+
+/** Campos por los que se puede ordenar el historial de cargas. */
+export const IMPORT_SORT_FIELDS = ['fileName', 'createdAt', 'totalRows', 'errorCount'] as const;
+
+/** Un campo de orden del historial. */
+export type ImportSortField = (typeof IMPORT_SORT_FIELDS)[number];
+
+/**
+ * Consulta de `GET /imports`. Hoy la API solo acepta `page` y `pageSize`.
+ * `search`, `status` y `sort` son **pendiente back (HU-40)**: hasta que lleguen,
+ * la API responde 400 si se mandan (`forbidNonWhitelisted`).
+ */
+export interface ListImportsQuery {
+  /** Página, desde 1. */
+  page: number;
+  /** Tamaño de página (máximo 100). */
+  pageSize: number;
+  /** Pendiente back (HU-40): parte del nombre del archivo, sin distinguir mayúsculas. */
+  search?: string;
+  /** Pendiente back (HU-40): solo los lotes en este estado. */
+  status?: ImportStatus;
+  /** Pendiente back (HU-40): `campo` ascendente o `-campo` descendente. Por defecto `-createdAt`. */
+  sort?: ImportSortField | `-${ImportSortField}`;
 }
 
 /** Encabezados del reporte `errors.csv`, en este orden. */

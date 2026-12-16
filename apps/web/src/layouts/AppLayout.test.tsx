@@ -1,7 +1,8 @@
+import { Role } from '@nexoedu/shared';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { navItemsByRole } from '@/components/layout/nav-items';
+import { navItemsByRole, sectionLabelFor } from '@/components/layout/nav-items';
 import { AppLayout } from './AppLayout';
 
 // Simulamos una sesión de superadmin (datos ficticios) sin pasar por la API.
@@ -200,11 +201,24 @@ describe('AppLayout · marca del colegio', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /superadmin@nexoedu.test/ }));
 
+    // Sin cabecera ni rol: el admin solo tiene "Cerrar sesión" (sin "Mi perfil").
     const menu = await screen.findByRole('menu');
-    expect(within(menu).getByText(/Superadministrador ·/)).toBeDefined();
-    const pending = within(menu).getByRole('menuitem', { name: /Cambiar contraseña/ });
-    expect(pending.getAttribute('aria-disabled')).toBe('true');
+    expect(within(menu).queryByText(/Superadministrador/)).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: 'Mi perfil' })).toBeNull();
+    expect(within(menu).getByRole('menuitem', { name: 'Cerrar sesión' })).toBeDefined();
     expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('al estudiante le da "Mi perfil" en el menú de la cuenta y no en la navegación', async () => {
+    session.user = { ...superadmin, role: 'STUDENT', tenantId: 't-1', tenantName: 'I.E.D. Prueba' };
+    renderAt('/superadmin/schools');
+
+    expect(screen.queryByRole('navigation', { name: 'Menú principal' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /superadmin@nexoedu.test/ }));
+
+    const menu = await screen.findByRole('menu');
+    const profile = within(menu).getByRole('menuitem', { name: 'Mi perfil' });
+    expect(profile.getAttribute('href')).toBe('/student/profile');
   });
 
   it('con el sidebar colapsado deja cerrar la sesión desde el menú', async () => {
@@ -221,10 +235,34 @@ describe('AppLayout · marca del colegio', () => {
 });
 
 describe('navItemsByRole', () => {
-  it('cada rol tiene al menos una entrada con ruta interna', () => {
+  it('todas las entradas llevan a una ruta interna', () => {
     for (const items of Object.values(navItemsByRole)) {
-      expect(items.length).toBeGreaterThan(0);
       for (const item of items) expect(item.href.startsWith('/')).toBe(true);
     }
+  });
+
+  it('el admin del colegio ve Estudiantes y Carga masiva; el estudiante no tiene menú', () => {
+    expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
+      'Estudiantes',
+      'Carga masiva',
+    ]);
+    expect(navItemsByRole.STUDENT).toEqual([]);
+  });
+});
+
+describe('sectionLabelFor', () => {
+  it('usa la entrada del menú también en sus subrutas', () => {
+    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/schools/new')).toBe('Colegios');
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports')).toBe('Carga masiva');
+  });
+
+  it('nombra aparte las páginas de la carga y el perfil, como el diseño', () => {
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports/new')).toBe('Nueva carga');
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports/b1')).toBe('Detalle de carga');
+    expect(sectionLabelFor(Role.STUDENT, '/student/profile')).toBe('Mi perfil');
+  });
+
+  it('sin sección usa "Gestión Escolar"', () => {
+    expect(sectionLabelFor(Role.STUDENT, '/otra')).toBe('Gestión Escolar');
   });
 });

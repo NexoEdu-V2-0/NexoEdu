@@ -17,7 +17,7 @@ import {
 
 /**
  * Deja listo un colegio recién creado (HU-22, contratos.md §7):
- * `createSchema → migrate → grantRuntimeAccess → createGraduatesCampaign → inviteAdmin → markActive`.
+ * `createSchema → migrate → grantRuntimeAccess → inviteAdmin → markActive`.
  *
  * Cada paso revisa si ya está hecho antes de hacerlo. Así, si algo falla a
  * mitad, `POST /tenants/:id/retry-provisioning` vuelve a llamar a `provision`
@@ -68,11 +68,11 @@ export class ProvisioningService {
     if (!tenant || tenant.status !== 'PROVISIONING') return;
 
     await this.step('CREATE_SCHEMA', () => this.repository.createSchema(tenant.schemaName));
+    // La migración crea Graduados tanto aquí como en los colegios existentes.
     await this.step('MIGRATE', () => this.migrate(tenant.schemaName));
     await this.step('GRANT_RUNTIME_ACCESS', () =>
       this.repository.grantRuntimeAccess(tenant.schemaName),
     );
-    await this.step('GRADUATES_CAMPAIGN', () => this.createGraduatesCampaign());
     await this.step('INVITE_ADMIN', () => this.inviteAdmin(tenant));
     await this.step('MARK_ACTIVE', () => this.repository.markActive(tenant.id));
     this.logger.log(`Colegio ${tenant.id} listo (${tenant.schemaName})`);
@@ -91,13 +91,6 @@ export class ProvisioningService {
   private async migrate(schemaName: string): Promise<void> {
     const report = await this.migrator.migrateSchema(schemaName);
     if (report.result === 'FAILED') throw new Error(report.error ?? 'La migración falló');
-  }
-
-  /** Paso reservado para la campaña Graduados. */
-  private createGraduatesCampaign(): Promise<void> {
-    // TODO(HU-46, S3): este paso se quita en S3, porque la campaña Graduados la
-    // crea la migración tenant con INSERT … ON CONFLICT (AGENTS §6).
-    return Promise.resolve();
   }
 
   /**

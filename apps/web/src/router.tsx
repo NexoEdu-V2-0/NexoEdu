@@ -1,6 +1,9 @@
 import { Role } from '@nexoedu/shared';
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from '@/layouts/AppLayout';
+import { ImportDetailPage } from '@/pages/admin/imports/ImportDetailPage';
+import { ImportNewPage } from '@/pages/admin/imports/ImportNewPage';
+import { ImportsPage } from '@/pages/admin/imports/ImportsPage';
 import { StudentsPage } from '@/pages/admin/students/StudentsPage';
 import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -38,7 +41,12 @@ export const router = createBrowserRouter([
           },
           {
             element: <RequireRole role={Role.INSTITUTION_ADMIN} />,
-            children: [{ path: '/admin/students', element: <StudentsPage /> }],
+            children: [
+              { path: '/admin/students', element: <StudentsPage /> },
+              { path: '/admin/imports', element: <ImportsPage /> },
+              { path: '/admin/imports/new', element: <ImportNewPage /> },
+              { path: '/admin/imports/:id', element: <ImportDetailPage /> },
+            ],
           },
           {
             element: <RequireRole role={Role.STUDENT} />,

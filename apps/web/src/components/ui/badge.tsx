@@ -6,7 +6,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!',
+  'group/badge inline-flex min-h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!',
   {
     variants: {
       variant: {
@@ -17,10 +17,11 @@ const badgeVariants = cva(
         outline: 'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
         link: 'text-primary underline-offset-4 hover:underline',
-        // Colores institucionales para estados (campañas, estudiantes).
-        blue: 'border-baq-blue-200 bg-baq-blue-50 text-baq-blue-600',
-        green: 'bg-baq-green-50 text-baq-green-700',
-        yellow: 'border-baq-yellow-400 bg-baq-yellow-100 text-baq-blue-600',
+        // Colores institucionales para estados (campañas, estudiantes, cargas).
+        // El amarillo lleva texto oliva oscuro: sobre el amarillo claro es el que pasa AA.
+        blue: 'border-baq-blue-100 bg-baq-blue-50 text-baq-blue-600',
+        green: 'border-baq-green-100 bg-baq-green-50 text-baq-green-700',
+        yellow: 'border-baq-yellow-500 bg-baq-yellow-200 text-baq-yellow-800',
         red: 'border-danger-200 bg-danger-50 text-danger-700',
       },
     },

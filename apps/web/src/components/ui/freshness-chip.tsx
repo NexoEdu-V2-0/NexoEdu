@@ -13,12 +13,13 @@ const config: Record<FreshnessLight, { label: string; dot: string; classes: stri
   GREEN: {
     label: 'Actualizado',
     dot: 'bg-baq-green-500',
-    classes: 'bg-baq-green-50 text-baq-green-700 border-baq-green-200',
+    classes: 'bg-baq-green-50 text-baq-green-700 border-baq-green-100',
   },
   YELLOW: {
     label: 'Por actualizar',
-    dot: 'bg-baq-yellow-400',
-    classes: 'bg-baq-yellow-100 text-baq-blue-600 border-baq-yellow-400',
+    // El punto va en el amarillo 600: el 400 casi no se ve sobre el fondo amarillo.
+    dot: 'bg-baq-yellow-600',
+    classes: 'bg-baq-yellow-200 text-baq-yellow-800 border-baq-yellow-500',
   },
   RED: {
     label: 'Desactualizado',
@@ -37,7 +38,7 @@ export function FreshnessChip({ status, className }: FreshnessChipProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-semibold',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px] font-medium',
         classes,
         className,
       )}
