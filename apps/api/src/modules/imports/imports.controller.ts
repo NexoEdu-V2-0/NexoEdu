@@ -1,18 +1,47 @@
-import { Controller, Get, Header, Query, StreamableFile } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiPayloadTooLargeResponse,
   ApiProduces,
   ApiTags,
 } from '@nestjs/swagger';
-import { Role } from '@nexoedu/shared';
+import {
+  ErrorCode,
+  Role,
+  type ImportBatchDetail,
+  type ImportBatchSummary,
+  type PageResult,
+} from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
+import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
+import { loadImportsConfig } from '../../config/env';
+import { ImportBatchDetailDto, ImportBatchPageDto, UploadImportDto } from './dto/import-batch.dto';
+import { ListImportsQueryDto } from './dto/list-imports-query.dto';
 import { TemplateQueryDto } from './dto/template-query.dto';
-import { ImportsService } from './imports.service';
+import { ImportFileTooLargeInterceptor } from './import-file-too-large.interceptor';
+import { ImportsService, type UploadedImportFile } from './imports.service';
 
 /** Carga masiva de estudiantes del colegio del administrador. */
 @ApiTags('imports')
@@ -39,6 +68,68 @@ export class ImportsController {
     const file = await this.imports.getTemplate(query.format);
     return new StreamableFile(file.buffer, {
       type: file.contentType,
+      disposition: `attachment; filename="${file.fileName}"`,
+    });
+  }
+
+  /** Sube el archivo y lo valida completo; deja un lote VALID o INVALID. */
+  @Post()
+  @SensitiveThrottle()
+  // multer deja el archivo en memoria (sin `storage`): nunca se escribe en disco.
+  @UseInterceptors(
+    ImportFileTooLargeInterceptor,
+    FileInterceptor('file', {
+      limits: { fileSize: loadImportsConfig().maxFileMb * 1024 * 1024, files: 1 },
+    }),
+  )
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Subir y validar un archivo de carga masiva (xlsx o csv)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: UploadImportDto })
+  @ApiCreatedResponse({ type: ImportBatchDetailDto })
+  @ApiBadRequestResponse({
+    description:
+      'VALIDATION_FAILED (sin archivo o vacío), FILE_TYPE_NOT_ALLOWED, IMPORT_INVALID_TEMPLATE o IMPORT_TOO_MANY_ROWS.',
+  })
+  @ApiPayloadTooLargeResponse({ description: 'IMPORT_FILE_TOO_LARGE: pasa de IMPORT_MAX_FILE_MB.' })
+  upload(@UploadedFile() file: UploadedImportFile | undefined): Promise<ImportBatchDetail> {
+    if (!file) {
+      throw new BadRequestException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Falta el archivo. Súbelo en el campo "file".',
+      });
+    }
+    return this.imports.validateUpload(file);
+  }
+
+  /** Historial de cargas del colegio, la más reciente primero. */
+  @Get()
+  @ApiOperation({ summary: 'Listar las cargas masivas del colegio' })
+  @ApiOkResponse({ type: ImportBatchPageDto })
+  list(@Query() query: ListImportsQueryDto): Promise<PageResult<ImportBatchSummary>> {
+    return this.imports.list(query);
+  }
+
+  /** Un lote con sus errores por fila. */
+  @Get(':id')
+  @ApiOperation({ summary: 'Consultar una carga masiva con sus errores' })
+  @ApiOkResponse({ type: ImportBatchDetailDto })
+  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ImportBatchDetail> {
+    return this.imports.getDetail(id);
+  }
+
+  /** Reporte de errores del lote en CSV, para corregir el archivo en Excel. */
+  @Get(':id/errors.csv')
+  @ApiOperation({ summary: 'Descargar los errores de una carga en CSV' })
+  @ApiProduces('text/csv; charset=utf-8')
+  @ApiOkResponse({ description: 'CSV con fila, columna, código y mensaje.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @Header('Cache-Control', 'no-store')
+  async errorsCsv(@Param('id', ParseUUIDPipe) id: string): Promise<StreamableFile> {
+    const file = await this.imports.getErrorsCsv(id);
+    return new StreamableFile(Buffer.from(file.content, 'utf8'), {
+      type: 'text/csv; charset=utf-8',
       disposition: `attachment; filename="${file.fileName}"`,
     });
   }

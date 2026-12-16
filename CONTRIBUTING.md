@@ -80,7 +80,7 @@ Puedes usar la IA que quieras para trabajar, pero **el commit y el PR los firmas
    - Todas las conversaciones resueltas.
    - La rama al día con `develop`.
 5. Solo se permite **squash merge**; la rama se borra sola después del merge.
-6. PRs pequeños: si pasa de ~400 líneas, considera dividirlo.
+6. PRs pequeños: si pasa de ~1000 líneas, considera dividirlo.
 
 ## Releases
 

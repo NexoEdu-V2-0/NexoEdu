@@ -1,13 +1,15 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import type { PageQuery } from '@nexoedu/shared';
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { StudentStatus, type FreshnessLight, type ListStudentsQuery } from '@nexoedu/shared';
+import { Transform, Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+
+const FRESHNESS_VALUES: FreshnessLight[] = ['GREEN', 'YELLOW', 'RED'];
 
 /**
- * Página que se pide de `GET /students`. Por ahora solo `page` y `pageSize`;
- * búsqueda, filtros y orden llegan en S2 (HU-28).
+ * Filtros de `GET /students` (HU-28). No declara `sort` a propósito: el orden es
+ * fijo y `forbidNonWhitelisted` responde 400 si alguien lo manda.
  */
-export class ListStudentsQueryDto implements Pick<PageQuery, 'page' | 'pageSize'> {
+export class ListStudentsQueryDto implements ListStudentsQuery {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)
@@ -22,4 +24,30 @@ export class ListStudentsQueryDto implements Pick<PageQuery, 'page' | 'pageSize'
   @Min(1)
   @Max(100)
   pageSize: number = 20;
+
+  @ApiPropertyOptional({ description: 'Parte de los nombres, apellidos o documento.' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
+  @ApiPropertyOptional({ description: 'Código del grado.', example: '9' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  grade?: string;
+
+  @ApiPropertyOptional({
+    enum: StudentStatus,
+    description: 'Sin este filtro se listan activos y egresados.',
+  })
+  @IsOptional()
+  @IsIn(Object.values(StudentStatus))
+  status?: StudentStatus;
+
+  @ApiPropertyOptional({ enum: FRESHNESS_VALUES, description: 'Semáforo de vigencia.' })
+  @IsOptional()
+  @IsIn(FRESHNESS_VALUES)
+  freshness?: FreshnessLight;
 }

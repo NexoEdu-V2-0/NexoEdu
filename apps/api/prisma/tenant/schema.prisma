@@ -140,3 +140,73 @@ model DataChangeHistory {
   @@index([studentId, changedAt])
   @@map("data_change_history")
 }
+
+/// Estado de un lote de carga masiva (espejo de ImportStatus en @nexoedu/shared).
+enum ImportStatus {
+  VALIDATING
+  INVALID
+  VALID
+  IMPORTING
+  IMPORTED
+  FAILED
+}
+
+/// Qué pasará con una fila válida al confirmar la carga (ADR 0014).
+enum ImportRowAction {
+  CREATE
+  UPDATE
+}
+
+/// Un archivo subido para la carga masiva de estudiantes.
+model ImportBatch {
+  id               String          @id @default(uuid()) @db.Uuid
+  fileName         String          @map("file_name")
+  /// Huella del archivo (hex). Sirve para reconocer el mismo archivo subido dos veces.
+  fileSha256       String          @map("file_sha256")
+  status           ImportStatus
+  totalRows        Int             @map("total_rows")
+  errorCount       Int             @default(0) @map("error_count")
+  newCount         Int             @default(0) @map("new_count")
+  updateCount      Int             @default(0) @map("update_count")
+  importedCount    Int             @default(0) @map("imported_count")
+  /// Usuario en public.users (sin FK: está en otro schema).
+  uploadedByUserId String          @map("uploaded_by_user_id") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  finishedAt       DateTime?       @map("finished_at") @db.Timestamptz(3)
+  errors           ImportError[]
+  rows             ImportRow[]
+
+  /// El historial de cargas se lista de la más reciente a la más antigua.
+  @@index([createdAt])
+  @@map("import_batches")
+}
+
+/// Un error de validación de una fila del archivo. Solo existe si el lote es INVALID.
+model ImportError {
+  id        String      @id @default(uuid()) @db.Uuid
+  batchId   String      @map("batch_id") @db.Uuid
+  batch     ImportBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// Fila del archivo tal como la ve el administrador (el encabezado es la 1).
+  rowNumber Int         @map("row_number")
+  /// Encabezado de la plantilla; null si el error es de toda la fila.
+  column    String?
+  code      String
+  message   String
+
+  @@index([batchId])
+  @@map("import_errors")
+}
+
+/// Fila normalizada y válida de un lote VALID. Se borra al confirmar la carga.
+model ImportRow {
+  id        String          @id @default(uuid()) @db.Uuid
+  batchId   String          @map("batch_id") @db.Uuid
+  batch     ImportBatch     @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rowNumber Int             @map("row_number")
+  action    ImportRowAction
+  /// Datos ya normalizados y con los ids del catálogo resueltos.
+  data      Json
+
+  @@index([batchId])
+  @@map("import_rows")
+}

@@ -3,6 +3,7 @@
 <assignment sprint="3" name="Campañas + graduados" person="José" role="Frontend" start="2026-12-28" end="2027-01-03">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/guia-frontend.md (cómo conecta cada pantalla con la API y por qué: sesión, errores, paginación, consentimiento, carga masiva, campañas)</file>
     <file>docs/plans/sprint-3.md</file>
     <file>packages/shared/src/campaigns.ts, notifications.ts, students.ts, tenants.ts</file>
   </read-first>

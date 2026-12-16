@@ -10,6 +10,7 @@ import {
   isOriginAllowed,
   loadAuthConfig,
   loadConfig,
+  loadAlertsConfig,
   loadMailConfig,
   loadTenantDbConfig,
   loadThrottleConfig,
@@ -233,5 +234,65 @@ describe('loadMailConfig', () => {
       from: 'NexoEdu <a@b.co>',
       brevoApiKey: 'key',
     });
+  });
+});
+
+describe('loadConfig (carga masiva)', () => {
+  const base = {
+    DATABASE_URL: 'postgresql://localhost/test',
+    JWT_ACCESS_SECRET: 'example-for-import-unit-tests-only-32',
+  };
+
+  it('sin variables usa 5000 filas y 5 MB', () => {
+    expect(loadConfig(base).imports).toEqual({ maxRows: 5000, maxFileMb: 5 });
+  });
+
+  it('lee IMPORT_MAX_ROWS e IMPORT_MAX_FILE_MB', () => {
+    const config = loadConfig({ ...base, IMPORT_MAX_ROWS: '100', IMPORT_MAX_FILE_MB: '2' });
+    expect(config.imports).toEqual({ maxRows: 100, maxFileMb: 2 });
+  });
+
+  it('falla con un límite que no es un entero positivo', () => {
+    expect(() => loadConfig({ ...base, IMPORT_MAX_ROWS: '0' })).toThrow('IMPORT_MAX_ROWS');
+  });
+});
+
+describe('loadAlertsConfig', () => {
+  it('usa los valores por defecto y deja las alertas apagadas sin correo', () => {
+    expect(loadAlertsConfig({})).toEqual({
+      emailTo: undefined,
+      windowMinutes: 10,
+      failedLoginThreshold: 20,
+      crossTenantThreshold: 5,
+      serverErrorThreshold: 10,
+      mailFailedThreshold: 3,
+    });
+  });
+
+  it('lee el correo en minúsculas y sin espacios, y los umbrales', () => {
+    const config = loadAlertsConfig({
+      ALERT_EMAIL_TO: ' Equipo@NexoEdu.co ',
+      ALERT_WINDOW_MINUTES: '5',
+      ALERT_FAILED_LOGIN_THRESHOLD: '7',
+      ALERT_CROSS_TENANT_THRESHOLD: '2',
+      ALERT_SERVER_ERROR_THRESHOLD: '4',
+      ALERT_MAIL_FAILED_THRESHOLD: '1',
+    });
+    expect(config).toEqual({
+      emailTo: 'equipo@nexoedu.co',
+      windowMinutes: 5,
+      failedLoginThreshold: 7,
+      crossTenantThreshold: 2,
+      serverErrorThreshold: 4,
+      mailFailedThreshold: 1,
+    });
+  });
+
+  it('trata un correo en blanco como apagado y rechaza umbrales menores a 1', () => {
+    expect(loadAlertsConfig({ ALERT_EMAIL_TO: '   ' }).emailTo).toBeUndefined();
+    expect(() => loadAlertsConfig({ ALERT_WINDOW_MINUTES: '0' })).toThrow(/ALERT_WINDOW_MINUTES/);
+    expect(() => loadAlertsConfig({ ALERT_SERVER_ERROR_THRESHOLD: 'x' })).toThrow(
+      /ALERT_SERVER_ERROR_THRESHOLD/,
+    );
   });
 });

@@ -40,6 +40,16 @@ export interface AppConfig {
   trustProxy: number;
   /** Límites de peticiones por minuto (HU-12). */
   throttle: ThrottleConfig;
+  /** Límites de la carga masiva de estudiantes (HU-37). */
+  imports: ImportsConfig;
+}
+
+/** Límites de la carga masiva de estudiantes. */
+export interface ImportsConfig {
+  /** Filas de datos máximas por archivo. */
+  maxRows: number;
+  /** Tamaño máximo del archivo, en megabytes. */
+  maxFileMb: number;
 }
 
 /** Límites de peticiones por minuto que se pueden cambiar por entorno. */
@@ -73,6 +83,19 @@ export function loadThrottleConfig(env: NodeJS.ProcessEnv = process.env): Thrott
   return {
     loginPerMinute: readInteger(env, 'THROTTLE_LOGIN_PER_MINUTE', 5, 1),
     sensitivePerMinute: readInteger(env, 'THROTTLE_SENSITIVE_PER_MINUTE', 10, 1),
+  };
+}
+
+/**
+ * Lee solo los límites de la carga masiva. Va aparte de loadConfig por la misma
+ * razón que el throttling: el controlador la consulta sin necesitar DATABASE_URL,
+ * y el servicio la lee en cada carga.
+ * @throws Error si algún límite no es un entero mayor que cero.
+ */
+export function loadImportsConfig(env: NodeJS.ProcessEnv = process.env): ImportsConfig {
+  return {
+    maxRows: readInteger(env, 'IMPORT_MAX_ROWS', 5000, 1),
+    maxFileMb: readInteger(env, 'IMPORT_MAX_FILE_MB', 5, 1),
   };
 }
 
@@ -132,6 +155,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     swaggerAuth,
     trustProxy,
     throttle: loadThrottleConfig(env),
+    imports: loadImportsConfig(env),
     auth: loadAuthConfig(env),
   };
 }
@@ -315,6 +339,38 @@ export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig
     dailyLimit: readInteger(env, 'MAIL_DAILY_LIMIT', 300, 1),
     webBaseUrl: rawUrl.replace(/\/+$/, ''),
     maskRecipients: isProduction,
+  };
+}
+
+/** Configuración de las alertas de seguridad (HU-74). */
+export interface AlertsConfig {
+  /** Correo del equipo que recibe las alertas. Sin él, las alertas quedan apagadas. */
+  emailTo: string | undefined;
+  /** Ventana deslizante, en minutos, en la que se cuentan los eventos. */
+  windowMinutes: number;
+  /** Logins fallidos dentro de la ventana que disparan la alerta. */
+  failedLoginThreshold: number;
+  /** Accesos denegados entre colegios dentro de la ventana que disparan la alerta. */
+  crossTenantThreshold: number;
+  /** Errores 5xx dentro de la ventana que disparan la alerta. */
+  serverErrorThreshold: number;
+  /** Correos que agotaron sus reintentos dentro de la ventana que disparan la alerta. */
+  mailFailedThreshold: number;
+}
+
+/**
+ * Lee las variables ALERT_*. Todas son opcionales: sin `ALERT_EMAIL_TO` las alertas
+ * quedan apagadas y los umbrales usan su valor por defecto.
+ * @throws Error si un umbral o la ventana no es un entero mayor o igual a 1.
+ */
+export function loadAlertsConfig(env: NodeJS.ProcessEnv = process.env): AlertsConfig {
+  return {
+    emailTo: env.ALERT_EMAIL_TO?.replace(/\s+/g, '').toLowerCase() || undefined,
+    windowMinutes: readInteger(env, 'ALERT_WINDOW_MINUTES', 10, 1),
+    failedLoginThreshold: readInteger(env, 'ALERT_FAILED_LOGIN_THRESHOLD', 20, 1),
+    crossTenantThreshold: readInteger(env, 'ALERT_CROSS_TENANT_THRESHOLD', 5, 1),
+    serverErrorThreshold: readInteger(env, 'ALERT_SERVER_ERROR_THRESHOLD', 10, 1),
+    mailFailedThreshold: readInteger(env, 'ALERT_MAIL_FAILED_THRESHOLD', 3, 1),
   };
 }
 

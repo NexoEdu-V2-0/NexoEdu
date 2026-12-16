@@ -1,9 +1,23 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { StudentDetail } from '@nexoedu/shared';
-import { StudentSummaryDto } from './student-summary.dto';
+import { StudentStatus, type StudentDetail } from '@nexoedu/shared';
 
 /** Contrato del detalle de un estudiante en Swagger. */
-export class StudentDetailDto extends StudentSummaryDto implements StudentDetail {
+export class StudentDetailDto implements StudentDetail {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  firstNames!: string;
+
+  @ApiProperty()
+  lastNames!: string;
+
+  @ApiProperty({ example: '9' })
+  gradeCode!: string;
+
+  @ApiProperty({ enum: StudentStatus })
+  status!: StudentDetail['status'];
+
   @ApiProperty()
   documentTypeCode!: string;
 

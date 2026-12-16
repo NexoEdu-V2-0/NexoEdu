@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../../core/auth/auth.module';
+import { CatalogsModule } from '../../core/catalogs/catalogs.module';
 import { PublicIdentityWriter } from './public-identity.writer';
 import { StudentHistoryRepository } from './student-history.repository';
 import { StudentHistoryService } from './student-history.service';
@@ -12,9 +13,9 @@ import { StudentsController } from './students.controller';
 import { StudentsRepository } from './students.repository';
 import { StudentsService } from './students.service';
 
-/** Estudiantes (mínimo de HU-20). TenantPrismaFactory llega por el módulo global. */
+/** Alta y consultas de estudiantes. TenantPrismaFactory llega por el módulo global. */
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, CatalogsModule],
   controllers: [StudentsController, StudentProfileController],
   providers: [
     StudentsService,

@@ -1,8 +1,7 @@
 import { IMPORT_COLUMNS, type CatalogsResponse, type ImportColumn } from '@nexoedu/shared';
 import ExcelJS from 'exceljs';
 
-// TODO(T2.13): usar IMPORT_MAX_ROWS de env.ts cuando lo agregue HU-37
-/** Filas de datos con lista desplegable y formato (el máximo de una carga). */
+/** Filas con lista desplegable cuando no se indica otro máximo (el valor por defecto de IMPORT_MAX_ROWS). */
 export const TEMPLATE_ROWS = 5000;
 
 /** Marca de orden de bytes UTF-8: sin ella Excel abre el CSV con las tildes rotas. */
@@ -58,7 +57,7 @@ function widthOf(column: ImportColumn): number {
 }
 
 /** Hoja "Estudiantes": solo encabezados (negrita, fila fija), formato de texto y listas desplegables. */
-function addStudentsSheet(workbook: ExcelJS.Workbook, lists: ListColumn[]): void {
+function addStudentsSheet(workbook: ExcelJS.Workbook, lists: ListColumn[], maxRows: number): void {
   const sheet = workbook.addWorksheet(TEMPLATE_SHEETS.students, {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
@@ -81,7 +80,7 @@ function addStudentsSheet(workbook: ExcelJS.Workbook, lists: ListColumn[]): void
     const list = lists[listLetter.charCodeAt(0) - 'A'.charCodeAt(0)];
     // Una lista vacía igual necesita al menos una celda para que el rango sea válido.
     const lastRow = Math.max(list.values.length, 1) + 1;
-    for (let row = 2; row <= TEMPLATE_ROWS + 1; row++) {
+    for (let row = 2; row <= maxRows + 1; row++) {
       sheet.getCell(`${letter}${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
@@ -147,12 +146,16 @@ function addListsSheet(workbook: ExcelJS.Workbook, lists: ListColumn[]): void {
 /**
  * Genera la plantilla oficial en Excel.
  * @param catalogs Catálogos activos (de `CatalogService.getAll()`) para las listas desplegables.
+ * @param maxRows Filas con lista desplegable; debe ser el máximo de una carga (`IMPORT_MAX_ROWS`).
  * @returns El archivo .xlsx en memoria.
  */
-export async function buildXlsxTemplate(catalogs: CatalogsResponse): Promise<Buffer> {
+export async function buildXlsxTemplate(
+  catalogs: CatalogsResponse,
+  maxRows: number = TEMPLATE_ROWS,
+): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   const lists = buildLists(catalogs);
-  addStudentsSheet(workbook, lists);
+  addStudentsSheet(workbook, lists, maxRows);
   addInstructionsSheet(workbook);
   addListsSheet(workbook, lists);
   return Buffer.from(await workbook.xlsx.writeBuffer());
