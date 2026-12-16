@@ -11,15 +11,26 @@ import {
   type PageResult,
   type StudentDetail,
   type StudentListItem,
+  type UpdateStudentAcademicRequest,
 } from '@nexoedu/shared';
+import { RequestContext } from '../../common/context/request-context';
 import { AuditService } from '../../core/audit/audit.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
 import { findStudentCreationErrors } from './student-creation.rules';
 import { toStudentDetail, toStudentListItem } from './student-detail.mapper';
+import { StudentHistoryService } from './student-history.service';
+import { diffStudent } from './student-history.rules';
 import { StudentIdentityService } from './student-identity.service';
 import { StudentInvitationsService } from './student-invitations.service';
 import { freshnessToUpdatedAtRange, statusesToList } from './students-list.rules';
 import { StudentsRepository } from './students.repository';
+import {
+  ACADEMIC_FIELDS,
+  applyAcademicUpdate,
+  findAcademicUpdateErrors,
+  isEmptyAcademicUpdate,
+  pickAcademicData,
+} from './student-update.rules';
 
 // El contrato (§6.1) pide decir en details qué campo chocó, así el formulario
 // del front puede marcar el input correcto sin interpretar el mensaje.
@@ -33,7 +44,20 @@ function studentConflict(field: 'documentNumber' | 'email'): ConflictException {
   return new ConflictException({ code, message, details: [{ field, message }] });
 }
 
-/** Coordina el alta y la consulta de estudiantes del colegio actual. */
+// 404 y no 403 a propósito: así nadie puede adivinar qué ids existen en otros colegios.
+function studentNotFound(): NotFoundException {
+  return new NotFoundException({
+    statusCode: 404,
+    code: ErrorCode.NOT_FOUND,
+    message: 'No encontramos ese estudiante.',
+  });
+}
+
+function invalidUpdate(message: string, details: { field: string; message: string }[] = []) {
+  return new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, message, details });
+}
+
+/** Coordina el alta, la consulta y la edición de estudiantes del colegio actual. */
 @Injectable()
 export class StudentsService {
   constructor(
@@ -42,6 +66,7 @@ export class StudentsService {
     private readonly identities: StudentIdentityService,
     private readonly audit: AuditService,
     private readonly invitations: StudentInvitationsService,
+    private readonly history: StudentHistoryService,
   ) {}
 
   /**
@@ -113,15 +138,56 @@ export class StudentsService {
    */
   async findOne(id: string): Promise<StudentDetail> {
     const student = await this.repository.findById(id);
-    if (!student) {
-      throw new NotFoundException({
-        statusCode: 404,
-        code: ErrorCode.NOT_FOUND,
-        message: 'No encontramos ese estudiante.',
-      });
-    }
+    if (!student) throw studentNotFound();
     // Solo el id: nada personal en metadata.
     await this.audit.log({ action: 'STUDENT_VIEWED', entityType: 'student', entityId: id });
     return toStudentDetail(student);
+  }
+
+  /**
+   * Cambia los datos académicos de un estudiante del colegio (HU-29). El cambio
+   * y su historial se guardan juntos; si nada cambió, no se escribe nada.
+   * @param id Estudiante del colegio del usuario.
+   * @param input Campos a cambiar (al menos uno).
+   * @returns El detalle como quedó.
+   * @throws BadRequestException (400) si no llega nada o se rompe una regla académica.
+   * @throws NotFoundException (404) si no existe o es de otro colegio.
+   */
+  async updateAcademic(id: string, input: UpdateStudentAcademicRequest): Promise<StudentDetail> {
+    if (isEmptyAcademicUpdate(input)) throw invalidUpdate('Envía al menos un dato para cambiar.');
+    const student = await this.repository.findById(id);
+    if (!student) throw studentNotFound();
+
+    const details = findAcademicUpdateErrors(student, input);
+    if (details.length > 0) throw invalidUpdate('Revisa los datos académicos.', details);
+    if (input.gradeCode !== undefined)
+      await this.catalogs.assertValid({ gradeCode: input.gradeCode });
+
+    const before = pickAcademicData(student);
+    const after = applyAcademicUpdate(before, input);
+    const changes = diffStudent(before, after, ACADEMIC_FIELDS);
+    // Si no cambió nada no tocamos la fila: así data_updated_at y el historial
+    // solo se mueven con cambios reales (la misma regla de la carga masiva).
+    if (changes.length === 0) return toStudentDetail(student);
+
+    const changedByUserId = RequestContext.getUserOrThrow().id;
+    const updated = await this.repository.updateAcademic(id, after, (tx) =>
+      this.history.recordChanges(tx, {
+        studentId: id,
+        before,
+        after,
+        fields: ACADEMIC_FIELDS,
+        source: 'ADMIN_EDIT',
+        changedByUserId,
+      }),
+    );
+    // Solo los nombres de los campos: los valores viven en el historial, no en la auditoría.
+    await this.audit.log({
+      action: 'STUDENT_UPDATED',
+      entityType: 'student',
+      entityId: id,
+      metadata: { fields: changes.map((change) => change.field) },
+    });
+    return toStudentDetail(updated);
   }
 }

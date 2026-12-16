@@ -22,6 +22,13 @@ datasource db {
 // Enums (espejados en @nexoedu/shared cuando el front los necesita)
 // ---------------------------------------------------------------------------
 
+/// Tipo de notificación in-app (HU-50). Espeja NotificationType de @nexoedu/shared.
+enum NotificationType {
+  CAMPAIGN_NEW
+  CAMPAIGN_REMINDER
+  IMPORT_FINISHED
+}
+
 /// Estado de la cuenta. El colegio precarga al usuario y él la activa por correo.
 enum UserStatus {
   PENDING_ACTIVATION
@@ -82,6 +89,7 @@ model User {
   refreshTokens RefreshToken[]
   oneTimeTokens OneTimeToken[]
   studentProfile StudentProfile?
+  notifications  Notification[]
 
   @@map("users")
 }
@@ -111,6 +119,7 @@ model Tenant {
   memberships   TenantMembership[]
   migrationRuns TenantMigrationRun[]
   studentProfiles StudentProfile[]
+  notifications   Notification[]
 
   @@map("tenants")
 }
@@ -228,6 +237,27 @@ model AuditLog {
 
   @@index([tenantId, createdAt])
   @@map("audit_logs")
+}
+
+/// Notificación in-app de un usuario (HU-50). Vive en `public` porque el usuario es global.
+/// `tenantId` queda en null para el superadmin o para avisos sin colegio.
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  tenantId  String?          @map("tenant_id") @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  /// Solo rutas internas de la web (empiezan por "/"); lo valida NotificationsService.
+  link      String?
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, readAt])
+  @@map("notifications")
 }
 
 /// Qué migración tenant se aplicó (o falló) en cada colegio. La llena el runner de S1.

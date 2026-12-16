@@ -2,6 +2,8 @@ import { ErrorCode, type CreateStudentRequest } from '@nexoedu/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuditService } from '../../core/audit/audit.service';
 import type { CatalogService } from '../../core/catalogs/catalog.service';
+import { RequestContext } from '../../common/context/request-context';
+import type { StudentHistoryService } from './student-history.service';
 import type { StudentIdentityService } from './student-identity.service';
 import type { StudentInvitationsService } from './student-invitations.service';
 import type { StudentsRepository } from './students.repository';
@@ -46,6 +48,13 @@ function setup() {
     findPage: vi.fn().mockResolvedValue({ items: [listRow], total: 41 }),
     findById: vi.fn().mockResolvedValue(detailRow),
     create: vi.fn<StudentsRepository['create']>(),
+    // Simula la transacción: corre el historial con un tx falso y devuelve la fila nueva.
+    updateAcademic: vi.fn(
+      async (_id: string, data: object, recordHistory: (tx: unknown) => Promise<unknown>) => {
+        await recordHistory('tx');
+        return { ...detailRow, ...data };
+      },
+    ),
   };
   const catalogs = { assertValid: vi.fn().mockResolvedValue(undefined) };
   const identities = {
@@ -55,14 +64,16 @@ function setup() {
   };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const invitations = { sendAfterCreation: vi.fn().mockResolvedValue(undefined) };
+  const history = { recordChanges: vi.fn().mockResolvedValue([]) };
   const service = new StudentsService(
     repository as unknown as StudentsRepository,
     catalogs as unknown as CatalogService,
     identities as unknown as StudentIdentityService,
     audit as unknown as AuditService,
     invitations as unknown as StudentInvitationsService,
+    history as unknown as StudentHistoryService,
   );
-  return { service, repository, catalogs, identities, audit, invitations };
+  return { service, repository, catalogs, identities, audit, invitations, history };
 }
 
 describe('StudentsService', () => {
@@ -264,5 +275,78 @@ describe('StudentsService.create', () => {
     expect(invitations.sendAfterCreation).toHaveBeenCalledWith('user-1');
     expect(repository.create).toHaveBeenCalledBefore(audit.log);
     expect(audit.log).toHaveBeenCalledBefore(invitations.sendAfterCreation);
+  });
+});
+
+describe('StudentsService.updateAcademic', () => {
+  beforeEach(() => {
+    vi.spyOn(RequestContext, 'getUserOrThrow').mockReturnValue({
+      id: 'admin-1',
+      role: 'INSTITUTION_ADMIN',
+      tenantId: 'school-1',
+      sessionId: 'session-1',
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('guarda el cambio con su historial y audita solo los nombres de los campos', async () => {
+    const { service, repository, history, audit, catalogs } = setup();
+
+    const result = await service.updateAcademic('s-1', { gradeCode: '10', groupName: '10B' });
+
+    expect(catalogs.assertValid).toHaveBeenCalledWith({ gradeCode: '10' });
+    const after = { gradeCode: '10', status: 'ACTIVE', groupName: '10B', readyToGraduate: false };
+    expect(repository.updateAcademic).toHaveBeenCalledWith('s-1', after, expect.any(Function));
+    expect(history.recordChanges).toHaveBeenCalledWith('tx', {
+      studentId: 's-1',
+      before: { gradeCode: '9', status: 'ACTIVE', groupName: null, readyToGraduate: false },
+      after,
+      fields: ['gradeCode', 'status', 'groupName', 'readyToGraduate'],
+      source: 'ADMIN_EDIT',
+      changedByUserId: 'admin-1',
+    });
+    expect(audit.log).toHaveBeenCalledWith({
+      action: 'STUDENT_UPDATED',
+      entityType: 'student',
+      entityId: 's-1',
+      metadata: { fields: ['gradeCode', 'groupName'] },
+    });
+    expect(result).toMatchObject({ gradeCode: '10', groupName: '10B' });
+  });
+
+  it('si nada cambió responde el detalle sin escribir ni auditar', async () => {
+    const { service, repository, audit } = setup();
+    await expect(service.updateAcademic('s-1', { gradeCode: '9' })).resolves.toMatchObject({
+      gradeCode: '9',
+    });
+    expect(repository.updateAcademic).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('un cuerpo vacío es 400 sin ir a la base', async () => {
+    const { service, repository } = setup();
+    await expect(service.updateAcademic('s-1', {})).rejects.toMatchObject({ status: 400 });
+    expect(repository.findById).not.toHaveBeenCalled();
+  });
+
+  it('responde 404 si el estudiante no es del colegio', async () => {
+    const { service, repository } = setup();
+    repository.findById.mockResolvedValue(null);
+    await expect(service.updateAcademic('s-otro', { gradeCode: '10' })).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(repository.updateAcademic).not.toHaveBeenCalled();
+  });
+
+  it('rompe una regla académica: 400 con el campo y sin escribir', async () => {
+    const { service, repository } = setup();
+    await expect(service.updateAcademic('s-1', { status: 'ALUMNI' })).rejects.toMatchObject({
+      status: 400,
+      response: { code: ErrorCode.VALIDATION_FAILED, details: [{ field: 'status' }] },
+    });
+    expect(repository.updateAcademic).not.toHaveBeenCalled();
   });
 });

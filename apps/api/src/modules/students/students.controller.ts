@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -28,6 +29,7 @@ import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { StudentDetailDto } from './dto/student-detail.dto';
+import { UpdateStudentAcademicDto } from './dto/update-student-academic.dto';
 import { StudentPageDto } from './dto/student-list-item.dto';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
 import { StudentInvitationsService } from './student-invitations.service';
@@ -88,5 +90,24 @@ export class StudentsController {
   @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<StudentDetail> {
     return this.students.findOne(id);
+  }
+
+  /** Cambia los datos académicos de un estudiante del colegio. */
+  @Patch(':id')
+  @ApiOperation({
+    summary: 'Editar los datos académicos de un estudiante',
+    description:
+      'Grado, estado (solo activo ↔ inactivo), grupo y marca de graduación. Cada cambio queda en el historial.',
+  })
+  @ApiOkResponse({ type: StudentDetailDto })
+  @ApiBadRequestResponse({
+    description: 'No llegó ningún cambio, un dato no es válido o se intentó cambiar el colegio.',
+  })
+  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  updateAcademic(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: UpdateStudentAcademicDto,
+  ): Promise<StudentDetail> {
+    return this.students.updateAcademic(id, input);
   }
 }

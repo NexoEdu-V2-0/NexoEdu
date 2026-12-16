@@ -45,7 +45,7 @@
       <acceptance source="Jira HU-29">El formulario no ofrece cambiar el colegio; tras guardar, el cambio queda en el historial.</acceptance>
     </task>
     <task order="4" id="T2.15" story="HU-40" jira="NEXOEDU-52" points="3" branch="feat/52-bulk-import-screen" pr-title="feat(web): add bulk import screen [NEXOEDU-52]" due="2026-12-27">
-      <depends-on>T2.13 (Jorge, sábado 26) y T2.14 (Oscar, domingo 27); antes, datos simulados con ImportBatchSummary.</depends-on>
+      <depends-on>T2.13 (Jorge, sábado 26) y T2.14 (Jorge desde el 16 dic, domingo 27); antes, datos simulados con ImportBatchSummary.</depends-on>
       <steps>
         <step>/admin/imports con pasos 1 Descarga la plantilla · 2 Sube tu archivo · 3 Revisa · 4 Confirma.</step>
         <step>Descargas (plantilla y errors.csv) con apiDownload, que se crea en lib/api/client.ts en esta tarea (contratos.md §8); subida con FormData en el campo file. Un lote INVALID llega con 201, no como error: se mira status (guia-frontend.md §6).</step>

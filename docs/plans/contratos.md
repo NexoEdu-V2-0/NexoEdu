@@ -155,7 +155,7 @@ packages/shared/src/
 ├── imports.ts          # IMPORT_COLUMNS, ImportRowError, ImportBatch* [S2]
 ├── audit.ts            # AuditAction, AccessMode, AuditLogItem, ListAuditLogsQuery [S3 · HU-16]
 ├── campaigns.ts        # Campaign*, EligibilityCriteria        [S3]
-├── notifications.ts    #                                       [S3]
+├── notifications.ts    # NotificationType, NotificationItem, UnreadCountResponse, NotificationListQuery, NOTIFICATION_*_MAX_LENGTH [S3 · HU-50]
 └── indicators.ts       # *Indicators, MetricPoint              [S3]
 ```
 
@@ -225,7 +225,7 @@ Desde S2 · HU-24, `admins` lista a todos los admins del colegio, **incluidos lo
 - **Traslado de colegio:** en una transacción se cierra la membresía actual (`status=DISABLED`, `ended_at=now()`, `end_reason='TRANSFER'`) y se abre otra `ACTIVE` en el nuevo colegio. Para estudiantes también se actualiza `student_profiles` (`tenant_id`, `student_id`) y el registro del colegio anterior queda `INACTIVE` (sus datos se conservan). El flujo completo de traslado no está en el backlog (DEBT #4); el modelo ya lo soporta.
 - Las consultas de login y del `TenantGuard` buscan siempre la membresía con `status = 'ACTIVE'`.
 
-**[S3]** `district_campaigns` (con `image_key` null, HU-76), `notifications`, `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
+**[S3]** `district_campaigns` (con `image_key` null, HU-76), `notifications` (HU-50: `id`, `user_id`, `tenant_id` null, `type` `NotificationType`, `title`, `body`, `link` null, `read_at` null, `created_at`; índice `(user_id, read_at)`; `link` solo guarda rutas internas que empiezan por `/`), `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
 
 ### 3.3 Schema `tenant_<hex>` (uno por colegio, misma estructura)
 
@@ -457,7 +457,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S3 · HU-76 | `GET /files/:key?exp&sig` (solo con `STORAGE_PROVIDER=local`) | P (la firma es la autorización) | → la imagen |
 | S3 · HU-44 | `GET /me/campaigns` · `POST /me/campaigns/:origin/:id/enroll` · `PUT /me/campaigns/:origin/:id/data` | ST, T | tarjetas, inscripción, actualización |
 | S3 · HU-46/47 | `GET /campaigns/:origin/:id/follow-up` · `GET …/follow-up.csv` · `POST …/remind` | IA (SA para distritales) | métricas y faltantes |
-| S3 · HU-50 | `GET /notifications` · `GET /notifications/unread-count` · `POST /notifications/:id/read` | autenticado | |
+| S3 · HU-50 | `GET /notifications` (`page`, `pageSize`) · `GET /notifications/unread-count` · `POST /notifications/:id/read` | autenticado (cualquier rol, sin `@TenantScoped()`) | `GET /notifications` → `PageResult<NotificationItem>`, la más reciente primero y solo las del usuario autenticado. `GET /notifications/unread-count` → `UnreadCountResponse`. `POST /notifications/:id/read` → 204, idempotente (si ya estaba leída no cambia `read_at`); 404 si no existe o es de otro usuario. `link` solo admite rutas internas que empiezan por `/` (no `//`), sin esquema |
 | S3 · HU-16 | `GET /audit-logs` | SA | `ListAuditLogsQuery` de `@nexoedu/shared/audit.ts` → `PageResult<AuditLogItem>`. Orden `createdAt` descendente (no hay `sort` ni `search`). `from` y `to` son fechas `YYYY-MM-DD` de Bogotá, ambas incluidas; `from > to` responde 400 `VALIDATION_FAILED`. `actorEmail` y `tenantName` se buscan aparte porque `audit_logs` no tiene FK. La consulta no se audita |
 | S3 · HU-15 | `POST /auth/forgot-password` · `POST /auth/reset-password` · `POST /auth/change-password` | P / P / autenticado | respuesta idéntica exista o no el correo |
 | S3 · HU-53 | `GET /indicators/school?from&to` | IA, T | → `SchoolIndicators` |
@@ -488,7 +488,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `StudentHistoryService` | `recordChanges(tx, { studentId, before, after, fields, source, changedByUserId })` usando la función pura `diffStudent(before, after, fields): FieldChange[]` (`fields` = los campos que se comparan; `changedByUserId` es `null` si lo hace el sistema). Se llama dentro de la transacción de quien modifica al estudiante y `students.data_updated_at` se actualiza solo si hubo cambios reales | S2 · HU-32 | students, campaigns, imports |
 | `getFreshnessLight(lastUpdate: Date \| null, today: Date): 'GREEN' \| 'YELLOW' \| 'RED'` | función pura en `@nexoedu/shared` (≤90 verde, 91–180 amarillo, >180 o nunca rojo) | S2 · HU-33 | students, indicators, web |
 | `QueueService` / colas BullMQ | colas `mail`, `imports`, `metrics`, `reminders`. Si Redis no está, la API arranca, avisa en el log y el correo se envía directo. | S2 · HU-04 · S3 · HU-39 | mail, imports, indicators |
-| `NotificationsService` | `notify(userId, { type, title, body, link? })` · `notifyMany(userIds, …)` | S3 · HU-50 | campaigns, imports |
+| `NotificationsService` | `notify(userId, { type, title, body, link?, tenantId? }): Promise<void>` · `notifyMany(userIds, { type, title, body, link?, tenantId? }): Promise<number>` (devuelve cuántas creó). `tenantId?: string \| null`: `null` (o sin él) para notificaciones del superadmin o sin colegio; quien llama lo toma del `RequestContext`. `notifyMany` quita ids repetidos, no hace nada si la lista queda vacía e inserta en bloque con `createMany` en lotes de 1.000, sin cola (decidido por Habith el 15 dic: con ~2.000 elegibles son 2 consultas; la firma no cambia si algún día pasa a cola). Vive en `src/modules/notifications/` | S3 · HU-50 | campaigns, imports |
 | `EligibilityService` | `listEligibleCampaigns(studentId)` (una sola consulta) · `countEligible(campaign)` · función pura `isEligible(student, criteria, today)` | S3 · HU-42 | campaigns, indicators |
 | `tenantSql(schemaName)` | Helper en `src/tenant-platform/` que valida `^tenant_[0-9a-f]{12}$` y devuelve el identificador citado (`Prisma.raw`) para usar dentro de `$queryRaw` etiquetado. Única forma permitida de poner un schema en SQL crudo. | S1 · HU-19 | elegibilidad, métricas, seguimiento |
 | `CampaignNotifier` | `onEnrollmentCompleted(enrollment)`: encola `CAMPAIGN_CONFIRMATION` | S3 · HU-45 | inscripción (HU-44) |
@@ -503,12 +503,12 @@ Cuando una HU arranca sobre lo que dejó otra persona, el punto de entrega es **
 
 | Entrega | Dueño | Qué entrega (contrato) | Quién arranca desde ahí |
 |---|---|---|---|
-| HU-27 (S2) | Daniel | `StudentIdentityService` exportado por `students` | HU-37 (Jorge), HU-38 (Oscar) |
-| HU-37 (S2) | Jorge | Lote en `import_batches` con `status = VALID` y filas normalizadas en `import_rows` (las de actualización marcadas, ADR 0014) | HU-38 (Oscar) |
-| HU-38 (S2) | Oscar | Confirmación en un método del servicio de imports que recibe el id del lote (sin lógica en el controller) | HU-39 (Jorge, S3, la pasa a la cola) |
+| HU-27 (S2) | Daniel | `StudentIdentityService` exportado por `students` | HU-37 y HU-38 (Jorge) |
+| HU-37 (S2) | Jorge | Lote en `import_batches` con `status = VALID` y filas normalizadas en `import_rows` (las de actualización marcadas, ADR 0014) | HU-38 (Jorge desde el 16 dic) |
+| HU-38 (S2) | Jorge (16 dic; era de Oscar) | Confirmación en un método del servicio de imports que recibe el id del lote (sin lógica en el controller) | HU-39 (Jorge, S3, la pasa a la cola) |
 | HU-14 (S2, hecha) | Daniel | `OneTimeTokenService.issue` y envío de invitación (#107) | HU-24 (Oscar) |
 | HU-27/28/29 (S2) | Daniel | Módulo `students` (servicio, repositorio, `PATCH /students/:id`) | HU-34, HU-35 y el endpoint de HU-32 (Oscar, S3), que agregan métodos nuevos sin cambiar los existentes |
-| HU-32 base (S2) | Oscar | `StudentHistoryService.recordChanges` | HU-29 (Daniel), HU-38, HU-34/35 y el endpoint de HU-32 (Oscar), HU-44 (Habith) |
+| HU-32 base (S2) | Oscar | `StudentHistoryService.recordChanges` | HU-29 (Daniel), HU-38 (Jorge), HU-34/35 y el endpoint de HU-32 (Oscar), HU-44 (Habith) |
 | HU-50 (S3) | Oscar | `NotificationsService` (`notify`, `notifyMany`) | HU-43 y HU-46 (Daniel), HU-39 (Jorge), que solo lo llaman |
 | HU-24 (S2) | Oscar | Endpoints de admins en el módulo `tenants` | HU-25 (Oscar, S3) |
 | HU-53 (S3) | Jorge | `GET /indicators/school` y `/district`, `SchoolIndicators` y `DistrictIndicators` | HU-54 y HU-55 (José), HU-57 (Oscar) |
