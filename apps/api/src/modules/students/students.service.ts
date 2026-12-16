@@ -7,17 +7,19 @@ import {
 import {
   ErrorCode,
   type CreateStudentRequest,
+  type ListStudentsQuery,
   type PageResult,
   type StudentDetail,
+  type StudentListItem,
 } from '@nexoedu/shared';
 import { AuditService } from '../../core/audit/audit.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
 import { findStudentCreationErrors } from './student-creation.rules';
-import { toStudentDetail } from './student-detail.mapper';
+import { toStudentDetail, toStudentListItem } from './student-detail.mapper';
 import { StudentIdentityService } from './student-identity.service';
 import { StudentInvitationsService } from './student-invitations.service';
+import { freshnessToUpdatedAtRange, statusesToList } from './students-list.rules';
 import { StudentsRepository } from './students.repository';
-import type { StudentSummary } from './students.types';
 
 // El contrato (§6.1) pide decir en details qué campo chocó, así el formulario
 // del front puede marcar el input correcto sin interpretar el mensaje.
@@ -76,21 +78,40 @@ export class StudentsService {
   }
 
   /**
-   * Lista paginada de los estudiantes del colegio del usuario.
-   * @param page página, desde 1.
-   * @param pageSize tamaño (máximo 100, lo valida el DTO).
+   * Lista paginada y filtrada de los estudiantes del colegio del usuario.
+   * No se audita: solo el detalle (HU-28).
+   * @param query página, tamaño (máximo 100) y filtros, ya validados por el DTO.
+   * @returns La página con el semáforo y si cada cuenta falta por activar.
    */
-  async list(page: number, pageSize: number): Promise<PageResult<StudentSummary>> {
-    const { items, total } = await this.repository.findPage((page - 1) * pageSize, pageSize);
-    return { items, total, page, pageSize };
+  async list(query: ListStudentsQuery): Promise<PageResult<StudentListItem>> {
+    const { page, pageSize } = query;
+    const now = new Date();
+    const { items, total } = await this.repository.findPage(
+      {
+        search: query.search || undefined,
+        grade: query.grade,
+        statuses: statusesToList(query.status),
+        updatedAt: query.freshness ? freshnessToUpdatedAtRange(query.freshness, now) : undefined,
+      },
+      (page - 1) * pageSize,
+      pageSize,
+    );
+    const pending = await this.identities.findPendingActivation(items.map((row) => row.userId));
+    return {
+      items: items.map((row) => toStudentListItem(row, pending.has(row.userId), now)),
+      total,
+      page,
+      pageSize,
+    };
   }
 
   /**
-   * Un estudiante del colegio del usuario.
+   * Detalle de un estudiante del colegio del usuario. Queda en la auditoría
+   * porque son datos de un menor (Ley 1581).
    * @throws NotFoundException (404) si no existe o es de otro colegio. Es 404 y
    *   no 403 a propósito: así nadie puede adivinar qué ids existen en otros colegios.
    */
-  async findOne(id: string): Promise<StudentSummary> {
+  async findOne(id: string): Promise<StudentDetail> {
     const student = await this.repository.findById(id);
     if (!student) {
       throw new NotFoundException({
@@ -99,6 +120,8 @@ export class StudentsService {
         message: 'No encontramos ese estudiante.',
       });
     }
-    return student;
+    // Solo el id: nada personal en metadata.
+    await this.audit.log({ action: 'STUDENT_VIEWED', entityType: 'student', entityId: id });
+    return toStudentDetail(student);
   }
 }

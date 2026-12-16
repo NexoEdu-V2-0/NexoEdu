@@ -96,6 +96,43 @@ describe('Aislamiento entre colegios', () => {
     await ctx.api().get(`/students/${studentsB[0]}`).set('Authorization', adminB).expect(200);
   });
 
+  it('buscar o filtrar desde A nunca trae estudiantes de B (HU-28)', async () => {
+    const detailB = await ctx
+      .api()
+      .get(`/students/${studentsB[0]}`)
+      .set('Authorization', adminB)
+      .expect(200);
+    const search = await ctx
+      .api()
+      .get('/students')
+      .set('Authorization', adminA)
+      .query({ search: detailB.body.documentNumber })
+      .expect(200);
+    expect(search.body).toMatchObject({ items: [], total: 0 });
+
+    // Los mismos filtros que en B sí traen algo, pero en A solo salen los de A.
+    for (const query of [{ grade: '9' }, { status: 'ACTIVE' }, { freshness: 'RED' }]) {
+      const list = await ctx
+        .api()
+        .get('/students')
+        .set('Authorization', adminA)
+        .query(query)
+        .expect(200);
+      expect(idsOf(list.body)).toEqual([...studentsA].sort());
+    }
+  });
+
+  it('pedir el detalle de B desde A no deja rastro de STUDENT_VIEWED (HU-28)', async () => {
+    const before = await ctx.db.auditLog.count({
+      where: { action: 'STUDENT_VIEWED', entityId: studentsB[1] },
+    });
+    await ctx.api().get(`/students/${studentsB[1]}`).set('Authorization', adminA).expect(404);
+    const after = await ctx.db.auditLog.count({
+      where: { action: 'STUDENT_VIEWED', entityId: studentsB[1] },
+    });
+    expect(after).toBe(before);
+  });
+
   it('mandar el colegio B por cabecera no cambia de colegio', async () => {
     const list = await ctx
       .api()
