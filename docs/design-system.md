@@ -114,11 +114,11 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 
 | Componente | Archivo | Uso |
 |---|---|---|
-| `Button` | `button.tsx` | Variantes de shadcn (`default`, `outline`, `secondary`, `ghost`, `destructive`, `link`) más las institucionales `accent` (verde) y `highlight` (amarillo con texto azul). Alto de 40 px para tocar bien en celular. `accent` usa `green-600`: con texto blanco, `green-500` no llega a AA. |
-| `Input` | `input.tsx` | Campo de texto. El error se marca con `aria-invalid`. |
+| `Button` | `button.tsx` | Variantes de shadcn (`default`, `outline`, `secondary`, `ghost`, `destructive`, `link`) más las institucionales `accent` (verde) y `highlight` (amarillo con texto azul). Radio de 10 px, texto de 15 px en semibold. Alto de 40 px (`default`) o 44 px (`lg`, el de las acciones principales). Deshabilitado: fondo blanco, borde suave y texto `blue-300`. `accent` usa `green-600`: con texto blanco, `green-500` no llega a AA. |
+| `Input` | `input.tsx` | Campo de texto de 40 px, borde `border-strong`, radio de 10 px y texto de 15 px. El error se marca con `aria-invalid` (borde rojo). |
 | `NativeSelect` / `NativeSelectOption` | `native-select.tsx` | Selector nativo: funciona directo con `register` de react-hook-form y en el celular abre el selector del sistema. |
-| `Card` y partes | `card.tsx` | Contenedor base (`CardHeader`, `CardTitle`, `CardContent`, `CardFooter`…). |
-| `Badge` | `badge.tsx` | Variantes de shadcn más las institucionales `blue`, `green`, `yellow` y `red`. |
+| `Card` y partes | `card.tsx` | Contenedor base de radio 16 px (`CardHeader`, `CardTitle`, `CardContent`, `CardFooter`…). |
+| `Badge` | `badge.tsx` | Píldora de 13 px con borde. Variantes de shadcn más las institucionales `blue`, `green`, `yellow` (fondo `yellow-200`, texto `yellow-800`, borde `yellow-500`) y `red`. |
 | `Table` y partes | `table.tsx` | Piezas de tabla; para listas usa `DataTable`. |
 | `Dialog` y partes | `dialog.tsx` | Modal accesible (foco atrapado, Escape, botón X). Se controla con `open` y `onOpenChange`. |
 | `Skeleton` | `skeleton.tsx` | Placeholder de carga. |
@@ -130,13 +130,13 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 
 | Componente | Archivo | Uso |
 |---|---|---|
-| `FormField` | `form-field.tsx` | Atajo de `Field`: etiqueta + control + ayuda o error en una sola línea. |
-| `DataTable` / `DataTablePagination` | `data-table.tsx` | Tabla con columnas y filas, y paginación del servidor. |
-| `EmptyState` | `empty-state.tsx` | Estado vacío con acción opcional. |
+| `FormField` | `form-field.tsx` | Atajo de `Field`: etiqueta (15 px) + control + ayuda o error (13 px). Con error, etiqueta y texto en rojo. |
+| `DataTable` / `DataTablePagination` | `data-table.tsx` | Tabla con columnas y filas, y paginación del servidor. Columnas ordenables opcionales (`sortable`, `sort`, `onSortChange`, convención `campo` / `-campo`), `minWidth` para desplazarse de lado en el celular y resumen "Mostrando 1–10 de 118 · Página 1 de 12". |
+| `EmptyState` | `empty-state.tsx` | Estado vacío con ícono y acción opcionales. |
 | `FreshnessChip` | `freshness-chip.tsx` | Vigencia de dato (`GREEN`, `YELLOW`, `RED`) con texto + color. |
-| `BrandStripe` | `brand-stripe.tsx` | Franja tricolor institucional (azul/amarillo/verde). |
+| `BrandStripe` | `brand-stripe.tsx` | Franja tricolor institucional. `variant` `blue` (por defecto) o `red` (piezas de error) y `thickness` en px (6 por defecto). |
 | `Toaster` | `sonner.tsx` | Contenedor de Sonner; se monta una vez en `main.tsx` y en pantallas se usa `toast()`. |
-| `InfoCard` | `info-card.tsx` | Card compacta para metadatos (ícono + etiqueta + valor). |
+| `InfoCard` | `info-card.tsx` | Card compacta para metadatos: etiqueta + valor, con ícono opcional. |
 | `CampaignCard` | `campaign-card.tsx` | Card de campaña (portada, estado, descripción, pie). Recibe `status` con el enum del contrato (`DRAFT`, `ACTIVE`, `CLOSED`) e `isUpcoming`. |
 
 ### Notas de implementación
@@ -152,7 +152,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 ### Cards
 
 - **Base:** `Card` de shadcn (borde sutil y radio `xl`); el padding se ajusta con `className`.
-- **Campaign card:** anatomía de 3 zonas: portada (`h-40`), cuerpo (título + badge + descripción) y pie (avatares/fecha/estado + chevron).
+- **Campaign card:** anatomía de 3 zonas: portada (110 px), cuerpo (título Jost de 17 px + badge + descripción de 14 px) y pie (avatares o texto de 13 px + chevron).
 - **Info card:** layout horizontal compacto para metadatos.
 
 ### Formularios
@@ -177,12 +177,14 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 |---|---|
 | `AppSidebar` | Escritorio (desde 1024 px). Se contrae; colapsado se expande con un clic en los isotipos, en un espacio vacío o en el botón del borde (aparece al pasar el cursor o con el teclado). |
 | `MobileSidebar` | Celular: panel desde la izquierda, sobre `Drawer`. |
-| `SidebarContent` | Marca, menú y usuario; lo comparten los dos anteriores. En el pie, la tarjeta abre el menú de la cuenta (con "Cambiar contraseña" aún sin activar) y el icono cierra la sesión; colapsado, se cierra desde el menú. |
-| `AppHeader` | Botón de menú (celular), organización, sección y un espacio `actions` para botones de la pantalla. Azul por debajo de 1024 px y blanco en escritorio. |
+| `SidebarContent` | Marca, entidad, menú y cuenta; lo comparten los dos anteriores. Escritorio: marca · entidad · navegación · tarjeta de la cuenta. Celular (`variant="mobile"`): marca · isla de la cuenta · navegación · entidad abajo. |
+| `AccountCard` / `AccountIsland` | `AccountMenu.tsx`. Nombre y correo (sin rol) con avatar de iniciales. La tarjeta del sidebar son dos botones que se ven como uno: abre el popover y cierra sesión; colapsada queda solo el avatar y la salida va en el popover. La isla del celular es un botón de ancho completo con flecha; su popover queda pegado debajo. El popover (fondo `blue-500`, sin cabecera) tiene la sección "Cuenta" con "Mi perfil" solo para el estudiante, un separador y "Cerrar sesión". |
+| `AppHeader` | 64 px. Escritorio: fondo blanco con borde, colegio en verde / sección en Jost. Celular: fondo azul, botón de menú y título. A la derecha, un `role="toolbar"` reservado para acciones rápidas (la campana de HU-50F). |
+| `PageHeader` | Banda gris con el título de cada página, debajo de la cabecera (no es parte de ella): franja azul arriba, "Volver a…" opcional, h1 en Jost, línea de metadatos y acciones. |
 
 La marca sale de la sesión: con colegio se muestra su nombre (con un ícono genérico hasta que exista su logo) y el superadmin ve la de la Alcaldía.
 
-El menú de cada rol sale de `nav-items.ts`; el nombre de la sección en la cabecera también.
+El menú de cada rol sale de `nav-items.ts`; el nombre de la sección en la cabecera también. El admin del colegio ve Estudiantes; el estudiante no tiene menú (su "Mi perfil" va en el popover de la cuenta). El menú del celular mide 324 px (máximo 90 %) y deja detrás un velo azul al 55 %.
 
 Chrome no recorta bien el desenfoque de la cabecera si hay un recorte redondeado dentro de otro. Si metes `AppShell` en un marco redondeado dentro de una `Card`, ponle `overflow-visible` a la `Card`.
 
