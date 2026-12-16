@@ -1,22 +1,34 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import type { CreateStudentRequest } from '@nexoedu/shared';
+import type { CreateStudentRequest, StudentStatus } from '@nexoedu/shared';
 import { Prisma } from '../../generated/tenant/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { PublicIdentityWriter } from './public-identity.writer';
-import type { StudentSummary } from './students.types';
+import type { UpdatedAtRange } from './students-list.rules';
 
-/** Campos que salen de la base; nada más (datos de menores). */
-const SUMMARY_SELECT = {
+/**
+ * Campos de la lista. Sin correo, teléfono ni nacimiento (datos de menores).
+ * `userId` no se publica: solo sirve para saber si la cuenta falta por activar.
+ */
+const LIST_SELECT = {
+  id: true,
+  userId: true,
+  documentTypeCode: true,
+  documentNumber: true,
+  firstNames: true,
+  lastNames: true,
+  gradeCode: true,
+  groupName: true,
+  status: true,
+  dataUpdatedAt: true,
+} as const;
+
+const DETAIL_SELECT = {
   id: true,
   firstNames: true,
   lastNames: true,
   gradeCode: true,
   status: true,
-} as const;
-
-const DETAIL_SELECT = {
-  ...SUMMARY_SELECT,
   documentTypeCode: true,
   documentNumber: true,
   birthDate: true,
@@ -33,6 +45,34 @@ const DETAIL_SELECT = {
 } as const;
 
 export type StudentDetailRow = Prisma.StudentGetPayload<{ select: typeof DETAIL_SELECT }>;
+export type StudentListRow = Prisma.StudentGetPayload<{ select: typeof LIST_SELECT }>;
+
+/** Filtros de la lista, ya traducidos por el servicio. */
+export interface StudentListFilter {
+  search?: string;
+  grade?: string;
+  statuses: StudentStatus[];
+  updatedAt?: UpdatedAtRange;
+}
+
+/** Convierte los filtros en el `where` de Prisma; todos se combinan con AND. */
+function toListWhere(filter: StudentListFilter): Prisma.StudentWhereInput {
+  const conditions: Prisma.StudentWhereInput[] = [{ status: { in: filter.statuses } }];
+  if (filter.grade) conditions.push({ gradeCode: filter.grade });
+  if (filter.search) {
+    // Sin pg_trgm ni unaccent: "Jose" no encuentra "José" (deuda anotada en DEBT.md).
+    const contains = { contains: filter.search, mode: 'insensitive' } as const;
+    conditions.push({
+      OR: [{ firstNames: contains }, { lastNames: contains }, { documentNumber: contains }],
+    });
+  }
+  if (filter.updatedAt) {
+    const { gte, lt, includeNull } = filter.updatedAt;
+    const range: Prisma.StudentWhereInput = { dataUpdatedAt: { gte, lt } };
+    conditions.push(includeNull ? { OR: [range, { dataUpdatedAt: null }] } : range);
+  }
+  return { AND: conditions };
+}
 
 function duplicateField(error: unknown): 'documentNumber' | 'email' | undefined {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return;
@@ -97,20 +137,33 @@ export class StudentsRepository {
   }
 
   /**
-   * Una página de estudiantes, ordenada por apellidos y nombres.
+   * Una página de estudiantes filtrada: activos primero, egresados al final y
+   * dentro de cada grupo por apellidos y nombres.
+   * @param filter filtros ya validados.
    * @param skip cuántos saltar.
    * @param take cuántos traer.
    */
-  async findPage(skip: number, take: number): Promise<{ items: StudentSummary[]; total: number }> {
+  async findPage(
+    filter: StudentListFilter,
+    skip: number,
+    take: number,
+  ): Promise<{ items: StudentListRow[]; total: number }> {
     const db = this.tenants.forCurrentTenant();
+    const where = toListWhere(filter);
     const [items, total] = await Promise.all([
       db.student.findMany({
-        select: SUMMARY_SELECT,
-        orderBy: [{ lastNames: 'asc' }, { firstNames: 'asc' }, { id: 'asc' }],
+        where,
+        select: LIST_SELECT,
+        // Ojo: ordenar por status no es alfabético. Postgres ordena un enum en el
+        // orden en que se declaró (ACTIVE, ALUMNI, INACTIVE), y eso deja a los
+        // egresados después de los activos en una sola consulta. Si alguien cambia
+        // el orden del enum en el schema, se rompe este orden. El id desempata
+        // para que la paginación sea estable.
+        orderBy: [{ status: 'asc' }, { lastNames: 'asc' }, { firstNames: 'asc' }, { id: 'asc' }],
         skip,
         take,
       }),
-      db.student.count(),
+      db.student.count({ where }),
     ]);
     return { items, total };
   }
@@ -133,10 +186,10 @@ export class StudentsRepository {
   }
 
   /** Busca un estudiante por id dentro del colegio actual; null si no está ahí. */
-  findById(id: string): Promise<StudentSummary | null> {
+  findById(id: string): Promise<StudentDetailRow | null> {
     return this.tenants.forCurrentTenant().student.findUnique({
       where: { id },
-      select: SUMMARY_SELECT,
+      select: DETAIL_SELECT,
     });
   }
 }

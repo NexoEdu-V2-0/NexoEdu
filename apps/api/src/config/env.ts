@@ -342,6 +342,38 @@ export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig
   };
 }
 
+/** Configuración de las alertas de seguridad (HU-74). */
+export interface AlertsConfig {
+  /** Correo del equipo que recibe las alertas. Sin él, las alertas quedan apagadas. */
+  emailTo: string | undefined;
+  /** Ventana deslizante, en minutos, en la que se cuentan los eventos. */
+  windowMinutes: number;
+  /** Logins fallidos dentro de la ventana que disparan la alerta. */
+  failedLoginThreshold: number;
+  /** Accesos denegados entre colegios dentro de la ventana que disparan la alerta. */
+  crossTenantThreshold: number;
+  /** Errores 5xx dentro de la ventana que disparan la alerta. */
+  serverErrorThreshold: number;
+  /** Correos que agotaron sus reintentos dentro de la ventana que disparan la alerta. */
+  mailFailedThreshold: number;
+}
+
+/**
+ * Lee las variables ALERT_*. Todas son opcionales: sin `ALERT_EMAIL_TO` las alertas
+ * quedan apagadas y los umbrales usan su valor por defecto.
+ * @throws Error si un umbral o la ventana no es un entero mayor o igual a 1.
+ */
+export function loadAlertsConfig(env: NodeJS.ProcessEnv = process.env): AlertsConfig {
+  return {
+    emailTo: env.ALERT_EMAIL_TO?.replace(/\s+/g, '').toLowerCase() || undefined,
+    windowMinutes: readInteger(env, 'ALERT_WINDOW_MINUTES', 10, 1),
+    failedLoginThreshold: readInteger(env, 'ALERT_FAILED_LOGIN_THRESHOLD', 20, 1),
+    crossTenantThreshold: readInteger(env, 'ALERT_CROSS_TENANT_THRESHOLD', 5, 1),
+    serverErrorThreshold: readInteger(env, 'ALERT_SERVER_ERROR_THRESHOLD', 10, 1),
+    mailFailedThreshold: readInteger(env, 'ALERT_MAIL_FAILED_THRESHOLD', 3, 1),
+  };
+}
+
 /** Lee la URL opcional de Redis. Una cadena vacía deja deshabilitadas las colas. */
 export function loadRedisUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
   return env.REDIS_URL?.trim() || undefined;

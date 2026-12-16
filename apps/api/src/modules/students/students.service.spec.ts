@@ -7,24 +7,51 @@ import type { StudentInvitationsService } from './student-invitations.service';
 import type { StudentsRepository } from './students.repository';
 import { StudentsService } from './students.service';
 
-const student = {
+const listRow = {
+  id: 's-1',
+  userId: 'u-1',
+  documentTypeCode: 'TI',
+  documentNumber: 'PRUEBA123',
+  firstNames: 'Ana',
+  lastNames: 'Pérez',
+  gradeCode: '9',
+  groupName: null,
+  status: 'ACTIVE' as const,
+  dataUpdatedAt: null,
+};
+
+const detailRow = {
   id: 's-1',
   firstNames: 'Ana',
   lastNames: 'Pérez',
   gradeCode: '9',
   status: 'ACTIVE' as const,
+  documentTypeCode: 'TI',
+  documentNumber: 'PRUEBA123',
+  birthDate: new Date('2010-05-10'),
+  genderCode: 'F',
+  email: 'ana@example.test',
+  phone: null,
+  address: null,
+  localityId: 1,
+  neighborhoodId: 1,
+  groupName: null,
+  readyToGraduate: false,
+  graduatedAt: null,
+  dataUpdatedAt: null,
 };
 
 function setup() {
   const repository = {
-    findPage: vi.fn().mockResolvedValue({ items: [student], total: 41 }),
-    findById: vi.fn().mockResolvedValue(student),
+    findPage: vi.fn().mockResolvedValue({ items: [listRow], total: 41 }),
+    findById: vi.fn().mockResolvedValue(detailRow),
     create: vi.fn<StudentsRepository['create']>(),
   };
   const catalogs = { assertValid: vi.fn().mockResolvedValue(undefined) };
   const identities = {
     isDocumentTaken: vi.fn().mockResolvedValue(false),
     isEmailTaken: vi.fn().mockResolvedValue(false),
+    findPendingActivation: vi.fn().mockResolvedValue(new Set(['u-1'])),
   };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const invitations = { sendAfterCreation: vi.fn().mockResolvedValue(undefined) };
@@ -39,22 +66,80 @@ function setup() {
 }
 
 describe('StudentsService', () => {
-  it('convierte página y tamaño en skip y take', async () => {
+  it('convierte página y tamaño en skip y take, y sin filtros trae activos y egresados', async () => {
     const { service, repository } = setup();
-    const result = await service.list(3, 20);
-    expect(repository.findPage).toHaveBeenCalledWith(40, 20);
-    expect(result).toEqual({ items: [student], total: 41, page: 3, pageSize: 20 });
+    const result = await service.list({ page: 3, pageSize: 20 });
+    expect(repository.findPage).toHaveBeenCalledWith(
+      { search: undefined, grade: undefined, statuses: ['ACTIVE', 'ALUMNI'], updatedAt: undefined },
+      40,
+      20,
+    );
+    expect(result).toMatchObject({ total: 41, page: 3, pageSize: 20 });
   });
 
-  it('devuelve el estudiante si está en el colegio', async () => {
-    const { service } = setup();
-    await expect(service.findOne('s-1')).resolves.toEqual(student);
+  it('arma cada fila con semáforo y activación pendiente, sin publicar el userId', async () => {
+    const { service, identities } = setup();
+    const { items } = await service.list({ page: 1, pageSize: 20 });
+    expect(identities.findPendingActivation).toHaveBeenCalledWith(['u-1']);
+    expect(items).toEqual([
+      {
+        id: 's-1',
+        documentTypeCode: 'TI',
+        documentNumber: 'PRUEBA123',
+        firstNames: 'Ana',
+        lastNames: 'Pérez',
+        gradeCode: '9',
+        groupName: null,
+        status: 'ACTIVE',
+        dataUpdatedAt: null,
+        freshness: 'RED',
+        pendingActivation: true,
+      },
+    ]);
   });
 
-  it('responde 404 (no 403) si el estudiante no está en el colegio', async () => {
+  it('pasa los filtros al repositorio; una búsqueda vacía no filtra', async () => {
     const { service, repository } = setup();
+    await service.list({
+      page: 1,
+      pageSize: 20,
+      search: '',
+      grade: '11',
+      status: 'INACTIVE',
+      freshness: 'RED',
+    });
+    expect(repository.findPage).toHaveBeenCalledWith(
+      {
+        search: undefined,
+        grade: '11',
+        statuses: ['INACTIVE'],
+        updatedAt: expect.objectContaining({ includeNull: true }),
+      },
+      0,
+      20,
+    );
+  });
+
+  it('devuelve el detalle y lo deja en la auditoría solo con el id', async () => {
+    const { service, audit } = setup();
+    await expect(service.findOne('s-1')).resolves.toMatchObject({
+      id: 's-1',
+      birthDate: '2010-05-10',
+      email: 'ana@example.test',
+      freshness: 'RED',
+    });
+    expect(audit.log).toHaveBeenCalledWith({
+      action: 'STUDENT_VIEWED',
+      entityType: 'student',
+      entityId: 's-1',
+    });
+  });
+
+  it('responde 404 (no 403) si el estudiante no está en el colegio y no audita', async () => {
+    const { service, repository, audit } = setup();
     repository.findById.mockResolvedValue(null);
     await expect(service.findOne('s-otro')).rejects.toMatchObject({ status: 404 });
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });
 
@@ -150,7 +235,7 @@ describe('StudentsService.create', () => {
     repository.create.mockResolvedValue({
       student: {
         ...input,
-        id: student.id,
+        id: detailRow.id,
         status: 'ACTIVE',
         birthDate: new Date(input.birthDate),
         phone: null,
@@ -164,7 +249,7 @@ describe('StudentsService.create', () => {
     });
 
     await expect(service.create(input)).resolves.toMatchObject({
-      id: student.id,
+      id: detailRow.id,
       birthDate: input.birthDate,
       dataUpdatedAt: now.toISOString(),
       freshness: 'GREEN',
@@ -174,7 +259,7 @@ describe('StudentsService.create', () => {
     expect(audit.log).toHaveBeenCalledWith({
       action: 'STUDENT_CREATED',
       entityType: 'student',
-      entityId: student.id,
+      entityId: detailRow.id,
     });
     expect(invitations.sendAfterCreation).toHaveBeenCalledWith('user-1');
     expect(repository.create).toHaveBeenCalledBefore(audit.log);

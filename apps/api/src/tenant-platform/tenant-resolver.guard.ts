@@ -11,6 +11,7 @@ import { ErrorCode, Role, type ApiErrorBody } from '@nexoedu/shared';
 import { RequestContext, type RequestContextData } from '../common/context/request-context';
 import { TENANT_SCOPED_KEY } from '../common/decorators/tenant-scoped.decorator';
 import { AuditService } from '../core/audit/audit.service';
+import { AlertService } from '../infrastructure/alerts/alert.service';
 import { TenantContextService } from './tenant-context.service';
 
 /** Resuelve el contexto de colegio en las rutas marcadas con `@TenantScoped()`. */
@@ -22,6 +23,7 @@ export class TenantGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly tenants: TenantContextService,
     private readonly audit: AuditService,
+    private readonly alerts: AlertService,
   ) {}
 
   /** Deja pasar rutas sin alcance de colegio y lanza 403 si no puede resolver una ruta acotada. */
@@ -55,6 +57,7 @@ export class TenantGuard implements CanActivate {
       } catch {
         this.logger.warn(`Falló la auditoría de acceso denegado (${context.correlationId}).`);
       }
+      await this.alerts.recordSecurityEvent('CROSS_TENANT_DENIED');
     }
 
     const body: ApiErrorBody = {

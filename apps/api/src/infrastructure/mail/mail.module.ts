@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { loadMailConfig } from '../../config/env';
 import { AuditService } from '../../core/audit/audit.service';
+import { AlertService } from '../alerts/alert.service';
 import { QueueModule } from '../queue/queue.module';
 import { QueueService } from '../queue/queue.service';
 import { BrevoMailAdapter } from './adapters/brevo-mail.adapter';
@@ -36,11 +37,15 @@ function createAdapter(config = loadMailConfig()): MailAdapter {
   providers: [
     {
       provide: MailService,
-      useFactory: (queues: QueueService, audit: AuditService): MailService => {
+      useFactory: (
+        queues: QueueService,
+        audit: AuditService,
+        alerts: AlertService,
+      ): MailService => {
         const config = loadMailConfig();
-        return new MailService(queues, createAdapter(config), audit, config.dailyLimit);
+        return new MailService(queues, createAdapter(config), audit, config.dailyLimit, alerts);
       },
-      inject: [QueueService, AuditService],
+      inject: [QueueService, AuditService, AlertService],
     },
   ],
   exports: [MailService],
