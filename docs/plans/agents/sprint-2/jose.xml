@@ -31,7 +31,7 @@
       <depends-on>Contrato de T2.8 (Daniel, lunes 21) y su back (sábado 26 en la mañana); antes, datos simulados con TODO(T2.8).</depends-on>
       <steps>
         <step>/admin/students: búsqueda (300 ms), filtros grado, estado y semáforo, paginación del servidor, FreshnessChip, sección Egresados al final.</step>
-        <step>Acciones por fila: Ver, Editar, Reenviar invitación (si no ha activado). Registrar en nav-items.ts.</step>
+        <step>Acciones por fila: Ver, Editar, Reenviar invitación (solo si pendingActivation es true). Sin filtro de estado la API no trae inactivos; para verlos se filtra por estado Inactivo. La búsqueda no ignora tildes. Registrar en nav-items.ts.</step>
         <step>Cuando entre FreshnessLight en @nexoedu/shared (HU-33, Habith, lunes 21): FreshnessChip lo importa de shared y se borra apps/web/src/types/freshness.ts (tiene el TODO(T2.11) que lo pide).</step>
       </steps>
       <acceptance source="Jira HU-28">Búsqueda y filtros en el servidor; egresados agrupados al final.</acceptance>
