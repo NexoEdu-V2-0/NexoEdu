@@ -125,7 +125,7 @@ apps/web/
     ├── pages/admin/DashboardPage.tsx [S4 · HU-54]
     ├── pages/student/ProfilePage.tsx [S2 · HU-30]
     ├── pages/student/CampaignsPage.tsx [S3 · HU-44]
-    ├── pages/ConsentPage.tsx         [S2 · HU-31]
+    ├── pages/student/ConsentPage.tsx [S2 · HU-31F] (ruta /consent)
     ├── pages/DesignSystemPage.tsx    # vitrina de componentes, ruta /design-system [S0 · HU-58]
     ├── components/ui/                # componentes base (shadcn/ui adaptados) [S0]
     ├── components/layout/            # nav-items [S1 · HU-59]; AppShell, AppSidebar, MobileSidebar, AppHeader, SidebarContent [S2 · HU-78]; campana [S3]
@@ -403,7 +403,7 @@ export const RequestContext = {
 { "statusCode": 409, "code": "STUDENT_DOCUMENT_TAKEN", "message": "Ya existe un estudiante con ese documento.", "correlationId": "…", "details": [{ "field": "documentNumber", "message": "…" }] }
 ```
 
-`code` es un valor de `ErrorCode` en `@nexoedu/shared/errors.ts`. Códigos base [S0]: `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`. Cada historia agrega los suyos en el mismo PR (ej. `INVALID_CREDENTIALS`, `TENANT_NOT_ACTIVE`, `STUDENT_DOCUMENT_TAKEN`, `CONSENT_REQUIRED`, `IMPORT_FILE_TOO_LARGE`, `CAMPAIGN_NOT_ELIGIBLE`, `CAMPAIGN_LIMIT_REACHED`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`). Prisma `P2002` → 409 `CONFLICT` genérico; `P2025` → 404.
+`code` es un valor de `ErrorCode` en `@nexoedu/shared/errors.ts`. Códigos base [S0]: `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`. Cada historia agrega los suyos en el mismo PR (ej. `INVALID_CREDENTIALS`, `TOKEN_EXPIRED_OR_USED`, `STUDENT_DOCUMENT_TAKEN`, `EMAIL_TAKEN`, `CONSENT_REQUIRED`, `IMPORT_FILE_TOO_LARGE`, `CAMPAIGN_NOT_ELIGIBLE`, `CAMPAIGN_LIMIT_REACHED`, `CAMPAIGN_ALREADY_STARTED`, `SYSTEM_CAMPAIGN_LOCKED`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`). Un colegio inactivo no tiene código propio: el login responde el mensaje genérico de credenciales (§5) y el `TenantGuard` responde 403 `FORBIDDEN`. En los errores por campo (400 `VALIDATION_FAILED` y los 409 de duplicados), `details` es `[{ field, message }]` con el nombre del campo del DTO. Prisma `P2002` → 409 `CONFLICT` genérico; `P2025` → 404.
 - **Estudiante pidiendo datos ajenos** → **404** (no 403): los servicios filtran por dueño.
 - **Swagger**: cada endpoint con `@ApiTags`, `@ApiOperation` y tipos de respuesta. `/docs` protegido con usuario y contraseña (`SWAGGER_USER`/`SWAGGER_PASSWORD`) en pruebas y apagado en producción.
 
@@ -441,7 +441,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S2 · HU-31 | `POST /consents` | ST, T | `ConsentRequest {givenBy, guardian?}` → `ConsentStatus` tras registrar la aceptación. Para un menor, la API exige `givenBy: 'GUARDIAN'` y `guardian: {fullName, documentTypeCode, documentNumber, relationship}`. Para un mayor, exige `givenBy: 'STUDENT'` sin `guardian`. Valida `documentTypeCode` contra el catálogo `document_types` |
 | S2 · HU-31 | `GET /consents/me` | ST, T | → `ConsentStatus {mustConsent, requiresGuardianConsent}`. `mustConsent` indica que falta aceptar la versión vigente; `requiresGuardianConsent` indica que el estudiante es menor de 18 años según la fecha de Bogotá |
 | S2 · HU-36 | `GET /imports/template?format=xlsx|csv` | IA, T | → archivo |
-| S2 · HU-37 | `POST /imports` (multipart `file`) | IA, T | → `ImportBatchDetail` (VALID o INVALID con `errors`). 400 `IMPORT_INVALID_TEMPLATE` si los encabezados difieren de `IMPORT_COLUMNS`, 400 `IMPORT_TOO_MANY_ROWS` si pasa de `IMPORT_MAX_ROWS`, 413 `IMPORT_FILE_TOO_LARGE` si pasa de `IMPORT_MAX_FILE_MB`, 400 `FILE_TYPE_NOT_ALLOWED` si no es .xlsx/.csv por extensión y firma del archivo. **Desde S3 · HU-39** responde 202 con el lote en `VALIDATING` y la validación corre en la cola `imports` (sin Redis se procesa en línea, igual que en S2) |
+| S2 · HU-37 | `POST /imports` (multipart `file`) | IA, T | → 201 `ImportBatchDetail` (VALID o INVALID con `errors`). Un archivo con filas inválidas **no** es un error HTTP: responde 201 con el lote `INVALID`. 400 `IMPORT_INVALID_TEMPLATE` si los encabezados difieren de `IMPORT_COLUMNS`, 400 `IMPORT_TOO_MANY_ROWS` si pasa de `IMPORT_MAX_ROWS`, 413 `IMPORT_FILE_TOO_LARGE` si pasa de `IMPORT_MAX_FILE_MB`, 400 `FILE_TYPE_NOT_ALLOWED` si no es .xlsx/.csv por extensión y firma del archivo. **Desde S3 · HU-39** responde 202 con el lote en `VALIDATING` y la validación corre en la cola `imports` (sin Redis se procesa en línea, igual que en S2) |
 | S2 · HU-37 | `GET /imports` con `PageQuery` | IA, T | → `PageResult<ImportBatchSummary>` (más reciente primero) |
 | S2 · HU-37 | `GET /imports/:id` | IA, T | → `ImportBatchDetail` (404 si no es del colegio) |
 | S2 · HU-37 | `GET /imports/:id/errors.csv` | IA, T | → CSV con encabezados `IMPORT_ERRORS_CSV_HEADERS`, celdas escapadas con `csvEscape` |
@@ -521,7 +521,10 @@ Cuando una HU arranca sobre lo que dejó otra persona, el punto de entrega es **
 
 - `lib/api/client.ts` [S1 · HU-60]: `apiFetch<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T>`. Antepone `/api`, agrega `Authorization: Bearer` desde la sesión, manda `credentials: 'same-origin'`; ante 401 intenta **una** vez `POST /api/auth/refresh` y repite; si falla, limpia la sesión y redirige a `/login`. Los errores se lanzan como `ApiError { status, code: ErrorCode, message, details, correlationId }`.
 - `lib/api/errors.ts`: `toastApiError(error)` muestra `message` (ya viene en español) con `sonner`.
-- `lib/auth/session.tsx` [S1 · HU-13]: `SessionProvider`, `useSession(): { user: SessionUser | null; status: 'loading' | 'authenticated' | 'anonymous'; login(); logout() }`.
+- `lib/auth/session.tsx` [S1 · HU-13]: `SessionProvider`, `useSession(): { user: SessionUser | null; status: 'loading' | 'authenticated' | 'anonymous'; login(); logout(); startSession(response: LoginResponse) }`. `startSession` [S2 · HU-14F] ya existe dentro del provider y se expone para las pantallas que reciben una sesión sin pasar por el login: la activación (`POST /auth/activate` devuelve `LoginResponse`) y el consentimiento (después de `POST /consents` se llama `renewSession()` y su respuesta va a `startSession`, para que `user.mustConsent` quede al día).
+- Archivos: para **subir** se usa `apiFetch(path, { method: 'POST' | 'PUT', body: formData })` sin `json` ni `Content-Type` (lo pone el navegador). Para **descargar** (plantilla, `errors.csv`, CSV de seguimiento e indicadores) se usa `apiDownload(path): Promise<void>` [S2 · HU-40] en `lib/api/client.ts`: pide con el token y la misma renovación ante 401 que `apiFetch`, convierte la respuesta en `Blob` y dispara la descarga con el nombre de `Content-Disposition`. Un `<a href="/api/...">` no sirve porque esas rutas piden el access token en la cabecera.
+- Consentimiento [S2 · HU-31F]: `RequireAuth` manda a `/consent` a todo estudiante con `user.mustConsent`, y si una petición responde 403 `CONSENT_REQUIRED` (por ejemplo, el colegio publicó otra política con la app abierta) el front también navega a `/consent`.
+- Guía corta de estas decisiones, con su motivo, para el front: [`guia-frontend.md`](guia-frontend.md).
 - Datos con **TanStack Query**. Llaves: `['tenants', params]`, `['tenant', id]`, `['students', params]`, `['student', id]`, `['me']`, `['catalogs']`, `['imports']`, `['campaigns', params]`, `['notifications']`, `['indicators', scope, params]`.
 - Formularios: `react-hook-form` + `zod`; los mensajes de error en español.
 - Estilos: Tailwind v4 (`@tailwindcss/vite`) con tokens en `src/index.css` (`@theme`), componentes base de shadcn/ui en `components/ui/`. **Nunca** `dangerouslySetInnerHTML` ni `innerHTML`.

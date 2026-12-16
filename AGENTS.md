@@ -30,6 +30,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 |---|---|
 | [`docs/plans/contratos.md`](docs/plans/contratos.md) | **Fuente única de verdad**: carpetas, tablas, enums, endpoints, tipos compartidos, errores, variables de entorno, scripts, ADR reservados. Si algo no está ahí, **no lo inventes: pregunta.** |
 | `docs/plans/sprint-N.md` | Tareas del sprint (T<sprint>.<n>), dependencias, día a día, **orden de merge** y criterio de salida. |
+| [`docs/plans/guia-frontend.md`](docs/plans/guia-frontend.md) | Si tocas `apps/web`: cómo conecta cada pantalla con la API y por qué (resumen de `contratos.md` para el front). |
 | [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
 | [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
 | [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0009 y 0011 a 0015). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |

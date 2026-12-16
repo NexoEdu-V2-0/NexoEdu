@@ -4,7 +4,7 @@
   Las define Habith (Scrum Master). No son sugerencias: un PR que no las cumpla se devuelve.
   Úsalo SIEMPRE junto con el archivo de tu sprint: docs/plans/agents/sprint-N/<persona>.xml
 -->
-<project-rules version="1.0" updated="2026-12-10">
+<project-rules version="1.0" updated="2026-12-16">
 
   <identity>
     <product>NexoEdu v2.0: plataforma multi-colegio para que la Alcaldía de Barranquilla mantenga actualizados los datos de estudiantes y egresados mediante campañas, con indicadores distritales.</product>
@@ -19,6 +19,7 @@
     <file path="docs/context/ARCHITECTURE.md">Arquitectura resumida.</file>
     <file path="docs/decisions/">ADR vigentes (0001 a 0009 y 0011 a 0015; 0010 está reservado para S4). Un ADR aceptado manda sobre tu opinión.</file>
     <file path="CONTRIBUTING.md">Ramas, commits, PR, definición de terminado.</file>
+    <file path="docs/plans/guia-frontend.md">Si tocas apps/web: cómo conecta cada pantalla con la API (sesión, errores, paginación, consentimiento, carga masiva, campañas) y el motivo de cada decisión. Si choca con contratos.md, manda contratos.md.</file>
     <file path="docs/decisions/0011-frontend-react-vite-spa.md">Si tocas apps/web: es una SPA de React + Vite, NO Next.js. No hay server components, App Router, next.config.ts ni proxy.ts. Las rutas van en src/router.tsx y el proxy /api lo hacen vite.config.ts, vercel.json y nginx.</file>
   </read-before-coding>
 
@@ -81,11 +82,11 @@ const taken = await this.identity.findTakenDocuments(numbers);]]></good>
   </api-rules>
 
   <web-rules>
-    <rule>El navegador llama a la API SOLO con apiFetch (lib/api/client.ts) en rutas /api/...; nunca fetch directo ni la URL de Render.</rule>
+    <rule>El navegador llama a la API SOLO con apiFetch (lib/api/client.ts) en rutas /api/...; nunca fetch directo ni la URL de Render. Las descargas de archivos usan apiDownload del mismo archivo, porque un enlace directo no lleva el token.</rule>
     <rule>Datos con TanStack Query desde features/&lt;dominio&gt;/api.ts. Formularios con react-hook-form + zod tipado con el tipo de @nexoedu/shared.</rule>
     <rule>Solo componentes de src/components/ui y tokens de src/index.css. No crees botones, inputs ni colores propios.</rule>
     <rule>Prohibido dangerouslySetInnerHTML e innerHTML. El texto de usuarios se muestra como texto.</rule>
-    <rule>Cada pantalla nueva se registra en components/layout/nav-items.ts y funciona en 360 px de ancho.</rule>
+    <rule>Cada pantalla nueva se registra en src/router.tsx (y en components/layout/nav-items.ts si va en el menú) y funciona en 360 px de ancho.</rule>
     <rule>Estados de carga (Skeleton), vacío (EmptyState) y error (toastApiError) en toda pantalla con datos.</rule>
   </web-rules>
 
@@ -127,7 +128,7 @@ const taken = await this.identity.findTakenDocuments(numbers);]]></good>
   <do-not-touch-ever>
     <item>.github/rulesets/, .github/CODEOWNERS, la configuración de ramas protegidas.</item>
     <item>Migraciones ya mergeadas.</item>
-    <item>Archivos de otra tarea en curso (mira el sprint-N.md) salvo agregar tu línea en app.module.ts, nav-items.ts, index.ts de shared o contratos.md.</item>
+    <item>Archivos de otra tarea en curso (mira el sprint-N.md) salvo agregar tu línea en app.module.ts, src/router.tsx, nav-items.ts, index.ts de shared o contratos.md.</item>
     <item>docs/decisions/ de ADR aceptados (un cambio de decisión es un ADR nuevo).</item>
     <item>Versiones de dependencias existentes, salvo que la tarea lo pida.</item>
   </do-not-touch-ever>

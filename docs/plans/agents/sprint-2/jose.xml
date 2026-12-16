@@ -3,6 +3,7 @@
 <assignment sprint="2" name="Estudiantes + carga masiva" person="José" role="Frontend" start="2026-12-21" end="2026-12-27">
   <read-first>
     <file>docs/plans/agents/_common.xml</file>
+    <file>docs/plans/guia-frontend.md (cómo conecta cada pantalla con la API y por qué: sesión, errores, paginación, consentimiento, carga masiva, campañas)</file>
     <file>docs/plans/sprint-2.md (T2.19, T2.7F, T2.8F, T2.9F, T2.15)</file>
     <file>docs/plans/contratos.md (§6.2 filas S2, §8)</file>
     <file>packages/shared/src/students.ts, imports.ts, freshness.ts</file>
@@ -47,6 +48,7 @@
       <depends-on>T2.13 (Jorge, sábado 26) y T2.14 (Oscar, domingo 27); antes, datos simulados con ImportBatchSummary.</depends-on>
       <steps>
         <step>/admin/imports con pasos 1 Descarga la plantilla · 2 Sube tu archivo · 3 Revisa · 4 Confirma.</step>
+        <step>Descargas (plantilla y errors.csv) con apiDownload, que se crea en lib/api/client.ts en esta tarea (contratos.md §8); subida con FormData en el campo file. Un lote INVALID llega con 201, no como error: se mira status (guia-frontend.md §6).</step>
         <step>Zona para soltar archivo (valida tamaño y extensión en el navegador), tabla de errores (fila, columna, mensaje), "Descargar errores" (errors.csv), "Confirmar importación" solo si VALID con Dialog de confirmación que muestra una advertencia fija (ADR 0014): la carga sobrescribe los datos de los estudiantes que ya existen, incluso los que ellos actualizaron en campañas, aviso de invitaciones pendientes, historial de cargas.</step>
       </steps>
       <acceptance source="Jira HU-40">Todo el flujo en una pantalla; historial visible.</acceptance>
@@ -54,7 +56,7 @@
     <task order="5" id="T2.5F" reassigned-from="Oscar" reassigned-on="2026-12-14" story="HU-14F" jira="NEXOEDU-350" points="2" branch="feat/350-activation-page" pr-title="feat(web): add account activation page [NEXOEDU-350]" due="2026-12-23">
       <depends-on>Contrato de T2.5 (Daniel, lunes 21) y su back (martes 22); antes, datos simulados con TODO(T2.5).</depends-on>
       <steps>
-        <step>src/pages/public/ActivatePage.tsx (ruta /activate/:token, token con useParams): muestra el correo (GET /api/auth/activation/:token); contraseña dos veces con indicador de fuerza (mínimo 10); al terminar entra a la app; si mustConsent va a /consent.</step>
+        <step>src/pages/public/ActivatePage.tsx (ruta /activate/:token, token con useParams): muestra el correo (GET /api/auth/activation/:token); contraseña dos veces con indicador de fuerza (mínimo 10); al terminar entra a la app pasando el LoginResponse de POST /auth/activate a startSession de useSession (exponerlo en SessionProvider, contratos.md §8); si mustConsent va a /consent.</step>
         <step>Enlace vencido (410): "Este enlace ya no es válido. Pide a tu colegio que te reenvíe la invitación."</step>
       </steps>
       <acceptance source="Jira HU-14">Con un enlace válido define su contraseña y sigue al consentimiento; un enlace vencido o reemplazado muestra el mensaje para pedir otro.</acceptance>
@@ -63,7 +65,7 @@
       <depends-on>Contrato de T2.6 (Daniel, lunes 21) y su back (miércoles 23); antes, datos simulados con TODO(T2.6).</depends-on>
       <steps>
         <step>src/pages/student/ConsentPage.tsx (ruta /consent): política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
-        <step>El layout redirige a /consent a todo estudiante con mustConsent.</step>
+        <step>RequireAuth redirige a /consent a todo estudiante con mustConsent, y el front también navega a /consent si una petición responde 403 CONSENT_REQUIRED. Después de POST /consents, renewSession() y su respuesta a startSession para que mustConsent quede en false (guia-frontend.md §2.3 y §5.6).</step>
         <step>src/pages/admin/ConsentPolicyPage.tsx (ruta /admin/consent-policy, en el menú del admin): muestra la política vigente del colegio (GET /consents/current-policy) y un Textarea para publicar una versión nueva (PUT /consents/policy), con un aviso de que sus estudiantes tendrán que aceptarla otra vez. Texto plano, sin HTML.</step>
       </steps>
       <acceptance source="Jira HU-31">Menor: el acudiente llena nombre completo, tipo y número de documento y parentesco y acepta la política; mayor de 18: acepta solo, sin datos de acudiente; sin consentimiento no puede usar el sistema.</acceptance>
