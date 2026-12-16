@@ -17,11 +17,13 @@ import {
   Post,
 } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { APP_FILTER } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { IsString } from 'class-validator';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { configureApp } from './app.setup';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 import { LoginThrottle, SensitiveThrottle } from './common/throttle/throttle.decorators';
 import { AppThrottleModule } from './common/throttle/throttle.module';
@@ -92,7 +94,10 @@ const recordSecurityEvent = vi.fn().mockResolvedValue(undefined);
 @Module({
   imports: [AppThrottleModule],
   controllers: [TestController],
-  providers: [{ provide: AlertService, useValue: { recordSecurityEvent } }],
+  providers: [
+    { provide: AlertService, useValue: { recordSecurityEvent } },
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+  ],
 })
 class TestAppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
