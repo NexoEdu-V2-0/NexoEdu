@@ -1,11 +1,32 @@
+import { cn } from '@/lib/utils';
+
+/** Propiedades de la franja de marca. */
+export interface BrandStripeProps {
+  /**
+   * Color del primer tercio. `blue` es el normal; `red` se usa en piezas de
+   * error o alerta, donde el azul se cambia por el rojo de estado.
+   */
+  variant?: 'blue' | 'red';
+  /** Grosor en píxeles (6 por defecto). */
+  thickness?: number;
+  /** Clases extra opcionales (por ejemplo, para posicionarla). */
+  className?: string;
+}
+
 /**
- * Franja tricolor institucional de Barranquilla (azul, amarillo, verde).
- * Se usa en la parte superior de layouts y piezas de marca.
+ * Franja tricolor institucional de Barranquilla (azul o rojo, amarillo, verde).
+ * Ocupa el ancho de su contenedor. Se usa arriba de layouts y bandas de título.
  */
-export function BrandStripe() {
+export function BrandStripe({ variant = 'blue', thickness = 6, className }: BrandStripeProps) {
   return (
-    <div className="tricolor-bar" aria-hidden="true">
-      <span className="flex-1 bg-baq-blue-600" />
+    <div
+      className={cn('tricolor-bar', className)}
+      // El grosor es un número libre (2 a 24 px en el diseño), así que va en línea.
+      style={{ height: thickness }}
+      aria-hidden="true"
+      data-variant={variant}
+    >
+      <span className={cn('flex-1', variant === 'red' ? 'bg-status-danger' : 'bg-baq-blue-600')} />
       <span className="flex-1 bg-baq-yellow-400" />
       <span className="flex-1 bg-baq-green-500" />
     </div>
