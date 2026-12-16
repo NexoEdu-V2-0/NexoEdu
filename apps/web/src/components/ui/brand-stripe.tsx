@@ -3,8 +3,9 @@ import { cn } from '@/lib/utils';
 /** Propiedades de la franja de marca. */
 export interface BrandStripeProps {
   /**
-   * Color del primer tercio. `blue` es el normal; `red` se usa en piezas de
-   * error o alerta, donde el azul se cambia por el rojo de estado.
+   * Color del primer tercio. `blue` es el normal; `red` va sobre o junto a
+   * fondos azules (por ejemplo, bajo la cabecera azul del celular), donde el
+   * tercio azul no se distinguiría.
    */
   variant?: 'blue' | 'red';
   /** Grosor en píxeles (6 por defecto). */

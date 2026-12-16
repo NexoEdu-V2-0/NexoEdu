@@ -134,7 +134,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 | `DataTable` / `DataTablePagination` | `data-table.tsx` | Tabla con columnas y filas, y paginación del servidor. Columnas ordenables opcionales (`sortable`, `sort`, `onSortChange`, convención `campo` / `-campo`), `minWidth` para desplazarse de lado en el celular y resumen "Mostrando 1–10 de 118 · Página 1 de 12". |
 | `EmptyState` | `empty-state.tsx` | Estado vacío con ícono y acción opcionales. |
 | `FreshnessChip` | `freshness-chip.tsx` | Vigencia de dato (`GREEN`, `YELLOW`, `RED`) con texto + color. |
-| `BrandStripe` | `brand-stripe.tsx` | Franja tricolor institucional. `variant` `blue` (por defecto) o `red` (piezas de error) y `thickness` en px (6 por defecto). |
+| `BrandStripe` | `brand-stripe.tsx` | Franja tricolor institucional. `variant` `blue` (por defecto) o `red` (junto a fondos azules, donde el tercio azul se perdería; `PageHeader` la usa debajo de 1024 px, bajo la cabecera azul) y `thickness` en px (6 por defecto). |
 | `Toaster` | `sonner.tsx` | Contenedor de Sonner; se monta una vez en `main.tsx` y en pantallas se usa `toast()`. |
 | `InfoCard` | `info-card.tsx` | Card compacta para metadatos: etiqueta + valor, con ícono opcional. |
 | `CampaignCard` | `campaign-card.tsx` | Card de campaña (portada, estado, descripción, pie). Recibe `status` con el enum del contrato (`DRAFT`, `ACTIVE`, `CLOSED`) e `isUpcoming`. |
@@ -180,7 +180,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 | `SidebarContent` | Marca, entidad, menú y cuenta; lo comparten los dos anteriores. Escritorio: marca · entidad · navegación · tarjeta de la cuenta. Celular (`variant="mobile"`): marca · isla de la cuenta · navegación · entidad abajo. |
 | `AccountCard` / `AccountIsland` | `AccountMenu.tsx`. Nombre y correo (sin rol) con avatar de iniciales. La tarjeta del sidebar son dos botones que se ven como uno: abre el popover y cierra sesión; colapsada queda solo el avatar y la salida va en el popover. La isla del celular es un botón de ancho completo con flecha; su popover queda pegado debajo. El popover (fondo `blue-500`, sin cabecera) tiene la sección "Cuenta" con "Mi perfil" solo para el estudiante, un separador y "Cerrar sesión". |
 | `AppHeader` | 64 px. Escritorio: fondo blanco con borde, colegio en verde / sección en Jost. Celular: fondo azul, botón de menú y título. A la derecha, un `role="toolbar"` reservado para acciones rápidas (la campana de HU-50F). |
-| `PageHeader` | Banda gris con el título de cada página, debajo de la cabecera (no es parte de ella): franja azul arriba, "Volver a…" opcional, h1 en Jost, línea de metadatos y acciones. |
+| `PageHeader` | Banda gris con el título de cada página, debajo de la cabecera (no es parte de ella): franja arriba (roja debajo de 1024 px, donde la cabecera es azul; azul en escritorio), "Volver a…" opcional, h1 en Jost, línea de metadatos y acciones. |
 
 La marca sale de la sesión: con colegio se muestra su nombre (con un ícono genérico hasta que exista su logo) y el superadmin ve la de la Alcaldía.
 
