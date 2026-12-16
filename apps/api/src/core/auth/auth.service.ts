@@ -14,6 +14,8 @@ import { UsersRepository } from '../users/users.repository';
 import { invalidCredentials, invalidSession } from './auth-errors';
 import { PasswordHasher } from './password-hasher';
 import { RefreshTokenRepository } from './refresh-token.repository';
+import { SessionStudentRepository } from './session-student.repository';
+import { toDisplayName } from './session.rules';
 import { TokenService } from './token.service';
 
 /** Abre, rota y cierra sesiones a partir de la identidad registrada en Core. */
@@ -27,6 +29,7 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly consents: ConsentsService,
     private readonly alerts: AlertService,
+    private readonly sessionStudents: SessionStudentRepository,
   ) {}
 
   /** Abre una sesión válida o rechaza todas las credenciales inválidas con el mismo 401. */
@@ -117,11 +120,18 @@ export class AuthService {
 
   private async resolveUser(
     account: Awaited<ReturnType<UsersRepository['findById']>>,
-    checkConsent = true,
+    loadStudentData = true,
   ): Promise<SessionUser | null> {
     if (account?.status !== 'ACTIVE') return null;
 
-    const identity = { id: account.id, email: account.email, mustConsent: false };
+    const identity = {
+      id: account.id,
+      email: account.email,
+      mustConsent: false,
+      // Solo el estudiante tiene nombre guardado (en el colegio). El admin y el
+      // superadmin no, porque public.users no guarda nombre: la web muestra el correo.
+      displayName: null as string | null,
+    };
     if (account.isSuperAdmin) {
       return { ...identity, role: Role.SUPER_ADMIN, tenantId: null, tenantName: null };
     }
@@ -133,10 +143,15 @@ export class AuthService {
       schemaName: membership.tenant.schemaName,
       accessMode: 'NORMAL',
     } as const;
-    if (checkConsent && membership.role === Role.STUDENT) {
-      identity.mustConsent = await runWithRequestContext({ ...RequestContext.get(), tenant }, () =>
-        this.consents.mustConsent(account.id),
-      );
+    // El cierre de sesión solo necesita el colegio: no lee consentimiento ni nombre.
+    if (loadStudentData && membership.role === Role.STUDENT) {
+      // Los datos del estudiante viven en el schema de su colegio: se leen con el
+      // colegio de su membresía, nunca con uno que mande el cliente.
+      await runWithRequestContext({ ...RequestContext.get(), tenant }, async () => {
+        identity.mustConsent = await this.consents.mustConsent(account.id);
+        const names = await this.sessionStudents.findNames(account.id);
+        identity.displayName = names ? toDisplayName(names.firstNames, names.lastNames) : null;
+      });
     }
     return {
       ...identity,

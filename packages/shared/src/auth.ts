@@ -32,8 +32,8 @@ export interface SessionUser {
   mustConsent: boolean;
   /**
    * Nombre para mostrar en la tarjeta de la cuenta (por ejemplo, "Valentina Rojas").
-   * Pendiente back (HU-30F): mientras no llegue, la web muestra el correo.
-   * `null` cuando la persona no tiene nombre guardado.
+   * Para el estudiante: primer nombre y primer apellido. `null` para el admin y el
+   * superadmin, que no tienen nombre guardado: ahí la web muestra el correo.
    */
   displayName?: string | null;
 }

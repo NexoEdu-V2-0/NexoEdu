@@ -97,11 +97,7 @@
       <handoff>Avisar a José (pantalla HU-29F).</handoff>
     </task>
   </tasks>
-  <pending-back requested-by="José" requested-on="2026-12-16" for="HU-30F (tarjeta de la cuenta del diseño)" owner="Daniel, por confirmar con Habith">
-    <step>Llenar SessionUser.displayName (opcional, ya en packages/shared/src/auth.ts y en la fila de GET /me de contratos.md §6.2) en login, refresh, activate y GET /me.</step>
-    <step>Estudiante: primer nombre y primer apellido de tenant.students, con el student_id de public.student_profiles y el cliente de TenantPrismaFactory. Sin join entre schemas. Exportarlo desde el módulo students para que AuthService lo use sin importar su repositorio.</step>
-    <step>Admin y superadmin: null por ahora; mostrar su nombre pide full_name en public.users (migración Core), y queda para cuando Habith lo priorice.</step>
-    <step>Pruebas: el estudiante recibe su nombre; el admin recibe null; un estudiante de otro colegio no cambia el resultado (caso en la suite de aislamiento).</step>
-  </pending-back>
+  <!-- 16 dic: SessionUser.displayName (tarjeta de la cuenta, HU-30F) ya está en develop, hecho por
+       Habith sin HU nueva (core/auth: SessionStudentRepository y toDisplayName). No queda nada para ti. -->
   <do-not-touch>src/infrastructure/mail (Jorge), src/modules/imports (Jorge y Habith), el módulo tenants para HU-24 (Oscar), apps/web (las pantallas de tus HU son de José).</do-not-touch>
 </assignment>

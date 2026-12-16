@@ -108,7 +108,13 @@ beforeAll(async () => {
     .tenants.forSchema(school.schemaName)
     .student.update({
       where: { id },
-      data: { userId: schoolUserId, email: schoolEmail, birthDate: new Date('1995-05-10') },
+      data: {
+        userId: schoolUserId,
+        email: schoolEmail,
+        birthDate: new Date('1995-05-10'),
+        firstNames: 'Valentina Sofía',
+        lastNames: 'Rojas Pérez',
+      },
     });
   await db.tenantMembership.create({
     data: { userId: schoolUserId, tenantId: schoolId, role: 'STUDENT' },
@@ -130,7 +136,8 @@ describe('Sesión de Core', () => {
     const result = await login(` ${adminEmail.toUpperCase()} `).expect(200);
     expect(result.body).toMatchObject({
       expiresIn: 900,
-      user: { role: 'SUPER_ADMIN', tenantId: null, mustConsent: false },
+      // El superadmin no tiene nombre guardado: la web muestra su correo.
+      user: { role: 'SUPER_ADMIN', tenantId: null, mustConsent: false, displayName: null },
     });
     const { header, value } = cookies(result.headers);
     expect(header).toMatch(/^nx_refresh=[\w-]{43};/);
@@ -192,7 +199,16 @@ describe('Sesión de Core', () => {
       role: 'STUDENT',
       tenantId: schoolId,
       mustConsent: true,
+      displayName: 'Valentina Rojas',
     });
+    // GET /me y la renovación devuelven el mismo nombre.
+    await api()
+      .get('/me')
+      .set('Authorization', `Bearer ${result.body.accessToken}`)
+      .expect(200)
+      .expect(({ body }) => expect(body.displayName).toBe('Valentina Rojas'));
+    const renewed = await refresh(cookies(result.headers).value).expect(200);
+    expect(renewed.body.user.displayName).toBe('Valentina Rojas');
     await db.tenant.update({ where: { id: schoolId }, data: { status: 'INACTIVE' } });
     await login(schoolEmail).expect(401);
     await refresh(cookies(result.headers).value).expect(401);
