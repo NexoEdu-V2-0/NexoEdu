@@ -241,10 +241,11 @@ describe('navItemsByRole', () => {
     }
   });
 
-  it('el admin del colegio ve Estudiantes y Carga masiva; el estudiante no tiene menú', () => {
+  it('el admin del colegio ve Estudiantes, Carga masiva y Política de datos; el estudiante no tiene menú', () => {
     expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
       'Estudiantes',
       'Carga masiva',
+      'Política de datos',
     ]);
     expect(navItemsByRole.STUDENT).toEqual([]);
   });

@@ -1,6 +1,6 @@
 import { Role } from '@nexoedu/shared';
 import { describe, expect, it } from 'vitest';
-import { pathAfterActivation, pathAfterLogin } from './redirect.rules';
+import { mustGoToConsent, pathAfterActivation, pathAfterLogin } from './redirect.rules';
 
 describe('pathAfterLogin', () => {
   it('sin redirectTo lleva al inicio del rol', () => {
@@ -35,5 +35,29 @@ describe('pathAfterActivation', () => {
     expect(pathAfterActivation({ role: Role.INSTITUTION_ADMIN, mustConsent: false })).toBe(
       '/admin/students',
     );
+  });
+});
+
+describe('mustGoToConsent', () => {
+  it('manda al estudiante sin consentimiento a /consent', () => {
+    expect(mustGoToConsent({ role: Role.STUDENT, mustConsent: true }, '/student/profile')).toBe(
+      true,
+    );
+  });
+
+  it('no redirige si ya está en /consent', () => {
+    expect(mustGoToConsent({ role: Role.STUDENT, mustConsent: true }, '/consent')).toBe(false);
+  });
+
+  it('no redirige al estudiante que ya aceptó', () => {
+    expect(mustGoToConsent({ role: Role.STUDENT, mustConsent: false }, '/student/profile')).toBe(
+      false,
+    );
+  });
+
+  it('no aplica a los admins', () => {
+    expect(
+      mustGoToConsent({ role: Role.INSTITUTION_ADMIN, mustConsent: true }, '/admin/students'),
+    ).toBe(false);
   });
 });
