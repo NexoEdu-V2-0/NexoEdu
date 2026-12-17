@@ -1,3 +1,4 @@
+import type { PageQuery, PageResult } from './pagination';
 import type { StudentStatus } from './students';
 
 /** Orígenes de las campañas y sus inscripciones. */
@@ -138,3 +139,59 @@ export type CampaignDetail = CampaignDetails &
         scopeTenantIds: string[];
       }
   );
+
+/**
+ * Filtro del seguimiento de una campaña. Los tres se cuentan sobre los
+ * estudiantes que hoy cumplen los criterios:
+ * - `updated`: ya actualizaron sus datos en la campaña.
+ * - `enrolled`: se inscribieron pero todavía no actualizan.
+ * - `missing`: les falta actualizar (incluye a los inscritos sin actualizar y
+ *   a los que nunca se inscribieron). Es la lista del recordatorio de HU-46.
+ */
+export const FollowUpState = {
+  MISSING: 'missing',
+  ENROLLED: 'enrolled',
+  UPDATED: 'updated',
+} as const;
+
+/** Grupo de estudiantes que se quiere ver en el seguimiento. */
+export type FollowUpState = (typeof FollowUpState)[keyof typeof FollowUpState];
+
+/** Parámetros de `GET /campaigns/:origin/:id/follow-up` (y del `.csv`, sin paginar). */
+export interface CampaignFollowUpQuery extends PageQuery {
+  /** Sin filtro trae a todos los elegibles. */
+  state?: FollowUpState;
+  /** `search` busca por nombres o apellidos. `sort` no aplica: se ordena por colegio y apellidos. */
+}
+
+/** Fila de la tabla de seguimiento: un estudiante elegible y su inscripción. */
+export interface CampaignFollowUpStudent {
+  studentId: string;
+  firstNames: string;
+  lastNames: string;
+  gradeCode: string;
+  groupName: string | null;
+  /** Nombre del colegio. Solo viene en campañas distritales; en las institucionales es `null`. */
+  schoolName: string | null;
+  /** `null` si no se ha inscrito. */
+  enrollmentStatus: EnrollmentStatus | null;
+  /** ISO 8601 en UTC, o `null` sin inscripción. */
+  enrolledAt: string | null;
+  /** Última vez que cambió la inscripción (al actualizar pasa a `UPDATED`). ISO 8601 en UTC. */
+  enrollmentUpdatedAt: string | null;
+}
+
+/** Respuesta de `GET /campaigns/:origin/:id/follow-up`. */
+export interface CampaignFollowUp {
+  /** Estudiantes que hoy cumplen los criterios (en distritales, sumando los colegios del alcance). */
+  eligible: number;
+  /** Inscritos que todavía no actualizan. */
+  enrolled: number;
+  updated: number;
+  /** `eligible - updated`. */
+  missing: number;
+  /** `updated / eligible * 100` con un decimal; 0 si no hay elegibles. */
+  percentUpdated: number;
+  /** Página de estudiantes según `state` y `search`. */
+  students: PageResult<CampaignFollowUpStudent>;
+}
