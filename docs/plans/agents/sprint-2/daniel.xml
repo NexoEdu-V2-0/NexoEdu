@@ -47,7 +47,6 @@
       </steps>
       <tests>Menor sin datos de acudiente → 400; mayor consiente solo; sin consentimiento → 403 CONSENT_REQUIRED en otras rutas; nueva versión exige consentir de nuevo; un estudiante no puede usar PUT /consents/policy; un estudiante no ve el consentimiento de otro y el admin de un colegio no ve ni cambia la política de otro (aislamiento).</tests>
       <acceptance source="Jira HU-31">Los 5 criterios.</acceptance>
-      <pending source="HU-31F, 16 dic">GET /consents/current-policy debe mandar isBaseText (true solo con la versión base-2026-12), que ya está como opcional en CurrentConsentPolicy y en contratos.md §6.2. Lo usa el badge "Texto base sin revisar" de /admin/consent-policy (docs/context/DEBT.md).</pending>
       <handoff>Avisar a José (pantalla HU-31F y pantalla del admin para la política).</handoff>
     </task>
     <task order="4" id="T2.10" status="done" story="HU-30" jira="NEXOEDU-42" points="1" branch="feat/42-me-student-api" pr-title="feat(api): add my student profile endpoint [NEXOEDU-42]" due="2026-12-22">

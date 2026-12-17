@@ -163,4 +163,28 @@ describe('ActivatePage', () => {
     expect(await screen.findByText('El enlace de activación no es válido')).toBeDefined();
     expect(startSession).not.toHaveBeenCalled();
   });
+
+  it('muestra debajo del campo el rechazo de una contraseña común', async () => {
+    mockApi(
+      () => json(200, { email: 'ana@colegio.edu.co', requiresGuardianConsent: false }),
+      () =>
+        json(400, {
+          statusCode: 400,
+          code: 'VALIDATION_FAILED',
+          message: 'Elige una contraseña que no sea de uso común.',
+          correlationId: 'c-2',
+          details: [
+            { field: 'password', message: 'Elige una contraseña que no sea de uso común.' },
+          ],
+        }),
+    );
+    renderPage();
+    await screen.findByLabelText('Correo');
+
+    fillPasswords('1234567890', '1234567890');
+
+    expect(await screen.findByText('Elige una contraseña que no sea de uso común.')).toBeDefined();
+    expect(screen.queryByText('No fue posible activar la cuenta.')).toBeNull();
+    expect(startSession).not.toHaveBeenCalled();
+  });
 });

@@ -44,10 +44,9 @@ export interface CurrentConsentPolicy {
   /**
    * `true` si es el texto base que puso NexoEdu (`base-2026-12`) y el colegio
    * todavía no publica el suyo. La pantalla del admin muestra el badge
-   * "Texto base sin revisar". Opcional: pendiente back (HU-31F); si no llega,
-   * la web no muestra el badge.
+   * "Texto base sin revisar".
    */
-  isBaseText?: boolean;
+  isBaseText: boolean;
 }
 
 /**
