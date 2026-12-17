@@ -110,6 +110,14 @@ La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
 2. *Root Directory*: `apps/web`. *Framework Preset*: Vite (también lo dice `apps/web/vercel.json`). Vercel detecta pnpm solo.
 3. No hace falta ninguna variable. `apps/web/vercel.json` reenvía `/api/*` a la URL de Render y manda el resto de rutas a `index.html`. Si cambia la URL de la API, se cambia ahí con un commit.
 4. *Settings → Environments → Production*: rama `develop`.
+5. *Settings → Build and Deployment → Root Directory*: activar *Skip deployment*. Así Vercel no despliega la web cuando el commit no toca `apps/web`, `packages/shared` ni el lockfile (por ejemplo, un PR solo de la API).
+
+El plan gratis de Vercel permite 100 despliegues al día y cada push a una rama cuenta. Por eso hay dos filtros:
+
+- *Skip deployment* (paso 5) salta los commits que no tocan la web. Esos saltos no gastan cupo. Ojo: un cambio fuera del workspace, como `docs/`, Vercel lo toma como global y despliega igual.
+- En `apps/web/vercel.json`, `git.deploymentEnabled` apaga los despliegues de las ramas `docs/**`, que casi nunca tocan la web. Si una de esas ramas publica tipos en `packages/shared`, el CI ya compila la web en el check *Lint, typecheck, test and build*.
+
+No usamos *Ignored Build Step* (`ignoreCommand`) porque el despliegue cancelado igual cuenta en los 100 diarios. El check *Vercel* no es requerido para mergear, así que un PR sin despliegue no queda bloqueado.
 
 ### 5. Rol de la API con mínimo privilegio (HU-73, ADR 0009)
 
