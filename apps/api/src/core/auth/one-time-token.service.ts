@@ -30,19 +30,34 @@ export class OneTimeTokenService {
    * @param userId dueño del token.
    * @param purpose para qué sirve (ACTIVATION o PASSWORD_RESET).
    * @param ttlMs cuánto dura, en milisegundos.
+   * @param deliver entrega opcional del enlace; si falla, se cierra solo el token emitido.
    * @returns el token en claro; no se puede volver a obtener después.
    */
-  async issue(userId: string, purpose: OneTimeTokenPurpose, ttlMs: number): Promise<string> {
+  async issue(
+    userId: string,
+    purpose: OneTimeTokenPurpose,
+    ttlMs: number,
+    deliver?: (token: string) => Promise<void>,
+  ): Promise<string> {
     // 32 bytes aleatorios en base64url: cabe en una URL sin escapar nada.
     const token = randomBytes(32).toString('base64url');
+    const tokenHash = hashToken(token);
     const replaced = await this.repository.replace(
       userId,
       purpose,
-      hashToken(token),
+      tokenHash,
       new Date(Date.now() + ttlMs),
-      purpose === 'ACTIVATION' ? 'PENDING_ACTIVATION' : undefined,
+      purpose === 'ACTIVATION' ? 'PENDING_ACTIVATION' : 'ACTIVE',
     );
     if (!replaced) throw invalidActivationLink();
+    if (deliver) {
+      try {
+        await deliver(token);
+      } catch (error) {
+        await this.repository.closeByHash(tokenHash);
+        throw error;
+      }
+    }
     return token;
   }
 

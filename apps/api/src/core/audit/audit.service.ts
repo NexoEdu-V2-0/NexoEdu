@@ -20,12 +20,13 @@ export class AuditService {
   /**
    * Guarda una acción en la auditoría.
    * @param entry acción y datos opcionales (entidad, colegio, metadata sin datos sensibles).
+   * @param tx transacción Core si la acción debe guardarse junto con el cambio.
    * @throws el error de la base si no se pudo guardar: preferimos que la
    *   operación falle a que quede sin rastro.
    */
-  async log(entry: AuditEntry): Promise<void> {
+  async log(entry: AuditEntry, tx?: Pick<Prisma.TransactionClient, 'auditLog'>): Promise<void> {
     const context = currentContext();
-    await this.repository.create({
+    const data: Prisma.AuditLogUncheckedCreateInput = {
       action: entry.action,
       entityType: entry.entityType ?? null,
       entityId: entry.entityId ?? null,
@@ -38,7 +39,9 @@ export class AuditService {
       ip: context?.ip || null,
       correlationId: context?.correlationId ?? null,
       metadata: sanitizeAuditMetadata(entry.metadata) as Prisma.InputJsonValue | undefined,
-    });
+    };
+    if (tx) await this.repository.create(data, tx);
+    else await this.repository.create(data);
   }
 
   /**

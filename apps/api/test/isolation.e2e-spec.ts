@@ -381,6 +381,15 @@ describe('Activación de estudiantes', () => {
     const info = await ctx.api().get(`/auth/activation/${token}`).expect(200);
     expect(info.body).toEqual({ email, requiresGuardianConsent: true });
     await ctx.api().post('/auth/activate').send({ token, password: 'corta' }).expect(400);
+    const common = await ctx
+      .api()
+      .post('/auth/activate')
+      .send({ token, password: '1234567890' })
+      .expect(400);
+    expect(common.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      details: [{ field: 'password' }],
+    });
 
     const password = `Prueba-${randomUUID()}`;
     const attempts = await Promise.all([

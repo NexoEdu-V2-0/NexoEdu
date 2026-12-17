@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/core/client';
 import { CorePrismaService } from '../prisma/core-prisma.service';
+import { lockAuthUser } from './auth-lock';
 
 interface TokenRecord {
   tokenHash: string;
@@ -22,22 +23,35 @@ export class RefreshTokenRepository {
   }
 
   /** Abre una familia de renovación para un usuario. */
-  async create(userId: string, sessionId: string, token: TokenRecord): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await this.lockUser(tx, userId);
+  async create(
+    userId: string,
+    sessionId: string,
+    token: TokenRecord,
+    passwordHash: string,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      await lockAuthUser(tx, userId);
+      const account = await tx.user.findFirst({
+        where: { id: userId, status: 'ACTIVE', passwordHash },
+        select: { id: true },
+      });
+      if (!account) return false;
       await tx.refreshToken.create({ data: { ...token, userId, sessionId } });
+      return true;
     });
   }
 
   /** Rota el token en una transacción o revoca todas las familias si ya estaba revocado. */
   rotate(userId: string, previousId: string, replacement: TokenRecord | null): Promise<Rotation> {
     return this.prisma.$transaction(async (tx) => {
-      await this.lockUser(tx, userId);
+      await lockAuthUser(tx, userId);
       const previous = await tx.refreshToken.findUnique({ where: { id: previousId, userId } });
       if (!previous) return { kind: 'invalid' };
 
       const now = new Date();
       if (previous.revokedAt) {
+        // Reutilizar un token de una familia ya cerrada no debe cerrar una sesión nueva.
+        if (!(await activeFamily(tx, userId, previous.sessionId, now))) return { kind: 'invalid' };
         await tx.refreshToken.updateMany({
           where: { userId, revokedAt: null },
           data: { revokedAt: now },
@@ -60,7 +74,7 @@ export class RefreshTokenRepository {
   /** Revoca los tokens activos de una familia del usuario. */
   async revokeSession(userId: string, sessionId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await this.lockUser(tx, userId);
+      await lockAuthUser(tx, userId);
       await tx.refreshToken.updateMany({
         where: { userId, sessionId, revokedAt: null },
         data: { revokedAt: new Date() },
@@ -70,15 +84,13 @@ export class RefreshTokenRepository {
 
   /** Comprueba si la familia todavía tiene un token de renovación vigente. */
   async isSessionActive(userId: string, sessionId: string): Promise<boolean> {
-    const active = await this.prisma.refreshToken.findFirst({
-      where: { userId, sessionId, revokedAt: null, expiresAt: { gt: new Date() } },
-      select: { id: true },
-    });
-    return active !== null;
+    return Boolean(await activeFamily(this.prisma, userId, sessionId, new Date()));
   }
+}
 
-  private async lockUser(tx: Prisma.TransactionClient, userId: string): Promise<void> {
-    // La misma fila coordina login, rotación y revocación, incluso entre instancias de la API.
-    await tx.$queryRaw`SELECT id FROM public.users WHERE id = ${userId}::uuid FOR UPDATE`;
-  }
+function activeFamily(db: Prisma.TransactionClient, userId: string, sessionId: string, now: Date) {
+  return db.refreshToken.findFirst({
+    where: { userId, sessionId, revokedAt: null, expiresAt: { gt: now } },
+    select: { id: true },
+  });
 }
