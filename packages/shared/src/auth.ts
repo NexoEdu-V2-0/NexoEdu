@@ -56,3 +56,27 @@ export interface ActivateAccountRequest {
   token: string;
   password: string;
 }
+
+/** Solicitud pública de un enlace de restablecimiento. */
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+/** Respuesta 202 con el mismo mensaje para cualquier correo válido. */
+export interface ForgotPasswordResponse {
+  message: string;
+}
+
+/** Credenciales para restablecer la contraseña desde un enlace de un solo uso. */
+export interface ResetPasswordRequest {
+  token: string;
+  /** Mínimo 10 caracteres y fuera de la lista de contraseñas comunes. */
+  newPassword: string;
+}
+
+/** Credenciales para cambiar la contraseña desde una sesión activa. */
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  /** Mínimo 10 caracteres y fuera de la lista de contraseñas comunes. */
+  newPassword: string;
+}
