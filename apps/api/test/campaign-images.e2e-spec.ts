@@ -125,10 +125,11 @@ describe('Imagen de la tarjeta de campaña (HU-76)', () => {
       .attach('image', await picture('png'), { filename: 'a.png' })
       .expect(200);
     const link: string = uploaded.body.imageUrl.replace('/api', '');
-    await ctx
-      .api()
-      .get(link.replace(/sig=[0-9a-f]/, 'sig=0'))
-      .expect(404);
+    // Cambiamos el primer carácter de la firma por otro distinto (si ya era "0", un "0" no la alteraría).
+    const tampered = link.replace(/sig=([0-9a-f])/, (_, first: string) =>
+      first === '0' ? 'sig=1' : 'sig=0',
+    );
+    await ctx.api().get(tampered).expect(404);
     await ctx
       .api()
       .get(link.replace(/exp=\d+/, 'exp=1'))
