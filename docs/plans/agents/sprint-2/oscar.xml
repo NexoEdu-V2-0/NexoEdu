@@ -28,7 +28,6 @@
       </steps>
       <tests>Admin desactivado no entra ni refresca; reenviar invalida el enlace anterior; varios admins por colegio; un usuario con membresía activa en otro colegio no puede ser admin aquí (índice parcial).</tests>
       <acceptance source="Jira HU-24">Los 3 criterios.</acceptance>
-      <pending source="HU-24F, 16 dic">GET /tenants/:id debe mandar neighborhood { id, name } (ya está como opcional en TenantDetail y en contratos.md §2.3). Lo usa la fila "Barrio" de "Datos del colegio" en /superadmin/schools/:id (docs/context/DEBT.md).</pending>
       <handoff>Entregas a José los endpoints mergeados (sábado 26 en la mañana) y le avisas: HU-24F cambia los datos simulados por las llamadas reales. Si algo del contrato cambia, actualizas el tipo en shared y la fila de contratos.md en el mismo PR.</handoff>
     </task>
     <task order="3" id="T2.e2e" due="2026-12-27">

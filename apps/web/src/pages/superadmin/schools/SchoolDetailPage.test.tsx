@@ -29,6 +29,7 @@ function school(overrides: Partial<TenantDetail> = {}): TenantDetail {
     daneCode: '108001000001',
     status: 'ACTIVE',
     locality: { id: 5, name: 'Riomar' },
+    neighborhood: { id: 51, name: 'El Prado' },
     createdAt: '2026-12-01T15:00:00.000Z',
     admins: [
       { id: 'a-1', email: 'rectoria@colegio-demo.edu.co', status: 'ACTIVE' },
@@ -90,13 +91,8 @@ describe('SchoolDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 
-  it('muestra el barrio solo si la API lo manda (pendiente back)', () => {
+  it('muestra el barrio del colegio', () => {
     useTenant.mockReturnValue(loaded(school()));
-    renderPage();
-    expect(screen.queryByText('Barrio')).toBeNull();
-    cleanup();
-
-    useTenant.mockReturnValue(loaded(school({ neighborhood: { id: 51, name: 'El Prado' } })));
     renderPage();
     expect(screen.getByText('Barrio')).toBeDefined();
     expect(screen.getByText('El Prado')).toBeDefined();

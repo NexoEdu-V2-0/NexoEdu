@@ -120,15 +120,12 @@ export function SchoolDetailPage() {
   );
 }
 
-/**
- * Filas de "Datos del colegio". El barrio solo sale si la API lo manda
- * (`neighborhood` es pendiente back, DEBT.md).
- */
+/** Filas de "Datos del colegio". */
 function schoolDetails(school: TenantDetail): { label: string; value: string }[] {
   return [
     { label: 'Código DANE', value: school.daneCode },
     { label: 'Localidad', value: school.locality.name },
-    ...(school.neighborhood ? [{ label: 'Barrio', value: school.neighborhood.name }] : []),
+    { label: 'Barrio', value: school.neighborhood.name },
     { label: 'Estudiantes', value: school.studentCount.toLocaleString('es-CO') },
     { label: 'Versión del schema', value: school.schemaVersion ?? 'Sin migraciones todavía' },
     { label: 'Registrado', value: formatBogotaDate(school.createdAt) },

@@ -20,8 +20,20 @@ export class TenantAdminDto implements TenantAdmin {
   status!: UserStatus;
 }
 
+/** Barrio del colegio, para Swagger. */
+class TenantNeighborhoodDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  name!: string;
+}
+
 /** `TenantDetail` publicado en Swagger. */
 export class TenantDetailDto extends TenantSummaryDto implements TenantDetail {
+  @ApiProperty({ type: TenantNeighborhoodDto })
+  neighborhood!: TenantNeighborhoodDto;
+
   @ApiProperty({ type: [TenantAdminDto] })
   admins!: TenantAdminDto[];
 

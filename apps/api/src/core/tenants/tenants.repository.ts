@@ -160,6 +160,10 @@ export class TenantsRepository {
       where: { id },
       select: {
         ...SUMMARY_SELECT,
+        // El detalle también muestra el barrio, no solo la localidad.
+        neighborhood: {
+          select: { id: true, name: true, locality: { select: { id: true, name: true } } },
+        },
         schemaName: true,
         schemaVersion: true,
         provisioningError: true,
