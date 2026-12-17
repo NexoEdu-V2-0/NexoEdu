@@ -15,6 +15,7 @@ Este es el plan de trabajo que orquesta **Habith (Scrum Master)**. Dice qué se 
 | [`sprint-3.md`](sprint-3.md) | Campañas + graduados (28 dic a 3 ene): campañas, elegibilidad, inscripción, Graduados, historial, auditoría, métricas, notificaciones. |
 | [`sprint-4.md`](sprint-4.md) | Tableros + release (4 a 9 ene, code freeze 6 ene): tableros, mapa, MFA, seguridad, backups, runbook Alcaldía, demo. |
 | [`guia-frontend.md`](guia-frontend.md) | Guía corta para el front: cómo conecta cada pantalla con la API y el motivo de cada decisión de backend (sesión, errores, paginación, consentimiento, carga masiva, campañas, tableros). |
+| [`mejoras-carga-masiva.md`](mejoras-carga-masiva.md) | Mejoras pendientes de la carga masiva tras medir 5.000 filas (front, invitaciones, plantilla). Temporal: cada dueño borra lo que termina y el archivo se borra cuando quede vacío. |
 | [`agents/`](agents/) | Instrucciones en XML para la IA de cada persona, una por sprint. Es lo que cada quien le pasa a su asistente antes de empezar. |
 
 ## Cómo se usa
