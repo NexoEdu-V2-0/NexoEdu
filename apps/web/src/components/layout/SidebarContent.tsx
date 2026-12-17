@@ -23,8 +23,6 @@ export type SidebarContentProps = {
   organizationIsotipo?: string | null;
   /** Línea bajo el nombre de la organización. */
   organizationSubtitle?: string;
-  /** Nombre de la persona para la cuenta; si no llega, se muestra el correo. */
-  displayName?: string | null;
 };
 
 type Props = SidebarContentProps & {
@@ -55,7 +53,6 @@ export function SidebarContent({
   organizationName = 'Alcaldía de Barranquilla',
   organizationIsotipo = '/branding/alcaldia/alcaldia-isotipo-negative.svg',
   organizationSubtitle = 'Secretaría de Educación',
-  displayName,
   collapsed = false,
   onExpand,
   onNavigate,
@@ -113,12 +110,7 @@ export function SidebarContent({
             {/* En escritorio la entidad va bajo el logo; en el celular, la isla de la cuenta. */}
             <div className={isMobile ? 'mt-2' : 'mt-4'}>
               {isMobile ? (
-                <AccountIsland
-                  user={user}
-                  displayName={displayName}
-                  onLogout={onLogout}
-                  onNavigate={onNavigate}
-                />
+                <AccountIsland user={user} onLogout={onLogout} onNavigate={onNavigate} />
               ) : (
                 entityCard
               )}
@@ -183,12 +175,7 @@ export function SidebarContent({
         {isMobile ? (
           entityCard
         ) : (
-          <AccountCard
-            user={user}
-            displayName={displayName}
-            onLogout={onLogout}
-            collapsed={collapsed}
-          />
+          <AccountCard user={user} onLogout={onLogout} collapsed={collapsed} />
         )}
       </div>
     </>

@@ -95,3 +95,11 @@ export function useUpdateStudent(id: string) {
     },
   });
 }
+
+/** Hook con los datos del propio estudiante (`GET /me/student`). */
+export function useMyStudent() {
+  return useQuery({
+    queryKey: ['students', 'me'],
+    queryFn: () => apiFetch<StudentDetail>('/me/student'),
+  });
+}
