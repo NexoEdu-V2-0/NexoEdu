@@ -1,4 +1,12 @@
-import type { CreateTenantRequest, PageResult, TenantDetail, TenantSummary } from '@nexoedu/shared';
+import type {
+  CreateTenantAdminRequest,
+  CreateTenantRequest,
+  PageResult,
+  TenantAdmin,
+  TenantDetail,
+  TenantSummary,
+  UpdateTenantAdminStatusRequest,
+} from '@nexoedu/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
 import { provisioningRefetchInterval, toTenantListQuery } from './tenants.rules';
@@ -105,5 +113,64 @@ export function useRetryProvisioning() {
       await queryClient.invalidateQueries({ queryKey: ['tenant', tenant.id] });
       await queryClient.invalidateQueries({ queryKey: ['tenants'] });
     },
+  });
+}
+
+/**
+ * Agrega un administrador a un colegio (`POST /tenants/:id/admins`). La API
+ * crea la cuenta y le manda la invitación. Al terminar refresca el detalle.
+ *
+ * @param tenantId Id del colegio.
+ * @returns La mutación; `mutateAsync({ email })` devuelve el `TenantAdmin` pendiente.
+ * @throws {ApiError} 409 si el correo ya tiene cuenta o el colegio no está activo.
+ */
+export function useCreateTenantAdmin(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: CreateTenantAdminRequest) =>
+      apiFetch<TenantAdmin>(`/tenants/${encodeURIComponent(tenantId)}/admins`, {
+        method: 'POST',
+        json: request,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tenant', tenantId] }),
+  });
+}
+
+/**
+ * Activa o desactiva a un administrador (`PATCH /tenants/:id/admins/:userId`).
+ * Desactivar cierra sus sesiones al instante.
+ *
+ * @param tenantId Id del colegio.
+ * @returns La mutación; `mutateAsync({ userId, status })` devuelve el `TenantAdmin` actualizado.
+ * @throws {ApiError} 409 si al reactivar ya tiene una membresía activa en otro colegio.
+ */
+export function useUpdateTenantAdminStatus(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, status }: { userId: string } & UpdateTenantAdminStatusRequest) =>
+      apiFetch<TenantAdmin>(
+        `/tenants/${encodeURIComponent(tenantId)}/admins/${encodeURIComponent(userId)}`,
+        { method: 'PATCH', json: { status } },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tenant', tenantId] }),
+  });
+}
+
+/**
+ * Reenvía la invitación de un administrador pendiente
+ * (`POST /tenants/:id/admins/:userId/resend-invitation`, responde 204). El
+ * enlace anterior deja de servir.
+ *
+ * @param tenantId Id del colegio.
+ * @returns La mutación; `mutateAsync(userId)`.
+ * @throws {ApiError} 410 si ya activó su cuenta.
+ */
+export function useResendAdminInvitation(tenantId: string) {
+  return useMutation({
+    mutationFn: (userId: string) =>
+      apiFetch<void>(
+        `/tenants/${encodeURIComponent(tenantId)}/admins/${encodeURIComponent(userId)}/resend-invitation`,
+        { method: 'POST' },
+      ),
   });
 }

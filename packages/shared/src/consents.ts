@@ -41,6 +41,12 @@ export interface CurrentConsentPolicy {
   content: string;
   /** Fecha y hora de publicación en ISO 8601 UTC. */
   publishedAt: string;
+  /**
+   * `true` si es el texto base que puso NexoEdu (`base-2026-12`) y el colegio
+   * todavía no publica el suyo. La pantalla del admin muestra el badge
+   * "Texto base sin revisar".
+   */
+  isBaseText: boolean;
 }
 
 /**

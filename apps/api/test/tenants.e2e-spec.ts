@@ -520,6 +520,7 @@ describe('GET /tenants y GET /tenants/:id (HU-23)', () => {
     expect(detail.body).toMatchObject({
       id: created.body.id,
       status: 'ACTIVE',
+      neighborhood: { id: neighborhoodId, name: expect.any(String) },
       admins: [{ id: expect.any(String), email: adminEmail, status: 'PENDING_ACTIVATION' }],
       studentCount: 0,
       schemaVersion: latestTenantMigration(),

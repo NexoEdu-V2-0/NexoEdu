@@ -1,11 +1,26 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SessionUser } from '@nexoedu/shared';
 import type { SessionStatus } from '@/lib/auth/session';
 import { RequireAuth } from './RequireAuth';
 
 let status: SessionStatus = 'loading';
-vi.mock('@/lib/auth/session', () => ({ useSession: () => ({ status }) }));
+let user: SessionUser | null = null;
+vi.mock('@/lib/auth/session', () => ({
+  useSession: () => ({ status, user, startSession: vi.fn() }),
+}));
+
+function sessionUser(role: SessionUser['role'], mustConsent: boolean): SessionUser {
+  return {
+    id: 'u-1',
+    email: 'ana@colegio.edu.co',
+    role,
+    tenantId: 't-1',
+    tenantName: 'Colegio Demo',
+    mustConsent,
+  };
+}
 
 function LoginProbe() {
   const location = useLocation();
@@ -18,6 +33,8 @@ function renderAt(path: string) {
       <Routes>
         <Route element={<RequireAuth />}>
           <Route path="/superadmin/schools" element={<p>Página privada</p>} />
+          <Route path="/student/profile" element={<p>Perfil del estudiante</p>} />
+          <Route path="/consent" element={<p>Pantalla de consentimiento</p>} />
         </Route>
         <Route path="/login" element={<LoginProbe />} />
       </Routes>
@@ -46,7 +63,22 @@ describe('RequireAuth', () => {
 
   it('con sesión muestra la página', () => {
     status = 'authenticated';
+    user = sessionUser('SUPER_ADMIN', false);
     renderAt('/superadmin/schools');
     expect(screen.getByText('Página privada')).toBeDefined();
+  });
+
+  it('manda a /consent al estudiante que no ha aceptado la política', () => {
+    status = 'authenticated';
+    user = sessionUser('STUDENT', true);
+    renderAt('/student/profile');
+    expect(screen.getByText('Pantalla de consentimiento')).toBeDefined();
+  });
+
+  it('deja pasar al estudiante que ya aceptó', () => {
+    status = 'authenticated';
+    user = sessionUser('STUDENT', false);
+    renderAt('/student/profile');
+    expect(screen.getByText('Perfil del estudiante')).toBeDefined();
   });
 });

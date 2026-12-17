@@ -5,6 +5,7 @@ import {
   parseTenantListParams,
   toTenantListQuery,
   provisioningRefetchInterval,
+  tenantAdminActions,
   totalPages,
   updateListSearch,
 } from './tenants.rules';
@@ -80,5 +81,19 @@ describe('toTenantListQuery', () => {
     expect(toTenantListQuery({ page: 1, pageSize: 20, search: 'San José & Cía' })).toBe(
       'page=1&pageSize=20&search=San+Jos%C3%A9+%26+C%C3%ADa',
     );
+  });
+});
+
+describe('tenantAdminActions', () => {
+  it('a un admin activo solo se le puede desactivar', () => {
+    expect(tenantAdminActions('ACTIVE')).toEqual(['deactivate']);
+  });
+
+  it('a uno pendiente se le reenvía la invitación o se desactiva', () => {
+    expect(tenantAdminActions('PENDING_ACTIVATION')).toEqual(['resend', 'deactivate']);
+  });
+
+  it('a uno desactivado solo se le puede activar', () => {
+    expect(tenantAdminActions('DISABLED')).toEqual(['activate']);
   });
 });

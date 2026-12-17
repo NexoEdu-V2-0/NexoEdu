@@ -137,6 +137,10 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 | `BrandStripe` | `brand-stripe.tsx` | Franja tricolor institucional. `variant` `blue` (por defecto) o `red` (junto a fondos azules, donde el tercio azul se perdería; `PageHeader` la usa debajo de 1024 px, bajo la cabecera azul) y `thickness` en px (6 por defecto). |
 | `Toaster` | `sonner.tsx` | Contenedor de Sonner; se monta una vez en `main.tsx` y en pantallas se usa `toast()`. |
 | `InfoCard` | `info-card.tsx` | Card compacta para metadatos: etiqueta + valor, con ícono opcional. |
+| `CheckboxField` | `checkbox.tsx` | Casilla con etiqueta, ayuda y error (aceptación de la política). Usa el `input type="checkbox"` nativo con los tokens del sistema, no el `Checkbox` de shadcn: así se conecta directo con `register` de react-hook-form y el navegador da el teclado y el lector de pantalla. Se dejó nativo a propósito (16 dic). |
+| `Textarea` / `CharacterCount` | `textarea.tsx` | Área de texto con las mismas medidas y estados que `Input`, y contador de caracteres en formato es-CO. Es un `textarea` nativo con clases, igual que el de shadcn. Se dejó nativo a propósito (16 dic). |
+| `PlainTextViewer` | `plain-text-viewer.tsx` | Texto largo escrito por una persona (la política) con su propio scroll; siempre como texto, nunca HTML. |
+| `SectionCard` | `section-card.tsx` | Card con título para agrupar secciones de un formulario. |
 | `CampaignCard` | `campaign-card.tsx` | Card de campaña (portada, estado, descripción, pie). Recibe `status` con el enum del contrato (`DRAFT`, `ACTIVE`, `CLOSED`) e `isUpcoming`. |
 
 ### Notas de implementación

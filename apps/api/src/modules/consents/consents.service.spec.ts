@@ -163,6 +163,7 @@ describe('ConsentsService', () => {
       ...policy,
       version: 'new-version',
       publishedAt: policy.publishedAt.toISOString(),
+      isBaseText: false,
     });
     expect(audit.log).toHaveBeenCalledWith({
       action: 'CONSENT_POLICY_UPDATED',

@@ -1,4 +1,4 @@
-import type { CreateTenantRequest } from '@nexoedu/shared';
+import type { CreateTenantAdminRequest, CreateTenantRequest } from '@nexoedu/shared';
 import { z } from 'zod';
 
 /**
@@ -26,4 +26,15 @@ export const createTenantSchema: z.ZodType<CreateTenantRequest, CreateTenantRequ
     .trim()
     .toLowerCase()
     .pipe(z.email('Escribe un correo válido para el administrador.')),
+});
+
+/**
+ * Validación del alta de un administrador de colegio (HU-24F). Normaliza el
+ * correo igual que `adminEmail` del alta de colegio.
+ */
+export const createTenantAdminSchema: z.ZodType<
+  CreateTenantAdminRequest,
+  CreateTenantAdminRequest
+> = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email('Escribe un correo válido.')),
 });

@@ -14,6 +14,11 @@ import { isMinorOn } from '../../core/auth/activation.rules';
 import { CatalogService } from '../../core/catalogs/catalog.service';
 import { ConsentsRepository } from './consents.repository';
 
+// Versión del texto base que la migración tenant pone en cada colegio
+// (20261215155222_add_student_consents). Mientras siga vigente, el colegio no
+// ha publicado su propia política y el admin ve el aviso "Texto base sin revisar".
+const BASE_POLICY_VERSION = 'base-2026-12';
+
 const bogotaDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Bogota',
   year: 'numeric',
@@ -123,7 +128,12 @@ export class ConsentsService {
     content: string;
     publishedAt: Date;
   }): CurrentConsentPolicy {
-    return { version, content, publishedAt: publishedAt.toISOString() };
+    return {
+      version,
+      content,
+      publishedAt: publishedAt.toISOString(),
+      isBaseText: version === BASE_POLICY_VERSION,
+    };
   }
 
   private isMinor(birthDate: Date): boolean {

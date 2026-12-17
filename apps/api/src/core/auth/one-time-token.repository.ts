@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, type OneTimeTokenPurpose, type UserStatus } from '../../generated/core/client';
 import { CorePrismaService } from '../prisma/core-prisma.service';
+import { lockAuthUser } from './auth-lock';
 
 /** Acceso a `public.one_time_tokens`. Solo guarda y consulta hashes, nunca el token. */
 @Injectable()
@@ -20,7 +21,7 @@ export class OneTimeTokenRepository {
     requiredStatus?: UserStatus,
   ): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
-      await this.lockUser(tx, userId);
+      await lockAuthUser(tx, userId);
       if (requiredStatus) {
         const account = await tx.user.findUnique({
           where: { id: userId },
@@ -56,7 +57,7 @@ export class OneTimeTokenRepository {
   async activateAccount(userId: string, tokenHash: string, passwordHash: string): Promise<boolean> {
     try {
       await this.prisma.$transaction(async (tx) => {
-        await this.lockUser(tx, userId);
+        await lockAuthUser(tx, userId);
         const now = new Date();
         // Si el update anidado no encuentra el token, Prisma revierte también el cambio de cuenta.
         await tx.user.update({
@@ -94,15 +95,18 @@ export class OneTimeTokenRepository {
     };
   }
 
-  private async lockUser(tx: Prisma.TransactionClient, userId: string): Promise<void> {
-    // El reenvío y la activación se ordenan por cuenta para que el enlace reemplazado no se use.
-    await tx.$queryRaw`SELECT id FROM public.users WHERE id = ${userId}::uuid FOR UPDATE`;
-  }
-
   /** Marca como usados los tokens vigentes de un usuario y propósito. */
   async closeAll(userId: string, purpose: OneTimeTokenPurpose): Promise<void> {
     await this.prisma.oneTimeToken.updateMany({
       where: { userId, purpose, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+  }
+
+  /** Cierra solo el enlace emitido, aunque otra petición ya haya generado uno nuevo. */
+  async closeByHash(tokenHash: string): Promise<void> {
+    await this.prisma.oneTimeToken.updateMany({
+      where: { tokenHash, usedAt: null },
       data: { usedAt: new Date() },
     });
   }

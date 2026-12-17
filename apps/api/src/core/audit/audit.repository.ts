@@ -15,9 +15,13 @@ export class AuditRepository {
   /**
    * Guarda un registro de auditoría.
    * @param data fila ya armada por AuditService.
+   * @param db cliente de la transacción cuando se audita un cambio atómico.
    */
-  async create(data: Prisma.AuditLogUncheckedCreateInput): Promise<void> {
-    await this.prisma.auditLog.create({ data });
+  async create(
+    data: Prisma.AuditLogUncheckedCreateInput,
+    db: Pick<Prisma.TransactionClient, 'auditLog'> = this.prisma,
+  ): Promise<void> {
+    await db.auditLog.create({ data });
   }
 
   /**

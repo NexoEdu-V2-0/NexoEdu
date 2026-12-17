@@ -27,6 +27,12 @@ export interface SessionValue {
   login: (request: LoginRequest) => Promise<SessionUser>;
   /** Cierra la sesión en la API y limpia todo lo que hay en memoria. */
   logout: () => Promise<void>;
+  /**
+   * Abre la sesión con una respuesta que llegó sin pasar por el login: la de
+   * `POST /auth/activate` o la de `renewSession()` después de aceptar el
+   * consentimiento (contratos §8).
+   */
+  startSession: (response: LoginResponse) => void;
 }
 
 /** Contexto de la sesión. Lo llena {@link SessionProvider}. */
@@ -156,8 +162,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const user = current?.user ?? null;
   const value = useMemo<SessionValue>(
-    () => ({ user, status, login, logout }),
-    [user, status, login, logout],
+    () => ({ user, status, login, logout, startSession }),
+    [user, status, login, logout, startSession],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
