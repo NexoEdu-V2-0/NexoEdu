@@ -85,6 +85,13 @@ export class CampaignsRepository {
     });
   }
 
+  /** Guarda la clave de la nueva imagen (o la quita con `null`) y devuelve la campaña. */
+  updateImageKey(id: string, imageKey: string | null, district: boolean) {
+    return district
+      ? this.core.districtCampaign.update({ where: { id }, data: { imageKey } })
+      : this.tenants.forCurrentTenant().campaign.update({ where: { id }, data: { imageKey } });
+  }
+
   private withSchoolLock<T>(work: (tx: TenantPrisma.TransactionClient, now: Date) => Promise<T>) {
     const tenantId = RequestContext.getTenantOrThrow().id;
     return this.tenants.forCurrentTenant().$transaction(async (tx) => {

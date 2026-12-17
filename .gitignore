@@ -22,3 +22,6 @@ dump.rdb
 
 # Ajustes personales de Claude Code: cada quien los suyos. El .claude/settings.json sí se versiona.
 .claude/settings.local.json
+
+# Imágenes que guarda el almacenamiento local en desarrollo (HU-76)
+.uploads/

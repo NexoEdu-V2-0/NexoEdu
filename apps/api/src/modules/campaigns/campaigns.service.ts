@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   AuditAction,
   CampaignStatus,
@@ -13,6 +13,9 @@ import {
 import { RequestContext } from '../../common/context/request-context';
 import { createValidationPipe } from '../../common/pipes/validation.pipe';
 import { AuditService } from '../../core/audit/audit.service';
+import { buildCampaignImageKey } from '../../infrastructure/storage/storage.rules';
+import { StorageService } from '../../infrastructure/storage/storage.service';
+import { processCampaignImage } from './campaign-image';
 import { CampaignsRepository } from './campaigns.repository';
 import {
   assertCampaignCapacity,
@@ -47,9 +50,12 @@ function patchFields(body: unknown): string[] {
 /** Reglas de gestión de campañas del colegio y del distrito. */
 @Injectable()
 export class CampaignsService {
+  private readonly logger = new Logger(CampaignsService.name);
+
   constructor(
     private readonly repository: CampaignsRepository,
     private readonly audit: AuditService,
+    private readonly storage: StorageService,
   ) {}
 
   /** Devuelve una página del origen habilitado por la ruta. */
@@ -57,7 +63,7 @@ export class CampaignsService {
     const [rows, total] = await this.repository.list(query, district);
     const now = new Date();
     return {
-      items: rows.map((row) => toCampaignDetail(row, now)),
+      items: await Promise.all(rows.map((row) => this.detail(row, now))),
       total,
       page: query.page,
       pageSize: query.pageSize,
@@ -66,7 +72,7 @@ export class CampaignsService {
 
   /** Lee una campaña; responde 404 si el UUID no pertenece al origen consultado. */
   async find(id: string, district = false): Promise<CampaignDetail> {
-    return toCampaignDetail(found(await this.repository.find(id, district)), new Date());
+    return this.detail(found(await this.repository.find(id, district)));
   }
 
   /** Crea en el colegio de la sesión y devuelve 409 si se alcanzó el tope. */
@@ -76,14 +82,14 @@ export class CampaignsService {
       (now) => newCampaign(input, actor, now),
       assertCampaignCapacity,
     );
-    return this.record(AuditAction.CAMPAIGN_CREATED, toCampaignDetail(row, new Date()));
+    return this.record(AuditAction.CAMPAIGN_CREATED, await this.detail(row));
   }
 
   /** Crea en el distrito con el alcance seleccionado por el superadmin. */
   async createDistrict(input: DistrictCampaignInput): Promise<CampaignDetail> {
     const data = newCampaign(input, RequestContext.getUserOrThrow().id, new Date());
     const row = await this.repository.createDistrict({ ...data, ...districtScope(input) });
-    return this.record(AuditAction.CAMPAIGN_CREATED, toCampaignDetail(row, new Date()));
+    return this.record(AuditAction.CAMPAIGN_CREATED, await this.detail(row));
   }
 
   /** Protege los campos de Graduados y aplica el tope antes de reabrir. */
@@ -118,7 +124,7 @@ export class CampaignsService {
       }
       return changes;
     });
-    return this.record(AuditAction.CAMPAIGN_UPDATED, toCampaignDetail(row, new Date()));
+    return this.record(AuditAction.CAMPAIGN_UPDATED, await this.detail(row));
   }
 
   /** Edita la campaña distrital y protege su alcance una vez iniciada. */
@@ -130,7 +136,62 @@ export class CampaignsService {
       const before = found(current);
       return { ...campaignChanges(before, input, now), ...districtScope(input, before, now) };
     });
-    return this.record(AuditAction.CAMPAIGN_UPDATED, toCampaignDetail(row, new Date()));
+    return this.record(AuditAction.CAMPAIGN_UPDATED, await this.detail(row));
+  }
+
+  /**
+   * Cambia la imagen de la tarjeta de una campaña del colegio o del distrito.
+   * @param file archivo en memoria que dejó multer; `undefined` si no mandaron `image`.
+   * @throws 404 si la campaña no existe (o es de otro colegio), 400 `VALIDATION_FAILED`
+   *   si falta el archivo y 400 `FILE_TYPE_NOT_ALLOWED` si no es una imagen válida.
+   */
+  async updateImage(
+    id: string,
+    file: { buffer: Buffer } | undefined,
+    district = false,
+  ): Promise<CampaignDetail> {
+    const before = found(await this.repository.find(id, district));
+    if (!file) invalidCampaign('image', 'Envía la imagen en el campo "image".');
+    const data = await processCampaignImage(file.buffer);
+    // La clave lleva el id del colegio de la sesión, nunca algo que mande el cliente.
+    const owner = district ? 'district' : RequestContext.getTenantOrThrow().id;
+    const key = buildCampaignImageKey(owner);
+    await this.storage.put(key, data, 'image/webp');
+    let row: Awaited<ReturnType<CampaignsRepository['updateImageKey']>>;
+    try {
+      row = await this.repository.updateImageKey(id, key, district);
+    } catch (error) {
+      // Si la base falla, no dejamos una imagen huérfana en el almacenamiento.
+      await this.deleteQuietly(key);
+      throw error;
+    }
+    // La imagen anterior se borra después de guardar la nueva: si algo falla antes, la campaña no se queda sin imagen.
+    if (before.imageKey) await this.deleteQuietly(before.imageKey);
+    await this.audit.log({
+      action: AuditAction.CAMPAIGN_IMAGE_UPDATED,
+      entityType: 'campaign',
+      entityId: id,
+      metadata: { campaignId: id },
+    });
+    return this.detail(row);
+  }
+
+  /** Respuesta de la campaña con la URL firmada de su imagen (o `null` si no tiene). */
+  private async detail(
+    row: Parameters<typeof toCampaignDetail>[0],
+    now = new Date(),
+  ): Promise<CampaignDetail> {
+    const imageUrl = row.imageKey ? await this.storage.getSignedUrl(row.imageKey) : null;
+    return toCampaignDetail(row, now, imageUrl);
+  }
+
+  // Borrar un archivo viejo es limpieza: si falla, lo anotamos (sin datos personales) y seguimos.
+  private async deleteQuietly(key: string): Promise<void> {
+    try {
+      await this.storage.delete(key);
+    } catch {
+      this.logger.warn(`No se pudo borrar un archivo de almacenamiento: ${key}`);
+    }
   }
 
   private async record(
