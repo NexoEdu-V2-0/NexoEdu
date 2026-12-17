@@ -5,6 +5,7 @@ import { ConsentPolicyPage } from '@/pages/admin/ConsentPolicyPage';
 import { ImportDetailPage } from '@/pages/admin/imports/ImportDetailPage';
 import { ImportNewPage } from '@/pages/admin/imports/ImportNewPage';
 import { ImportsPage } from '@/pages/admin/imports/ImportsPage';
+import { StudentNewPage } from '@/pages/admin/students/StudentNewPage';
 import { StudentsPage } from '@/pages/admin/students/StudentsPage';
 import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -47,6 +48,7 @@ export const router = createBrowserRouter([
             element: <RequireRole role={Role.INSTITUTION_ADMIN} />,
             children: [
               { path: '/admin/students', element: <StudentsPage /> },
+              { path: '/admin/students/new', element: <StudentNewPage /> },
               { path: '/admin/imports', element: <ImportsPage /> },
               { path: '/admin/imports/new', element: <ImportNewPage /> },
               { path: '/admin/imports/:id', element: <ImportDetailPage /> },

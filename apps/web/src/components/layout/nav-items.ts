@@ -29,6 +29,7 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
 // Páginas que no están en el menú pero tienen su propio nombre en la cabecera.
 // Van de la más específica a la más general: gana la primera que coincide.
 const PAGE_LABELS: { pattern: RegExp; label: string }[] = [
+  { pattern: /^\/admin\/students\/new\/?$/, label: 'Nuevo estudiante' },
   { pattern: /^\/admin\/imports\/new\/?$/, label: 'Nueva carga' },
   { pattern: /^\/admin\/imports\/[^/]+\/?$/, label: 'Detalle de carga' },
   { pattern: /^\/student\/profile/, label: 'Mi perfil' },

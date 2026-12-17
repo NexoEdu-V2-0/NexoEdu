@@ -13,6 +13,8 @@ export interface FormFieldProps {
   hint?: string;
   /** Muestra el asterisco rojo de campo obligatorio (solo visual; la regla está en el zod). */
   required?: boolean;
+  /** Añade "(opcional)" a la etiqueta. */
+  optional?: boolean;
   /** Control del formulario (input, select, etc.). */
   children: ReactNode;
 }
@@ -22,7 +24,15 @@ export interface FormFieldProps {
  * componente, que es lo que repiten todos los formularios con react-hook-form.
  * Para casos raros (varios controles, layout horizontal) usa `Field` directo.
  */
-export function FormField({ label, htmlFor, error, hint, required, children }: FormFieldProps) {
+export function FormField({
+  label,
+  htmlFor,
+  error,
+  hint,
+  required,
+  optional,
+  children,
+}: FormFieldProps) {
   return (
     // Medidas del sistema de diseño: etiqueta de 15 px y ayuda o error de 13 px.
     // Con error, `Field` pinta de rojo la etiqueta y el texto; el borde lo pone el control.
@@ -34,6 +44,7 @@ export function FormField({ label, htmlFor, error, hint, required, children }: F
             *
           </span>
         ) : null}
+        {optional ? <span className="font-normal text-text-muted">(opcional)</span> : null}
       </FieldLabel>
       {children}
       {hint && !error ? <FieldDescription className="text-[13px]">{hint}</FieldDescription> : null}
