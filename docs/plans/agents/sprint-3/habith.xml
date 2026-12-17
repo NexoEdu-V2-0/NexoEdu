@@ -8,31 +8,34 @@
     <file>docs/plans/contratos.md (§3.3, §3.4, §6.2 filas S3, §7 EligibilityService, StudentHistoryService y CampaignNotifier)</file>
   </read-first>
   <tasks>
-    <task order="1" id="T3.2" story="HU-42" jira="NEXOEDU-54" points="8" branch="feat/54-campaign-eligibility" pr-title="feat(api): add campaign eligibility [NEXOEDU-54]" due="2026-12-30">
+    <task order="1" id="T3.2" status="in-progress" story="HU-42" jira="NEXOEDU-54" points="8" branch="feat/54-campaign-eligibility" pr-title="feat(api): add campaign eligibility [NEXOEDU-54]" due="2026-12-30">
       <steps>
         <step>eligibility.rules.ts: isEligible(student, criteria, today) con edad en fecha de Bogotá; arreglos vacíos no filtran. Pruebas en tabla (sí/no por criterio).</step>
         <step>EligibilityRepository.listEligibleCampaigns(studentId): UNA consulta que une institucionales del colegio y distritales de public cuyo alcance incluye al colegio, activas por fechas, que cumplen criterios, con estado de inscripción. $queryRaw etiquetado; schema solo vía tenantSql(). Portar la lógica del CTE de la v1.</step>
         <step>countEligible(campaign) y listEligibleStudentIds(campaign) para un colegio.</step>
         <step>e2e con datos fijos en dos colegios y una distrital por localidad. Medir con datos demo (objetivo &lt; 200 ms) y anotarlo en el PR.</step>
       </steps>
+      <!-- 17 dic: #184 mergeado. Solo falta medir con los datos demo (NEXOEDU-224). -->
       <acceptance source="Jira HU-42">Reglas de v1 adaptadas; una consulta para la lista; clasificación correcta en pruebas.</acceptance>
     </task>
-    <task order="2" id="T3.9" story="HU-47" jira="NEXOEDU-59" points="2" branch="feat/59-campaign-follow-up-api" pr-title="feat(api): add campaign follow-up metrics [NEXOEDU-59]" due="2026-12-31">
+    <task order="2" id="T3.9" status="done" story="HU-47" jira="NEXOEDU-59" points="2" branch="feat/59-campaign-follow-up-api" pr-title="feat(api): add campaign follow-up metrics [NEXOEDU-59]" due="2026-12-31">
       <steps>
         <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la fila de seguimiento en packages/shared/src/campaigns.ts y su fila en contratos.md §6.2. HU-47F (José) arranca contra eso con datos simulados.</step>
         <step>GET /campaigns/:origin/:id/follow-up → {eligible, enrolled, updated, missing, percentUpdated, students: PageResult} con filtro state=missing|enrolled|updated, usando countEligible y listEligibleStudentIds (T3.2). Institucional: colegio del admin. Distrital (SA): recorre los colegios del alcance con forSchema y suma.</step>
         <step>GET …/follow-up.csv con csvEscape y @SensitiveThrottle. El filtro state=missing también lo usa Daniel en Graduados (T3.5): es tuyo, Daniel solo lo consume.</step>
       </steps>
+      <!-- 17 dic: hecha (#185, #186, #187). -->
       <acceptance source="Jira HU-47">Conteos y porcentajes correctos; CSV descargable.</acceptance>
       <handoff>Avisar a José (vista de detalle HU-47F).</handoff>
     </task>
-    <task order="3" id="T3.4" story="HU-44" jira="NEXOEDU-56" points="3" branch="feat/56-my-campaigns-api" pr-title="feat(api): add student campaigns and enrollment [NEXOEDU-56]" due="2027-01-02">
+    <task order="3" id="T3.4" status="done" story="HU-44" jira="NEXOEDU-56" points="3" branch="feat/56-my-campaigns-api" pr-title="feat(api): add student campaigns and enrollment [NEXOEDU-56]" due="2027-01-02">
       <steps>
         <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): el tipo de la tarjeta de Mis campañas en packages/shared/src/campaigns.ts y su fila en contratos.md §6.2. HU-44F (José) arranca contra eso con datos simulados.</step>
         <step>GET /me/campaigns (ST) con listEligibleCampaigns. POST /me/campaigns/:origin/:id/enroll (re-verifica elegibilidad, idempotente, @SensitiveThrottle).</step>
         <step>PUT /me/campaigns/:origin/:id/data (recordChanges es de Oscar, T2.4; lo usas sin modificarlo): acepta SOLO fieldsToUpdate (documento, nacimiento y colegio jamás); transacción: update + recordChanges(tx, { ..., source: 'STUDENT_CAMPAIGN' }) + update aparte de data_updated_at = now() en la misma transacción aunque no cambie nada (recordChanges solo lo toca si hubo cambios reales; decidido por Habith, 15 dic) + inscripción UPDATED; luego CampaignNotifier.onEnrollmentCompleted (HU-45, Daniel; firma en contratos.md §7).</step>
         <step>Aislamiento: campaña institucional de otro colegio o distrital fuera de alcance → 404.</step>
       </steps>
+      <!-- 17 dic: hecha (#188, #189, #190). La llamada a CampaignNotifier la conecta Daniel en el TODO(T3.6). -->
       <acceptance source="Jira HU-44">Los 3 criterios.</acceptance>
       <handoff>Avisar a José (pantalla HU-44F).</handoff>
     </task>
