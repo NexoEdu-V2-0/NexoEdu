@@ -4,10 +4,10 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 
 > **Cómo se mantiene este archivo**
 >
-> - Quien termine un punto lo **borra de aquí** en el mismo PR y deja la decisión donde corresponde: `contratos.md` (endpoints, tipos, tablas), `docs/imports.md` (reglas de la carga y la plantilla), `docs/mail.md` (correo e invitaciones), un ADR si es una decisión de arquitectura, o `docs/context/DEBT.md` si se decide no hacerlo.
+> - Quien termine un punto lo **borra de aquí** en el mismo PR y deja la decisión, con el número del PR y la HU, donde corresponde: `contratos.md` (endpoints, tipos, tablas), `docs/imports.md` (reglas de la carga y la plantilla), `docs/mail.md` (correo e invitaciones), un ADR si es una decisión de arquitectura, o `docs/context/DEBT.md` si se decide no hacerlo.
 > - Si un punto se descarta, también se borra, dejando el motivo en `DEBT.md` o en el PR.
 > - Cuando no quede ningún punto, **se borra este archivo** y su línea en `docs/plans/README.md`.
-
+> - Trazabilidad: lo que se hizo queda en el PR que borró cada punto y en la documentación de destino (con su número de PR). Esta versión completa se puede ver siempre en el historial de git del archivo.
 
 ## Medición (Supabase pruebas, API local de Jorge, MAIL_PROVIDER=console)
 - Validar 5.000 filas (`POST /imports`): 4,29 s.
