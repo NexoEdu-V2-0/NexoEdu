@@ -4,6 +4,7 @@ import {
   apiDownload,
   apiFetch,
   fileNameFromDisposition,
+  setConsentRequiredListener,
   setSessionRenewedListener,
 } from './client';
 import { clear, getAccessToken, setAccessToken } from './token-store';
@@ -47,7 +48,44 @@ describe('apiFetch', () => {
 
   afterEach(() => {
     setSessionRenewedListener(null);
+    setConsentRequiredListener(null);
     vi.unstubAllGlobals();
+  });
+
+  it('avisa al listener cuando la API responde 403 CONSENT_REQUIRED', async () => {
+    const listener = vi.fn();
+    setConsentRequiredListener(listener);
+    mockFetch(() =>
+      Response.json(
+        {
+          statusCode: 403,
+          code: 'CONSENT_REQUIRED',
+          message: 'Primero acepta la política de datos.',
+          correlationId: 'c-403',
+        },
+        { status: 403 },
+      ),
+    );
+
+    const error = await apiFetch('/me/student').catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ status: 403, code: 'CONSENT_REQUIRED' });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('no avisa del consentimiento ante otros 403', async () => {
+    const listener = vi.fn();
+    setConsentRequiredListener(listener);
+    mockFetch(() =>
+      Response.json(
+        { statusCode: 403, code: 'FORBIDDEN', message: 'No tienes permiso.', correlationId: 'c' },
+        { status: 403 },
+      ),
+    );
+
+    await apiFetch('/tenants').catch(() => undefined);
+
+    expect(listener).not.toHaveBeenCalled();
   });
 
   it('antepone /api, agrega el bearer y manda la cookie del mismo origen', async () => {
