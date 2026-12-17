@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { StorageModule } from '../../infrastructure/storage/storage.module';
 import { CampaignsController, DistrictCampaignsController } from './campaigns.controller';
 import { CampaignsRepository } from './campaigns.repository';
 import { CampaignsService } from './campaigns.service';
@@ -12,6 +13,7 @@ import { FollowUpService } from './follow-up.service';
  * verlas (HU-42), con su seguimiento (HU-47). EligibilityService se exporta para seguimiento y notificaciones.
  */
 @Module({
+  imports: [StorageModule],
   controllers: [CampaignsController, DistrictCampaignsController],
   providers: [
     CampaignsRepository,

@@ -43,6 +43,8 @@ export interface CampaignRow extends ReturnType<typeof criteriaColumns> {
   status: CampaignStatus;
   startsAt: Date;
   endsAt: Date | null;
+  /** Clave de la imagen en el almacenamiento (nunca la URL, que vence). */
+  imageKey: string | null;
 }
 
 /** Alcance distrital tal como se guarda, con las listas sin uso vacías. */
@@ -218,10 +220,14 @@ export function districtScope(
   return result;
 }
 
-/** Convierte campañas de ambos orígenes en la respuesta HTTP común. */
+/**
+ * Convierte campañas de ambos orígenes en la respuesta HTTP común.
+ * La URL firmada de la imagen la arma el servicio (necesita el almacenamiento) y entra ya lista.
+ */
 export function toCampaignDetail(
   row: CampaignRow & ({ isSystemCampaign: boolean } | (DistrictScope & { endsAt: Date })),
   now: Date,
+  imageUrl: string | null = null,
 ): CampaignDetail {
   const common = {
     id: row.id,
@@ -232,7 +238,7 @@ export function toCampaignDetail(
     criteria: readCriteria(row),
     startsAt: row.startsAt.toISOString(),
     status: campaignStatus(row, now),
-    imageUrl: null,
+    imageUrl,
   };
   if ('scope' in row) {
     return {

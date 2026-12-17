@@ -76,6 +76,12 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       WEB_BASE_URL: http://localhost:3000
+      # Imágenes de campañas (HU-76): en disco, dentro del volumen de abajo.
+      STORAGE_PROVIDER: local
+      STORAGE_LOCAL_DIR: /data/uploads
+      STORAGE_SIGNING_SECRET: ${STORAGE_SIGNING_SECRET:-local-only-nexoedu-storage-secret-change-before-deploy}
+    volumes:
+      - uploads-data:/data/uploads
     ports:
       - '3001:3001'
     depends_on:
@@ -91,6 +97,8 @@ services:
     environment:
       # nginx reenvía /api a esta URL. Dentro de la red de Docker la API se llama "api".
       API_URL: http://api:3001
+      # Con almacenamiento local las imágenes llegan por /api/files: no hace falta dominio extra.
+      STORAGE_PUBLIC_ORIGIN: ''
     ports:
       - '3000:3000'
     depends_on:
@@ -99,3 +107,4 @@ services:
 volumes:
   db-data:
   redis-data:
+  uploads-data:
