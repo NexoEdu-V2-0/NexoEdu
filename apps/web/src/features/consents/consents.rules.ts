@@ -51,17 +51,3 @@ export function studentFirstName(displayName: string | null | undefined): string
   const first = displayName?.trim().split(/\s+/)[0];
   return first || 'el estudiante';
 }
-
-/**
- * Fecha corta "10/12/2026" con la fecha de Bogotá (la API manda UTC).
- *
- * @param iso Fecha en ISO 8601.
- */
-export function formatPolicyDate(iso: string): string {
-  return new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'America/Bogota',
-  }).format(new Date(iso));
-}

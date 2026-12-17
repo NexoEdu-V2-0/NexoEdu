@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  EMPTY_CONSENT_FORM,
-  formatPolicyDate,
-  studentFirstName,
-  toConsentRequest,
-} from './consents.rules';
+import { EMPTY_CONSENT_FORM, studentFirstName, toConsentRequest } from './consents.rules';
 
 const guardian = {
   fullName: '  Marta Lucía Rojas Díaz ',
@@ -44,12 +39,5 @@ describe('studentFirstName', () => {
   it('usa una frase neutra si no hay nombre', () => {
     expect(studentFirstName(null)).toBe('el estudiante');
     expect(studentFirstName('  ')).toBe('el estudiante');
-  });
-});
-
-describe('formatPolicyDate', () => {
-  it('usa la fecha de Bogotá', () => {
-    // 2 a. m. UTC del 11 de diciembre todavía es 10 de diciembre en Bogotá.
-    expect(formatPolicyDate('2026-12-11T02:00:00.000Z')).toBe('10/12/2026');
   });
 });
