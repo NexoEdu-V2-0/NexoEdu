@@ -28,6 +28,7 @@ export const AuditAction = {
   IMPORT_CONFIRMED: 'IMPORT_CONFIRMED',
   CAMPAIGN_CREATED: 'CAMPAIGN_CREATED',
   CAMPAIGN_UPDATED: 'CAMPAIGN_UPDATED',
+  CAMPAIGN_REMINDER_SENT: 'CAMPAIGN_REMINDER_SENT',
 } as const;
 
 /** Qué pasó: una de las acciones sensibles que se auditan. */

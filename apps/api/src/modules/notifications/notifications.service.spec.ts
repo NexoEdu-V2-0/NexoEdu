@@ -12,6 +12,7 @@ const input = {
 function setup() {
   const repository = {
     createMany: vi.fn().mockImplementation((rows: unknown[]) => Promise.resolve(rows.length)),
+    createBatches: vi.fn((batches: unknown[][]) => Promise.resolve(batches.flat().length)),
     findPage: vi.fn(),
     countUnread: vi.fn(),
     markRead: vi.fn(),
@@ -49,24 +50,26 @@ describe('NotificationsService.notifyMany', () => {
     const ids = Array.from({ length: 2500 }, (_, i) => `user-${i}`);
     const created = await service.notifyMany(ids, { ...input, tenantId: 'school-1' });
     expect(created).toBe(2500);
-    expect(repository.createMany.mock.calls.map(([rows]) => (rows as unknown[]).length)).toEqual([
+    expect(repository.createBatches.mock.calls[0]?.[0].map((rows) => rows.length)).toEqual([
       1000, 1000, 500,
     ]);
-    expect(repository.createMany.mock.calls[0]?.[0][0]).toMatchObject({ tenantId: 'school-1' });
+    expect(repository.createBatches.mock.calls[0]?.[0][0]?.[0]).toMatchObject({
+      tenantId: 'school-1',
+    });
   });
 
   it('quita los ids repetidos', async () => {
     const { service, repository } = setup();
     const created = await service.notifyMany(['a', 'b', 'a', 'b', 'c'], input);
     expect(created).toBe(3);
-    const rows = repository.createMany.mock.calls[0]?.[0] as { userId: string }[];
+    const rows = repository.createBatches.mock.calls[0]?.[0][0] as { userId: string }[];
     expect(rows.map((row) => row.userId)).toEqual(['a', 'b', 'c']);
   });
 
   it('con una lista vacía no hace nada', async () => {
     const { service, repository } = setup();
     expect(await service.notifyMany([], input)).toBe(0);
-    expect(repository.createMany).not.toHaveBeenCalled();
+    expect(repository.createBatches).not.toHaveBeenCalled();
   });
 });
 

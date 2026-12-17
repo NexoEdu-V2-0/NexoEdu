@@ -1111,6 +1111,17 @@ describe('Cargas masivas por colegio', () => {
   });
 });
 
+it('HU-46: el admin de A no puede recordar la campaña Graduados de B', async () => {
+  const graduates = await ctx.tenants.forSchema(schoolB.schemaName).campaign.findFirstOrThrow({
+    where: { systemKey: 'GRADUATES' },
+  });
+  await ctx
+    .api()
+    .post(`/campaigns/INSTITUTIONAL/${graduates.id}/remind`)
+    .set('Authorization', adminA)
+    .expect(404);
+});
+
 describe('Gestión de campañas (HU-43)', () => {
   const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
   const payload = () => ({

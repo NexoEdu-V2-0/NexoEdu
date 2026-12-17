@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
 import { CatalogsModule } from '../../core/catalogs/catalogs.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { StudentsModule } from '../students/students.module';
 import { CampaignsController, DistrictCampaignsController } from './campaigns.controller';
+import { CampaignRemindersController } from './campaign-reminders.controller';
+import { CampaignRemindersRepository } from './campaign-reminders.repository';
+import { CampaignRemindersService } from './campaign-reminders.service';
 import { CampaignsRepository } from './campaigns.repository';
 import { CampaignsService } from './campaigns.service';
 import { EligibilityRepository } from './eligibility.repository';
@@ -19,17 +23,20 @@ import { MyCampaignsService } from './my-campaigns.service';
  * (HU-44). EligibilityService se exporta para seguimiento y notificaciones.
  */
 @Module({
-  imports: [CatalogsModule, StudentsModule],
+  imports: [CatalogsModule, StudentsModule, NotificationsModule],
   // FollowUpController va primero: sus rutas tienen un segmento fijo
   // (INSTITUTIONAL o DISTRICT) y así no compiten con las de :id.
   controllers: [
     FollowUpController,
+    CampaignRemindersController,
     CampaignsController,
     DistrictCampaignsController,
     MyCampaignsController,
   ],
   providers: [
     CampaignsRepository,
+    CampaignRemindersRepository,
+    CampaignRemindersService,
     CampaignsService,
     EligibilityRepository,
     EligibilityService,

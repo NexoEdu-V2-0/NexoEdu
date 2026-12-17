@@ -42,6 +42,12 @@ export interface FollowUpStudentRow {
   campaignEnrollments: { status: EnrollmentStatus; enrolledAt: Date; updatedAt: Date }[];
 }
 
+/** Destinatarios del recordatorio y cuentas pendientes excluidas. */
+export interface MissingRecipients {
+  recipients: { userId: string; email: string; firstNames: string }[];
+  skippedPendingActivation: number;
+}
+
 /** Lecturas del seguimiento de campañas (HU-47). */
 @Injectable()
 export class FollowUpRepository {
@@ -124,6 +130,46 @@ export class FollowUpRepository {
     return this.tenants
       .forSchema(schemaName)
       .student.count({ where: followUpWhere(campaign, filter) });
+  }
+
+  /** Obtiene los destinatarios sin paginar y usa el correo de su cuenta de Core. */
+  async listMissingRecipients(
+    schemas: string[],
+    campaign: CampaignRef,
+    criteria: StudentCriteriaFilter,
+  ): Promise<MissingRecipients> {
+    const firstNames = new Map<string, string>();
+    const where = followUpWhere(campaign, { criteria, state: FollowUpState.MISSING });
+    for (const schema of schemas) {
+      const students = await this.tenants.forSchema(schema).student.findMany({
+        where,
+        select: { userId: true, firstNames: true },
+      });
+      for (const student of students) firstNames.set(student.userId, student.firstNames);
+    }
+
+    const ids = [...firstNames.keys()];
+    const recipients: MissingRecipients['recipients'] = [];
+    let skippedPendingActivation = 0;
+    for (let offset = 0; offset < ids.length; offset += 1_000) {
+      const accounts = await this.core.user.findMany({
+        where: {
+          id: { in: ids.slice(offset, offset + 1_000) },
+          status: { in: ['ACTIVE', 'PENDING_ACTIVATION'] },
+        },
+        select: { id: true, email: true, status: true },
+      });
+      for (const account of accounts) {
+        if (account.status === 'PENDING_ACTIVATION') skippedPendingActivation++;
+        else
+          recipients.push({
+            userId: account.id,
+            email: account.email,
+            firstNames: firstNames.get(account.id)!,
+          });
+      }
+    }
+    return { recipients, skippedPendingActivation };
   }
 
   /**

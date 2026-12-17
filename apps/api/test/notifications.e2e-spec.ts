@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { NotificationsRepository } from '../src/modules/notifications/notifications.repository';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
 import { cleanUp } from './helpers/db';
@@ -42,6 +43,19 @@ const read = (token: string, id: string) =>
   ctx.api().post(`/notifications/${id}/read`).set('Authorization', token);
 
 describe('Notificaciones in-app', () => {
+  it('revierte el primer lote si falla un lote posterior', async () => {
+    const repo = ctx.app.get(NotificationsRepository);
+    const title = 'Prueba de reversión de lotes';
+    const data = { type: 'CAMPAIGN_REMINDER' as const, title, body: 'Actualiza tus datos' };
+    await expect(
+      repo.createBatches([
+        [{ ...data, userId: userA.userId }],
+        [{ ...data, userId: randomUUID() }],
+      ]),
+    ).rejects.toThrow();
+    expect(await ctx.db.notification.count({ where: { userId: userA.userId, title } })).toBe(0);
+  });
+
   it('lista solo las propias, la más reciente primero, y pagina', async () => {
     await notifications.notify(userA.userId, {
       type: 'CAMPAIGN_NEW',
