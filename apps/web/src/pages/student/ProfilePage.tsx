@@ -1,6 +1,165 @@
+import type { CatalogsResponse, SessionUser, StudentDetail } from '@nexoedu/shared';
+import { UserRound } from 'lucide-react';
+import { useEffect } from 'react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FreshnessChip } from '@/components/ui/freshness-chip';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCatalogs } from '@/features/catalogs/api';
+import { useMyStudent } from '@/features/students/api';
+import { DataCard } from '@/features/students/components/DataCard';
+import { FreshnessCard } from '@/features/students/components/FreshnessCard';
+import {
+  catalogName,
+  daysSince,
+  formatDate,
+  STUDENT_STATUS_VIEW,
+} from '@/features/students/students.rules';
+import { ApiError } from '@/lib/api/client';
+import { toastApiError } from '@/lib/api/errors';
+import { useSession } from '@/lib/auth/session';
 
-/** Inicio del estudiante. Su perfil real llega en S2 (HU-30). */
+/** Inicio del estudiante (`/student/profile`): los datos que su colegio tiene de él. */
 export function ProfilePage() {
-  return <EmptyState title="Mi perfil" description="Aquí verás y actualizarás tus datos." />;
+  const { user } = useSession();
+  const student = useMyStudent();
+  const catalogs = useCatalogs();
+
+  const error = student.error ?? catalogs.error;
+  useEffect(() => {
+    if (error) toastApiError(error);
+  }, [error]);
+
+  if (student.isPending || catalogs.isPending) {
+    return (
+      <div className="flex flex-col gap-4" aria-label="Cargando tu perfil">
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-52 w-full" />
+      </div>
+    );
+  }
+
+  if (student.isError || catalogs.isError) {
+    const noProfile = student.error instanceof ApiError && student.error.status === 404;
+    return (
+      <EmptyState
+        icon={<UserRound aria-hidden="true" />}
+        title={noProfile ? 'Aún no tienes un perfil de estudiante' : 'No pudimos cargar tu perfil'}
+        description={noProfile ? 'Avísale a tu colegio.' : 'Revisa tu conexión e intenta de nuevo.'}
+        action={
+          noProfile ? undefined : (
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                void student.refetch();
+                void catalogs.refetch();
+              }}
+            >
+              Reintentar
+            </Button>
+          )
+        }
+      />
+    );
+  }
+
+  return <ProfileView user={user} student={student.data} catalogs={catalogs.data} />;
+}
+
+function ProfileView({
+  user,
+  student,
+  catalogs,
+}: {
+  user: SessionUser | null;
+  student: StudentDetail;
+  catalogs: CatalogsResponse;
+}) {
+  const firstName = student.firstNames.split(' ')[0];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Mi perfil"
+        meta={
+          <>
+            <FreshnessChip status={student.freshness} />
+            <span>Hola, {firstName}. Estos son los datos que tu colegio tiene de ti.</span>
+          </>
+        }
+      />
+
+      <div className="flex w-full max-w-[1040px] flex-col gap-5">
+        <FreshnessCard title="Vigencia de tus datos" status={student.freshness}>
+          <UpdatedText dataUpdatedAt={student.dataUpdatedAt} /> Cuando tu colegio abra una campaña
+          podrás revisarlos y ponerlos al día.
+        </FreshnessCard>
+
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <DataCard
+            title="Datos personales"
+            items={[
+              {
+                label: 'Tipo de documento',
+                value: catalogName(catalogs.documentTypes, student.documentTypeCode),
+              },
+              { label: 'Número', value: student.documentNumber },
+              { label: 'Nombres', value: student.firstNames },
+              { label: 'Apellidos', value: student.lastNames },
+              { label: 'Fecha de nacimiento', value: formatDate(student.birthDate) },
+              { label: 'Género', value: catalogName(catalogs.genders, student.genderCode) },
+            ]}
+          />
+          <DataCard
+            title="Datos académicos"
+            items={[
+              { label: 'Colegio', value: user?.tenantName },
+              { label: 'Grado', value: catalogName(catalogs.grades, student.gradeCode) },
+              { label: 'Grupo', value: student.groupName },
+              { label: 'Estado', value: STUDENT_STATUS_VIEW[student.status].label },
+            ]}
+          />
+          <DataCard
+            title="Contacto"
+            items={[
+              { label: 'Correo', value: student.email, wide: true },
+              { label: 'Teléfono', value: student.phone },
+              { label: 'Dirección', value: student.address },
+            ]}
+          />
+          <DataCard
+            title="Residencia"
+            items={[
+              {
+                label: 'Localidad',
+                value: catalogs.localities.find((item) => item.id === student.localityId)?.name,
+              },
+              {
+                label: 'Barrio',
+                value: catalogs.neighborhoods.find((item) => item.id === student.neighborhoodId)
+                  ?.name,
+              },
+            ]}
+          />
+        </div>
+
+        <p className="text-sm text-text-muted">Si ves un dato equivocado, avísale a tu colegio.</p>
+      </div>
+    </div>
+  );
+}
+
+function UpdatedText({ dataUpdatedAt }: { dataUpdatedAt: string | null }) {
+  if (!dataUpdatedAt) return 'Tus datos nunca se han actualizado.';
+  const days = daysSince(dataUpdatedAt, new Date());
+  const ago = days === 0 ? null : days === 1 ? '1 día' : `${days} días`;
+  return (
+    <>
+      Tus datos se actualizaron {ago ? 'hace ' : ''}
+      <strong>{ago ?? 'hoy'}</strong> ({formatDate(dataUpdatedAt)}).
+    </>
+  );
 }

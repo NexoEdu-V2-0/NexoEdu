@@ -17,11 +17,6 @@ import { cn } from '@/lib/utils';
 export interface AccountMenuProps {
   /** Usuario en sesión. */
   user: SessionUser;
-  /**
-   * Nombre para mostrar. Si no llega, la primera línea es el correo.
-   * TODO(T2.10F): pasar el nombre del estudiante desde `GET /me/student`.
-   */
-  displayName?: string | null;
   /** Cierra sesión. */
   onLogout: () => void;
   /** Se llama al elegir "Mi perfil" (el menú del celular lo usa para cerrarse). */
@@ -82,7 +77,8 @@ export interface AccountCardProps extends AccountMenuProps {
  * se ven como uno: la tarjeta abre el popover y el ícono cierra la sesión.
  */
 export function AccountCard({ collapsed = false, ...props }: AccountCardProps) {
-  const { user, displayName, onLogout } = props;
+  const { user, onLogout } = props;
+  const { displayName } = user;
   return (
     <div
       className={cn(
@@ -99,8 +95,8 @@ export function AccountCard({ collapsed = false, ...props }: AccountCardProps) {
           title={collapsed ? user.email : undefined}
           aria-label={collapsed ? `Cuenta de ${displayName ?? user.email}` : undefined}
         >
-          <Avatar user={user} displayName={displayName} size="sm" />
-          {!collapsed && <AccountLines user={user} displayName={displayName} />}
+          <Avatar user={user} size="sm" />
+          {!collapsed && <AccountLines user={user} />}
         </DropdownMenuTrigger>
         <DropdownMenuContent
           side={collapsed ? 'right' : 'top'}
@@ -133,12 +129,12 @@ export function AccountCard({ collapsed = false, ...props }: AccountCardProps) {
  * una sola pieza que se dibuja encima de la navegación (no la empuja).
  */
 export function AccountIsland(props: AccountMenuProps) {
-  const { user, displayName } = props;
+  const { user } = props;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="group/island flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-baq-blue-700/45 px-3 py-2.5 text-left text-white outline-none aria-expanded:rounded-b-none aria-expanded:border-b-transparent aria-expanded:bg-baq-blue-500">
-        <Avatar user={user} displayName={displayName} size="md" />
-        <AccountLines user={user} displayName={displayName} />
+        <Avatar user={user} size="md" />
+        <AccountLines user={user} />
         <ChevronDown
           className="size-4 shrink-0 text-baq-blue-100 transition-transform group-aria-expanded/island:rotate-180"
           aria-hidden="true"
@@ -162,25 +158,23 @@ export function AccountIsland(props: AccountMenuProps) {
 }
 
 /** Nombre y correo; sin nombre, el correo va solo. El rol no se muestra. */
-function AccountLines({ user, displayName }: Pick<AccountMenuProps, 'user' | 'displayName'>) {
+function AccountLines({ user }: Pick<AccountMenuProps, 'user'>) {
+  // La API manda `displayName` solo para el estudiante; a los admin se les muestra el correo.
+  const { email, displayName } = user;
   return (
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-semibold text-white">
-        {displayName ?? user.email}
+        {displayName ?? email}
       </span>
       {displayName ? (
-        <span className="block truncate text-[13px] text-baq-blue-100">{user.email}</span>
+        <span className="block truncate text-[13px] text-baq-blue-100">{email}</span>
       ) : null}
     </span>
   );
 }
 
 /** Avatar con iniciales (todavía no hay fotos de perfil). */
-function Avatar({
-  user,
-  displayName,
-  size,
-}: Pick<AccountMenuProps, 'user' | 'displayName'> & { size: 'sm' | 'md' }) {
+function Avatar({ user, size }: Pick<AccountMenuProps, 'user'> & { size: 'sm' | 'md' }) {
   return (
     <span
       aria-hidden="true"
@@ -189,7 +183,7 @@ function Avatar({
         size === 'sm' ? 'size-9 text-sm' : 'size-10',
       )}
     >
-      {accountInitials(displayName ?? user.email)}
+      {accountInitials(user.displayName ?? user.email)}
     </span>
   );
 }
