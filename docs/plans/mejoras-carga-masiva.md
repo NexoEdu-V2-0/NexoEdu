@@ -28,6 +28,9 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 2. **Enviando invitaciones** (en segundo plano): empieza cuando el lote queda `IMPORTED`. El admin puede salir y seguir usando la página. Muestra "X de N enviadas" y "N con error".
 - Cuando terminan las invitaciones, llega una notificación in-app `IMPORT_FINISHED` (ya existe en HU-50) con el resumen: estudiantes creados y actualizados, invitaciones enviadas y con error.
 
+### Resultado de la importación
+- Mostrar los cambios reales: "X nuevos, Y actualizados y Z sin cambios", con Y = `updateCount - unchangedCount` (cuando el back agregue `unchangedCount`, ver la sección 2). Hoy dice "0 nuevos y 5.000 actualizados" aunque ninguno haya cambiado.
+
 ### Pantalla de descarga de la plantilla
 - Hacer más grande y visible la recomendación de usar el Excel (no el CSV).
 - Decir que el Excel trae una hoja "Instrucciones" que explica cómo llenar cada columna.
@@ -38,6 +41,7 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 - Contadores en el lote para el progreso de las invitaciones: `invitations_total`, `invitations_sent`, `invitations_failed` (migración tenant nueva + campos en `ImportBatchSummary`; contrato primero).
 - El front consulta `GET /imports/:id` cada pocos segundos mientras el lote esté `IMPORTING` o con invitaciones en curso.
 - Al terminar las invitaciones: notificación `IMPORT_FINISHED` al admin que subió la carga.
+- Contar los cambios reales al confirmar: hoy `updateCount` dice cuántas filas traen un documento que ya existe, aunque no cambien nada (en la segunda corrida salió "5.000 actualizados" sin ningún cambio). Agregar al lote `unchangedCount` (filas UPDATE que no cambiaron, que el servicio ya detecta para no tocarlas) y llenarlo en la misma transacción del confirm (columna nueva en `import_batches` con migración tenant + campo en `ImportBatchSummary`; contrato primero). `updateCount` sigue igual para el diálogo previo, que avisa cuántos se podrían sobrescribir (ADR 0014).
 
 ### ¿Qué pasa si falla una invitación?
 - Hoy: se registra en el log (sin datos personales) y se audita `MAIL_FAILED`; la carga sigue `IMPORTED` y el admin reenvía desde el estudiante.
