@@ -1,3 +1,11 @@
+import {
+  StudentStatus,
+  type CatalogItem,
+  type FreshnessLight,
+  type ListStudentsQuery,
+} from '@nexoedu/shared';
+import { formatBogotaDate } from '@/lib/dates';
+
 const bogotaDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Bogota',
   year: 'numeric',
@@ -34,4 +42,87 @@ export function fieldErrorsFrom(details: unknown): { field: string; message: str
       typeof (item as { field?: unknown }).field === 'string' &&
       typeof (item as { message?: unknown }).message === 'string',
   );
+}
+
+export const STUDENTS_PAGE_SIZE = 20;
+
+/** Texto y color de cada estado del estudiante. */
+export const STUDENT_STATUS_VIEW = {
+  ACTIVE: { label: 'Activo', badge: 'blue' },
+  ALUMNI: { label: 'Egresado', badge: 'secondary' },
+  INACTIVE: { label: 'Inactivo', badge: 'outline' },
+} as const;
+
+/** Nombre de cada color del semáforo, el mismo que muestra `FreshnessChip`. */
+export const FRESHNESS_LABELS: Record<FreshnessLight, string> = {
+  GREEN: 'Actualizado',
+  YELLOW: 'Por actualizar',
+  RED: 'Desactualizado',
+};
+
+/**
+ * Lee los filtros de la lista desde la URL; lo que no sea válido se ignora.
+ *
+ * @param search Parámetros de la URL.
+ */
+export function parseStudentListParams(search: URLSearchParams): ListStudentsQuery {
+  const page = Number(search.get('page'));
+  const params: ListStudentsQuery = {
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+    pageSize: STUDENTS_PAGE_SIZE,
+  };
+
+  const text = search.get('search')?.trim();
+  if (text) params.search = text;
+
+  const grade = search.get('grade');
+  if (grade) params.grade = grade;
+
+  const status = search.get('status');
+  if (status && status in StudentStatus) params.status = status as StudentStatus;
+
+  const freshness = search.get('freshness');
+  if (freshness && freshness in FRESHNESS_LABELS) params.freshness = freshness as FreshnessLight;
+
+  return params;
+}
+
+/** Query string de `GET /students`, solo con los filtros que tienen valor. */
+export function toStudentListQuery(params: ListStudentsQuery): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') query.set(key, String(value));
+  }
+  return query.toString();
+}
+
+/**
+ * Nombre de un código de catálogo. Si el catálogo aún no llega o no lo tiene,
+ * se muestra el código para no dejar el dato en blanco.
+ */
+export function catalogName(items: CatalogItem[] | undefined, code: string): string {
+  return items?.find((item) => item.code === code)?.name ?? code;
+}
+
+/** Fecha `YYYY-MM-DD` o instante ISO como `dd/mm/aaaa` (los instantes, en Bogotá). */
+export function formatDate(value: string): string {
+  // Una fecha sin hora no se pasa por zonas: en Bogotá se correría un día atrás.
+  if (value.length > 10) return formatBogotaDate(value);
+  const [year, month, day] = value.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+/** Días de calendario de Bogotá entre una actualización y hoy. */
+export function daysSince(iso: string, now: Date): number {
+  const from = Date.parse(bogotaDate.format(new Date(iso)));
+  const to = Date.parse(bogotaDate.format(now));
+  return Math.max(0, Math.round((to - from) / (24 * 60 * 60 * 1000)));
+}
+
+/** Texto bajo el semáforo en la lista: hace cuánto se actualizó. */
+export function updatedAgoLabel(dataUpdatedAt: string | null, now: Date): string {
+  if (!dataUpdatedAt) return 'Nunca se ha actualizado';
+  const days = daysSince(dataUpdatedAt, now);
+  if (days === 0) return 'Actualizado hoy';
+  return days === 1 ? 'Hace 1 día' : `Hace ${days} días`;
 }

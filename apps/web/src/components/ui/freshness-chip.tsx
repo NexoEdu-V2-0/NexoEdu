@@ -19,7 +19,7 @@ const config: Record<FreshnessLight, { label: string; dot: string; classes: stri
     label: 'Por actualizar',
     // El punto va en el amarillo 600: el 400 casi no se ve sobre el fondo amarillo.
     dot: 'bg-baq-yellow-600',
-    classes: 'bg-baq-yellow-200 text-baq-yellow-800 border-baq-yellow-500',
+    classes: 'bg-baq-yellow-50 text-baq-yellow-800 border-baq-yellow-200',
   },
   RED: {
     label: 'Desactualizado',
