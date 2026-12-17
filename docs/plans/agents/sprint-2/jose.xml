@@ -74,6 +74,7 @@
         <step>src/pages/student/ConsentPage.tsx (ruta /consent): política como texto plano con saltos de línea (sin HTML); si es menor, formulario del acudiente (nombre completo, tipo y número de documento, parentesco); casilla "He leído y acepto"; al enviar va a /student/profile.</step>
         <step>RequireAuth redirige a /consent a todo estudiante con mustConsent, y el front también navega a /consent si una petición responde 403 CONSENT_REQUIRED. Después de POST /consents, renewSession() y su respuesta a startSession para que mustConsent quede en false (guia-frontend.md §2.3 y §5.6).</step>
         <step>src/pages/admin/ConsentPolicyPage.tsx (ruta /admin/consent-policy, en el menú del admin): muestra la política vigente del colegio (GET /consents/current-policy) y un Textarea para publicar una versión nueva (PUT /consents/policy), con un aviso de que sus estudiantes tendrán que aceptarla otra vez. Texto plano, sin HTML.</step>
+        <step>Diseño: vistas ConsMayor, ConsMenor, ConsMenorErrores, PolVigente y PolConfirma (y sus 360). El badge "Texto base sin revisar" de PolVigente sale de CurrentConsentPolicy.isBaseText, que GET /consents/current-policy manda desde el 16 dic (contratos.md §6.2).</step>
       </steps>
       <acceptance source="Jira HU-31">Menor: el acudiente llena nombre completo, tipo y número de documento y parentesco y acepta la política; mayor de 18: acepta solo, sin datos de acudiente; sin consentimiento no puede usar el sistema.</acceptance>
     </task>

@@ -129,9 +129,29 @@ async function sendWithRenewal(path: string, init: ApiFetchInit): Promise<Respon
   }
 
   if (!response.ok) {
-    throw await toApiError(response);
+    const error = await toApiError(response);
+    // El colegio publicó otra política con la app abierta: la API bloquea al
+    // estudiante hasta que la acepte. Avisamos para que la app lo lleve a /consent.
+    if (error.status === 403 && error.code === ErrorCode.CONSENT_REQUIRED) {
+      consentRequiredListener?.();
+    }
+    throw error;
   }
   return response;
+}
+
+// Quien quiere enterarse de un 403 CONSENT_REQUIRED. Solo hay uno: RequireAuth,
+// que vive dentro del router y puede navegar a /consent.
+let consentRequiredListener: (() => void) | null = null;
+
+/**
+ * Registra la función que se llama cuando la API responde 403
+ * `CONSENT_REQUIRED` (contratos §8). La usa `RequireAuth`; pasa `null` para quitarla.
+ *
+ * @param listener Se llama sin argumentos, o `null` para dejar de escuchar.
+ */
+export function setConsentRequiredListener(listener: (() => void) | null): void {
+  consentRequiredListener = listener;
 }
 
 // Quien quiere enterarse de las renovaciones que hace apiFetch por un 401.
