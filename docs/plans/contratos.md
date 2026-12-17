@@ -163,7 +163,7 @@ Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentD
 
 Para los tipos de tenants en `@nexoedu/shared/tenants.ts`: `CreateTenantRequest` no incluye `localityId` y requiere `neighborhoodId`; `UpdateTenantRequest` tampoco incluye `localityId` y acepta `neighborhoodId` opcional. `TenantSummary` y `TenantDetail` incluyen `locality: { id, name }`, calculada desde el barrio mediante `neighborhoods.locality_id`; la localidad se devuelve para presentación, pero no se envía al crear o actualizar un colegio.
 
-`TenantDetail` (respuesta de `GET /tenants/:id`) extiende `TenantSummary` con `admins: { id, email, status: UserStatus }[]`, `studentCount: number`, `schemaVersion: string | null` (nombre de la última migración tenant aplicada; `null` si aún no tiene) y `provisioningError: string | null` (mensaje corto y sin detalles internos de por qué falló la preparación; solo con estado `ERROR`).
+`TenantDetail` (respuesta de `GET /tenants/:id`) extiende `TenantSummary` con `admins: { id, email, status: UserStatus }[]`, `studentCount: number`, `schemaVersion: string | null` (nombre de la última migración tenant aplicada; `null` si aún no tiene) y `provisioningError: string | null` (mensaje corto y sin detalles internos de por qué falló la preparación; solo con estado `ERROR`). **Pendiente back (HU-24F, 16 dic):** `neighborhood?: { id, name }` (opcional), el barrio del colegio para la fila "Barrio" de la vista ColAdmins; si no llega, la web no muestra esa fila.
 
 Desde S2 · HU-24, `admins` lista a todos los admins del colegio, **incluidos los desactivados** (`status: DISABLED`), para que el superadmin pueda reactivarlos. Un admin aparece una sola vez aunque se haya desactivado y reactivado varias veces.
 

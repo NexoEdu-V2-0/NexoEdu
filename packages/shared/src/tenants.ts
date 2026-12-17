@@ -100,4 +100,9 @@ export interface TenantDetail extends TenantSummary {
   schemaVersion: string | null;
   /** Mensaje corto de por qué falló la preparación; solo con estado `ERROR`. */
   provisioningError: string | null;
+  /**
+   * Barrio del colegio, para la fila "Barrio" de "Datos del colegio".
+   * Opcional: pendiente back (HU-24F); si no llega, la web no muestra la fila.
+   */
+  neighborhood?: { id: number; name: string };
 }
