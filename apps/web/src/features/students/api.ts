@@ -1,6 +1,13 @@
-import type { CreateStudentRequest, StudentDetail } from '@nexoedu/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type {
+  CreateStudentRequest,
+  ListStudentsQuery,
+  PageResult,
+  StudentDetail,
+  StudentListItem,
+} from '@nexoedu/shared';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
+import { toStudentListQuery } from './students.rules';
 
 /**
  * Crea un estudiante en el colegio de la sesión (`POST /students`).
@@ -20,5 +27,41 @@ export function useCreateStudent() {
       queryClient.setQueryData(['students', 'detail', student.id], student);
       await queryClient.invalidateQueries({ queryKey: ['students', 'list'] });
     },
+  });
+}
+
+/** Trae una página de la lista de estudiantes (`GET /students`). */
+export async function fetchStudents(
+  params: ListStudentsQuery,
+): Promise<PageResult<StudentListItem>> {
+  return apiFetch<PageResult<StudentListItem>>(`/students?${toStudentListQuery(params)}`);
+}
+
+/** Hook de la lista. Mientras llega la página nueva deja ver la anterior. */
+export function useStudents(params: ListStudentsQuery) {
+  return useQuery({
+    queryKey: ['students', 'list', params],
+    queryFn: () => fetchStudents(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Reenvía la invitación de activación (`POST /students/:id/resend-invitation`).
+ *
+ * @throws {ApiError} 410 si la cuenta ya está activada.
+ */
+export async function resendInvitation(studentId: string): Promise<void> {
+  await apiFetch<void>(`/students/${encodeURIComponent(studentId)}/resend-invitation`, {
+    method: 'POST',
+  });
+}
+
+/** Hook del reenvío. Refresca la lista aunque falle: la cuenta pudo activarse ya. */
+export function useResendInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: resendInvitation,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['students', 'list'] }),
   });
 }

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 import { nextSort, paginationLabel, type DataTableSort } from './data-table.rules';
@@ -27,6 +27,11 @@ export interface DataTableProps<T> {
   rows: T[];
   /** Obtiene una clave estable por fila. */
   rowKey: (row: T) => string;
+  /**
+   * Título del grupo de una fila. Cada vez que cambia entre filas seguidas sale
+   * una fila de título (por ejemplo "Egresados"). Sin título, no sale.
+   */
+  groupLabel?: (row: T) => string | undefined;
   /** Mensaje cuando no hay filas. */
   emptyMessage?: string;
   /** Orden actual (solo si hay columnas ordenables). */
@@ -46,6 +51,7 @@ export function DataTable<T>({
   columns,
   rows,
   rowKey,
+  groupLabel,
   emptyMessage = 'No hay datos para mostrar.',
   sort,
   onSortChange,
@@ -83,15 +89,32 @@ export function DataTable<T>({
               </TableCell>
             </TableRow>
           ) : (
-            rows.map((row) => (
-              <TableRow key={rowKey(row)}>
-                {columns.map((column) => (
-                  <TableCell key={column.key} className="px-3.5 py-3 align-top text-[15px]">
-                    {column.render(row)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
+            rows.map((row, index) => {
+              const group = groupLabel?.(row);
+              const previous = index > 0 ? groupLabel?.(rows[index - 1]!) : undefined;
+              return (
+                <Fragment key={rowKey(row)}>
+                  {group && group !== previous ? (
+                    <TableRow className="bg-bg-subtle hover:bg-bg-subtle">
+                      <th
+                        colSpan={columns.length}
+                        scope="colgroup"
+                        className="px-3.5 py-2.5 text-left font-brand text-[13px] font-bold tracking-wider text-text-secondary uppercase"
+                      >
+                        {group}
+                      </th>
+                    </TableRow>
+                  ) : null}
+                  <TableRow>
+                    {columns.map((column) => (
+                      <TableCell key={column.key} className="px-3.5 py-3 align-top text-[15px]">
+                        {column.render(row)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </Fragment>
+              );
+            })
           )}
         </TableBody>
       </Table>
