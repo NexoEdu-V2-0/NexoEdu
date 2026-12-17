@@ -1,6 +1,7 @@
 import { Role } from '@nexoedu/shared';
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from '@/layouts/AppLayout';
+import { ConsentPolicyPage } from '@/pages/admin/ConsentPolicyPage';
 import { ImportDetailPage } from '@/pages/admin/imports/ImportDetailPage';
 import { ImportNewPage } from '@/pages/admin/imports/ImportNewPage';
 import { ImportsPage } from '@/pages/admin/imports/ImportsPage';
@@ -9,6 +10,7 @@ import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ActivatePage } from '@/pages/public/ActivatePage';
 import { LoginPage } from '@/pages/public/LoginPage';
+import { ConsentPage } from '@/pages/student/ConsentPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
 import { SchoolDetailPage } from '@/pages/superadmin/schools/SchoolDetailPage';
 import { NewSchoolPage } from '@/pages/superadmin/schools/NewSchoolPage';
@@ -48,11 +50,15 @@ export const router = createBrowserRouter([
               { path: '/admin/imports', element: <ImportsPage /> },
               { path: '/admin/imports/new', element: <ImportNewPage /> },
               { path: '/admin/imports/:id', element: <ImportDetailPage /> },
+              { path: '/admin/consent-policy', element: <ConsentPolicyPage /> },
             ],
           },
           {
             element: <RequireRole role={Role.STUDENT} />,
-            children: [{ path: '/student/profile', element: <ProfilePage /> }],
+            children: [
+              { path: '/student/profile', element: <ProfilePage /> },
+              { path: '/consent', element: <ConsentPage /> },
+            ],
           },
         ],
       },

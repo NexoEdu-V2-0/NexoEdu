@@ -1,5 +1,5 @@
 import { Role } from '@nexoedu/shared';
-import { FileUp, GraduationCap, School, type LucideIcon } from 'lucide-react';
+import { FileUp, GraduationCap, School, ShieldCheck, type LucideIcon } from 'lucide-react';
 
 /** Una entrada del menú lateral. */
 export interface NavItem {
@@ -21,6 +21,7 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
   [Role.INSTITUTION_ADMIN]: [
     { label: 'Estudiantes', href: '/admin/students', icon: GraduationCap },
     { label: 'Carga masiva', href: '/admin/imports', icon: FileUp },
+    { label: 'Política de datos', href: '/admin/consent-policy', icon: ShieldCheck },
   ],
   [Role.STUDENT]: [],
 };
@@ -31,6 +32,7 @@ const PAGE_LABELS: { pattern: RegExp; label: string }[] = [
   { pattern: /^\/admin\/imports\/new\/?$/, label: 'Nueva carga' },
   { pattern: /^\/admin\/imports\/[^/]+\/?$/, label: 'Detalle de carga' },
   { pattern: /^\/student\/profile/, label: 'Mi perfil' },
+  { pattern: /^\/consent\/?$/, label: 'Autorización de datos' },
 ];
 
 /**
