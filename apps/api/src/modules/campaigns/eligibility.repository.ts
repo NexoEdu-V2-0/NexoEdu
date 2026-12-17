@@ -155,8 +155,13 @@ export class EligibilityRepository {
   }
 }
 
-/** Pasa el filtro a Prisma. Un campo `undefined` Prisma lo ignora (no filtra). */
-function studentWhere(filter: StudentCriteriaFilter): Prisma.StudentWhereInput {
+/**
+ * Pasa el filtro de criterios a Prisma. Un campo `undefined` Prisma lo ignora
+ * (no filtra). También lo usa el seguimiento de campañas.
+ * @param filter Criterios ya traducidos con `toStudentFilter`.
+ * @returns el `where` de estudiantes.
+ */
+export function studentWhere(filter: StudentCriteriaFilter): Prisma.StudentWhereInput {
   return {
     gradeCode: filter.gradeCodes && { in: filter.gradeCodes },
     status: filter.statuses && { in: filter.statuses },
