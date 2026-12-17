@@ -7,7 +7,7 @@
     <file>docs/plans/sprint-2.md (T2.19, T2.7F, T2.8F, T2.9F, T2.15)</file>
     <file>docs/plans/contratos.md (§6.2 filas S2, §8)</file>
     <file>packages/shared/src/students.ts, imports.ts, freshness.ts</file>
-    <file>Diseño "NexoEdu web: vistas actuales" (artifact de José, slug 2435e7e9-2fee-4886-9824-adcb540218a8): páginas Componentes y Admin del colegio. Cada vista está en escritorio y en 360 px. El diseño manda sobre el texto de las tareas; si pide algo que la API no tiene, se amplía el contrato como opcional y queda "Pendiente back" (decisión de José, 16 dic).</file>
+    <file>Diseño "NexoEdu web: vistas actuales" (artifact de José, slug 16acc710-5f57-4ca5-ae39-e9c4144f6d32): páginas Componentes y Admin del colegio. Cada vista está en escritorio y en 360 px. El diseño manda sobre el texto de las tareas; si pide algo que la API no tiene, se amplía el contrato como opcional y queda "Pendiente back" (decisión de José, 16 dic).</file>
     <file>docs/context/DEBT.md ("Pendiente back de HU-40" y "Pendiente back de las pantallas de estudiantes")</file>
   </read-first>
   <tasks>
