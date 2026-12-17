@@ -31,6 +31,22 @@ function isInvalidLink(error: unknown): boolean {
 }
 
 /**
+ * Busca el mensaje que la API devolvió para la contraseña en `details`
+ * (por ejemplo, cuando es de las contraseñas comunes que rechaza el back).
+ */
+function passwordErrorFrom(error: unknown): string | null {
+  if (!(error instanceof ApiError) || !Array.isArray(error.details)) return null;
+  const detail: unknown = error.details.find(
+    (item: unknown) =>
+      typeof item === 'object' && item !== null && 'field' in item && item.field === 'password',
+  );
+  if (typeof detail === 'object' && detail !== null && 'message' in detail) {
+    return typeof detail.message === 'string' ? detail.message : null;
+  }
+  return null;
+}
+
+/**
  * Activación de cuenta (`/activate/:token`, HU-14F). El estudiante o el admin
  * llega desde el correo de invitación, crea su contraseña y entra a la app;
  * si le falta aceptar la política, sigue a `/consent`.
@@ -92,6 +108,12 @@ function ActivateForm({
       // nueva), mostramos la misma pantalla que al abrirlo vencido.
       if (isInvalidLink(error)) {
         onLinkExpired();
+        return;
+      }
+      // Si el problema es la contraseña, el mensaje va debajo del campo y no arriba.
+      const passwordError = passwordErrorFrom(error);
+      if (passwordError) {
+        setError('password', { message: passwordError });
         return;
       }
       const message = error instanceof ApiError ? error.message : 'Intenta de nuevo en un momento.';
