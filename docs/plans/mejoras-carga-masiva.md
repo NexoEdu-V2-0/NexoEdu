@@ -13,7 +13,7 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 - Validar 5.000 filas (`POST /imports`): 4,29 s.
 - Confirmar, parte de datos (transacción con 5.000 CREATE): ~10 s (entre 7 y 13 s, porque Network redondea).
 - Invitaciones: 3.628 en 45 min (00:32 → 01:17 UTC), ≈ 0,74 s cada una, una por una dentro de la misma petición; las 5.000 tardarían ~62 min. A las 01:17 la API se reinició (nest --watch detectó un cambio) y cortó las que faltaban; los datos no se afectaron. Ojo: medido desde Colombia contra Supabase en Virginia; en Render (misma región) cada consulta tarda milisegundos.
-- Segunda corrida (5.000 UPDATE sin cambios): pendiente.
+- Segunda corrida (mismo archivo, 5.000 UPDATE sin cambios reales): confirmar 2,29 s, sin invitaciones (solo las filas nuevas reciben). Como las filas sin cambios no se tocan, casi todo el tiempo es leer y comparar; la UI muestra "0 nuevos y 5.000 actualizados" porque cuenta las filas UPDATE, aunque no cambien.
 - Base local (Postgres 16): validar 1,5 s, confirmar con invitaciones 39 s.
 
 ## 1. Front (José, HU-40)
