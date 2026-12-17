@@ -19,6 +19,7 @@ import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
+import { EligibilityService } from '../src/modules/campaigns/eligibility.service';
 import { ConsentsService } from '../src/modules/consents/consents.service';
 import { PublicIdentityWriter } from '../src/modules/students/public-identity.writer';
 import { StudentIdentityService } from '../src/modules/students/student-identity.service';
@@ -125,6 +126,43 @@ describe('Aislamiento entre colegios', () => {
     await expect(dbA.campaignEnrollment.create({ data })).rejects.toMatchObject({ code: 'P2002' });
     await expect(dbB.campaignEnrollment.create({ data })).rejects.toMatchObject({ code: 'P2003' });
     expect(await dbB.campaignEnrollment.findUnique({ where: { id: enrollment.id } })).toBeNull();
+  });
+
+  it('un estudiante de A nunca ve campañas institucionales de B (HU-42)', async () => {
+    const eligibility = ctx.app.get(EligibilityService);
+    const now = new Date();
+    const campaignB = await ctx.tenants.forSchema(schoolB.schemaName).campaign.create({
+      data: {
+        title: 'Solo para B',
+        description: 'Campaña sin criterios',
+        status: CampaignStatus.ACTIVE,
+        startsAt: new Date(now.getTime() - 60_000),
+        endsAt: new Date(now.getTime() + 86_400_000),
+        fieldsToUpdate: ['phone'],
+        emailMessage: 'Gracias',
+        createdByUserId: schoolB.admin.userId,
+      },
+    });
+    const asSchool = (school: TestSchool, studentId: string) =>
+      runWithRequestContext(
+        {
+          correlationId: randomUUID(),
+          ip: '127.0.0.1',
+          tenant: { id: school.id, schemaName: school.schemaName, accessMode: 'NORMAL' },
+        },
+        () => eligibility.listEligibleCampaigns(studentId, now),
+      );
+
+    const seenByB = await asSchool(schoolB, studentsB[0]!);
+    expect(seenByB.map((c) => c.id)).toContain(campaignB.id);
+    const seenByA = await asSchool(schoolA, studentsA[0]!);
+    expect(seenByA.map((c) => c.id)).not.toContain(campaignB.id);
+    // Un id de B consultado con el colegio de A no encuentra al estudiante.
+    expect(await asSchool(schoolA, studentsB[0]!)).toEqual([]);
+    // La cerramos para no gastar el tope de 20 abiertas que prueba la suite de HU-43.
+    await ctx.tenants
+      .forSchema(schoolB.schemaName)
+      .campaign.update({ where: { id: campaignB.id }, data: { status: CampaignStatus.CLOSED } });
   });
 
   it('el admin de A solo ve los estudiantes de A (y el de B solo los de B)', async () => {
