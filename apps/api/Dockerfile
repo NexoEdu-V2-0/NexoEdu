@@ -37,6 +37,8 @@ FROM node:24.24.0-alpine3.25 AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
+# Carpeta de imágenes (adaptador local): el volumen hereda este dueño, así `node` puede escribir.
+RUN mkdir -p /data/uploads && chown node:node /data/uploads
 # Nunca correr como root dentro del contenedor.
 USER node
 EXPOSE 3001

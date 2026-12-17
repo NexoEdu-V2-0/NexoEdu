@@ -25,6 +25,7 @@ describe('Fechas de campaña', () => {
   };
   const row = {
     id: 'campaign',
+    imageKey: null,
     ...newCampaign(input, 'admin', new Date('2026-12-28T15:00:00.000Z')),
   };
 

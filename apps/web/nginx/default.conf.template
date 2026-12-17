@@ -7,6 +7,8 @@
 #
 # Es una plantilla: al arrancar el contenedor, nginx cambia ${API_URL} por el valor
 # de la variable de entorno. Variables propias de nginx (como $uri) no se tocan.
+# ${STORAGE_PUBLIC_ORIGIN} es el dominio de Azure de donde el navegador carga las
+# imágenes de campañas (HU-76). Vacía con el almacenamiento local: basta 'self'.
 
 server {
     listen 3000;
@@ -21,7 +23,7 @@ server {
     # Cabeceras de seguridad: las mismas que vercel.json, para que pruebas y
     # Alcaldía se comporten igual. Sin 'unsafe-inline' en scripts: el build de
     # Vite no mete scripts en línea, así que no hace falta.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org ${STORAGE_PUBLIC_ORIGIN}; connect-src 'self'; frame-ancestors 'none'" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
@@ -39,7 +41,7 @@ server {
         add_header Cache-Control "public, immutable";
         # Ojo: en nginx, un add_header dentro de un location borra los del server,
         # por eso repetimos aquí las cabeceras de seguridad.
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; frame-ancestors 'none'" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org ${STORAGE_PUBLIC_ORIGIN}; connect-src 'self'; frame-ancestors 'none'" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     }

@@ -1,17 +1,35 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBadRequestResponse,
   ApiBody,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiPayloadTooLargeResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { Role } from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
+import { loadCampaignImageMaxMb } from '../../config/env';
+import { CampaignImageTooLargeInterceptor } from './campaign-image-too-large.interceptor';
 import { CampaignsService } from './campaigns.service';
 import {
   CampaignDetailDto,
@@ -22,6 +40,22 @@ import {
   DistrictCampaignInputDto,
   DistrictCampaignPatchDto,
 } from './dto/campaign.dto';
+
+// multer deja la imagen en memoria (sin `storage`): nunca se escribe en disco sin validar.
+const imageUpload = () => [
+  CampaignImageTooLargeInterceptor,
+  FileInterceptor('image', {
+    limits: { fileSize: loadCampaignImageMaxMb() * 1024 * 1024, files: 1 },
+  }),
+];
+
+const imageBody = {
+  schema: {
+    type: 'object',
+    required: ['image'],
+    properties: { image: { type: 'string', format: 'binary' } },
+  },
+};
 
 /** Campañas del colegio de la sesión del administrador. */
 @ApiTags('Campañas institucionales')
@@ -66,6 +100,24 @@ export class CampaignsController {
   update(@Param('id', ParseUUIDPipe) id: string, @Body() input: unknown) {
     return this.campaigns.updateInstitutional(id, input);
   }
+
+  /** Cambia la imagen de la tarjeta de una campaña del colegio. */
+  @Put(':id/image')
+  @SensitiveThrottle()
+  @UseInterceptors(...imageUpload())
+  @ApiOperation({ summary: 'Subir la imagen de una campaña institucional (JPG, PNG o WebP)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody(imageBody)
+  @ApiOkResponse({ type: CampaignDetailDto })
+  @ApiBadRequestResponse({ description: 'Falta la imagen o no es JPG, PNG ni WebP.' })
+  @ApiPayloadTooLargeResponse({ description: 'La imagen supera el máximo permitido.' })
+  @ApiNotFoundResponse({ description: 'La campaña no existe en este colegio.' })
+  updateImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() image: { buffer: Buffer } | undefined,
+  ) {
+    return this.campaigns.updateImage(id, image);
+  }
 }
 
 /** Campañas que administra la Secretaría de Educación. */
@@ -106,5 +158,23 @@ export class DistrictCampaignsController {
   @ApiOkResponse({ type: CampaignDetailDto })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() input: DistrictCampaignPatchDto) {
     return this.campaigns.updateDistrict(id, input);
+  }
+
+  /** Cambia la imagen de la tarjeta de una campaña distrital. */
+  @Put(':id/image')
+  @SensitiveThrottle()
+  @UseInterceptors(...imageUpload())
+  @ApiOperation({ summary: 'Subir la imagen de una campaña distrital (JPG, PNG o WebP)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody(imageBody)
+  @ApiOkResponse({ type: CampaignDetailDto })
+  @ApiBadRequestResponse({ description: 'Falta la imagen o no es JPG, PNG ni WebP.' })
+  @ApiPayloadTooLargeResponse({ description: 'La imagen supera el máximo permitido.' })
+  @ApiNotFoundResponse({ description: 'La campaña no existe.' })
+  updateImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() image: { buffer: Buffer } | undefined,
+  ) {
+    return this.campaigns.updateImage(id, image, true);
   }
 }

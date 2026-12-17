@@ -138,6 +138,18 @@ La API no usa el usuario `postgres`: usa `nexoedu_runtime`, que no puede crear n
 
 Para rotar la contraseña: se corre el paso 2 con la nueva y se actualizan el secreto y Render.
 
+## Imágenes de campañas (Azure)
+
+Las imágenes de las tarjetas de campaña (HU-76, ADR 0012) se guardan en Azure Blob Storage cuando la API corre en Render, porque el disco de Render se borra en cada despliegue. Con `docker compose up` y en la Alcaldía se usa `STORAGE_PROVIDER=local` y un volumen, sin cuenta de Azure.
+
+1. En el portal de Azure, crea una **cuenta de almacenamiento** (rendimiento estándar, redundancia local `LRS`).
+2. Dentro de ella, crea un contenedor llamado `campaign-images` con nivel de acceso **Privado (sin acceso anónimo)**.
+3. En *Claves de acceso*, copia la **cadena de conexión** (`key1`). Es un secreto: no la pegues en el repo, en chats ni en el PR.
+4. En Render, en las variables de la API: `STORAGE_PROVIDER=azure` (ya viene en `render.yaml`) y `AZURE_STORAGE_CONNECTION_STRING` con la cadena. `AZURE_STORAGE_CONTAINER`, `STORAGE_SIGNED_URL_TTL_MINUTES` y `CAMPAIGN_IMAGE_MAX_MB` ya traen su valor.
+5. Con `NODE_ENV=production` la API no arranca si falta `STORAGE_PROVIDER`.
+6. Para que el navegador pueda mostrar las imágenes, la CSP (`img-src`) tiene que incluir `https://<cuenta>.blob.core.windows.net`. En Vercel se escribe ese dominio en `apps/web/vercel.json` (no es secreto: ya viene en cada `imageUrl`); en la imagen Docker de la web se pasa en `STORAGE_PUBLIC_ORIGIN`.
+7. Pon la cadena de conexión en Render **antes** de mergear: con `STORAGE_PROVIDER=azure` y sin cadena, la API no arranca.
+
 ## Alertas y reinicio automático (HU-74)
 
 - **Render:** `healthCheckPath: /health` (en `render.yaml`). Si el health check falla,

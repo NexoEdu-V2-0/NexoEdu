@@ -378,3 +378,75 @@ export function loadAlertsConfig(env: NodeJS.ProcessEnv = process.env): AlertsCo
 export function loadRedisUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
   return env.REDIS_URL?.trim() || undefined;
 }
+
+/** Configuración del almacenamiento de archivos (HU-76, ADR 0012). */
+export interface StorageConfig {
+  provider: 'local' | 'azure';
+  /** Carpeta donde guarda el adaptador `local` (en Docker, un volumen). */
+  localDir: string;
+  /** Secreto que firma los enlaces `/files/...` del adaptador `local`. */
+  signingSecret: string;
+  /** Cadena de conexión de Azure. Solo viene con `azure`; es un secreto. */
+  azureConnectionString: string | undefined;
+  /** Contenedor privado de Azure donde viven las imágenes. */
+  azureContainer: string;
+  /** Minutos que dura una URL firmada. */
+  signedUrlTtlMinutes: number;
+}
+
+const STORAGE_PROVIDERS: readonly StorageConfig['provider'][] = ['local', 'azure'];
+const EXAMPLE_STORAGE_SECRET = 'local-only-nexoedu-storage-secret-change-before-deploy';
+
+/**
+ * Lee las variables STORAGE_* y AZURE_STORAGE_*. En producción `STORAGE_PROVIDER` es
+ * obligatoria: Render borra el disco en cada despliegue y un `local` por olvido
+ * perdería las imágenes sin avisar (ADR 0012).
+ * @throws Error si el proveedor no existe o falta un dato obligatorio de ese proveedor.
+ */
+export function loadStorageConfig(env: NodeJS.ProcessEnv = process.env): StorageConfig {
+  const isProduction = env.NODE_ENV === 'production';
+  const rawProvider = env.STORAGE_PROVIDER?.trim() || (isProduction ? '' : 'local');
+  if (!rawProvider) throw new Error('Falta la variable de entorno STORAGE_PROVIDER');
+  const provider = STORAGE_PROVIDERS.find((name) => name === rawProvider);
+  if (!provider) {
+    throw new Error(`STORAGE_PROVIDER "${rawProvider}" no existe: usa "local" o "azure"`);
+  }
+
+  const azureConnectionString = env.AZURE_STORAGE_CONNECTION_STRING?.trim() || undefined;
+  if (provider === 'azure' && !azureConnectionString) {
+    throw new Error(
+      'Falta la variable de entorno AZURE_STORAGE_CONNECTION_STRING (STORAGE_PROVIDER=azure)',
+    );
+  }
+
+  // Fuera de producción dejamos un secreto de ejemplo para que `docker compose up` y las
+  // pruebas funcionen sin configurar nada; en producción tiene que ser propio.
+  const signingSecret =
+    env.STORAGE_SIGNING_SECRET?.trim() || (isProduction ? '' : EXAMPLE_STORAGE_SECRET);
+  if (
+    provider === 'local' &&
+    (signingSecret.length < 32 || (isProduction && signingSecret === EXAMPLE_STORAGE_SECRET))
+  ) {
+    throw new Error(
+      'STORAGE_SIGNING_SECRET debe tener al menos 32 caracteres (STORAGE_PROVIDER=local)',
+    );
+  }
+
+  return {
+    provider,
+    localDir: env.STORAGE_LOCAL_DIR?.trim() || (isProduction ? '/data/uploads' : './.uploads'),
+    signingSecret,
+    azureConnectionString,
+    azureContainer: env.AZURE_STORAGE_CONTAINER?.trim() || 'campaign-images',
+    signedUrlTtlMinutes: readInteger(env, 'STORAGE_SIGNED_URL_TTL_MINUTES', 60, 1),
+  };
+}
+
+/**
+ * Lee el tamaño máximo de la imagen de una campaña, en megabytes. Va aparte porque el
+ * decorador del controlador lo consulta al cargar el módulo.
+ * @throws Error si no es un entero mayor que cero.
+ */
+export function loadCampaignImageMaxMb(env: NodeJS.ProcessEnv = process.env): number {
+  return readInteger(env, 'CAMPAIGN_IMAGE_MAX_MB', 2, 1);
+}

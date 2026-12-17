@@ -94,6 +94,18 @@ services:
         value: '10'
       - key: ALERT_MAIL_FAILED_THRESHOLD
         value: '3'
+      # Imágenes de campañas (HU-76, ADR 0012): en Render el disco se borra en cada
+      # despliegue, así que va Azure Blob Storage (pasos en docs/deploy.md).
+      - key: STORAGE_PROVIDER
+        value: azure
+      - key: AZURE_STORAGE_CONNECTION_STRING
+        sync: false
+      - key: AZURE_STORAGE_CONTAINER
+        value: campaign-images
+      - key: STORAGE_SIGNED_URL_TTL_MINUTES
+        value: '60'
+      - key: CAMPAIGN_IMAGE_MAX_MB
+        value: '2'
       # URL del front para los enlaces de los correos.
       - key: WEB_BASE_URL
         value: https://nexoedu-ashen.vercel.app

@@ -7,6 +7,7 @@ import {
   StudentStatus,
   type CreateStudentRequest,
 } from '@nexoedu/shared';
+import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runWithRequestContext } from '../src/common/context/request-context';
 import { OneTimeTokenRepository } from '../src/core/auth/one-time-token.repository';
@@ -1215,6 +1216,31 @@ describe('Gestión de campañas (HU-43)', () => {
       endsAt: null,
       isSystemCampaign: true,
     });
+  });
+
+  it('no deja a un admin cambiar la imagen de una campaña de otro colegio (HU-76)', async () => {
+    const created = await ctx
+      .api()
+      .post('/campaigns')
+      .set('Authorization', adminA)
+      .send(payload())
+      .expect(201);
+    const image = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: '#cc3366' },
+    })
+      .png()
+      .toBuffer();
+    const response = await ctx
+      .api()
+      .put(`/campaigns/${created.body.id}/image`)
+      .set('Authorization', adminB)
+      .attach('image', image, { filename: 'a.png' })
+      .expect(404);
+    expect(response.body.code).toBe('NOT_FOUND');
+    const stored = await ctx.tenants
+      .forSchema(schoolA.schemaName)
+      .campaign.findUniqueOrThrow({ where: { id: created.body.id } });
+    expect(stored.imageKey).toBeNull();
   });
 
   it('restringe el CRUD distrital al superadmin y bloquea criterios y alcance al iniciar', async () => {

@@ -12,6 +12,7 @@ import {
   loadConfig,
   loadAlertsConfig,
   loadMailConfig,
+  loadStorageConfig,
   loadTenantDbConfig,
   loadThrottleConfig,
 } from './env';
@@ -294,5 +295,41 @@ describe('loadAlertsConfig', () => {
     expect(() => loadAlertsConfig({ ALERT_SERVER_ERROR_THRESHOLD: 'x' })).toThrow(
       /ALERT_SERVER_ERROR_THRESHOLD/,
     );
+  });
+});
+
+describe('loadStorageConfig', () => {
+  const secret = 'un-secreto-de-prueba-con-mas-de-32-caracteres';
+
+  it('fuera de producción usa local por defecto', () => {
+    expect(loadStorageConfig({})).toMatchObject({ provider: 'local', signedUrlTtlMinutes: 60 });
+  });
+
+  it('en producción exige STORAGE_PROVIDER y rechaza uno desconocido', () => {
+    expect(() => loadStorageConfig({ NODE_ENV: 'production' })).toThrow(/STORAGE_PROVIDER/);
+    expect(() => loadStorageConfig({ STORAGE_PROVIDER: 's3' })).toThrow(/no existe/);
+  });
+
+  it('con azure exige la cadena de conexión', () => {
+    expect(() => loadStorageConfig({ STORAGE_PROVIDER: 'azure' })).toThrow(
+      /AZURE_STORAGE_CONNECTION_STRING/,
+    );
+    const config = loadStorageConfig({
+      STORAGE_PROVIDER: 'azure',
+      AZURE_STORAGE_CONNECTION_STRING: 'UseDevelopmentStorage=true',
+      NODE_ENV: 'production',
+    });
+    expect(config).toMatchObject({ provider: 'azure', azureContainer: 'campaign-images' });
+  });
+
+  it('con local en producción exige un secreto propio de 32 caracteres o más', () => {
+    const production = { NODE_ENV: 'production', STORAGE_PROVIDER: 'local' };
+    expect(() => loadStorageConfig(production)).toThrow(/STORAGE_SIGNING_SECRET/);
+    expect(() => loadStorageConfig({ ...production, STORAGE_SIGNING_SECRET: 'corto' })).toThrow(
+      /STORAGE_SIGNING_SECRET/,
+    );
+    expect(loadStorageConfig({ ...production, STORAGE_SIGNING_SECRET: secret })).toMatchObject({
+      localDir: '/data/uploads',
+    });
   });
 });
