@@ -3,6 +3,8 @@ import {
   type CatalogItem,
   type FreshnessLight,
   type ListStudentsQuery,
+  type StudentDetail,
+  type UpdateStudentAcademicRequest,
 } from '@nexoedu/shared';
 import { formatBogotaDate } from '@/lib/dates';
 
@@ -125,4 +127,51 @@ export function updatedAgoLabel(dataUpdatedAt: string | null, now: Date): string
   const days = daysSince(dataUpdatedAt, now);
   if (days === 0) return 'Actualizado hoy';
   return days === 1 ? 'Hace 1 día' : `Hace ${days} días`;
+}
+
+/** Lo que se edita en el diálogo de datos académicos. */
+export interface AcademicFormValues {
+  gradeCode: string;
+  groupName: string;
+  status: StudentStatus;
+  readyToGraduate: boolean;
+}
+
+/** Valores con los que abre el diálogo. */
+export function toAcademicForm(student: StudentDetail): AcademicFormValues {
+  return {
+    gradeCode: student.gradeCode,
+    groupName: student.groupName ?? '',
+    status: student.status,
+    readyToGraduate: student.readyToGraduate,
+  };
+}
+
+/**
+ * Arma el cuerpo del `PATCH /students/:id` con solo lo que cambió.
+ *
+ * Fuera de grado 11 la marca "por graduarse" va en `false` en la misma petición,
+ * porque la API responde 400 si queda puesta.
+ *
+ * @returns Los cambios, o `null` si no hay ninguno (la API rechaza `{}`).
+ */
+export function buildAcademicUpdate(
+  student: StudentDetail,
+  values: AcademicFormValues,
+): UpdateStudentAcademicRequest | null {
+  const changes: UpdateStudentAcademicRequest = {};
+  if (values.gradeCode !== student.gradeCode) changes.gradeCode = values.gradeCode;
+
+  const groupName = values.groupName.trim() || null;
+  if (groupName !== student.groupName) changes.groupName = groupName;
+
+  // Un egresado no cambia de estado desde aquí (eso es de HU-34).
+  if (student.status !== StudentStatus.ALUMNI && values.status !== student.status) {
+    changes.status = values.status;
+  }
+
+  const ready = values.gradeCode === GRADUATION_GRADE && values.readyToGraduate;
+  if (ready !== student.readyToGraduate) changes.readyToGraduate = ready;
+
+  return Object.keys(changes).length > 0 ? changes : null;
 }

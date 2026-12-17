@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   ageInYears,
+  buildAcademicUpdate,
+  toAcademicForm,
   fieldErrorsFrom,
   formatDate,
   parseStudentListParams,
   toStudentListQuery,
   updatedAgoLabel,
 } from './students.rules';
+import type { StudentDetail } from '@nexoedu/shared';
 
 describe('ageInYears', () => {
   // 2026-12-16 en Bogotá.
@@ -61,5 +64,37 @@ describe('fechas', () => {
   it('formatea sin correr el día', () => {
     expect(formatDate('2009-03-14')).toBe('14/03/2009');
     expect(formatDate('2026-08-18T03:00:00.000Z')).toBe('17/08/2026');
+  });
+});
+
+describe('buildAcademicUpdate', () => {
+  const student = {
+    gradeCode: '11',
+    groupName: 'A',
+    status: 'ACTIVE',
+    readyToGraduate: true,
+  } as StudentDetail;
+  const form = toAcademicForm(student);
+
+  it('sin cambios no hay petición', () => {
+    expect(buildAcademicUpdate(student, form)).toBeNull();
+  });
+
+  it('al salir de 11 desmarca "por graduarse" en la misma petición', () => {
+    expect(buildAcademicUpdate(student, { ...form, gradeCode: '10' })).toEqual({
+      gradeCode: '10',
+      readyToGraduate: false,
+    });
+  });
+
+  it('un grupo vacío va como null', () => {
+    expect(buildAcademicUpdate(student, { ...form, groupName: '  ' })).toEqual({
+      groupName: null,
+    });
+  });
+
+  it('no manda el estado de un egresado', () => {
+    const alumni = { ...student, status: 'ALUMNI' } as StudentDetail;
+    expect(buildAcademicUpdate(alumni, { ...form, status: 'ACTIVE' })).toBeNull();
   });
 });
