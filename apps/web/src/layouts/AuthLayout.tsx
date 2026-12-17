@@ -60,8 +60,8 @@ export function AuthLayout({ children, centered = false }: AuthLayoutProps) {
         </div>
       </aside>
 
-      <div className="relative flex flex-1 flex-col lg:px-14">
-        <header className="flex h-22 items-center justify-center lg:h-auto lg:justify-start lg:pt-9">
+      <div className="relative flex flex-1 flex-col lg:items-center lg:px-14">
+        <header className="flex h-22 items-center justify-center lg:h-auto lg:w-full lg:max-w-[400px] lg:justify-start lg:pt-9">
           <img src="/nexoedu-logo-negative-nobg.svg" alt="NexoEdu" className="h-[39px] lg:hidden" />
           <img
             src="/nexoedu-logo-color-nobg.svg"
@@ -70,7 +70,7 @@ export function AuthLayout({ children, centered = false }: AuthLayoutProps) {
           />
         </header>
 
-        <main className="flex flex-1 px-4 pb-4 lg:items-center lg:px-0 lg:pb-0">
+        <main className="flex flex-1 px-4 pb-4 lg:w-full lg:max-w-[400px] lg:items-center lg:px-0 lg:pb-0">
           <div
             className={cn(
               'flex w-full flex-col gap-4 self-start rounded-[20px] bg-white px-5 py-6 shadow-[0_12px_32px_rgb(8_40_24/0.28)]',
@@ -82,7 +82,7 @@ export function AuthLayout({ children, centered = false }: AuthLayoutProps) {
           </div>
         </main>
 
-        <footer className="hidden pb-8 text-[13px] text-muted-foreground lg:block">
+        <footer className="hidden w-full max-w-[400px] pb-8 text-[13px] text-muted-foreground lg:block">
           © 2026 Alcaldía de Barranquilla · Secretaría de Educación
         </footer>
       </div>
