@@ -37,7 +37,7 @@ export class AuthService {
     const account = await this.users.findByEmail(normalizeEmail(input.email));
     const validPassword = await this.passwords.verify(input.password, account?.passwordHash);
     const user = validPassword ? await this.resolveUser(account) : null;
-    if (!user) {
+    if (!user || !account?.passwordHash) {
       // Si el correo existe guardamos la cuenta (útil para detectar ataques a un usuario);
       // el correo escrito nunca va en metadata porque puede ser cualquier texto.
       await this.audit.log({ action: 'AUTH_LOGIN_FAILED', actorUserId: account?.id ?? null });
@@ -45,24 +45,30 @@ export class AuthService {
       throw invalidCredentials();
     }
 
-    return this.openSession(user, userAgent);
+    return this.openSession(user, account.passwordHash, userAgent);
   }
 
   /** Abre la sesión de la cuenta que el flujo de activación acaba de habilitar. */
-  async openActivatedSession(userId: string, userAgent?: string) {
+  async openActivatedSession(userId: string, passwordHash: string, userAgent?: string) {
     const user = await this.resolveUser(await this.users.findById(userId));
     if (!user) throw invalidSession();
-    return this.openSession(user, userAgent);
+    return this.openSession(user, passwordHash, userAgent);
   }
 
-  private async openSession(user: SessionUser, userAgent?: string) {
+  private async openSession(user: SessionUser, passwordHash: string, userAgent?: string) {
     const sessionId = randomUUID();
     const { value, ...refresh } = this.tokens.createRefreshToken();
-    await this.refreshTokens.create(user.id, sessionId, {
-      ...refresh,
-      ip: RequestContext.get().ip,
-      userAgent,
-    });
+    const opened = await this.refreshTokens.create(
+      user.id,
+      sessionId,
+      {
+        ...refresh,
+        ip: RequestContext.get().ip,
+        userAgent,
+      },
+      passwordHash,
+    );
+    if (!opened) throw invalidCredentials();
     this.setActor(user, sessionId);
     await this.audit.log({ action: 'AUTH_LOGIN', tenantId: user.tenantId });
     return {
