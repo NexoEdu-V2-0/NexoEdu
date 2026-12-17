@@ -4,6 +4,7 @@ import type {
   PageResult,
   StudentDetail,
   StudentListItem,
+  UpdateStudentAcademicRequest,
 } from '@nexoedu/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
@@ -63,5 +64,34 @@ export function useResendInvitation() {
   return useMutation({
     mutationFn: resendInvitation,
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['students', 'list'] }),
+  });
+}
+
+/** Trae el detalle de un estudiante del colegio (`GET /students/:id`). */
+export async function fetchStudent(id: string): Promise<StudentDetail> {
+  return apiFetch<StudentDetail>(`/students/${encodeURIComponent(id)}`);
+}
+
+/** Hook del detalle. */
+export function useStudent(id: string) {
+  return useQuery({
+    queryKey: ['students', 'detail', id],
+    queryFn: () => fetchStudent(id),
+  });
+}
+
+/** Hook para cambiar los datos académicos (`PATCH /students/:id`). */
+export function useUpdateStudent(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: UpdateStudentAcademicRequest) =>
+      apiFetch<StudentDetail>(`/students/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        json: changes,
+      }),
+    onSuccess: async (student) => {
+      queryClient.setQueryData(['students', 'detail', id], student);
+      await queryClient.invalidateQueries({ queryKey: ['students', 'list'] });
+    },
   });
 }
