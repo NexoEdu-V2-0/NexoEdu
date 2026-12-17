@@ -464,7 +464,9 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S3 · HU-46/47 | `GET /campaigns/:origin/:id/follow-up` · `GET …/follow-up.csv` · `POST …/remind` | IA (SA para distritales) | métricas y faltantes |
 | S3 · HU-50 | `GET /notifications` (`page`, `pageSize`) · `GET /notifications/unread-count` · `POST /notifications/:id/read` | autenticado (cualquier rol, sin `@TenantScoped()`) | `GET /notifications` → `PageResult<NotificationItem>`, la más reciente primero y solo las del usuario autenticado. `GET /notifications/unread-count` → `UnreadCountResponse`. `POST /notifications/:id/read` → 204, idempotente (si ya estaba leída no cambia `read_at`); 404 si no existe o es de otro usuario. `link` solo admite rutas internas que empiezan por `/` (no `//`), sin esquema |
 | S3 · HU-16 | `GET /audit-logs` | SA | `ListAuditLogsQuery` de `@nexoedu/shared/audit.ts` → `PageResult<AuditLogItem>`. Orden `createdAt` descendente (no hay `sort` ni `search`). `from` y `to` son fechas `YYYY-MM-DD` de Bogotá, ambas incluidas; `from > to` responde 400 `VALIDATION_FAILED`. `actorEmail` y `tenantName` se buscan aparte porque `audit_logs` no tiene FK. La consulta no se audita |
-| S3 · HU-15 | `POST /auth/forgot-password` · `POST /auth/reset-password` · `POST /auth/change-password` | P / P / autenticado | respuesta idéntica exista o no el correo |
+| S3 · HU-15 | `POST /auth/forgot-password` | P | `ForgotPasswordRequest { email }` → 202 `ForgotPasswordResponse { message }`. Mismo cuerpo exista o no el correo, incluso si el envío falla. `@SensitiveThrottle()`, 429 `RATE_LIMITED` al exceder el límite. Correo inválido → 400 `VALIDATION_FAILED` |
+| S3 · HU-15 | `POST /auth/reset-password` | P | `ResetPasswordRequest { token, newPassword }` → 204, sin cuerpo. Token inválido, vencido, reemplazado o usado → 410 `TOKEN_EXPIRED_OR_USED`. Nueva contraseña inválida → 400 `VALIDATION_FAILED` en `newPassword` |
+| S3 · HU-15 | `POST /auth/change-password` | autenticado | `ChangePasswordRequest { currentPassword, newPassword }` → 204, sin cuerpo. Sesión inválida → 401 `UNAUTHORIZED`. Contraseña actual incorrecta o nueva contraseña inválida → 400 `VALIDATION_FAILED` con detalle en el campo correspondiente |
 | S3 · HU-53 | `GET /indicators/school?from&to` | IA, T | → `SchoolIndicators` |
 | S3 · HU-53 | `GET /indicators/district?from&to&localityId&campaignId` | SA | → `DistrictIndicators` |
 | S3 · HU-53 | `POST /indicators/recalculate` | SA | → 202 |
@@ -473,6 +475,11 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S4 · HU-21 | `POST /tenants/:id/contextual-access` · `DELETE /contextual-access` | SA | `{reason}` → `{expiresAt}` |
 
 Las campañas se cierran con `PATCH` y `status: 'CLOSED'`. **No hay `DELETE`** para ningún origen. Las altas aceptan `DRAFT` o `ACTIVE`, incluido el inicio programado. Cada `CampaignDetail` incluye `origin`, `isSystemCampaign` e `imageUrl` (nula mientras no haya una portada disponible). Solo Graduados lleva `endsAt: null`. En ambas listas, `search` busca por título y `sort` acepta `createdAt`, `startsAt` y `title` (anteponer `-` para descendente). El orden por defecto es `-createdAt`.
+
+**Restablecimiento por correo (HU-15).** La solicitud válida devuelve `{ "message": "Si el correo corresponde a una cuenta activa, recibirás un enlace para restablecer tu contraseña." }`. Para una cuenta activa se emite un token `PASSWORD_RESET` de un solo uso y una hora de vigencia. Un enlace nuevo reemplaza el anterior.
+
+- Al completar el restablecimiento, la misma transacción guarda el hash Argon2id, marca el token como usado, invalida los demás enlaces de restablecimiento del usuario y revoca todos sus refresh tokens. Los JWT de acceso ya emitidos conservan su fecha de vencimiento original y expiran por sí solos en un máximo de 15 minutos con la vigencia configurada en §5. La web lleva al usuario a `/login` para abrir una nueva sesión.
+- Si la nueva contraseña incumple la política de §5, el enlace sigue disponible mientras esté vigente. En el cambio autenticado se verifica la contraseña actual y se revocan las demás sesiones, conservando la de la petición.
 
 Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activación, inscripción, importación y exportación con límites propios en `THROTTLE_*`.
 
