@@ -7,6 +7,7 @@ import { ImportsPage } from '@/pages/admin/imports/ImportsPage';
 import { StudentsPage } from '@/pages/admin/students/StudentsPage';
 import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { ActivatePage } from '@/pages/public/ActivatePage';
 import { LoginPage } from '@/pages/public/LoginPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
 import { SchoolDetailPage } from '@/pages/superadmin/schools/SchoolDetailPage';
@@ -24,6 +25,7 @@ import { RootRedirect } from '@/routes/RootRedirect';
 export const router = createBrowserRouter([
   { path: '/', element: <RootRedirect /> },
   { path: '/login', element: <LoginPage /> },
+  { path: '/activate/:token', element: <ActivatePage /> },
   { path: '/design-system', element: <DesignSystemPage /> },
   {
     element: <RequireAuth />,
