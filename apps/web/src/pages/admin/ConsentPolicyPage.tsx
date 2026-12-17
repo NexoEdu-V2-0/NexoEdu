@@ -84,7 +84,6 @@ function CurrentPolicyCard({ policy }: { policy: CurrentConsentPolicy }) {
       }
     >
       <div className="flex flex-wrap items-center gap-2">
-        {/* isBaseText es opcional (pendiente back, DEBT.md): si no llega, no hay badge. */}
         {policy.isBaseText ? <Badge variant="yellow">Texto base sin revisar</Badge> : null}
         <span className="text-sm text-muted-foreground">
           Versión {policy.version} · publicada el {formatBogotaDate(policy.publishedAt)}
