@@ -472,7 +472,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S4 · HU-17 | `POST /auth/mfa/setup` · `POST /auth/mfa/verify` · `POST /auth/login/mfa` | SA | TOTP |
 | S4 · HU-21 | `POST /tenants/:id/contextual-access` · `DELETE /contextual-access` | SA | `{reason}` → `{expiresAt}` |
 
-Las campañas se cierran con `PATCH` y `status: 'CLOSED'`. **No hay `DELETE`** para ningún origen. Las altas aceptan `DRAFT` o `ACTIVE`, incluido el inicio programado. Cada `CampaignDetail` incluye `origin`, `isSystemCampaign` e `imageUrl` (nula mientras no haya una portada disponible). Solo Graduados lleva `endsAt: null`.
+Las campañas se cierran con `PATCH` y `status: 'CLOSED'`. **No hay `DELETE`** para ningún origen. Las altas aceptan `DRAFT` o `ACTIVE`, incluido el inicio programado. Cada `CampaignDetail` incluye `origin`, `isSystemCampaign` e `imageUrl` (nula mientras no haya una portada disponible). Solo Graduados lleva `endsAt: null`. En ambas listas, `search` busca por título y `sort` acepta `createdAt`, `startsAt` y `title` (anteponer `-` para descendente). El orden por defecto es `-createdAt`.
 
 Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activación, inscripción, importación y exportación con límites propios en `THROTTLE_*`.
 

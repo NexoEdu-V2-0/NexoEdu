@@ -17,6 +17,7 @@ import { TenantsModule } from './core/tenants/tenants.module';
 import { StudentsModule } from './modules/students/students.module';
 import { ConsentsModule } from './modules/consents/consents.module';
 import { ImportsModule } from './modules/imports/imports.module';
+import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 
@@ -41,6 +42,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     ConsentsModule,
     ImportsModule,
     NotificationsModule,
+    CampaignsModule,
   ],
   controllers: [HealthController],
   // Filtro global registrado por inyección para que Nest le pase el AlertService.
