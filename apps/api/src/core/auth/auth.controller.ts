@@ -11,6 +11,8 @@ import {
   Res,
 } from '@nestjs/common';
 import {
+  ApiAcceptedResponse,
+  ApiBadRequestResponse,
   ApiCookieAuth,
   ApiHeader,
   ApiGoneResponse,
@@ -21,7 +23,12 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { ActivationInfoResponse, LoginResponse, SessionUser } from '@nexoedu/shared';
+import type {
+  ActivationInfoResponse,
+  ForgotPasswordResponse,
+  LoginResponse,
+  SessionUser,
+} from '@nexoedu/shared';
 import type { Request, Response } from 'express';
 import {
   CurrentUser,
@@ -35,6 +42,13 @@ import { ActivationService } from './activation.service';
 import { ActivateAccountDto, ActivationInfoDto } from './dto/activation.dto';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  ForgotPasswordResponseDto,
+  ResetPasswordDto,
+} from './dto/password.dto';
+import { PasswordService } from './password.service';
 import { LoginResponseDto, SessionUserDto } from './dto/session.dto';
 import { TokenService } from './token.service';
 
@@ -54,6 +68,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly tokens: TokenService,
     private readonly activation: ActivationService,
+    private readonly passwords: PasswordService,
   ) {}
 
   /** Devuelve la identidad y pone la cookie de renovación. Lanza 401 para credenciales inválidas. */
@@ -101,6 +116,48 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<LoginResponse> {
     return this.sendSession(res, await this.activation.activate(input, userAgent));
+  }
+
+  /** Acepta la solicitud con la misma respuesta para cualquier correo válido. */
+  @Public()
+  @SensitiveThrottle()
+  @Post('auth/forgot-password')
+  @HttpCode(202)
+  @ApiOperation({ summary: 'Solicitar un enlace para restablecer la contraseña' })
+  @ApiAcceptedResponse({ type: ForgotPasswordResponseDto })
+  @ApiTooManyRequestsResponse({ description: 'Demasiadas solicitudes de restablecimiento.' })
+  forgotPassword(@Body() input: ForgotPasswordDto): ForgotPasswordResponse {
+    return this.passwords.requestReset(input.email);
+  }
+
+  /** Restablece la contraseña desde un enlace y cierra todas las sesiones anteriores. */
+  @Public()
+  @SensitiveThrottle()
+  @Post('auth/reset-password')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Restablecer la contraseña con un enlace' })
+  @ApiNoContentResponse()
+  @ApiGoneResponse({ description: 'El enlace no es válido o ya venció.' })
+  @ApiBadRequestResponse({ description: 'La nueva contraseña no cumple la política.' })
+  resetPassword(@Body() input: ResetPasswordDto): Promise<void> {
+    return this.passwords.reset(input);
+  }
+
+  /** Cambia la contraseña y conserva la sesión autenticada actual. */
+  @Post('auth/change-password')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Cambiar la contraseña de la cuenta autenticada' })
+  @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({
+    description: 'La contraseña actual es incorrecta o la nueva no cumple la política.',
+  })
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() input: ChangePasswordDto,
+  ): Promise<void> {
+    return this.passwords.change(user, input);
   }
 
   /** Entrega un nuevo acceso y rota la cookie. Lanza 401 si la renovación falla. */
