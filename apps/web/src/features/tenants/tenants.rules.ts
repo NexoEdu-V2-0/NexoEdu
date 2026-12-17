@@ -1,4 +1,4 @@
-import { TenantStatus } from '@nexoedu/shared';
+import { TenantStatus, type UserStatus } from '@nexoedu/shared';
 import type { TenantListParams } from './types';
 
 /** Colegios por página en la lista del superadmin. */
@@ -120,4 +120,24 @@ function toPositiveInt(value: string | null): number | undefined {
 
 function isTenantStatus(value: string | null): value is TenantStatus {
   return value !== null && Object.values<string>(TenantStatus).includes(value);
+}
+
+/** Acción que el superadmin puede hacer sobre un administrador de colegio. */
+export type TenantAdminAction = 'resend' | 'deactivate' | 'activate';
+
+/**
+ * Qué acciones se ofrecen para un admin según su estado (vista ColAdmins):
+ * - Activo: solo desactivar.
+ * - Pendiente de activación: reenviar la invitación o desactivar.
+ * - Desactivado: activar.
+ *
+ * Reenviar a una cuenta ya activa respondería 410, por eso no se ofrece.
+ *
+ * @param status Estado de la cuenta del admin.
+ * @returns Las acciones en el orden en que se muestran.
+ */
+export function tenantAdminActions(status: UserStatus): TenantAdminAction[] {
+  if (status === 'ACTIVE') return ['deactivate'];
+  if (status === 'PENDING_ACTIVATION') return ['resend', 'deactivate'];
+  return ['activate'];
 }

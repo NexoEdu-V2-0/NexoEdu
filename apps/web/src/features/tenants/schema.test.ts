@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTenantSchema } from './schema';
+import { createTenantAdminSchema, createTenantSchema } from './schema';
 
 const valid = {
   name: 'Colegio Demo A',
@@ -48,5 +48,19 @@ describe('createTenantSchema', () => {
     const withoutNeighborhood: Partial<typeof valid> = { ...valid };
     delete withoutNeighborhood.neighborhoodId;
     expect(errorFor(withoutNeighborhood, 'neighborhoodId')).toBe('Elige el barrio del colegio.');
+  });
+});
+
+describe('createTenantAdminSchema', () => {
+  it('normaliza el correo a minúsculas y sin espacios', () => {
+    expect(createTenantAdminSchema.parse({ email: '  Orientacion@Ejemplo.edu.co ' })).toEqual({
+      email: 'orientacion@ejemplo.edu.co',
+    });
+  });
+
+  it('rechaza un correo mal escrito', () => {
+    const result = createTenantAdminSchema.safeParse({ email: 'orientacion@' });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe('Escribe un correo válido.');
   });
 });

@@ -23,6 +23,8 @@ const badgeVariants = cva(
         green: 'border-baq-green-100 bg-baq-green-50 text-baq-green-700',
         yellow: 'border-baq-yellow-500 bg-baq-yellow-200 text-baq-yellow-800',
         red: 'border-danger-200 bg-danger-50 text-danger-700',
+        // Gris apagado: cuentas desactivadas (HU-24F).
+        gray: 'border-transparent bg-bg-media text-text-secondary',
       },
     },
     defaultVariants: {

@@ -1,26 +1,23 @@
-import { TenantStatus, type UserStatus } from '@nexoedu/shared';
-import { ArrowLeftIcon } from 'lucide-react';
+import { TenantStatus, type TenantDetail } from '@nexoedu/shared';
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Callout } from '@/components/ui/callout';
 import { EmptyState } from '@/components/ui/empty-state';
+import { SectionCard } from '@/components/ui/section-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRetryProvisioning, useTenant } from '@/features/tenants/api';
+import { SchoolAdminsSection } from '@/features/tenants/components/SchoolAdminsSection';
 import { TenantStatusBadge } from '@/features/tenants/TenantStatusBadge';
-import { formatTenantDate } from '@/features/tenants/tenants.rules';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
-
-const ADMIN_STATUS_LABELS: Record<UserStatus, string> = {
-  PENDING_ACTIVATION: 'Invitación pendiente',
-  ACTIVE: 'Activo',
-  DISABLED: 'Desactivado',
-};
+import { formatBogotaDate } from '@/lib/dates';
 
 /**
- * Detalle de un colegio para el superadmin (`/superadmin/schools/:id`).
+ * Detalle de un colegio para el superadmin (`/superadmin/schools/:id`), según
+ * la vista ColAdmins: datos del colegio y sus administradores (HU-24F).
  *
  * Mientras el colegio se prepara la página se refresca sola; si la preparación
  * falló muestra el motivo y el botón "Reintentar".
@@ -43,13 +40,6 @@ export function SchoolDetailPage() {
     });
   }
 
-  const backLink = (
-    <Link to="/superadmin/schools" className={buttonVariants({ variant: 'ghost' })}>
-      <ArrowLeftIcon aria-hidden="true" />
-      Volver a colegios
-    </Link>
-  );
-
   if (tenant.isPending) {
     return (
       <div className="flex flex-col gap-3" aria-label="Cargando colegio">
@@ -64,84 +54,83 @@ export function SchoolDetailPage() {
       <EmptyState
         title={notFound ? 'No encontramos este colegio' : 'No pudimos cargar el colegio'}
         description={notFound ? 'Puede que el enlace esté mal escrito.' : 'Intenta de nuevo.'}
-        action={backLink}
+        action={
+          <Link to="/superadmin/schools" className={buttonVariants({ variant: 'outline' })}>
+            Volver a colegios
+          </Link>
+        }
       />
     );
   }
 
   const school = tenant.data;
-  const details = [
-    { label: 'Código DANE', value: school.daneCode },
-    { label: 'Localidad', value: school.locality.name },
-    { label: 'Estudiantes', value: school.studentCount.toLocaleString('es-CO') },
-    { label: 'Versión del schema', value: school.schemaVersion ?? 'Sin migraciones todavía' },
-    { label: 'Registrado', value: formatTenantDate(school.createdAt) },
-  ];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <div>{backLink}</div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2">
-            {school.name}
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        back={{ to: '/superadmin/schools', label: 'Colegios' }}
+        title={school.name}
+        meta={
+          <>
             <TenantStatusBadge status={school.status} />
-          </CardTitle>
-          {school.status === TenantStatus.PROVISIONING ? (
-            <CardDescription>
-              Estamos preparando el espacio del colegio. Esta página se actualiza sola.
-            </CardDescription>
-          ) : null}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {school.status === TenantStatus.ERROR ? (
-            <div
-              role="alert"
-              className="flex flex-col gap-3 rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span>{school.provisioningError ?? 'La preparación del colegio falló.'}</span>
-              <Button onClick={handleRetry} disabled={retry.isPending}>
-                {retry.isPending ? 'Reintentando…' : 'Reintentar'}
-              </Button>
-            </div>
-          ) : null}
+            <span>
+              DANE {school.daneCode} · {school.locality.name}
+            </span>
+          </>
+        }
+      />
 
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {details.map((detail) => (
-              <div key={detail.label}>
-                <dt className="text-xs text-text-secondary">{detail.label}</dt>
-                <dd className="text-sm font-medium break-words">{detail.value}</dd>
+      <div className="flex w-full max-w-[1040px] flex-col gap-5">
+        {school.status === TenantStatus.PROVISIONING ? (
+          <Callout tone="info">
+            Estamos preparando el espacio del colegio. Esta página se actualiza sola.
+          </Callout>
+        ) : null}
+
+        {school.status === TenantStatus.ERROR ? (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+            <Callout tone="danger" title="La preparación del colegio falló." className="flex-1">
+              {school.provisioningError ?? 'Intenta de nuevo.'}
+            </Callout>
+            <Button size="lg" onClick={handleRetry} disabled={retry.isPending}>
+              {retry.isPending ? 'Reintentando…' : 'Reintentar'}
+            </Button>
+          </div>
+        ) : null}
+
+        <SectionCard title="Datos del colegio">
+          <dl className="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {schoolDetails(school).map((detail) => (
+              <div key={detail.label} className="min-w-0">
+                <dt className="text-sm text-text-muted">{detail.label}</dt>
+                <dd className="mt-0.5 font-medium wrap-anywhere">{detail.value}</dd>
               </div>
             ))}
           </dl>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Administradores</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {school.admins.length === 0 ? (
-            <p className="text-sm text-text-secondary">
-              Este colegio aún no tiene administradores.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {school.admins.map((admin) => (
-                <li
-                  key={admin.id}
-                  className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <span className="break-all">{admin.email}</span>
-                  <span className="text-text-secondary">{ADMIN_STATUS_LABELS[admin.status]}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+        <SchoolAdminsSection
+          tenantId={school.id}
+          tenantName={school.name}
+          admins={school.admins}
+          tenantActive={school.status === TenantStatus.ACTIVE}
+        />
+      </div>
     </div>
   );
+}
+
+/**
+ * Filas de "Datos del colegio". El barrio solo sale si la API lo manda
+ * (`neighborhood` es pendiente back, DEBT.md).
+ */
+function schoolDetails(school: TenantDetail): { label: string; value: string }[] {
+  return [
+    { label: 'Código DANE', value: school.daneCode },
+    { label: 'Localidad', value: school.locality.name },
+    ...(school.neighborhood ? [{ label: 'Barrio', value: school.neighborhood.name }] : []),
+    { label: 'Estudiantes', value: school.studentCount.toLocaleString('es-CO') },
+    { label: 'Versión del schema', value: school.schemaVersion ?? 'Sin migraciones todavía' },
+    { label: 'Registrado', value: formatBogotaDate(school.createdAt) },
+  ];
 }
