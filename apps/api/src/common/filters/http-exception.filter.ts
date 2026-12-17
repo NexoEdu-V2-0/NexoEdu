@@ -28,6 +28,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   IMPORT_INVALID_TEMPLATE:
     'El archivo no usa la plantilla oficial. Descárgala y vuelve a intentarlo.',
   IMPORT_FILE_TOO_LARGE: 'El archivo es demasiado grande.',
+  FILE_TOO_LARGE: 'El archivo es demasiado grande.',
   FILE_TYPE_NOT_ALLOWED: 'Ese tipo de archivo no está permitido.',
   IMPORT_NOT_CONFIRMABLE: 'Esta carga no se puede confirmar en este momento.',
   CAMPAIGN_LIMIT_REACHED: 'El colegio ya tiene 20 campañas abiertas.',
