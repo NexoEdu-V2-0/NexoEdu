@@ -381,6 +381,15 @@ describe('Activación de estudiantes', () => {
     const info = await ctx.api().get(`/auth/activation/${token}`).expect(200);
     expect(info.body).toEqual({ email, requiresGuardianConsent: true });
     await ctx.api().post('/auth/activate').send({ token, password: 'corta' }).expect(400);
+    const common = await ctx
+      .api()
+      .post('/auth/activate')
+      .send({ token, password: '1234567890' })
+      .expect(400);
+    expect(common.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      details: [{ field: 'password' }],
+    });
 
     const password = `Prueba-${randomUUID()}`;
     const attempts = await Promise.all([
@@ -552,6 +561,7 @@ describe('Perfil propio del estudiante', () => {
       .set('Authorization', authorization)
       .expect(200);
     expect(base.body.version).toBe('base-2026-12');
+    expect(base.body.isBaseText).toBe(true);
     expect(base.body.content).toContain('pendiente de revisión del colegio');
     expect((await ownRequest().expect(200)).body).toEqual({
       mustConsent: true,
@@ -632,6 +642,7 @@ describe('Perfil propio del estudiante', () => {
       .expect(200);
     expect(newPolicy.body.content).toBe(content);
     expect(newPolicy.body.version).not.toBe(base.body.version);
+    expect(newPolicy.body.isBaseText).toBe(false);
     expect(
       (await ctx.api().get('/consents/current-policy').set('Authorization', adminB).expect(200))
         .body.version,

@@ -1,7 +1,7 @@
 /**
  * Largo mínimo de una contraseña. Es el mismo que valida la API en
- * `POST /auth/activate` (contratos.md §6.2); la lista de contraseñas comunes
- * llega en S3.
+ * `POST /auth/activate` (contratos.md §5). La lista de contraseñas comunes
+ * solo la revisa la API: si la rechaza, el error llega en el campo `password`.
  */
 export const PASSWORD_MIN_LENGTH = 10;
 

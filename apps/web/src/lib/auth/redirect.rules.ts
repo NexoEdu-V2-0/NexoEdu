@@ -1,4 +1,4 @@
-import type { Role } from '@nexoedu/shared';
+import { Role } from '@nexoedu/shared';
 import { homePathForRole } from '@/layouts/navigation.rules';
 
 /**
@@ -30,5 +30,24 @@ export function pathAfterLogin(redirectTo: string | null, role: Role): string {
  * @returns Ruta interna.
  */
 export function pathAfterActivation(user: { role: Role; mustConsent: boolean }): string {
-  return user.mustConsent ? '/consent' : homePathForRole(user.role);
+  return user.mustConsent ? CONSENT_PATH : homePathForRole(user.role);
+}
+
+/** Ruta de la pantalla de consentimiento (HU-31F). */
+export const CONSENT_PATH = '/consent';
+
+/**
+ * Indica si hay que mandar a la persona a `/consent` antes de dejarla seguir:
+ * es un estudiante al que le falta aceptar la política vigente y no está ya
+ * en esa pantalla (guia-frontend.md §5.6).
+ *
+ * @param user Rol y `mustConsent` del usuario de la sesión.
+ * @param pathname Ruta actual.
+ * @returns `true` si hay que redirigir.
+ */
+export function mustGoToConsent(
+  user: { role: Role; mustConsent: boolean },
+  pathname: string,
+): boolean {
+  return user.role === Role.STUDENT && user.mustConsent && pathname !== CONSENT_PATH;
 }

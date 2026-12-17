@@ -12,6 +12,8 @@ import { AuthService } from './auth.service';
 import { OneTimeTokenRepository } from './one-time-token.repository';
 import { OneTimeTokenService } from './one-time-token.service';
 import { PasswordHasher } from './password-hasher';
+import { PasswordRepository } from './password.repository';
+import { PasswordService } from './password.service';
 import { RefreshTokenRepository } from './refresh-token.repository';
 import { SessionStudentRepository } from './session-student.repository';
 import { TokenService } from './token.service';
@@ -48,6 +50,8 @@ import { TokenService } from './token.service';
     ActivationStudentRepository,
     SessionStudentRepository,
     PasswordHasher,
+    PasswordRepository,
+    PasswordService,
     RefreshTokenRepository,
     TokenService,
     UsersRepository,

@@ -15,6 +15,7 @@ import { isMinorOn } from './activation.rules';
 import { AuthService } from './auth.service';
 import { OneTimeTokenRepository } from './one-time-token.repository';
 import { ACTIVATION_TOKEN_TTL_MS, OneTimeTokenService, hashToken } from './one-time-token.service';
+import { assertPasswordPolicy } from './password-policy';
 import { PasswordHasher } from './password-hasher';
 import { ActivationStudentRepository } from './activation-student.repository';
 
@@ -68,13 +69,11 @@ export class ActivationService {
   /** Activa la cuenta una sola vez y devuelve la sesión que se entregará al navegador. */
   async activate(input: ActivateAccountRequest, userAgent?: string) {
     const { account, tokenHash } = await this.resolveInvitation(input.token);
-    const activated = await this.invitations.activateAccount(
-      account.id,
-      tokenHash,
-      await this.passwords.hash(input.password),
-    );
+    assertPasswordPolicy(input.password, 'password');
+    const passwordHash = await this.passwords.hash(input.password);
+    const activated = await this.invitations.activateAccount(account.id, tokenHash, passwordHash);
     if (!activated) throw invalidActivationLink();
-    return this.auth.openActivatedSession(account.id, userAgent);
+    return this.auth.openActivatedSession(account.id, passwordHash, userAgent);
   }
 
   /**

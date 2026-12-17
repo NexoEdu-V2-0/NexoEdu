@@ -16,7 +16,7 @@ StudentsService, ProvisioningService…
 
 - **Quien envía solo conoce `MailService.send()`** (`contratos.md §7`). No sabe qué proveedor hay detrás ni si hay cola. Cambiar de Brevo al SMTP de la Alcaldía es cambiar `MAIL_PROVIDER`, sin tocar código.
 - **Adaptadores** en `apps/api/src/infrastructure/mail/adapters/`:
-  - `console`: escribe plantilla, destinatario y datos en el log. Solo para desarrollo: el log muestra el enlace de activación con su token. En producción oculta el correo del destinatario.
+  - `console`: escribe plantilla, destinatario y datos en el log. Solo para desarrollo: el log muestra el enlace de activación con su token. En producción oculta el correo del destinatario. Para restablecimiento de contraseña registra únicamente que se procesó la solicitud. Usa `smtp` con Mailpit para probar ese enlace en local.
   - `smtp`: `nodemailer` sin usuario ni TLS, pensado para Mailpit en local y en Docker.
   - `brevo`: `fetch` a `https://api.brevo.com/v3/smtp/email` con la cabecera `api-key` y 10 s de límite, sin SDK. Si Brevo responde con error, el mensaje solo lleva el código HTTP.
   - `smtp` y `brevo` nunca escriben en el log los datos ni los enlaces del correo.
