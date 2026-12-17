@@ -6,6 +6,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { Badge } from '@/components/ui/badge';
 import { BrandStripe } from '@/components/ui/brand-stripe';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import { CampaignCard } from '@/components/ui/campaign-card';
 import { Card } from '@/components/ui/card';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
@@ -24,6 +25,8 @@ import { FreshnessChip } from '@/components/ui/freshness-chip';
 import { InfoCard } from '@/components/ui/info-card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { PasswordInput } from '@/components/ui/password-input';
+import { PasswordStrength } from '@/components/ui/password-strength';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface DemoStudent {
@@ -295,6 +298,34 @@ export function DesignSystemPage() {
                 <NativeSelectOption value="1">Riomar</NativeSelectOption>
               </NativeSelect>
             </FormField>
+          </div>
+        </Card>
+
+        <Card className="gap-0 p-5">
+          <h2 className="text-xl font-semibold text-baq-blue-600">Pantallas de cuenta</h2>
+          <p className="text-sm text-text-secondary">
+            Campo de contraseña, indicador de seguridad y avisos (HU-14F).
+          </p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <FormField
+              label="Contraseña"
+              htmlFor="demo-password"
+              hint="Debe tener mínimo 10 caracteres."
+            >
+              <PasswordInput id="demo-password" inputSize="lg" defaultValue="clave-larga-2026" />
+              <PasswordStrength password="clave-larga-2026" />
+            </FormField>
+            <FormField label="Correo" htmlFor="demo-readonly" hint="Campo de solo lectura.">
+              <Input id="demo-readonly" inputSize="lg" readOnly value="ana@colegio.edu.co" />
+            </FormField>
+            <Callout tone="warning">
+              Por ser menor de edad, tu acudiente deberá autorizar el tratamiento de tus datos.
+            </Callout>
+            <Callout tone="danger" title="No fue posible activar la cuenta.">
+              Revisa los campos marcados en rojo.
+            </Callout>
+            <Callout tone="info">Si ya activaste tu cuenta, puedes ingresar con tu correo.</Callout>
+            <Callout tone="success">Tu contraseña fue creada correctamente.</Callout>
           </div>
         </Card>
 
