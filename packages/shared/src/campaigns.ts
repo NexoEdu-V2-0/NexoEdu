@@ -1,5 +1,5 @@
 import type { PageQuery, PageResult } from './pagination';
-import type { StudentStatus } from './students';
+import type { OccupationStatus, StudentStatus } from './students';
 
 /** Orígenes de las campañas y sus inscripciones. */
 export const CampaignOrigin = {
@@ -194,4 +194,48 @@ export interface CampaignFollowUp {
   percentUpdated: number;
   /** Página de estudiantes según `state` y `search`. */
   students: PageResult<CampaignFollowUpStudent>;
+}
+
+/**
+ * Tarjeta de `GET /me/campaigns`: una campaña abierta que el estudiante cumple.
+ * El estado de la tarjeta sale de `enrollmentStatus`: `null` = Nueva,
+ * `ENROLLED` = Inscrito, `UPDATED` = Actualizado.
+ */
+export interface MyCampaignCard {
+  origin: CampaignOrigin;
+  id: string;
+  title: string;
+  description: string;
+  /** ISO 8601 en UTC. */
+  startsAt: string;
+  /** ISO 8601 en UTC. Solo Graduados llega en `null` (no cierra). */
+  endsAt: string | null;
+  isSystemCampaign: boolean;
+  /** Campos del formulario, en el orden de `CAMPAIGN_FIELDS_TO_UPDATE`. */
+  fieldsToUpdate: CampaignFieldToUpdate[];
+  /** URL firmada desde HU-76; `null` mientras no haya portada. */
+  imageUrl: string | null;
+  enrollmentStatus: EnrollmentStatus | null;
+}
+
+/**
+ * Cuerpo de `PUT /me/campaigns/:origin/:id/data`. Solo se aceptan los campos
+ * que la campaña pide en `fieldsToUpdate`; los que no se envían quedan igual.
+ * Un cuerpo vacío `{}` vale como "mis datos siguen iguales" y también cuenta
+ * como actualización (renueva el semáforo).
+ *
+ * `email` es el correo de contacto del estudiante, no el de inicio de sesión
+ * (ese vive en `public.users` y no cambia por aquí).
+ */
+export interface CampaignDataUpdate {
+  email?: string;
+  phone?: string | null;
+  address?: string | null;
+  /** Si se cambia el barrio, tiene que ser de la localidad (la nueva o la que ya tenía). */
+  localityId?: number;
+  neighborhoodId?: number;
+  occupationStatus?: OccupationStatus | null;
+  occupationPlace?: string | null;
+  /** `YYYY-MM-DD`, no puede ser futura. */
+  occupationSince?: string | null;
 }

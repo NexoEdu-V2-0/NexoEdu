@@ -11,6 +11,17 @@ export const StudentStatus = {
 /** Estado académico del estudiante en el colegio. */
 export type StudentStatus = (typeof StudentStatus)[keyof typeof StudentStatus];
 
+/** Ocupación de un egresado (o de un estudiante que la reporta en una campaña). */
+export const OccupationStatus = {
+  STUDYING: 'STUDYING',
+  WORKING: 'WORKING',
+  BOTH: 'BOTH',
+  NEITHER: 'NEITHER',
+} as const;
+
+/** Si estudia, trabaja, ambas o ninguna. Espejo del enum de la base. */
+export type OccupationStatus = (typeof OccupationStatus)[keyof typeof OccupationStatus];
+
 /** Origen de un cambio en los datos de un estudiante (historial de cambios). */
 export const ChangeSource = {
   ADMIN_EDIT: 'ADMIN_EDIT',
