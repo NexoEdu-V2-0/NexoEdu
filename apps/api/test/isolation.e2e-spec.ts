@@ -561,6 +561,7 @@ describe('Perfil propio del estudiante', () => {
       .set('Authorization', authorization)
       .expect(200);
     expect(base.body.version).toBe('base-2026-12');
+    expect(base.body.isBaseText).toBe(true);
     expect(base.body.content).toContain('pendiente de revisión del colegio');
     expect((await ownRequest().expect(200)).body).toEqual({
       mustConsent: true,
@@ -641,6 +642,7 @@ describe('Perfil propio del estudiante', () => {
       .expect(200);
     expect(newPolicy.body.content).toBe(content);
     expect(newPolicy.body.version).not.toBe(base.body.version);
+    expect(newPolicy.body.isBaseText).toBe(false);
     expect(
       (await ctx.api().get('/consents/current-policy').set('Authorization', adminB).expect(200))
         .body.version,
