@@ -165,6 +165,16 @@ describe('Aislamiento entre colegios', () => {
       .campaign.update({ where: { id: campaignB.id }, data: { status: CampaignStatus.CLOSED } });
   });
 
+  it('el seguimiento de una campaña de A pedido por el admin de B responde 404 (HU-47)', async () => {
+    const graduatesA = await ctx.tenants
+      .forSchema(schoolA.schemaName)
+      .campaign.findFirstOrThrow({ where: { systemKey: 'GRADUATES' } });
+    const url = `/campaigns/INSTITUTIONAL/${graduatesA.id}/follow-up`;
+    await ctx.api().get(url).set('Authorization', adminA).expect(200);
+    await ctx.api().get(url).set('Authorization', adminB).expect(404);
+    await ctx.api().get(`${url}.csv`).set('Authorization', adminB).expect(404);
+  });
+
   it('el admin de A solo ve los estudiantes de A (y el de B solo los de B)', async () => {
     const listA = await ctx.api().get('/students').set('Authorization', adminA).expect(200);
     expect(idsOf(listA.body)).toEqual([...studentsA].sort());
