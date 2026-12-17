@@ -45,7 +45,7 @@
     <task order="5" id="T3.8" reassigned-from="Daniel" reassigned-on="2026-12-14" story="HU-35" jira="NEXOEDU-47" points="2" branch="feat/47-alumni-occupation-api" pr-title="feat(api): add alumni occupation endpoint [NEXOEDU-47]" due="2027-01-02">
       <starts-from>Va después de tu HU-34 (los egresados ALUMNI salen de ahí) y sobre GET /me/student de Daniel (HU-30, ya en develop). Las columnas de ocupación ya existen desde S1: no lleva migración. Jorge lee estas columnas para el indicador alumni_occupation (T3.13) sin esperar tu PR: no las renombres.</starts-from>
       <steps>
-        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): OccupationRequest y el enum OccupationStatus en packages/shared/src/students.ts y su fila en contratos.md §6.2. HU-35F (José) arranca contra eso con datos simulados.</step>
+        <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): OccupationRequest en packages/shared/src/students.ts (el enum OccupationStatus ya existe ahí desde el #188: reúsalo) y su fila en contratos.md §6.2. HU-35F (José) arranca contra eso con datos simulados.</step>
         <step>PUT /me/student/occupation (solo ALUMNI; si no 403) con OccupationRequest {status, place?, since?}; NEITHER sin lugar. Historial STUDENT_PROFILE en la misma transacción.</step>
       </steps>
       <acceptance source="Jira HU-35">Opciones estudia, trabaja, ambas o ninguna, con dónde y desde cuándo; alimenta alumni_occupation (T3.13).</acceptance>

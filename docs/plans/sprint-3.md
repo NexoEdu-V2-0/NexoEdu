@@ -40,6 +40,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
   3. `countEligible(campaign)` y `listEligibleStudentIds(campaign)` para un colegio (los usan seguimiento y notificaciones).
   4. Pruebas e2e con datos fijos: estudiantes que cumplen y que no, por cada criterio, en dos colegios, con una distrital por localidad.
   5. Medir el tiempo con los datos demo (T3.15): objetivo < 200 ms por estudiante. Anotarlo en el PR.
+- **Estado (17 dic): hecha, falta la medición.** Reglas, consulta única y e2e en el #184. Queda el paso 5 (medir con los datos demo de T3.15, NEXOEDU-224); por eso HU-42 sigue En curso en Jira.
 
 ### T3.3 — HU-43 Crear y editar campaña (back) (Daniel) · NEXOEDU-55 · 3 pts
 
@@ -56,6 +57,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Depende de:** T3.2 y T3.6 (`CampaignNotifier`, Daniel). **Primera subtarea, publicar el contrato (lun 28):** el tipo de la tarjeta de Mis campañas en `@nexoedu/shared/campaigns.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-44F arranca contra eso.
 - **Back (Habith):** `GET /me/campaigns` (ST) usa `listEligibleCampaigns`. `POST /me/campaigns/:origin/:id/enroll` (vuelve a verificar elegibilidad; idempotente; `@SensitiveThrottle`). `PUT /me/campaigns/:origin/:id/data`: acepta **solo** los campos de `fieldsToUpdate` (documento, fecha de nacimiento y colegio nunca, aunque los manden); en una transacción actualiza el estudiante, `recordChanges(tx, { …, source: 'STUDENT_CAMPAIGN' })` y, aparte, con su propio update en la misma transacción, marca `data_updated_at = now()` aunque no cambie nada (confirmar también cuenta como actualizar; `recordChanges` solo lo toca si hubo cambios reales, decidido por Habith, 15 dic) y pasa la inscripción a `UPDATED`. Después dispara el correo de T3.6. Pruebas de aislamiento: un estudiante no puede inscribirse en la campaña institucional de otro colegio ni en una distrital fuera de su alcance (404).
+- **Estado (17 dic): back hecho.** Contrato en el #188, servicio en el #189 y endpoints en el #190, con su caso en la suite de aislamiento. Quedan dos ganchos para otras tareas: `// TODO(T3.6)` en `my-campaigns.service.ts`, donde Daniel conecta `CampaignNotifier.onEnrollmentCompleted`, y `// TODO(T3.19)` en `my-campaigns.rules.ts` para la `imageUrl` firmada (hoy va `null`). `OccupationStatus` ya entró en `@nexoedu/shared/students.ts` con el #188.
 
 ### T3.4F — HU-44F Pantalla de Mis campañas (José; era de Oscar) · NEXOEDU-368 · 2 pts
 
@@ -64,7 +66,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T3.5 — HU-46 Campaña Graduados (back) (Daniel) · NEXOEDU-58 · 3 pts
 
-- **Depende de:** T3.1, T3.2, T3.9 (ambas de Habith). **Back (Daniel):** verificar con prueba que la campaña existe al provisionar y que no se puede borrar; visibilidad por criterios (grado 11 + por graduarse + activo). `GET /campaigns/INSTITUTIONAL/:id/follow-up` sirve también para Graduados (lo hace Habith en T3.9, incluido el filtro `state=missing`; Daniel solo lo usa). `POST /campaigns/:origin/:id/remind` (IA; SA para distritales): correo `CAMPAIGN_REMINDER` + notificación a los que faltan, como máximo una vez cada 24 h por campaña (409 si se repite).
+- **Depende de:** T3.1, T3.2, T3.9 (ambas de Habith). **Back (Daniel):** verificar con prueba que la campaña existe al provisionar y que no se puede borrar; visibilidad por criterios (grado 11 + por graduarse + activo). `GET /campaigns/INSTITUTIONAL/:id/follow-up` sirve también para Graduados (lo hace Habith en T3.9, incluido el filtro `state=missing`; Daniel solo lo usa). Para el recordatorio, Daniel agrega en el mismo módulo `FollowUpService.listMissingRecipients(origin, id)` (mismo filtro `missing`, sin paginar, con `userId` de `students.user_id` y correo de `public.users`, solo cuentas `ACTIVE`) sin cambiar los métodos existentes. El control de 24 h va en una columna `last_reminder_at` (migración tenant en `campaigns` y Core en `district_campaigns`) con un `UPDATE … WHERE last_reminder_at IS NULL OR last_reminder_at < now() - interval '24 hours'` atómico. `POST /campaigns/:origin/:id/remind` (IA; SA para distritales): correo `CAMPAIGN_REMINDER` + notificación a los que faltan, como máximo una vez cada 24 h por campaña (409 si se repite).
 
 ### T3.5F — HU-46F Graduados en la lista de campañas del admin (José) · NEXOEDU-369 · 2 pts
 
@@ -87,7 +89,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T3.8 — HU-35 Ocupación de egresados (back) (Oscar; era de Daniel) · NEXOEDU-47 · 2 pts
 
-- **Primera subtarea, publicar el contrato (lun 28):** `OccupationRequest` y `OccupationStatus` en `@nexoedu/shared/students.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-35F arranca contra eso.
+- **Primera subtarea, publicar el contrato (lun 28):** `OccupationRequest` en `@nexoedu/shared/students.ts` (el enum `OccupationStatus` ya está ahí desde el #188 de HU-44; se reusa, no se crea otro), con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-35F arranca contra eso.
 - **Back (Oscar):** va después de su HU-34. Las columnas ya existen desde S1. `PUT /me/student/occupation` (solo `ALUMNI`; si no, 403) con `OccupationRequest { status, place?, since? }` (si `NEITHER`, sin lugar). Historial `STUDENT_PROFILE`. El indicador `alumni_occupation` lo calcula T3.13.
 
 ### T3.8F — HU-35F Formulario de ocupación del egresado (José; era de Oscar) · NEXOEDU-365 · 1 pt
@@ -99,6 +101,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Depende de:** T3.2. **Primera subtarea, publicar el contrato (lun 28):** el tipo de la fila de seguimiento en `@nexoedu/shared/campaigns.ts`, con su fila en `contratos.md §6.2`. Mergeado el lunes; HU-47F arranca contra eso.
 - **Back (Habith):** `GET /campaigns/:origin/:id/follow-up` → `{ eligible, enrolled, updated, missing, percentUpdated, students: PageResult<…> }` con filtro `state=missing|enrolled|updated`. Institucional: del colegio del admin. Distrital (SA): recorre los colegios del alcance con `forSchema` y suma (aceptable para una campaña; los tableros usan métricas). `GET …/follow-up.csv` con `csvEscape` y `@SensitiveThrottle`.
+- **Estado (17 dic): back hecho.** Contrato en el #185, servicio en el #186 y endpoints en el #187. Las rutas tienen el origen fijo (`/campaigns/INSTITUTIONAL/:id/follow-up` para IA y `/campaigns/DISTRICT/:id/follow-up` para SA). `missing = eligible − updated` e incluye a los inscritos que no han actualizado.
 
 ### T3.9F — HU-47F Pantalla de seguimiento de campañas (José) · NEXOEDU-370 · 1 pt
 
@@ -217,7 +220,7 @@ Esta sección manda cuando una HU arranca sobre el trabajo de otra persona (regl
 2. **S2 (Daniel y Oscar) → HU-34, HU-35 y HU-32 endpoint (Oscar).** Oscar arranca desde el módulo `students` como lo deja Daniel en S2 (HU-27, 28 y 29 mergeadas) y desde su propio `StudentHistoryService.recordChanges` (T2.4). Agrega `POST /students/graduate`, `PUT /me/student/occupation` y `GET /students/:id/history` como métodos nuevos, sin cambiar los existentes. Cada cambio de estudiante y su `recordChanges` van en la misma transacción. Daniel revisa los PR. HU-35 va después de HU-34, que es la que crea los egresados (`ALUMNI`).
 3. **HU-35 (Oscar) → HU-53 (Jorge).** Las columnas de ocupación ya existen desde S1 con los nombres de `contratos.md §3.3`, y Oscar no las renombra. Jorge las lee para `alumni_occupation` sin esperar el PR de HU-35. Oscar le avisa cuando entra el endpoint (sábado 2) para validar el indicador con datos reales.
 4. **HU-24 (Oscar, S2) → HU-25 (Oscar).** Sigue en el módulo `tenants`. Para revocar sesiones usa el mismo método que al desactivar un admin.
-5. **HU-44 (Habith) → HU-45 (Daniel).** Daniel expone `CampaignNotifier.onEnrollmentCompleted` y Habith lo llama al pasar una inscripción a `UPDATED` (sin cambios).
+5. **HU-44 (Habith) → HU-45 (Daniel).** Daniel expone `CampaignNotifier.onEnrollmentCompleted`. Como HU-44 entró antes (17 dic), Daniel hace la llamada en el `// TODO(T3.6)` de `my-campaigns.service.ts`, después de la transacción de `updateData`, sin cambiar lo demás.
 6. **HU-53 (Jorge, S3) → tableros y CSV de S4.** Jorge publica `SchoolIndicators` y `DistrictIndicators` el **lunes 28**. José pinta los dos tableros en S4 (y puede adelantarlos con datos simulados) y Oscar construye los CSV de HU-57 sobre el mismo servicio.
 7. **Contratos → pantallas de José.** Cada dueño de back publica su contrato el lunes 28: Daniel (HU-43, 46), Habith (HU-44, 47), Jorge (HU-16, 53) y Oscar (HU-25, 34, 35, 50, 32). José arranca contra eso con datos simulados y `// TODO(T3.x)`. Cuando entra el back, el dueño le avisa.
 
