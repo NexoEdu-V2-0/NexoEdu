@@ -92,6 +92,7 @@
       <depends-on>Contrato de T2.16 (Oscar, lunes 21; el back de HU-24 pasó de Daniel a Oscar) y sus endpoints (sábado 26 en la mañana); antes, datos simulados con TODO(T2.16).</depends-on>
       <steps>
         <step>Sección Administradores en /superadmin/schools/:id: tabla, alta en Dialog (correo), activar/desactivar con confirmación, reenviar invitación.</step>
+        <step>Diseño: vistas ColAdmins, ColAdminNuevo, ColAdminError, ColAdminDesactivar (y sus 360). La fila "Barrio" de "Datos del colegio" sale de TenantDetail.neighborhood, que GET /tenants/:id manda desde el 16 dic (contratos.md §2.3).</step>
       </steps>
       <acceptance source="Jira HU-24">Varios admins por colegio; desactivar con confirmación; reenviar invitación.</acceptance>
     </task>

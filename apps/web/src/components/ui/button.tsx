@@ -26,6 +26,12 @@ const buttonClasses = cva(
         destructive:
           'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40',
         link: 'text-primary underline-offset-4 hover:underline',
+        // Rojo sólido: solo para quitar acceso, y siempre dentro de un diálogo de confirmación.
+        danger: 'bg-danger-700 text-white hover:bg-danger-700/90',
+        // Acciones de texto dentro de una fila de tabla (Desactivar, Reenviar invitación, Activar).
+        text: 'text-baq-blue-600 underline-offset-4 hover:underline',
+        'text-danger': 'text-danger-700 underline-offset-4 hover:underline',
+        'text-accent': 'text-baq-green-600 underline-offset-4 hover:underline',
       },
       size: {
         // 40 px de alto: cómodo para tocar en un celular de 360 px.
@@ -37,6 +43,8 @@ const buttonClasses = cva(
         lg: 'h-11 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4',
         // 54 px y radio de 16 px: botón principal de las pantallas públicas de cuenta.
         xl: 'h-[54px] gap-2 rounded-2xl px-6 text-base',
+        // Sin relleno a los lados: para las variantes de texto dentro de una fila.
+        inline: 'h-8 gap-1.5 px-0',
         icon: 'size-8',
         'icon-xs':
           "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
