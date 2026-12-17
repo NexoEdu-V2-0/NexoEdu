@@ -30,6 +30,8 @@ interface SchoolTarget {
 interface FollowUpTarget {
   ref: CampaignRef;
   criteria: EligibilityCriteria;
+  title: string;
+  endsAt: Date | null;
   schools: SchoolTarget[];
 }
 
@@ -144,6 +146,21 @@ export class FollowUpService {
     };
   }
 
+  /** Resuelve la campaña y sus destinatarios con el mismo filtro de pendientes. */
+  async listMissingRecipients(origin: CampaignOrigin, id: string) {
+    const target = await this.resolve(origin, id);
+    const missing = await this.repository.listMissingRecipients(
+      target.schools.map(({ schemaName }) => schemaName),
+      target.ref,
+      toStudentFilter(target.criteria, bogotaToday(new Date())),
+    );
+    const schoolName =
+      origin === CampaignOrigin.INSTITUTIONAL
+        ? await this.repository.findSchoolName(RequestContext.getTenantOrThrow().id)
+        : 'La Alcaldía de Barranquilla';
+    return { ...missing, schoolName, title: target.title, endsAt: target.endsAt };
+  }
+
   /** Busca la campaña en su origen y arma la lista de colegios a recorrer. */
   private async resolve(origin: CampaignOrigin, id: string): Promise<FollowUpTarget> {
     const now = new Date();
@@ -155,6 +172,8 @@ export class FollowUpService {
       return {
         ref,
         criteria: toCampaignDetail(row, now).criteria,
+        title: row.title,
+        endsAt: row.endsAt,
         schools: [{ schemaName, name: null }],
       };
     }
@@ -163,6 +182,8 @@ export class FollowUpService {
     return {
       ref,
       criteria: toCampaignDetail(row, now).criteria,
+      title: row.title,
+      endsAt: row.endsAt,
       schools: schools.map((school) => ({ schemaName: school.schemaName, name: school.name })),
     };
   }

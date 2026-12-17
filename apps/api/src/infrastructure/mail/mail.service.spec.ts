@@ -39,6 +39,14 @@ describe('MailService sin Redis', () => {
     await expect(service.send(message)).rejects.toThrow('SMTP caído');
   });
 
+  it('entrega el recordatorio directo y devuelve que no fue encolado', async () => {
+    const { service, deliver } = build();
+    await expect(
+      service.sendReminder({ ...message, template: 'CAMPAIGN_REMINDER' }, 'reminder_prueba'),
+    ).resolves.toBe(false);
+    expect(deliver).toHaveBeenCalledOnce();
+  });
+
   it('reporta 0 correos pendientes y 0 fallidos', async () => {
     const { service } = build();
     expect(await service.getPendingCount()).toBe(0);

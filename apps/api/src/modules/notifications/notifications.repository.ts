@@ -17,6 +17,14 @@ export class NotificationsRepository {
     return result.count;
   }
 
+  /** Guarda todos los lotes de una notificación o revierte el envío completo. */
+  async createBatches(batches: Prisma.NotificationCreateManyInput[][]): Promise<number> {
+    const results = await this.prisma.$transaction(
+      batches.map((data) => this.prisma.notification.createMany({ data })),
+    );
+    return results.reduce((total, result) => total + result.count, 0);
+  }
+
   /**
    * Una página de notificaciones del usuario, la más reciente primero.
    * @param userId dueño de las notificaciones.

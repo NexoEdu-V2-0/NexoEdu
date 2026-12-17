@@ -253,6 +253,7 @@ model Campaign {
   fieldsToUpdate          String[]        @map("fields_to_update")
   emailMessage            String          @map("email_message")
   imageKey                String?         @map("image_key")
+  lastReminderAt          DateTime?       @map("last_reminder_at") @db.Timestamptz(3)
   /// Usuario en public.users, sin FK. Graduados queda sin autor.
   createdByUserId         String?         @map("created_by_user_id") @db.Uuid
   createdAt               DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)

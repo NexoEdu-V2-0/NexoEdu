@@ -36,8 +36,7 @@ export class NotificationsService {
 
   /**
    * Crea la misma notificación para muchas personas. Quita los ids repetidos
-   * e inserta en lotes de {@link NOTIFY_MANY_CHUNK_SIZE}, sin cola: son pocas
-   * consultas y así el aviso queda guardado antes de responder.
+   * e inserta en lotes de {@link NOTIFY_MANY_CHUNK_SIZE} en una transacción.
    * @param userIds destinatarios; si queda vacía no hace nada.
    * @param input contenido; `tenantId` va en `null` si no hay colegio.
    * @returns cuántas notificaciones se crearon.
@@ -47,13 +46,12 @@ export class NotificationsService {
     const notification = normalizeNotificationInput(input);
     const uniqueIds = [...new Set(userIds)];
 
-    let created = 0;
-    for (const batch of chunk(uniqueIds, NOTIFY_MANY_CHUNK_SIZE)) {
-      created += await this.repository.createMany(
+    if (!uniqueIds.length) return 0;
+    return this.repository.createBatches(
+      chunk(uniqueIds, NOTIFY_MANY_CHUNK_SIZE).map((batch) =>
         batch.map((userId) => ({ userId, ...notification })),
-      );
-    }
-    return created;
+      ),
+    );
   }
 
   /**

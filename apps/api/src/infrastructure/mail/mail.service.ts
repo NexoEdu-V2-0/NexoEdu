@@ -16,6 +16,7 @@ const JOB_OPTIONS = {
   removeOnComplete: true,
   removeOnFail: { count: 500 },
 } as const;
+const REMINDER_RETENTION = { age: 86_400 };
 
 /**
  * Envío de correos (contratos.md §7). Los demás módulos inyectan esta clase y
@@ -88,6 +89,26 @@ export class MailService implements OnModuleInit, OnApplicationShutdown {
     await this.deliverNow(message);
   }
 
+  /**
+   * Encola un recordatorio con su clave de deduplicación o lo envía directo.
+   * @returns true si se encoló, false si se entregó sin Redis.
+   * @throws si la cola o el proveedor directo rechazan el correo.
+   */
+  async sendReminder(message: MailMessage, jobId: string): Promise<boolean> {
+    if (!this.queue || !this.queues.isEnabled()) {
+      await this.deliverNow(message);
+      return false;
+    }
+    // La clave debe seguir en Redis durante el día, incluso tras completar el envío.
+    await this.queue.add(message.template, message, {
+      ...JOB_OPTIONS,
+      jobId,
+      removeOnComplete: REMINDER_RETENTION,
+      removeOnFail: REMINDER_RETENTION,
+    });
+    return true;
+  }
+
   /** Cuántos correos esperan: en cola, priorizados o reprogramados por el límite. 0 sin Redis. */
   async getPendingCount(): Promise<number> {
     if (!this.queue) return 0;
@@ -110,7 +131,7 @@ export class MailService implements OnModuleInit, OnApplicationShutdown {
     return Math.max(0, this.dailyLimit - sentToday - pending);
   }
 
-  /** Cuántos correos agotaron sus reintentos (se conservan los últimos 500). 0 sin Redis. */
+  /** Cuántos correos fallidos conserva la cola. Devuelve 0 sin Redis. */
   async getFailedCount(): Promise<number> {
     return this.queue ? this.queue.getFailedCount() : 0;
   }
