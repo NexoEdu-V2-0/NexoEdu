@@ -1,6 +1,6 @@
 import { Role } from '@nexoedu/shared';
 import { describe, expect, it } from 'vitest';
-import { pathAfterLogin } from './redirect.rules';
+import { pathAfterActivation, pathAfterLogin } from './redirect.rules';
 
 describe('pathAfterLogin', () => {
   it('sin redirectTo lleva al inicio del rol', () => {
@@ -23,5 +23,17 @@ describe('pathAfterLogin', () => {
 
   it('no vuelve al login', () => {
     expect(pathAfterLogin('/login?redirectTo=/x', Role.SUPER_ADMIN)).toBe('/superadmin/schools');
+  });
+});
+
+describe('pathAfterActivation', () => {
+  it('manda a /consent si falta el consentimiento', () => {
+    expect(pathAfterActivation({ role: Role.STUDENT, mustConsent: true })).toBe('/consent');
+  });
+
+  it('manda al inicio del rol si no falta', () => {
+    expect(pathAfterActivation({ role: Role.INSTITUTION_ADMIN, mustConsent: false })).toBe(
+      '/admin/students',
+    );
   });
 });
