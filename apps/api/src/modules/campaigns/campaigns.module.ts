@@ -1,18 +1,33 @@
 import { Module } from '@nestjs/common';
+import { CatalogsModule } from '../../core/catalogs/catalogs.module';
+import { StudentsModule } from '../students/students.module';
 import { CampaignsController, DistrictCampaignsController } from './campaigns.controller';
 import { CampaignsRepository } from './campaigns.repository';
 import { CampaignsService } from './campaigns.service';
 import { EligibilityRepository } from './eligibility.repository';
 import { EligibilityService } from './eligibility.service';
+import { FollowUpController } from './follow-up.controller';
 import { FollowUpRepository } from './follow-up.repository';
 import { FollowUpService } from './follow-up.service';
+import { MyCampaignsController } from './my-campaigns.controller';
+import { MyCampaignsRepository } from './my-campaigns.repository';
+import { MyCampaignsService } from './my-campaigns.service';
 
 /**
  * Gestión de campañas institucionales y distritales (HU-43) y quién puede
- * verlas (HU-42), con su seguimiento (HU-47). EligibilityService se exporta para seguimiento y notificaciones.
+ * verlas (HU-42), con su seguimiento (HU-47) y Mis campañas del estudiante
+ * (HU-44). EligibilityService se exporta para seguimiento y notificaciones.
  */
 @Module({
-  controllers: [CampaignsController, DistrictCampaignsController],
+  imports: [CatalogsModule, StudentsModule],
+  // FollowUpController va primero: sus rutas tienen un segmento fijo
+  // (INSTITUTIONAL o DISTRICT) y así no compiten con las de :id.
+  controllers: [
+    FollowUpController,
+    CampaignsController,
+    DistrictCampaignsController,
+    MyCampaignsController,
+  ],
   providers: [
     CampaignsRepository,
     CampaignsService,
@@ -20,6 +35,8 @@ import { FollowUpService } from './follow-up.service';
     EligibilityService,
     FollowUpRepository,
     FollowUpService,
+    MyCampaignsRepository,
+    MyCampaignsService,
   ],
   exports: [EligibilityService],
 })

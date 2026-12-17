@@ -45,14 +45,14 @@
         <step>Publicar el contrato (lunes 28, PR pequeño mergeado ese día): la fila de POST /campaigns/:origin/:id/remind en contratos.md §6.2 y el ErrorCode del 409 por reenviar antes de 24 h (por ejemplo REMINDER_TOO_SOON) en packages/shared/src/errors.ts. HU-46F (José) lo usa para deshabilitar el botón.</step>
         <step>Pruebas: Graduados existe al provisionar y no se puede borrar; solo la ven grado 11 + por graduarse + activo.</step>
         <step>Usar el seguimiento de Habith (T3.9) con state=missing para saber quiénes faltan; el filtro lo hace Habith, no se toca su código.</step>
-        <step>POST /campaigns/:origin/:id/remind (IA; SA en distritales): CAMPAIGN_REMINDER + notificación a quienes faltan; máximo una vez cada 24 h por campaña (409 con el ErrorCode del contrato si se repite).</step>
+        <step>POST /campaigns/:origin/:id/remind (IA; SA en distritales): CAMPAIGN_REMINDER + notificación a quienes faltan; máximo una vez cada 24 h por campaña (409 con el ErrorCode del contrato si se repite). Destinatarios: agrega FollowUpService.listMissingRecipients(origin, id) en el módulo de campañas (filtro missing de HU-47, sin paginar; userId de students.user_id y correo de public.users; solo cuentas ACTIVE), sin cambiar los métodos existentes. 24 h: columna last_reminder_at (migración tenant en campaigns y Core en district_campaigns) con un UPDATE atómico; si notifyMany falla, se restaura y se responde 500.</step>
       </steps>
       <acceptance source="Jira HU-46">Los 3 criterios.</acceptance>
       <handoff>Avisar a José (HU-46F: Graduados fija en la lista de campañas).</handoff>
     </task>
     <task order="5" id="T3.6" story="HU-45" jira="NEXOEDU-57" points="3" branch="feat/57-campaign-confirmation-email" pr-title="feat(api): send campaign confirmation email [NEXOEDU-57]" due="2026-12-31">
       <steps>
-        <step>Al pasar una inscripción a UPDATED, encolar CAMPAIGN_CONFIRMATION con título y emailMessage escapados. Exponer CampaignNotifier.onEnrollmentCompleted(enrollment) para que lo llame el servicio de Habith (T3.4, Habith).</step>
+        <step>Al pasar una inscripción a UPDATED, encolar CAMPAIGN_CONFIRMATION con título y emailMessage escapados. Exponer CampaignNotifier.onEnrollmentCompleted(enrollment). HU-44 ya está en develop (17 dic): conecta tú la llamada en el TODO(T3.6) de my-campaigns.service.ts, después de la transacción de updateData, sin cambiar lo demás.</step>
         <step>Si el envío falla, la inscripción ya está guardada; reintenta la cola. Captura de Mailpit en el PR.</step>
       </steps>
       <acceptance source="Jira HU-45">Correo con el mensaje del creador; un fallo de correo no bloquea la inscripción.</acceptance>

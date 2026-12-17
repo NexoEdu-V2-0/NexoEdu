@@ -20,6 +20,7 @@ import { NotificationsService } from '../src/modules/notifications/notifications
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
 import { EligibilityService } from '../src/modules/campaigns/eligibility.service';
+import { MyCampaignsService } from '../src/modules/campaigns/my-campaigns.service';
 import { ConsentsService } from '../src/modules/consents/consents.service';
 import { PublicIdentityWriter } from '../src/modules/students/public-identity.writer';
 import { StudentIdentityService } from '../src/modules/students/student-identity.service';
@@ -128,7 +129,7 @@ describe('Aislamiento entre colegios', () => {
     expect(await dbB.campaignEnrollment.findUnique({ where: { id: enrollment.id } })).toBeNull();
   });
 
-  it('un estudiante de A nunca ve campañas institucionales de B (HU-42)', async () => {
+  it('un estudiante de A nunca ve ni toca campañas institucionales de B (HU-42, HU-44)', async () => {
     const eligibility = ctx.app.get(EligibilityService);
     const now = new Date();
     const campaignB = await ctx.tenants.forSchema(schoolB.schemaName).campaign.create({
@@ -159,10 +160,45 @@ describe('Aislamiento entre colegios', () => {
     expect(seenByA.map((c) => c.id)).not.toContain(campaignB.id);
     // Un id de B consultado con el colegio de A no encuentra al estudiante.
     expect(await asSchool(schoolA, studentsB[0]!)).toEqual([]);
+    // Inscribirse o actualizar datos en la campaña de B desde A responde 404 (HU-44).
+    const myCampaigns = ctx.app.get(MyCampaignsService);
+    const { userId } = await ctx.tenants
+      .forSchema(schoolA.schemaName)
+      .student.findUniqueOrThrow({ where: { id: studentsA[0]! } });
+    const asStudentA = <T>(work: () => Promise<T>) =>
+      runWithRequestContext(
+        {
+          correlationId: randomUUID(),
+          ip: '127.0.0.1',
+          tenant: { id: schoolA.id, schemaName: schoolA.schemaName, accessMode: 'NORMAL' },
+        },
+        work,
+      );
+    await expect(
+      asStudentA(() => myCampaigns.enroll(userId, 'INSTITUTIONAL', campaignB.id)),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      asStudentA(() => myCampaigns.updateData(userId, 'INSTITUTIONAL', campaignB.id, {})),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(
+      await ctx.tenants
+        .forSchema(schoolB.schemaName)
+        .campaignEnrollment.count({ where: { campaignId: campaignB.id } }),
+    ).toBe(0);
     // La cerramos para no gastar el tope de 20 abiertas que prueba la suite de HU-43.
     await ctx.tenants
       .forSchema(schoolB.schemaName)
       .campaign.update({ where: { id: campaignB.id }, data: { status: CampaignStatus.CLOSED } });
+  });
+
+  it('el seguimiento de una campaña de A pedido por el admin de B responde 404 (HU-47)', async () => {
+    const graduatesA = await ctx.tenants
+      .forSchema(schoolA.schemaName)
+      .campaign.findFirstOrThrow({ where: { systemKey: 'GRADUATES' } });
+    const url = `/campaigns/INSTITUTIONAL/${graduatesA.id}/follow-up`;
+    await ctx.api().get(url).set('Authorization', adminA).expect(200);
+    await ctx.api().get(url).set('Authorization', adminB).expect(404);
+    await ctx.api().get(`${url}.csv`).set('Authorization', adminB).expect(404);
   });
 
   it('el admin de A solo ve los estudiantes de A (y el de B solo los de B)', async () => {
