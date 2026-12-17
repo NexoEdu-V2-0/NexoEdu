@@ -24,6 +24,7 @@ export const ErrorCode = {
   CAMPAIGN_LIMIT_REACHED: 'CAMPAIGN_LIMIT_REACHED',
   CAMPAIGN_ALREADY_STARTED: 'CAMPAIGN_ALREADY_STARTED',
   SYSTEM_CAMPAIGN_LOCKED: 'SYSTEM_CAMPAIGN_LOCKED',
+  REMINDER_TOO_SOON: 'REMINDER_TOO_SOON',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
@@ -46,6 +47,6 @@ export interface ApiErrorBody {
   message: string;
   /** Id de correlación para rastrear el error en los logs. */
   correlationId: string;
-  /** Detalle opcional, por ejemplo errores de validación por campo. */
+  /** Detalle opcional. Su forma depende del código de error. */
   details?: unknown;
 }
