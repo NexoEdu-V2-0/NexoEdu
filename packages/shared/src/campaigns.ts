@@ -196,6 +196,22 @@ export interface CampaignFollowUp {
   students: PageResult<CampaignFollowUpStudent>;
 }
 
+/** Respuesta de `POST /campaigns/:origin/:id/remind`, que se llama sin cuerpo. */
+export interface CampaignReminderResponse {
+  /** Notificaciones in-app creadas. */
+  notified: number;
+  /** Correos encolados. El envío directo sin Redis no suma a este conteo. */
+  emailsQueued: number;
+  /** Destinatarios omitidos porque su cuenta está pendiente de activación. */
+  skippedPendingActivation: number;
+}
+
+/** Contenido de `ApiErrorBody.details` para el 409 `REMINDER_TOO_SOON`. */
+export interface CampaignReminderTooSoonDetails {
+  /** Primer instante en que se puede volver a solicitar el envío, en ISO 8601 UTC. */
+  nextAllowedAt: string;
+}
+
 /**
  * Tarjeta de `GET /me/campaigns`: una campaña abierta que el estudiante cumple.
  * El estado de la tarjeta sale de `enrollmentStatus`: `null` = Nueva,
