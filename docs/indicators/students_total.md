@@ -25,8 +25,8 @@ No se divide: siempre `all`. El desglose por estado está en [`students_by_statu
 | `all` | `all` | Sí | Sí |
 | `grade` | `grade_code` (`"0"`…`"11"`); los egresados van como `alumni` | Sí | Sí |
 | `gender` | `gender_code` o `unknown` | Sí | Sí |
-| `locality` | `locality_id` de residencia o `unknown` | Sí | Sí |
-| `neighborhood` | `neighborhood_id` de residencia o `unknown` | Sí | Sí |
+| `locality` | `locality_id` de residencia | Sí | Sí |
+| `neighborhood` | `neighborhood_id` de residencia | Sí | Sí |
 
 ## Pseudo-SQL (un colegio)
 
@@ -36,8 +36,8 @@ WITH base AS (
   SELECT
     CASE WHEN status = 'ALUMNI' THEN 'alumni' ELSE grade_code END AS grade,
     COALESCE(gender_code, 'unknown')                              AS gender,
-    COALESCE(locality_id::text, 'unknown')                        AS locality,
-    COALESCE(neighborhood_id::text, 'unknown')                    AS neighborhood
+    locality_id::text                                             AS locality,
+    neighborhood_id::text                                         AS neighborhood
   FROM students
   WHERE status IN ('ACTIVE', 'ALUMNI')
 )
@@ -64,5 +64,4 @@ Distrito: suma de las filas de colegio con la misma llave. La tabla por colegio 
 ## Ojo con
 
 - El grado de los egresados ya no significa nada (todos eran 11), por eso van como `alumni` en el corte por grado.
-- Un estudiante sin barrio cuenta en `unknown`. Si el `unknown` es grande, es una señal para la campaña de actualización, no un error del indicador.
 - La localidad y el barrio son de **residencia** (decisión del [README](README.md#decisiones-tomadas-habith-9-dic)).
