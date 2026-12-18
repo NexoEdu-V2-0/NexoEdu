@@ -78,11 +78,11 @@ describe('SchoolsPage', () => {
   it('muestra los colegios con su estado, enlace al detalle y paginación', () => {
     renderPage();
 
-    const link = screen.getByRole('link', { name: 'Colegio Demo 1' });
+    const link = screen.getByRole('link', { name: 'Ver Colegio Demo 1' });
     expect(link.getAttribute('href')).toBe('/superadmin/schools/id-1');
     expect(screen.getByText('Con error', { selector: 'span' })).toBeDefined();
     expect(screen.getByText('Página 1 de 3')).toBeDefined();
-    expect(screen.getAllByRole('link', { name: 'Registrar colegio' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /Registrar colegio/ })).toHaveLength(1);
   });
 
   it('lee los filtros de la URL', () => {

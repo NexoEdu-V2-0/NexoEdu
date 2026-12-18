@@ -72,11 +72,12 @@ export async function fetchStudent(id: string): Promise<StudentDetail> {
   return apiFetch<StudentDetail>(`/students/${encodeURIComponent(id)}`);
 }
 
-/** Hook del detalle. */
+/** Hook del detalle. No hace la petición si no hay id. */
 export function useStudent(id: string) {
   return useQuery({
     queryKey: ['students', 'detail', id],
     queryFn: () => fetchStudent(id),
+    enabled: id.length > 0,
   });
 }
 
