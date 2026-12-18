@@ -73,14 +73,14 @@ export class MyCampaignsRepository {
    * @param campaign Campaña en la que actualiza.
    * @param data Datos como deben quedar.
    * @param recordHistory Guarda el historial dentro de la misma transacción.
-   * @returns los cambios que registró el historial.
+   * @returns los cambios del historial y si la inscripción acaba de pasar a `UPDATED`.
    */
   saveCampaignData(
     studentId: string,
     campaign: CampaignKey,
     data: CampaignStudentData,
     recordHistory: (tx: Prisma.TransactionClient) => Promise<FieldChange[]>,
-  ): Promise<FieldChange[]> {
+  ): Promise<{ changes: FieldChange[]; completed: boolean }> {
     return this.tenants.forCurrentTenant().$transaction(async (tx) => {
       await tx.student.update({ where: { id: studentId }, data, select: { id: true } });
       const changes = await recordHistory(tx);
@@ -91,14 +91,21 @@ export class MyCampaignsRepository {
         data: { dataUpdatedAt: new Date() },
         select: { id: true },
       });
-      await tx.campaignEnrollment.upsert({
-        where: {
-          studentId_campaignOrigin_campaignId: {
-            studentId,
-            campaignOrigin: campaign.origin,
-            campaignId: campaign.id,
-          },
+      const where = {
+        studentId_campaignOrigin_campaignId: {
+          studentId,
+          campaignOrigin: campaign.origin,
+          campaignId: campaign.id,
         },
+      };
+      // La actualización del estudiante mantiene bloqueada su fila hasta el
+      // commit. Otro PUT del mismo estudiante verá la inscripción ya actualizada.
+      const previous = await tx.campaignEnrollment.findUnique({
+        where,
+        select: { status: true },
+      });
+      await tx.campaignEnrollment.upsert({
+        where,
         create: {
           studentId,
           campaignOrigin: campaign.origin,
@@ -107,7 +114,7 @@ export class MyCampaignsRepository {
         },
         update: { status: EnrollmentStatus.UPDATED },
       });
-      return changes;
+      return { changes, completed: previous?.status !== EnrollmentStatus.UPDATED };
     });
   }
 }

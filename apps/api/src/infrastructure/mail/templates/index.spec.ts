@@ -8,6 +8,7 @@ const keys = [
   'activationUrl',
   'resetUrl',
   'campaignTitle',
+  'emailMessage',
   'campaignUrl',
   'endsAt',
   'eventType',
@@ -49,6 +50,7 @@ describe('renderMail', () => {
       ['STUDENT_INVITATION', 'schoolName'],
       ['CAMPAIGN_CONFIRMATION', 'campaignTitle'],
       ['CAMPAIGN_CONFIRMATION', 'schoolName'],
+      ['CAMPAIGN_CONFIRMATION', 'emailMessage'],
       ['CAMPAIGN_REMINDER', 'campaignTitle'],
       ['CAMPAIGN_REMINDER', 'schoolName'],
       ['CAMPAIGN_REMINDER', 'endsAt'],
@@ -60,6 +62,16 @@ describe('renderMail', () => {
       expect(html, `${template}.${key}`).not.toContain('<script');
       expect(html, `${template}.${key}`).toContain('&lt;script&gt;');
     }
+  });
+
+  it('conserva el mensaje en texto plano y deja el asunto en una línea', () => {
+    const { subject, html, text } = renderMail('CAMPAIGN_CONFIRMATION', {
+      campaignTitle: 'Datos\r\n2027',
+      emailMessage: 'Gracias por participar.\nSigue en contacto.',
+    });
+    expect(subject).toBe('Recibimos tus datos: Datos 2027');
+    expect(html).toMatch(/Gracias por participar\.<\/p><p[^>]*>Sigue en contacto\./);
+    expect(text).toContain('Gracias por participar.\n\nSigue en contacto.');
   });
 
   it('cambia un enlace javascript: por # y escapa los http(s)', () => {

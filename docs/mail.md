@@ -30,9 +30,11 @@ StudentsService, ProvisioningService…
 | `ADMIN_INVITATION` | `schoolName`, `activationUrl` |
 | `STUDENT_INVITATION` | `schoolName`, `activationUrl` |
 | `PASSWORD_RESET` | `resetUrl` |
-| `CAMPAIGN_CONFIRMATION` | `campaignTitle`, `schoolName` |
+| `CAMPAIGN_CONFIRMATION` | `campaignTitle`, `schoolName`, `emailMessage` (texto plano) |
 | `CAMPAIGN_REMINDER` | `campaignTitle`, `schoolName`, `campaignUrl`, `endsAt` |
 | `SECURITY_ALERT` | `eventType`, `detail` |
+
+La confirmación de campaña se envía al correo de inicio de sesión del estudiante cuando su inscripción pasa a `UPDATED`. La inscripción ya está guardada cuando se intenta enviar o encolar el correo.
 
 ## Cola, reintentos y límite diario
 

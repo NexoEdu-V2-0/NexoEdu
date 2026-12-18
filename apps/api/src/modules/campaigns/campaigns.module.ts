@@ -3,6 +3,7 @@ import { CatalogsModule } from '../../core/catalogs/catalogs.module';
 import { StorageModule } from '../../infrastructure/storage/storage.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { StudentsModule } from '../students/students.module';
+import { CampaignNotifier } from './campaign-notifier';
 import { CampaignsController, DistrictCampaignsController } from './campaigns.controller';
 import { CampaignRemindersController } from './campaign-reminders.controller';
 import { CampaignRemindersRepository } from './campaign-reminders.repository';
@@ -35,6 +36,7 @@ import { MyCampaignsService } from './my-campaigns.service';
     MyCampaignsController,
   ],
   providers: [
+    CampaignNotifier,
     CampaignsRepository,
     CampaignRemindersRepository,
     CampaignRemindersService,
@@ -46,6 +48,6 @@ import { MyCampaignsService } from './my-campaigns.service';
     MyCampaignsRepository,
     MyCampaignsService,
   ],
-  exports: [EligibilityService],
+  exports: [EligibilityService, CampaignNotifier],
 })
 export class CampaignsModule {}

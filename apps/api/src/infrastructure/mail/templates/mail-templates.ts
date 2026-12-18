@@ -61,15 +61,16 @@ export function passwordReset(data: TemplateData): RenderedMail {
 
 /**
  * Confirmación de que el estudiante actualizó sus datos en una campaña.
- * Datos: `campaignTitle`, `schoolName`.
+ * Datos: `campaignTitle`, `schoolName`, `emailMessage` (texto plano).
  */
 export function campaignConfirmation(data: TemplateData): RenderedMail {
   const title = value(data, 'campaignTitle');
   return buildMail({
-    subject: `Recibimos tus datos: ${title}`,
+    subject: `Recibimos tus datos: ${title.replace(/[\r\n]+/g, ' ')}`,
     heading: 'Gracias por actualizar tus datos',
     paragraphs: [
       `Registramos tu respuesta en la campaña "${title}" de ${value(data, 'schoolName')}.`,
+      ...value(data, 'emailMessage').split(/\r?\n/).filter(Boolean),
       'No tienes que hacer nada más.',
     ],
   });

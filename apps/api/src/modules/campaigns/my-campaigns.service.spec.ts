@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuditService } from '../../core/audit/audit.service';
 import type { CatalogService } from '../../core/catalogs/catalog.service';
 import type { StudentHistoryService } from '../students/student-history.service';
+import type { CampaignNotifier } from './campaign-notifier';
 import type { EligibleCampaignRow } from './eligibility.repository';
 import type { EligibilityService } from './eligibility.service';
 import type { CampaignStudentRow, MyCampaignsRepository } from './my-campaigns.repository';
@@ -39,19 +40,24 @@ function setup(rows: EligibleCampaignRow[] = [campaign]) {
     enroll: vi.fn().mockResolvedValue(undefined),
     // Corre el callback del historial como lo haría la transacción real.
     saveCampaignData: vi.fn(
-      (_id: string, _ref: unknown, _data: unknown, record: (tx: unknown) => unknown) => record({}),
+      async (_id: string, _ref: unknown, _data: unknown, record: (tx: unknown) => unknown) => ({
+        changes: await record({}),
+        completed: true,
+      }),
     ),
   };
   const eligibility = { listEligibleCampaigns: vi.fn().mockResolvedValue(rows) };
   const history = { recordChanges: vi.fn().mockResolvedValue([]) };
   const catalogs = { assertValid: vi.fn().mockResolvedValue(undefined) };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
+  const notifier = { onEnrollmentCompleted: vi.fn().mockResolvedValue(undefined) };
   const service = new MyCampaignsService(
     repository as unknown as MyCampaignsRepository,
     eligibility as unknown as EligibilityService,
     history as unknown as StudentHistoryService,
     catalogs as unknown as CatalogService,
     audit as unknown as AuditService,
+    notifier as unknown as CampaignNotifier,
   );
   return { service, repository, history, catalogs, audit };
 }
