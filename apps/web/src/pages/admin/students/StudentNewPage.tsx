@@ -44,7 +44,7 @@ export function StudentNewPage() {
           </span>
         }
       />
-      <div className="w-full max-w-[880px]">
+      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
         {catalogs.isPending ? (
           <div className="flex flex-col gap-4" aria-label="Cargando formulario">
             <Skeleton className="h-44 w-full" />

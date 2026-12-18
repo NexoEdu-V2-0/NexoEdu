@@ -1,6 +1,6 @@
 import type { ImportBatchSummary } from '@nexoedu/shared';
 import { ImportStatus } from '@nexoedu/shared';
-import { FileUp, Plus, Search, SearchX } from 'lucide-react';
+import { Eye, FileUp, Plus, Search, SearchX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -32,7 +32,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 const DEFAULT_SORT = '-createdAt';
 
 const detailLinkClass =
-  'font-semibold whitespace-nowrap text-baq-blue-600 underline-offset-4 hover:underline';
+  'inline-flex min-h-8 items-center gap-1.5 rounded-sm font-semibold whitespace-nowrap text-baq-blue-600 underline-offset-4 outline-none hover:text-baq-blue-500 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50';
 
 const columns: DataTableColumn<ImportBatchSummary>[] = [
   {
@@ -58,13 +58,14 @@ const columns: DataTableColumn<ImportBatchSummary>[] = [
   { key: 'errorCount', header: 'Errores', sortable: true, render: (batch) => batch.errorCount },
   {
     key: 'actions',
-    header: '',
+    header: 'Acciones',
     render: (batch) => (
       <Link
         to={`/admin/imports/${batch.id}`}
         aria-label={`Ver detalle de ${batch.fileName}`}
         className={detailLinkClass}
       >
+        <Eye className="size-4" aria-hidden="true" />
         Ver detalle
       </Link>
     ),
@@ -159,7 +160,7 @@ export function ImportsPage() {
         actions={newImportLink}
       />
 
-      <div className="flex w-full max-w-[880px] flex-col gap-5">
+      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
         {neverImported ? (
           <EmptyState
             icon={<FileUp aria-hidden="true" />}
@@ -261,7 +262,6 @@ export function ImportsPage() {
                     rowKey={(batch) => batch.id}
                     sort={params.sort ?? DEFAULT_SORT}
                     onSortChange={changeSort}
-                    minWidth={760}
                   />
                 </div>
                 <ImportCardList batches={imports.data.items} />

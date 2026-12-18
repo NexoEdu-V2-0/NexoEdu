@@ -56,7 +56,7 @@ export function ConsentPage() {
           </p>
         }
       />
-      <div className="flex w-full max-w-[880px] flex-col gap-5">
+      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
         {policy.isPending || status.isPending ? (
           <ConsentLoading />
         ) : policy.isError || status.isError ? (

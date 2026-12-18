@@ -60,7 +60,7 @@ export function NewSchoolPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl">
+    <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
       <Card>
         <CardHeader>
           <CardTitle>Registrar colegio</CardTitle>

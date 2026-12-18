@@ -1,7 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { BrandStripe } from '@/components/ui/brand-stripe';
 
 /** Propiedades de la banda de título de una página. */
 export interface PageHeaderProps {
@@ -24,13 +23,8 @@ export interface PageHeaderProps {
  */
 export function PageHeader({ title, meta, actions, back }: PageHeaderProps) {
   return (
-    <div className="relative -mx-4 -mt-4 border-b border-border-subtle bg-bg-subtle px-4 pt-6 pb-4 md:-mx-6 md:-mt-6 md:px-6 md:pt-7 md:pb-5">
-      {/* Debajo de 1024 px la cabecera es azul y el tercio azul de la franja se
-          perdería contra ella: ahí va la roja, como en el diseño de 360 px. Con la
-          cabecera blanca (escritorio) va la azul. */}
-      <BrandStripe variant="red" className="absolute inset-x-0 top-0 lg:hidden" />
-      <BrandStripe className="absolute inset-x-0 top-0 hidden lg:flex" />
-      <div className="flex flex-col gap-1">
+    <div className="relative -mx-4 -mt-4 border-b border-border-subtle bg-bg-subtle md:-mx-6 md:-mt-6">
+      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-1 pt-5 pb-4 md:pt-6 md:pb-5">
         {back ? (
           <Link
             to={back.to}

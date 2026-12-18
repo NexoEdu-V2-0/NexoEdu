@@ -4,7 +4,7 @@ import {
   type StudentListItem,
   type FreshnessLight,
 } from '@nexoedu/shared';
-import { Mail, Plus, Search, SearchX, Users } from 'lucide-react';
+import { Eye, Mail, Pencil, Plus, Search, SearchX, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -18,7 +18,8 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
-import { useResendInvitation, useStudents } from '@/features/students/api';
+import { useResendInvitation, useStudent, useStudents } from '@/features/students/api';
+import { EditAcademicDialog } from '@/features/students/components/EditAcademicDialog';
 import { StudentStatusBadge } from '@/features/students/components/StudentStatusBadge';
 import {
   catalogName,
@@ -34,7 +35,7 @@ import { toastApiError } from '@/lib/api/errors';
 const SEARCH_DEBOUNCE_MS = 300;
 
 const actionClass =
-  'inline-flex min-h-8 items-center gap-1.5 rounded-sm font-semibold whitespace-nowrap text-baq-blue-600 underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50';
+  'inline-flex min-h-8 items-center gap-1.5 rounded-sm font-semibold whitespace-nowrap underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50';
 
 // La API ordena primero los activos y después los egresados, así que basta con
 // poner el título donde empieza el segundo grupo.
@@ -53,6 +54,8 @@ export function StudentsPage() {
   const catalogs = useCatalogs();
   const resend = useResendInvitation();
   const [searchText, setSearchText] = useState(params.search ?? '');
+  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
+  const editingStudent = useStudent(editingStudentId ?? '');
 
   const urlSearch = params.search ?? '';
   useEffect(() => {
@@ -99,6 +102,7 @@ export function StudentsPage() {
     grades,
     onResend: resendTo,
     resendingId: resend.isPending ? resend.variables : undefined,
+    onEdit: (student: StudentListItem) => setEditingStudentId(student.id),
   };
   const newStudentLink = (
     <Link to="/admin/students/new" className={buttonVariants({ size: 'lg' })}>
@@ -118,139 +122,150 @@ export function StudentsPage() {
         }
         actions={newStudentLink}
       />
+      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
+        <Card className="gap-4 p-5 text-[15px]">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+            <h2 className="font-brand text-xl font-semibold text-baq-blue-600">
+              Lista de estudiantes
+            </h2>
+            {students.data ? (
+              <span className="text-sm text-text-muted">
+                {countLabel(students.data.total, hasFilters)}
+              </span>
+            ) : null}
+          </div>
 
-      <Card className="gap-4 p-5 text-[15px]">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-          <h2 className="font-brand text-xl font-semibold text-baq-blue-600">
-            Lista de estudiantes
-          </h2>
-          {students.data ? (
-            <span className="text-sm text-text-muted">
-              {countLabel(students.data.total, hasFilters)}
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="flex flex-[2_1_100%] flex-col gap-1.5 md:flex-[2_1_260px]">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-2.5 left-3 size-5 text-text-muted"
-                aria-hidden="true"
-              />
-              <Input
-                type="search"
-                aria-label="Buscar por nombre, apellido o documento"
-                aria-describedby="search-hint"
-                placeholder="Buscar por nombre, apellido o documento"
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-                className="pl-10"
-              />
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="flex flex-[2_1_100%] flex-col gap-1.5 md:flex-[2_1_260px]">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-2.5 left-3 size-5 text-text-muted"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  aria-label="Buscar por nombre, apellido o documento"
+                  aria-describedby="search-hint"
+                  placeholder="Buscar por nombre, apellido o documento"
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              <p id="search-hint" className="text-[13px] text-text-muted">
+                Escribe las tildes: «Jose» no encuentra «José».
+              </p>
             </div>
-            <p id="search-hint" className="text-[13px] text-text-muted">
-              Escribe las tildes: «Jose» no encuentra «José».
-            </p>
+            <NativeSelect
+              aria-label="Grado"
+              className="flex-[1_1_150px]"
+              value={params.grade ?? ''}
+              onChange={(event) => changeFilter('grade', event.target.value)}
+            >
+              <NativeSelectOption value="">Todos los grados</NativeSelectOption>
+              {grades?.map((grade) => (
+                <NativeSelectOption key={grade.code} value={grade.code}>
+                  {grade.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              aria-label="Estado"
+              className="flex-[1_1_150px]"
+              value={params.status ?? ''}
+              onChange={(event) => changeFilter('status', event.target.value)}
+            >
+              <NativeSelectOption value="">Activos y egresados</NativeSelectOption>
+              {Object.values(StudentStatus).map((status) => (
+                <NativeSelectOption key={status} value={status}>
+                  {STUDENT_STATUS_VIEW[status].label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              aria-label="Vigencia"
+              className="flex-[1_1_150px]"
+              value={params.freshness ?? ''}
+              onChange={(event) => changeFilter('freshness', event.target.value)}
+            >
+              <NativeSelectOption value="">Todas las vigencias</NativeSelectOption>
+              {(Object.keys(FRESHNESS_LABELS) as FreshnessLight[]).map((light) => (
+                <NativeSelectOption key={light} value={light}>
+                  {FRESHNESS_LABELS[light]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           </div>
-          <NativeSelect
-            aria-label="Grado"
-            className="flex-[1_1_150px]"
-            value={params.grade ?? ''}
-            onChange={(event) => changeFilter('grade', event.target.value)}
-          >
-            <NativeSelectOption value="">Todos los grados</NativeSelectOption>
-            {grades?.map((grade) => (
-              <NativeSelectOption key={grade.code} value={grade.code}>
-                {grade.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            aria-label="Estado"
-            className="flex-[1_1_150px]"
-            value={params.status ?? ''}
-            onChange={(event) => changeFilter('status', event.target.value)}
-          >
-            <NativeSelectOption value="">Activos y egresados</NativeSelectOption>
-            {Object.values(StudentStatus).map((status) => (
-              <NativeSelectOption key={status} value={status}>
-                {STUDENT_STATUS_VIEW[status].label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            aria-label="Vigencia"
-            className="flex-[1_1_150px]"
-            value={params.freshness ?? ''}
-            onChange={(event) => changeFilter('freshness', event.target.value)}
-          >
-            <NativeSelectOption value="">Todas las vigencias</NativeSelectOption>
-            {(Object.keys(FRESHNESS_LABELS) as FreshnessLight[]).map((light) => (
-              <NativeSelectOption key={light} value={light}>
-                {FRESHNESS_LABELS[light]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
 
-        {students.isPending ? (
-          <div className="flex flex-col gap-2" aria-label="Cargando estudiantes">
-            <Skeleton className="h-11 w-full" />
-            <Skeleton className="h-11 w-full" />
-            <Skeleton className="h-11 w-full" />
-          </div>
-        ) : students.isError ? (
-          <EmptyState
-            title="No pudimos cargar los estudiantes"
-            description="Revisa tu conexión e intenta de nuevo."
-            action={
-              <Button variant="outline" size="lg" onClick={() => students.refetch()}>
-                Reintentar
-              </Button>
-            }
-          />
-        ) : students.data.items.length === 0 ? (
-          hasFilters ? (
+          {students.isPending ? (
+            <div className="flex flex-col gap-2" aria-label="Cargando estudiantes">
+              <Skeleton className="h-11 w-full" />
+              <Skeleton className="h-11 w-full" />
+              <Skeleton className="h-11 w-full" />
+            </div>
+          ) : students.isError ? (
             <EmptyState
-              icon={<SearchX aria-hidden="true" />}
-              title="No hay estudiantes con esos filtros"
-              description="Revisa las tildes del nombre (la búsqueda las distingue) o quita algún filtro."
+              title="No pudimos cargar los estudiantes"
+              description="Revisa tu conexión e intenta de nuevo."
               action={
-                <Button variant="outline" size="lg" onClick={clearFilters}>
-                  Limpiar filtros
+                <Button variant="outline" size="lg" onClick={() => students.refetch()}>
+                  Reintentar
                 </Button>
               }
             />
-          ) : (
-            <EmptyState
-              icon={<Users aria-hidden="true" />}
-              title="Aún no hay estudiantes"
-              description="Créalos uno por uno o súbelos con la carga masiva."
-              action={newStudentLink}
-            />
-          )
-        ) : (
-          <>
-            <div className="hidden md:block">
-              <DataTable
-                columns={studentColumns(rowProps)}
-                rows={students.data.items}
-                rowKey={(student) => student.id}
-                groupLabel={groupLabel}
-                minWidth={820}
+          ) : students.data.items.length === 0 ? (
+            hasFilters ? (
+              <EmptyState
+                icon={<SearchX aria-hidden="true" />}
+                title="No hay estudiantes con esos filtros"
+                description="Revisa las tildes del nombre (la búsqueda las distingue) o quita algún filtro."
+                action={
+                  <Button variant="outline" size="lg" onClick={clearFilters}>
+                    Limpiar filtros
+                  </Button>
+                }
               />
-            </div>
-            <StudentCardList students={students.data.items} {...rowProps} />
-            <DataTablePagination
-              page={students.data.page}
-              totalPages={totalPages(students.data.total, students.data.pageSize)}
-              pageSize={students.data.pageSize}
-              total={students.data.total}
-              onPageChange={changePage}
-            />
-          </>
-        )}
-      </Card>
+            ) : (
+              <EmptyState
+                icon={<Users aria-hidden="true" />}
+                title="Aún no hay estudiantes"
+                description="Créalos uno por uno o súbelos con la carga masiva."
+                action={newStudentLink}
+              />
+            )
+          ) : (
+            <>
+              <div className="hidden md:block">
+                <DataTable
+                  columns={studentColumns(rowProps)}
+                  rows={students.data.items}
+                  rowKey={(student) => student.id}
+                  groupLabel={groupLabel}
+                />
+              </div>
+              <StudentCardList students={students.data.items} {...rowProps} />
+              <DataTablePagination
+                page={students.data.page}
+                totalPages={totalPages(students.data.total, students.data.pageSize)}
+                pageSize={students.data.pageSize}
+                total={students.data.total}
+                onPageChange={changePage}
+              />
+            </>
+          )}
+        </Card>
+
+        {editingStudentId && editingStudent.data && catalogs.data ? (
+          <EditAcademicDialog
+            student={editingStudent.data}
+            grades={catalogs.data.grades}
+            open
+            onOpenChange={(open) => {
+              if (!open) setEditingStudentId(null);
+            }}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -267,6 +282,7 @@ interface RowProps {
   onResend: (student: StudentListItem) => void;
   /** Estudiante cuya invitación se está enviando. */
   resendingId: string | undefined;
+  onEdit: (student: StudentListItem) => void;
 }
 
 function studentColumns(props: RowProps): DataTableColumn<StudentListItem>[] {
@@ -370,31 +386,39 @@ function Freshness({ student }: { student: StudentListItem }) {
   );
 }
 
-function RowActions({ student, onResend, resendingId }: RowProps & { student: StudentListItem }) {
+function RowActions({
+  student,
+  onResend,
+  resendingId,
+  onEdit,
+}: RowProps & { student: StudentListItem }) {
   const name = `${student.firstNames} ${student.lastNames}`;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <Link
         to={`/admin/students/${student.id}`}
         aria-label={`Ver a ${name}`}
-        className={actionClass}
+        className={`${actionClass} text-baq-blue-600 hover:text-baq-blue-500`}
       >
+        <Eye className="size-4" aria-hidden="true" />
         Ver
       </Link>
-      {/* El detalle abre el diálogo de edición cuando llega con ?edit=1. */}
-      <Link
-        to={`/admin/students/${student.id}?edit=1`}
+      <button
+        type="button"
+        onClick={() => onEdit(student)}
         aria-label={`Editar a ${name}`}
-        className={actionClass}
+        className={`${actionClass} text-baq-green-700 hover:text-baq-green-600`}
       >
+        <Pencil className="size-4" aria-hidden="true" />
         Editar
-      </Link>
+      </button>
       {student.pendingActivation ? (
         <button
           type="button"
           onClick={() => onResend(student)}
           disabled={resendingId === student.id}
-          className={actionClass}
+          aria-label={`Reenviar invitación a ${name}`}
+          className={`${actionClass} text-baq-blue-600 hover:text-baq-blue-500`}
         >
           <Mail className="size-4" aria-hidden="true" />
           Reenviar invitación

@@ -19,6 +19,7 @@ import {
   formatDate,
   STUDENT_STATUS_VIEW,
 } from '@/features/students/students.rules';
+import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 
@@ -32,6 +33,10 @@ export function StudentDetailPage() {
   const { id = '' } = useParams();
   const student = useStudent(id);
   const catalogs = useCatalogs();
+
+  useBreadcrumbEntity(
+    student.data ? `${student.data.firstNames} ${student.data.lastNames}` : undefined,
+  );
 
   const error = student.error ?? catalogs.error;
   useEffect(() => {
@@ -110,7 +115,7 @@ function StudentView({
         }
       />
 
-      <div className="flex w-full max-w-[1040px] flex-col gap-5">
+      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
         <FreshnessCard title="Vigencia de los datos" status={student.freshness}>
           <UpdatedText dataUpdatedAt={student.dataUpdatedAt} />
         </FreshnessCard>

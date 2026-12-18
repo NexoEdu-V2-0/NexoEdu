@@ -69,10 +69,12 @@ const showcaseUser: SessionUser = {
 /** Contenido de relleno para las vistas del layout. */
 function ShowcaseContent() {
   return (
-    <div className="space-y-3">
-      <Skeleton className="h-5 w-1/2" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
+    <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
+      <div className="space-y-3">
+        <Skeleton className="h-5 w-1/2" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
     </div>
   );
 }
@@ -209,7 +211,7 @@ export function DesignSystemPage() {
               user={showcaseUser}
               onLogout={() => undefined}
               institutionLabel="Alcaldía de Barranquilla"
-              sectionLabel="Colegios"
+              breadcrumbs={[{ label: 'Alcaldía de Barranquilla' }, { label: 'Colegios' }]}
               actions={
                 <Button variant="accent">
                   <Plus />
@@ -231,7 +233,7 @@ export function DesignSystemPage() {
             user={showcaseUser}
             onLogout={() => undefined}
             institutionLabel="Alcaldía de Barranquilla"
-            sectionLabel="Colegios"
+            breadcrumbs={[{ label: 'Alcaldía de Barranquilla' }, { label: 'Colegios' }]}
             actions={
               <Button variant="accent" size="icon" aria-label="Nuevo colegio">
                 <Plus />

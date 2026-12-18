@@ -1,6 +1,8 @@
 import { TenantStatus, type TenantSummary } from '@nexoedu/shared';
+import { Eye, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -27,14 +29,7 @@ const columns: DataTableColumn<TenantSummary>[] = [
   {
     key: 'name',
     header: 'Colegio',
-    render: (tenant) => (
-      <Link
-        to={`/superadmin/schools/${tenant.id}`}
-        className="font-medium text-baq-blue-600 underline-offset-4 hover:underline"
-      >
-        {tenant.name}
-      </Link>
-    ),
+    render: (tenant) => <span className="font-medium text-baq-blue-600">{tenant.name}</span>,
   },
   { key: 'daneCode', header: 'Código DANE', render: (tenant) => tenant.daneCode },
   { key: 'locality', header: 'Localidad', render: (tenant) => tenant.locality.name },
@@ -47,6 +42,20 @@ const columns: DataTableColumn<TenantSummary>[] = [
     key: 'createdAt',
     header: 'Registrado',
     render: (tenant) => formatTenantDate(tenant.createdAt),
+  },
+  {
+    key: 'actions',
+    header: 'Acciones',
+    render: (tenant) => (
+      <Link
+        to={`/superadmin/schools/${tenant.id}`}
+        aria-label={`Ver ${tenant.name}`}
+        className="inline-flex min-h-8 items-center gap-1.5 rounded-sm font-semibold whitespace-nowrap text-baq-blue-600 underline-offset-4 outline-none hover:text-baq-blue-500 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <Eye className="size-4" aria-hidden="true" />
+        Ver
+      </Link>
+    ),
   },
 ];
 
@@ -92,94 +101,99 @@ export function SchoolsPage() {
   const hasFilters = Boolean(params.search || params.status || params.localityId);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="font-brand text-xl font-semibold text-baq-blue-600">Colegios</h1>
-        <Link to="/superadmin/schools/new" className={buttonVariants()}>
-          Registrar colegio
-        </Link>
-      </div>
-
-      <div className="flex flex-col gap-3 md:flex-row">
-        <Input
-          type="search"
-          aria-label="Buscar por nombre o código DANE"
-          placeholder="Buscar por nombre o código DANE"
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-          className="md:max-w-sm"
-        />
-        <NativeSelect
-          aria-label="Estado"
-          className="w-full md:w-48"
-          value={params.status ?? ''}
-          onChange={(event) => changeFilter('status', event.target.value)}
-        >
-          <NativeSelectOption value="">Todos los estados</NativeSelectOption>
-          {Object.values(TenantStatus).map((status) => (
-            <NativeSelectOption key={status} value={status}>
-              {TENANT_STATUS_LABELS[status]}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          aria-label="Localidad"
-          className="w-full md:w-56"
-          value={params.localityId ?? ''}
-          onChange={(event) => changeFilter('localityId', event.target.value)}
-        >
-          <NativeSelectOption value="">Todas las localidades</NativeSelectOption>
-          {catalogs.data?.localities.map((locality) => (
-            <NativeSelectOption key={locality.id} value={locality.id}>
-              {locality.name}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
-
-      {tenants.isPending ? (
-        <div className="flex flex-col gap-2" aria-label="Cargando colegios">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      ) : tenants.isError ? (
-        <EmptyState
-          title="No pudimos cargar los colegios"
-          description="Revisa tu conexión e intenta de nuevo."
-          action={
-            <Button variant="outline" onClick={() => tenants.refetch()}>
-              Reintentar
-            </Button>
-          }
-        />
-      ) : tenants.data.items.length === 0 ? (
-        hasFilters ? (
-          <EmptyState
-            title="Ningún colegio coincide"
-            description="Prueba con otra búsqueda o quita algún filtro."
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Colegios"
+        meta={<span>Registra y administra los colegios del distrito.</span>}
+        actions={
+          <Link to="/superadmin/schools/new" className={buttonVariants({ size: 'lg' })}>
+            <Plus aria-hidden="true" />
+            Registrar colegio
+          </Link>
+        }
+      />
+      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
+        <div className="flex flex-col gap-3 md:flex-row">
+          <Input
+            type="search"
+            aria-label="Buscar por nombre o código DANE"
+            placeholder="Buscar por nombre o código DANE"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            className="md:max-w-sm"
           />
-        ) : (
+          <NativeSelect
+            aria-label="Estado"
+            className="w-full md:w-48"
+            value={params.status ?? ''}
+            onChange={(event) => changeFilter('status', event.target.value)}
+          >
+            <NativeSelectOption value="">Todos los estados</NativeSelectOption>
+            {Object.values(TenantStatus).map((status) => (
+              <NativeSelectOption key={status} value={status}>
+                {TENANT_STATUS_LABELS[status]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <NativeSelect
+            aria-label="Localidad"
+            className="w-full md:w-56"
+            value={params.localityId ?? ''}
+            onChange={(event) => changeFilter('localityId', event.target.value)}
+          >
+            <NativeSelectOption value="">Todas las localidades</NativeSelectOption>
+            {catalogs.data?.localities.map((locality) => (
+              <NativeSelectOption key={locality.id} value={locality.id}>
+                {locality.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
+
+        {tenants.isPending ? (
+          <div className="flex flex-col gap-2" aria-label="Cargando colegios">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : tenants.isError ? (
           <EmptyState
-            title="Aún no hay colegios"
-            description="Registra el primero para empezar."
+            title="No pudimos cargar los colegios"
+            description="Revisa tu conexión e intenta de nuevo."
             action={
-              <Link to="/superadmin/schools/new" className={buttonVariants()}>
-                Registrar colegio
-              </Link>
+              <Button variant="outline" onClick={() => tenants.refetch()}>
+                Reintentar
+              </Button>
             }
           />
-        )
-      ) : (
-        <>
-          <DataTable columns={columns} rows={tenants.data.items} rowKey={(tenant) => tenant.id} />
-          <DataTablePagination
-            page={tenants.data.page}
-            totalPages={totalPages(tenants.data.total, tenants.data.pageSize)}
-            onPageChange={changePage}
-          />
-        </>
-      )}
+        ) : tenants.data.items.length === 0 ? (
+          hasFilters ? (
+            <EmptyState
+              title="Ningún colegio coincide"
+              description="Prueba con otra búsqueda o quita algún filtro."
+            />
+          ) : (
+            <EmptyState
+              title="Aún no hay colegios"
+              description="Registra el primero para empezar."
+              action={
+                <Link to="/superadmin/schools/new" className={buttonVariants()}>
+                  Registrar colegio
+                </Link>
+              }
+            />
+          )
+        ) : (
+          <>
+            <DataTable columns={columns} rows={tenants.data.items} rowKey={(tenant) => tenant.id} />
+            <DataTablePagination
+              page={tenants.data.page}
+              totalPages={totalPages(tenants.data.total, tenants.data.pageSize)}
+              onPageChange={changePage}
+            />
+          </>
+        )}
+      </div>
     </div>
   );
 }

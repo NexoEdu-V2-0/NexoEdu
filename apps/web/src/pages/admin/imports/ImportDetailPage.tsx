@@ -30,6 +30,7 @@ import {
   invitationsSplit,
   pluralize,
 } from '@/features/imports/imports.rules';
+import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 import type { ImportWizardState } from './ImportNewPage';
@@ -54,6 +55,8 @@ export function ImportDetailPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   // La respuesta de confirmar trae `invitationsPending`, que el detalle no guarda.
   const [confirmResult, setConfirmResult] = useState<ImportBatchSummary | null>(null);
+
+  useBreadcrumbEntity(batch.data?.fileName);
 
   useEffect(() => {
     if (batch.error && !isNotFound(batch.error)) toastApiError(batch.error);
@@ -126,7 +129,7 @@ export function ImportDetailPage() {
         back={{ to: '/admin/imports', label: 'Volver al historial' }}
       />
 
-      <div className="flex w-full max-w-[880px] flex-col gap-5 text-[15px]">
+      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5 text-[15px]">
         {withSteps ? (
           <StepsView
             batch={data}
