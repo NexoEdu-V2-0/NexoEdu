@@ -50,6 +50,14 @@ export class CampaignsRepository {
       : this.tenants.forCurrentTenant().campaign.findUnique({ where: { id } });
   }
 
+  /** Busca el correo de inicio de sesión y el nombre del colegio de la inscripción. */
+  findConfirmationRecipient(userId: string, tenantId: string) {
+    return this.core.tenantMembership.findFirst({
+      where: { userId, tenantId, status: 'ACTIVE', role: 'STUDENT', user: { status: 'ACTIVE' } },
+      select: { user: { select: { email: true } }, tenant: { select: { name: true } } },
+    });
+  }
+
   /** Serializa el conteo y el alta de un mismo colegio. */
   createInstitutional(
     prepare: (now: Date) => TenantPrisma.CampaignCreateInput,

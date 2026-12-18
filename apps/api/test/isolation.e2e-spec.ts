@@ -178,9 +178,15 @@ describe('Aislamiento entre colegios', () => {
     await expect(
       asStudentA(() => myCampaigns.enroll(userId, 'INSTITUTIONAL', campaignB.id)),
     ).rejects.toMatchObject({ status: 404 });
-    await expect(
-      asStudentA(() => myCampaigns.updateData(userId, 'INSTITUTIONAL', campaignB.id, {})),
-    ).rejects.toMatchObject({ status: 404 });
+    const mail = vi.spyOn(ctx.app.get(MailService), 'send').mockResolvedValue(undefined);
+    try {
+      await expect(
+        asStudentA(() => myCampaigns.updateData(userId, 'INSTITUTIONAL', campaignB.id, {})),
+      ).rejects.toMatchObject({ status: 404 });
+      expect(mail).not.toHaveBeenCalled();
+    } finally {
+      mail.mockRestore();
+    }
     expect(
       await ctx.tenants
         .forSchema(schoolB.schemaName)

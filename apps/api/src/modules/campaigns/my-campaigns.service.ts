@@ -10,6 +10,7 @@ import {
 import { AuditService } from '../../core/audit/audit.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
 import { StudentHistoryService } from '../students/student-history.service';
+import { CampaignNotifier } from './campaign-notifier';
 import type { EligibleCampaignRow } from './eligibility.repository';
 import { bogotaToday } from './eligibility.rules';
 import { EligibilityService } from './eligibility.service';
@@ -38,6 +39,7 @@ export class MyCampaignsService {
     private readonly history: StudentHistoryService,
     private readonly catalogs: CatalogService,
     private readonly audit: AuditService,
+    private readonly notifier: CampaignNotifier,
   ) {}
 
   /**
@@ -104,15 +106,19 @@ export class MyCampaignsService {
       });
     }
 
-    const changes = await this.repository.saveCampaignData(studentId, { origin, id }, after, (tx) =>
-      this.history.recordChanges(tx, {
-        studentId,
-        before,
-        after,
-        fields,
-        source: 'STUDENT_CAMPAIGN',
-        changedByUserId: userId,
-      }),
+    const { changes, completed } = await this.repository.saveCampaignData(
+      studentId,
+      { origin, id },
+      after,
+      (tx) =>
+        this.history.recordChanges(tx, {
+          studentId,
+          before,
+          after,
+          fields,
+          source: 'STUDENT_CAMPAIGN',
+          changedByUserId: userId,
+        }),
     );
     if (changes.length > 0) {
       // Solo los nombres de los campos: los valores quedan en el historial.
@@ -123,8 +129,7 @@ export class MyCampaignsService {
         metadata: { fields: changes.map((change) => change.field), source: 'STUDENT_CAMPAIGN' },
       });
     }
-    // TODO(T3.6): avisar a CampaignNotifier.onEnrollmentCompleted (HU-45, Daniel)
-    // para el correo de confirmación, cuando su servicio esté en develop.
+    if (completed) await this.notifier.onEnrollmentCompleted({ userId, origin, campaignId: id });
     return toMyCampaignCard({ ...campaign, enrollmentStatus: EnrollmentStatus.UPDATED });
   }
 

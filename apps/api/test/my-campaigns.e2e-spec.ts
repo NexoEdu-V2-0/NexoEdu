@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PasswordHasher } from '../src/core/auth/password-hasher';
+import { MailService } from '../src/infrastructure/mail/mail.service';
 import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
 import { cleanUp } from './helpers/db';
 import {
@@ -22,12 +23,14 @@ let schoolA: TestSchool;
 let schoolB: TestSchool;
 let student: string;
 let studentId: string;
+let loginEmail: string;
 let campaignA: string;
 let campaignB: string;
 let districtB: string;
 let graduatesA: string;
 let locality: number;
 const DAY = 24 * 60 * 60 * 1000;
+const CONFIRMATION_MESSAGE = 'Gracias por participar <equipo de datos>.';
 
 const dates = () => ({
   startsAt: new Date(Date.now() - DAY),
@@ -42,7 +45,7 @@ async function addCampaign(school: TestSchool, title: string, fieldsToUpdate: st
       status: 'ACTIVE',
       ...dates(),
       fieldsToUpdate,
-      emailMessage: 'Gracias',
+      emailMessage: CONFIRMATION_MESSAGE,
       createdByUserId: school.admin.userId,
     },
   });
@@ -53,6 +56,7 @@ async function addCampaign(school: TestSchool, title: string, fieldsToUpdate: st
 async function createStudentAccount(school: TestSchool): Promise<string> {
   const password = `Prueba-${randomUUID()}`;
   const email = `mis-campanas-${randomUUID().slice(0, 8)}@example.test`;
+  loginEmail = email;
   const account = await ctx.db.user.create({
     data: {
       email,
@@ -72,7 +76,7 @@ async function createStudentAccount(school: TestSchool): Promise<string> {
       lastNames: 'Mis campañas',
       birthDate: new Date('2009-05-10'),
       genderCode: 'F',
-      email,
+      email: 'contacto-campana@example.test',
       localityId: neighborhood.localityId,
       neighborhoodId: neighborhood.id,
       gradeCode: '11',
@@ -150,6 +154,10 @@ afterAll(async () => {
   }
 }, 60_000);
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 const api = () => ctx.api();
 const enrollUrl = (origin: string, id: string) => `/me/campaigns/${origin}/${id}/enroll`;
 const dataUrl = (origin: string, id: string) => `/me/campaigns/${origin}/${id}/data`;
@@ -225,6 +233,7 @@ describe('Mis campañas', () => {
   });
 
   it('actualiza solo lo que pide, deja historial y marca la inscripción', async () => {
+    const mail = vi.spyOn(ctx.app.get(MailService), 'send');
     const { body } = await api()
       .put(dataUrl('INSTITUTIONAL', campaignA))
       .set('Authorization', student)
@@ -242,9 +251,19 @@ describe('Mis campañas', () => {
       ['phone', 'STUDENT_CAMPAIGN'],
     ]);
     expect(await enrollments()).toMatchObject([{ status: 'UPDATED' }]);
+    expect(mail).toHaveBeenCalledExactlyOnceWith({
+      to: loginEmail,
+      template: 'CAMPAIGN_CONFIRMATION',
+      data: {
+        campaignTitle: 'Contacto de A',
+        schoolName: expect.any(String),
+        emailMessage: CONFIRMATION_MESSAGE,
+      },
+    });
   });
 
-  it('confirmar sin cambios en Graduados también cuenta como actualizar', async () => {
+  it('confirmar sin cambios en Graduados cuenta como actualizar aunque falle el correo', async () => {
+    const mail = vi.spyOn(ctx.app.get(MailService), 'send').mockRejectedValue(new Error('SMTP'));
     const students = ctx.tenants.forSchema(schoolA.schemaName).student;
     const old = new Date('2025-01-01T12:00:00Z');
     await students.update({ where: { id: studentId }, data: { dataUpdatedAt: old } });
@@ -260,8 +279,60 @@ describe('Mis campañas', () => {
     const saved = await students.findUniqueOrThrow({ where: { id: studentId } });
     expect(saved.dataUpdatedAt!.getTime()).toBeGreaterThan(old.getTime());
     expect(await history()).toHaveLength(before);
+    expect(await enrollments()).toContainEqual(
+      expect.objectContaining({ campaignId: graduatesA, status: 'UPDATED' }),
+    );
+    expect(mail).toHaveBeenCalledTimes(1);
     const { body: profile } = await api().get('/me/student').set('Authorization', student);
     expect(profile.freshness).toBe('GREEN');
+  });
+
+  it('envía una confirmación distrital para PUT simultáneos y repetidos', async () => {
+    const school = await ctx.db.tenant.findUniqueOrThrow({ where: { id: schoolA.id } });
+    const district = await ctx.db.districtCampaign.create({
+      data: {
+        title: 'Actualización distrital',
+        description: 'Para el colegio A',
+        status: 'ACTIVE',
+        ...dates(),
+        scope: 'TENANTS',
+        scopeTenantIds: [schoolA.id],
+        fieldsToUpdate: ['phone'],
+        emailMessage: CONFIRMATION_MESSAGE,
+        createdByUserId: superAdmin.userId,
+      },
+    });
+    const mail = vi.spyOn(ctx.app.get(MailService), 'send').mockImplementation(async () => {
+      // El worker puede empezar enseguida y debe encontrar la inscripción confirmada.
+      expect(await enrollments()).toContainEqual(
+        expect.objectContaining({ campaignId: district.id, status: 'UPDATED' }),
+      );
+    });
+    const confirm = () =>
+      api()
+        .put(dataUrl('DISTRICT', district.id))
+        .set('Authorization', student)
+        .send({})
+        .expect(200);
+    try {
+      const results = await Promise.all([confirm(), confirm()]);
+      results.push(await confirm());
+      for (const { body } of results) {
+        expect(body.enrollmentStatus).toBe('UPDATED');
+      }
+      expect(mail).toHaveBeenCalledExactlyOnceWith({
+        to: loginEmail,
+        template: 'CAMPAIGN_CONFIRMATION',
+        data: {
+          campaignTitle: district.title,
+          schoolName: school.name,
+          emailMessage: CONFIRMATION_MESSAGE,
+        },
+      });
+      await expect(mail.mock.results[0]?.value).resolves.toBeUndefined();
+    } finally {
+      await ctx.db.districtCampaign.delete({ where: { id: district.id } });
+    }
   });
 
   it('es solo para estudiantes', async () => {
