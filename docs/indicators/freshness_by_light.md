@@ -34,8 +34,8 @@ Luego se cuenta cuántos estudiantes hay en cada color. Es exactamente la regla 
 |---|---|---|---|
 | `all` | `all` | Sí | Sí |
 | `grade` | `grade_code` o `alumni` | Sí | Sí |
-| `locality` | `locality_id` de residencia o `unknown` | Sí | Sí |
-| `neighborhood` | `neighborhood_id` de residencia o `unknown` | Sí | Sí |
+| `locality` | `locality_id` de residencia | Sí | Sí |
+| `neighborhood` | `neighborhood_id` de residencia | Sí | Sí |
 
 ## Pseudo-SQL (un colegio)
 
@@ -51,8 +51,8 @@ WITH base AS (
       ELSE 'RED'
     END                                                           AS category,
     CASE WHEN status = 'ALUMNI' THEN 'alumni' ELSE grade_code END AS grade,
-    COALESCE(locality_id::text, 'unknown')                        AS locality,
-    COALESCE(neighborhood_id::text, 'unknown')                    AS neighborhood
+    locality_id::text                                             AS locality,
+    neighborhood_id::text                                         AS neighborhood
   FROM students
   WHERE status IN ('ACTIVE', 'ALUMNI')
 )

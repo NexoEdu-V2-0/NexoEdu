@@ -27,8 +27,8 @@ Se cuentan los registros del colegio agrupados por su estado. A diferencia del r
 | `dimension_key` | `dimension_value` | Colegio | Distrito |
 |---|---|---|---|
 | `all` | `all` | Sí | Sí |
-| `locality` | `locality_id` de residencia o `unknown` | Sí | Sí |
-| `neighborhood` | `neighborhood_id` de residencia o `unknown` | Sí | Sí |
+| `locality` | `locality_id` de residencia | Sí | Sí |
+| `neighborhood` | `neighborhood_id` de residencia | Sí | Sí |
 
 ## Pseudo-SQL (un colegio)
 
@@ -36,8 +36,8 @@ Se cuentan los registros del colegio agrupados por su estado. A diferencia del r
 WITH base AS (
   SELECT
     status::text                               AS category,
-    COALESCE(locality_id::text, 'unknown')     AS locality,
-    COALESCE(neighborhood_id::text, 'unknown') AS neighborhood
+    locality_id::text                          AS locality,
+    neighborhood_id::text                      AS neighborhood
   FROM students
 )
 -- El total va para los tres estados aunque alguno esté en 0 (regla 5 del README)
