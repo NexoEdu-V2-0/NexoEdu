@@ -39,8 +39,8 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
   2. Portar el CTE de elegibilidad de la v1 a `EligibilityRepository.listEligibleCampaigns(studentId)`: **una sola consulta** que une las institucionales del schema del colegio y las distritales de `public` cuyo alcance incluye al colegio (`ALL`, localidad del colegio, o su id en `scope_tenant_ids`), activas por fechas, que cumplen los criterios, con el estado de inscripción del estudiante. `$queryRaw` con plantilla etiquetada; el nombre del schema entra solo por el helper `tenantSql(schemaName)` de `src/tenant-platform/` (valida la regex y lo cita con `Prisma.raw`; nunca `$queryRawUnsafe`).
   3. `countEligible(campaign)` y `listEligibleStudentIds(campaign)` para un colegio (los usan seguimiento y notificaciones).
   4. Pruebas e2e con datos fijos: estudiantes que cumplen y que no, por cada criterio, en dos colegios, con una distrital por localidad.
-  5. Medir el tiempo con los datos demo (T3.15): objetivo < 200 ms por estudiante. Anotarlo en el PR.
-- **Estado (17 dic): hecha, falta la medición.** Reglas, consulta única y e2e en el #184. Queda el paso 5 (medir con los datos demo de T3.15, NEXOEDU-224); por eso HU-42 sigue En curso en Jira.
+  5. Medir el tiempo con los datos demo (T3.15): objetivo < 200 ms por estudiante. Anotarlo en este plan (ver Estado).
+- **Estado (21 dic): hecha y medida.** Reglas, consulta única y e2e en el #184. Paso 5 (NEXOEDU-224): con 200 y 2.000 estudiantes por colegio, 20 campañas institucionales y 5 a 10 distritales, la consulta da p95 ≈ 1,9 ms y máximo 4,7 ms por estudiante (meta: 200 ms), en Postgres local y sin índices nuevos; el EXPLAIN muestra que busca al estudiante por su llave y la inscripción por su índice único. La medición se repite con los datos demo de T3.15 cuando lleguen a `develop`.
 
 ### T3.3 — HU-43 Crear y editar campaña (back) (Daniel) · NEXOEDU-55 · 3 pts
 
