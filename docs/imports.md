@@ -46,6 +46,10 @@ En la plantilla de Excel estos campos son listas desplegables que salen de una h
 
 La carga es de todo o nada (ADR 0004): si una sola fila tiene errores no se guarda ninguna y el sistema devuelve los errores por fila. Un documento que ya existe en el mismo colegio actualiza al estudiante (ADR 0014). La validación y los códigos de error de cada fila los implementa HU-37.
 
+## Al confirmar
+
+Se guarda en el lote `unchanged_count`: las filas de estudiantes que ya existían y no cambiaron nada. Los cambios reales son `updateCount - unchangedCount`. `updateCount` sigue contando todas las filas con un documento que ya existe, porque el diálogo previo avisa cuántos se podrían sobrescribir (ADR 0014) (HU-39, PR pendiente).
+
 ## Límites
 
 La plantilla de Excel trae listas desplegables y formato hasta la fila 5001 (5000 estudiantes, el máximo por carga).
