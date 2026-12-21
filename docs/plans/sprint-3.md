@@ -122,11 +122,13 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Depende de:** HU-04 (S2) y T3.12 (`NotificationsService`, Oscar).
 - **Cómo:** columna `progress` (0–100) y `file_data bytea` (se borra al terminar la validación) en `import_batches`. `POST /imports` guarda el archivo y encola `imports:validate` → responde 202 con el lote en `VALIDATING`. `POST /imports/:id/confirm` encola `imports:confirm`. El worker reusa exactamente las funciones de S2 y actualiza `progress`. Si el worker cae, el lote queda `FAILED` y `POST /imports/:id/retry` lo reencola. Sin Redis, se procesa en línea como en S2 (mismo código). Al terminar, notificación al admin (T3.12).
+- **Ajustes acordados (Habith, 21 dic; detalle en `contratos.md` §3.3, §6.2 y §7):** la validación corre por bloques, cede el control entre uno y otro y mueve `progress` (el worker corre en el mismo proceso de la API: medir en Render). Con Redis, confirm responde 202 `IMPORTING`; sin Redis, 200 `IMPORTED`, y el front decide por `status`. Si el lote falla, `failure_reason` dice si se reintenta (`WORKER_ERROR`) o no (`CONFLICT`). Las invitaciones salen en segundo plano por la cola `mail` y el token se emite en el worker, después de revisar el cupo diario (hooks por plantilla de `MailService`); el reenvío individual va por el mismo camino (coordinado con Daniel). Tabla `import_invitations` (una fila por lote y usuario, solo ids) con el estado de cada invitación y `POST /imports/:id/invitations/retry`, que reencola solo las `FAILED` del lote sin duplicar correos. La notificación `IMPORT_FINISHED` sale al guardar los estudiantes, sin esperar los correos; los conteos de invitaciones van en el detalle del lote. Además, `unchanged_count` para mostrar los cambios reales. Fuera de alcance: `MAIL_RATE_PER_MINUTE` y el seguimiento de rebotes (`docs/context/DEBT.md`).
 
 ### T3.11F — HU-39F Barra de progreso de la carga masiva (José) · NEXOEDU-366 · 1 pt
 
 - **Depende de:** `ImportBatchSummary` de S2 con `progress`; antes de que entre el back, datos simulados con `// TODO(T3.11)`.
 - **Front (José):** barra de progreso en `/admin/imports` con consulta cada 2 s a `GET /imports/:id` mientras esté en proceso.
+- **Agregado (Habith, 21 dic), va en un PR aparte y no bloquea el back de T3.11:** en el detalle del lote, los conteos de invitaciones (enviadas, pendientes y con error) y un botón "Reenviar invitaciones fallidas" que llama `POST /imports/:id/invitations/retry` y muestra `requeued`. Se decide por `status` (no por el 200/202) y se sigue consultando mientras `invitationsPending > 0`.
 
 ### T3.12 — HU-50 Notificaciones in-app (back) (Oscar; era de Habith) · NEXOEDU-62 · 2 pts
 
