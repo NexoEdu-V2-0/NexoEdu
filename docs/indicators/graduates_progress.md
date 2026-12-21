@@ -41,7 +41,7 @@ De esa promoción se cuenta:
 |---|---|---|---|
 | `all` | `all` | Sí | Sí |
 | `group` | `group_name` (por ejemplo `11A`) o `unknown` | Sí | No (los grupos no se comparan entre colegios) |
-| `locality` | `locality_id` de residencia o `unknown` | Sí | Sí |
+| `locality` | `locality_id` de residencia | Sí | Sí |
 
 ## Pseudo-SQL (un colegio)
 
@@ -52,7 +52,7 @@ WITH grad_campaign AS (
 cohort AS (
   SELECT s.id,
          COALESCE(s.group_name, 'unknown')            AS grp,
-         COALESCE(s.locality_id::text, 'unknown')     AS locality
+         s.locality_id::text                          AS locality
   FROM students s
   WHERE s.ready_to_graduate = true
     AND (

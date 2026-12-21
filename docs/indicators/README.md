@@ -67,7 +67,7 @@ Ejemplo: el colegio A tiene 37 estudiantes en rojo que viven en el barrio 45.
 1. **Solo se guardan conteos, nunca porcentajes.** El porcentaje se calcula al leer (en el endpoint). Así el distrito es la **suma** de los colegios y cuadra siempre; un promedio de porcentajes daría un número falso cuando los colegios tienen tamaños distintos.
 2. **Fecha de Bogotá.** `metric_date` y cualquier "días desde…" se calculan con la fecha de `America/Bogota`, igual que `getFreshnessLight` (`contratos.md §7`).
 3. **Población base.** Salvo que la ficha diga otra cosa, se cuentan los estudiantes con `status IN ('ACTIVE', 'ALUMNI')`. Los `INACTIVE` (trasladados o retirados) no cuentan, porque su dato ya no le toca a ese colegio.
-4. **Valores faltantes.** Si la columna del corte está vacía (por ejemplo, un estudiante sin barrio), la fila va con `dimension_value = 'unknown'`. No se descartan: el tablero muestra "Sin dato" para que el colegio vea qué le falta completar.
+4. **Valores faltantes.** Si un campo opcional del corte está vacío (por ejemplo, el grupo de un estudiante), la fila va con `dimension_value = 'unknown'`. El tablero muestra "Sin dato" para ese valor.
 5. **Filas en cero.** La fila total (`dimension_key = 'all'`) se guarda siempre, aunque valga 0, para cada `category` de la ficha. Las filas por corte solo se guardan si `value > 0` (si no, habría 187 barrios en cero por colegio y día).
 6. **Recalcular es seguro.** El proceso hace `upsert` por la llave única; correrlo dos veces el mismo día deja el mismo resultado.
 7. **Sin datos personales.** Las tablas de métricas solo tienen conteos y ids de catálogo, nunca nombres, documentos ni correos (Ley 1581). En el distrito, los conteos de 1 a 4 se muestran como "menos de 5" ([regla de conteos pequeños](#regla-de-conteos-pequeños)).
@@ -76,7 +76,7 @@ Ejemplo: el colegio A tiene 37 estudiantes en rojo que viven en el barrio 45.
 
 ## Frecuencia y cómo se corre
 
-- **Una vez al día**, con el cron de la API (`@nestjs/schedule`, variable `METRICS_CRON`, propuesta: 2:00 a. m. de Bogotá). Es el mismo `MetricsRunner.runForDate(date)` que llaman `pnpm --filter api metrics:run` y `POST /indicators/recalculate` (`sprint-3.md`, T3.13).
+- **Una vez al día**, con el cron de la API (`@nestjs/schedule`). Según `contratos.md §9`, `METRICS_CRON` se configura con `0 5 * * *` en UTC, que corresponde a las 12:00 a. m. de Bogotá. Es el mismo `MetricsRunner.runForDate(date)` que llaman `pnpm --filter api metrics:run` y `POST /indicators/recalculate` (`sprint-3.md`, T3.13).
 - En pruebas Render Free se duerme, así que antes de revisar un tablero o de la demo alguien corre el recálculo a mano.
 - Cada ficha tiene su pseudo-SQL **para un colegio**. Las tablas del colegio van sin nombre de schema (el schema lo pone `tenantSql`); las de `public` van con `public.`. `:metric_date` es el parámetro de la fecha de corte. En el código real todo va con `$queryRaw` y plantilla etiquetada, nunca `$queryRawUnsafe`.
 
@@ -147,7 +147,7 @@ Lista para la revisión del ERD (HU-05, Jorge). Casi todo ya está en `contratos
 
 **`tenant.students`**
 
-4. `status` (`ACTIVE`, `ALUMNI`, `INACTIVE`), `grade_code`, `group_name`, `gender_code`, `locality_id`, `neighborhood_id` (de **residencia** del estudiante; nulos permitidos).
+4. `status` (`ACTIVE`, `ALUMNI`, `INACTIVE`), `grade_code`, `group_name` (opcional), `gender_code`, `locality_id` y `neighborhood_id` (ambos obligatorios y de **residencia** del estudiante, según `contratos.md §3.3`).
 5. `data_updated_at` (`timestamptz`, nulo = nunca actualizó). Alimenta el semáforo.
 6. `ready_to_graduate` (bool) y `graduated_at` (`timestamptz`). **Al graduar no se apaga `ready_to_graduate`**: `graduates_progress` lo usa para seguir contando a la promoción después de que pasa a egresado.
 7. `occupation_status` (nulo mientras el egresado no responda), `occupation_since`.
