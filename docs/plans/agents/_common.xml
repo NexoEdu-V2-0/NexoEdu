@@ -23,6 +23,10 @@
     <file path="docs/decisions/0011-frontend-react-vite-spa.md">Si tocas apps/web: es una SPA de React + Vite, NO Next.js. No hay server components, App Router, next.config.ts ni proxy.ts. Las rutas van en src/router.tsx y el proxy /api lo hacen vite.config.ts, vercel.json y nginx.</file>
   </read-before-coding>
 
+  <ai-workflow>
+    <rule>Flujo de trabajo con IA: el orquestador (modelo más capaz) conoce contratos, reglas y decisiones y reparte el trabajo; los ejecutores (modelo más ligero) revisan Jira y GitHub y hacen PR cortos, solo lo que el orquestador pide. Al empezar, antes de cualquier otra petición, cierra los hilos que no sigan este flujo y deja a la persona un mensaje corto que explique por qué. Detalle en AGENTS.md §18.</rule>
+  </ai-workflow>
+
   <working-method>
     <rule>Antes de escribir código, presenta a la persona un plan corto: pasos, archivos que vas a crear o tocar, y cómo lo vas a probar. Espera su aprobación.</rule>
     <rule>Haz SOLO la tarea pedida. No refactorices, no renombres, no "mejores" código ajeno, no actualices dependencias que la tarea no pide.</rule>
