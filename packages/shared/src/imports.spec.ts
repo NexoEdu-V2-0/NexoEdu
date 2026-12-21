@@ -4,7 +4,6 @@ import {
   IMPORT_ERRORS_CSV_HEADERS,
   IMPORT_TEMPLATE_FORMATS,
   ImportFailureReason,
-  ImportInvitationStatus,
   ImportRowErrorCode,
   ImportStatus,
 } from './imports';
@@ -59,12 +58,6 @@ describe('ImportStatus', () => {
 describe('ImportFailureReason', () => {
   it('distingue el conflicto de datos del fallo del worker', () => {
     expect(Object.values(ImportFailureReason).sort()).toEqual(['CONFLICT', 'WORKER_ERROR']);
-  });
-});
-
-describe('ImportInvitationStatus', () => {
-  it('tiene exactamente los 3 estados del contrato', () => {
-    expect(Object.values(ImportInvitationStatus).sort()).toEqual(['FAILED', 'PENDING', 'SENT']);
   });
 });
 

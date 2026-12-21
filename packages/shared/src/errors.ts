@@ -21,8 +21,8 @@ export const ErrorCode = {
   IMPORT_FILE_TOO_LARGE: 'IMPORT_FILE_TOO_LARGE',
   IMPORT_NOT_CONFIRMABLE: 'IMPORT_NOT_CONFIRMABLE',
   /**
-   * 409: el lote no se puede reintentar porque no está FAILED por WORKER_ERROR o, al
-   * reintentar invitaciones, porque no está IMPORTED.
+   * 409: el lote no se puede reintentar porque no está FAILED por WORKER_ERROR (falló por
+   * un conflicto de datos, sigue en proceso o ya terminó).
    */
   IMPORT_NOT_RETRYABLE: 'IMPORT_NOT_RETRYABLE',
   FILE_TOO_LARGE: 'FILE_TOO_LARGE',

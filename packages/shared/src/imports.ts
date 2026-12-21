@@ -171,23 +171,6 @@ export const ImportFailureReason = {
 export type ImportFailureReason = (typeof ImportFailureReason)[keyof typeof ImportFailureReason];
 
 /**
- * Estado de la invitación de cada estudiante creado por un lote.
- * Espeja un enum de Prisma que llega en la migración de HU-39.
- */
-export const ImportInvitationStatus = {
-  /** Todavía no sale: está en la cola o esperando cupo del límite diario. */
-  PENDING: 'PENDING',
-  /** El worker de correo se la entregó al proveedor. */
-  SENT: 'SENT',
-  /** Agotó los reintentos. */
-  FAILED: 'FAILED',
-} as const;
-
-/** Estado de una invitación de un lote. */
-export type ImportInvitationStatus =
-  (typeof ImportInvitationStatus)[keyof typeof ImportInvitationStatus];
-
-/**
  * Qué pasaría con una fila válida al confirmar la carga (ADR 0014).
  * Un documento que ya existe en ESTE mismo colegio no es un error: se actualiza.
  */
@@ -297,12 +280,6 @@ export interface ImportBatchSummary {
   invitationsFinishedAt?: string | null;
   /** Por qué falló el lote; solo viene con `status` FAILED. */
   failureReason?: ImportFailureReason | null;
-}
-
-/** Respuesta de `POST /imports/:id/invitations/retry` (HU-39). */
-export interface RetryImportInvitationsResponse {
-  /** Cuántas invitaciones pendientes o fallidas se volvieron a encolar. */
-  requeued: number;
 }
 
 /** Cuántas invitaciones saldrían al confirmar, según el límite diario de correos. */
