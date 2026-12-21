@@ -48,7 +48,7 @@ La carga es de todo o nada (ADR 0004): si una sola fila tiene errores no se guar
 
 ## Al confirmar
 
-Se guarda en el lote `unchanged_count`: las filas de estudiantes que ya existían y no cambiaron nada. Los cambios reales son `updateCount - unchangedCount`. `updateCount` sigue contando todas las filas con un documento que ya existe, porque el diálogo previo avisa cuántos se podrían sobrescribir (ADR 0014) (HU-39, PR pendiente).
+Se guarda en el lote `unchanged_count`: las filas de estudiantes que ya existían y no cambiaron nada. Los cambios reales son `updateCount - unchangedCount`. `updateCount` sigue contando todas las filas con un documento que ya existe, porque el diálogo previo avisa cuántos se podrían sobrescribir (ADR 0014) (HU-39, PR #204).
 
 ## Límites
 
