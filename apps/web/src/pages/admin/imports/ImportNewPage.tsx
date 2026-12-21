@@ -91,7 +91,7 @@ export function ImportNewPage() {
         back={{ to: '/admin/imports', label: 'Volver al historial' }}
       />
 
-      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5 text-[15px]">
+      <div className="flex w-full flex-col gap-5 text-[15px]">
         <ImportStepper current={upload.isPending ? 3 : step} />
 
         {upload.isPending && file ? (

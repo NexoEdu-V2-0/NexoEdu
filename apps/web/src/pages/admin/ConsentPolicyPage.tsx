@@ -44,7 +44,7 @@ export function ConsentPolicyPage() {
           </p>
         }
       />
-      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         {policy.isPending ? (
           <div className="flex flex-col gap-5" aria-label="Cargando la política">
             <Skeleton className="h-72 w-full rounded-2xl" />

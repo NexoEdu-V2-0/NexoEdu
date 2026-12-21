@@ -129,7 +129,7 @@ export function ImportDetailPage() {
         back={{ to: '/admin/imports', label: 'Volver al historial' }}
       />
 
-      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5 text-[15px]">
+      <div className="flex w-full flex-col gap-5 text-[15px]">
         {withSteps ? (
           <StepsView
             batch={data}
@@ -375,7 +375,7 @@ function HistoryView({
   if (batch.status === ImportStatus.INVALID) {
     const rowsWithErrors = countRowsWithErrors(batch.errors);
     return (
-      <Card className="gap-4 p-5 text-[15px]">
+      <div className="flex flex-col gap-4 text-[15px]">
         <ImportNotice tone="danger" title={errorsTitle(batch)}>
           <p className="text-danger-700">
             No se guardó ningún estudiante. Corrige el archivo y súbelo otra vez.
@@ -388,7 +388,7 @@ function HistoryView({
         </p>
         <ImportErrorsTable errors={batch.errors} />
         <ErrorsActions batchId={batch.id} />
-      </Card>
+      </div>
     );
   }
 

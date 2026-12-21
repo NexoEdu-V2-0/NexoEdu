@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ErrorCode, type CatalogsResponse, type CreateStudentRequest } from '@nexoedu/shared';
 import { useEffect } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -11,7 +11,13 @@ import { CheckboxField } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { neighborhoodsByLocality } from '@/features/catalogs/catalogs.rules';
@@ -44,7 +50,7 @@ export function StudentNewPage() {
           </span>
         }
       />
-      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         {catalogs.isPending ? (
           <div className="flex flex-col gap-4" aria-label="Cargando formulario">
             <Skeleton className="h-44 w-full" />
@@ -132,21 +138,37 @@ function StudentForm({ catalogs }: { catalogs: CatalogsResponse }) {
           htmlFor="documentTypeCode"
           error={errors.documentTypeCode?.message}
         >
-          <NativeSelect
-            id="documentTypeCode"
-            className="w-full"
-            aria-required="true"
-            aria-invalid={!!errors.documentTypeCode}
-            defaultValue=""
-            {...register('documentTypeCode')}
-          >
-            <NativeSelectOption value="">Elige un tipo</NativeSelectOption>
-            {catalogs.documentTypes.map((type) => (
-              <NativeSelectOption key={type.code} value={type.code}>
-                {type.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Controller
+            control={control}
+            name="documentTypeCode"
+            render={({ field }) => (
+              <Select
+                value={field.value ?? ''}
+                onValueChange={(value) => field.onChange(value ?? '')}
+              >
+                <SelectTrigger
+                  id="documentTypeCode"
+                  className="w-full"
+                  aria-required="true"
+                  aria-invalid={!!errors.documentTypeCode}
+                >
+                  <SelectValue>
+                    {field.value
+                      ? (catalogs.documentTypes.find((t) => t.code === field.value)?.name ??
+                        'Elige un tipo')
+                      : 'Elige un tipo'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {catalogs.documentTypes.map((type) => (
+                    <SelectItem key={type.code} value={type.code}>
+                      {type.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </FormField>
         <FormField
           label="Número de documento"
@@ -200,21 +222,37 @@ function StudentForm({ catalogs }: { catalogs: CatalogsResponse }) {
           />
         </FormField>
         <FormField label="Género" required htmlFor="genderCode" error={errors.genderCode?.message}>
-          <NativeSelect
-            id="genderCode"
-            className="w-full"
-            aria-required="true"
-            aria-invalid={!!errors.genderCode}
-            defaultValue=""
-            {...register('genderCode')}
-          >
-            <NativeSelectOption value="">Elige un género</NativeSelectOption>
-            {catalogs.genders.map((gender) => (
-              <NativeSelectOption key={gender.code} value={gender.code}>
-                {gender.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Controller
+            control={control}
+            name="genderCode"
+            render={({ field }) => (
+              <Select
+                value={field.value ?? ''}
+                onValueChange={(value) => field.onChange(value ?? '')}
+              >
+                <SelectTrigger
+                  id="genderCode"
+                  className="w-full"
+                  aria-required="true"
+                  aria-invalid={!!errors.genderCode}
+                >
+                  <SelectValue>
+                    {field.value
+                      ? (catalogs.genders.find((g) => g.code === field.value)?.name ??
+                        'Elige un género')
+                      : 'Elige un género'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {catalogs.genders.map((gender) => (
+                    <SelectItem key={gender.code} value={gender.code}>
+                      {gender.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </FormField>
       </FormSection>
 
@@ -252,25 +290,41 @@ function StudentForm({ catalogs }: { catalogs: CatalogsResponse }) {
           htmlFor="localityId"
           error={errors.localityId?.message}
         >
-          <NativeSelect
-            id="localityId"
-            className="w-full"
-            aria-required="true"
-            aria-invalid={!!errors.localityId}
-            defaultValue=""
-            {...register('localityId', {
-              valueAsNumber: true,
-              // Si cambian de localidad, el barrio elegido antes ya no aplica.
-              onChange: () => resetField('neighborhoodId'),
-            })}
-          >
-            <NativeSelectOption value="">Elige una localidad</NativeSelectOption>
-            {catalogs.localities.map((locality) => (
-              <NativeSelectOption key={locality.id} value={locality.id}>
-                {locality.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Controller
+            control={control}
+            name="localityId"
+            render={({ field }) => (
+              <Select
+                value={field.value ? String(field.value) : ''}
+                onValueChange={(value) => {
+                  field.onChange(value ? Number(value) : undefined);
+                  // Si cambian de localidad, el barrio elegido antes ya no aplica.
+                  resetField('neighborhoodId');
+                }}
+              >
+                <SelectTrigger
+                  id="localityId"
+                  className="w-full"
+                  aria-required="true"
+                  aria-invalid={!!errors.localityId}
+                >
+                  <SelectValue>
+                    {field.value
+                      ? (catalogs.localities.find((l) => l.id === field.value)?.name ??
+                        'Elige una localidad')
+                      : 'Elige una localidad'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {catalogs.localities.map((locality) => (
+                    <SelectItem key={locality.id} value={String(locality.id)}>
+                      {locality.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </FormField>
         <FormField
           label="Barrio"
@@ -279,42 +333,73 @@ function StudentForm({ catalogs }: { catalogs: CatalogsResponse }) {
           hint="Solo muestra los barrios de la localidad elegida."
           error={errors.neighborhoodId?.message}
         >
-          <NativeSelect
-            id="neighborhoodId"
-            className="w-full"
-            aria-required="true"
-            aria-invalid={!!errors.neighborhoodId}
-            disabled={neighborhoods.length === 0}
-            defaultValue=""
-            {...register('neighborhoodId', { valueAsNumber: true })}
-          >
-            <NativeSelectOption value="">Elige un barrio</NativeSelectOption>
-            {neighborhoods.map((neighborhood) => (
-              <NativeSelectOption key={neighborhood.id} value={neighborhood.id}>
-                {neighborhood.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Controller
+            control={control}
+            name="neighborhoodId"
+            render={({ field }) => (
+              <Select
+                value={field.value ? String(field.value) : ''}
+                onValueChange={(value) => field.onChange(value ? Number(value) : undefined)}
+                disabled={neighborhoods.length === 0}
+              >
+                <SelectTrigger
+                  id="neighborhoodId"
+                  className="w-full"
+                  aria-required="true"
+                  aria-invalid={!!errors.neighborhoodId}
+                >
+                  <SelectValue>
+                    {field.value
+                      ? (neighborhoods.find((n) => n.id === field.value)?.name ?? 'Elige un barrio')
+                      : 'Elige un barrio'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {neighborhoods.map((neighborhood) => (
+                    <SelectItem key={neighborhood.id} value={String(neighborhood.id)}>
+                      {neighborhood.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </FormField>
       </FormSection>
 
       <FormSection title="Datos académicos">
         <FormField label="Grado" required htmlFor="gradeCode" error={errors.gradeCode?.message}>
-          <NativeSelect
-            id="gradeCode"
-            className="w-full"
-            aria-required="true"
-            aria-invalid={!!errors.gradeCode}
-            defaultValue=""
-            {...register('gradeCode')}
-          >
-            <NativeSelectOption value="">Elige un grado</NativeSelectOption>
-            {catalogs.grades.map((grade) => (
-              <NativeSelectOption key={grade.code} value={grade.code}>
-                {grade.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Controller
+            control={control}
+            name="gradeCode"
+            render={({ field }) => (
+              <Select
+                value={field.value ?? ''}
+                onValueChange={(value) => field.onChange(value ?? '')}
+              >
+                <SelectTrigger
+                  id="gradeCode"
+                  className="w-full"
+                  aria-required="true"
+                  aria-invalid={!!errors.gradeCode}
+                >
+                  <SelectValue>
+                    {field.value
+                      ? (catalogs.grades.find((g) => g.code === field.value)?.name ??
+                        'Elige un grado')
+                      : 'Elige un grado'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {catalogs.grades.map((grade) => (
+                    <SelectItem key={grade.code} value={grade.code}>
+                      {grade.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </FormField>
         <FormField label="Grupo" optional htmlFor="groupName" error={errors.groupName?.message}>
           <Input id="groupName" autoComplete="off" {...register('groupName')} />

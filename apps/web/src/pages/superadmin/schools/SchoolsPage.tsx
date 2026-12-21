@@ -3,14 +3,21 @@ import { Eye, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { useTenants } from '@/features/tenants/api';
+import { NewSchoolDialog } from '@/features/tenants/components/NewSchoolDialog';
 import { TenantStatusBadge } from '@/features/tenants/TenantStatusBadge';
 import {
   TENANT_STATUS_LABELS,
@@ -71,6 +78,7 @@ export function SchoolsPage() {
   const tenants = useTenants(params);
   const catalogs = useCatalogs();
   const [searchText, setSearchText] = useState(params.search ?? '');
+  const [newOpen, setNewOpen] = useState(false);
 
   const urlSearch = params.search ?? '';
   useEffect(() => {
@@ -106,13 +114,13 @@ export function SchoolsPage() {
         title="Colegios"
         meta={<span>Registra y administra los colegios del distrito.</span>}
         actions={
-          <Link to="/superadmin/schools/new" className={buttonVariants({ size: 'lg' })}>
+          <Button size="lg" onClick={() => setNewOpen(true)}>
             <Plus aria-hidden="true" />
             Registrar colegio
-          </Link>
+          </Button>
         }
       />
-      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         <div className="flex flex-col gap-3 md:flex-row">
           <Input
             type="search"
@@ -122,32 +130,45 @@ export function SchoolsPage() {
             onChange={(event) => setSearchText(event.target.value)}
             className="md:max-w-sm"
           />
-          <NativeSelect
-            aria-label="Estado"
-            className="w-full md:w-48"
+          <Select
             value={params.status ?? ''}
-            onChange={(event) => changeFilter('status', event.target.value)}
+            onValueChange={(value) => changeFilter('status', value ?? '')}
           >
-            <NativeSelectOption value="">Todos los estados</NativeSelectOption>
-            {Object.values(TenantStatus).map((status) => (
-              <NativeSelectOption key={status} value={status}>
-                {TENANT_STATUS_LABELS[status]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            aria-label="Localidad"
-            className="w-full md:w-56"
-            value={params.localityId ?? ''}
-            onChange={(event) => changeFilter('localityId', event.target.value)}
+            <SelectTrigger aria-label="Estado" className="w-full md:w-48">
+              <SelectValue>
+                {params.status ? TENANT_STATUS_LABELS[params.status] : 'Todos los estados'}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Todos los estados</SelectItem>
+              {Object.values(TenantStatus).map((status) => (
+                <SelectItem key={status} value={status}>
+                  {TENANT_STATUS_LABELS[status]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={params.localityId ? String(params.localityId) : ''}
+            onValueChange={(value) => changeFilter('localityId', value ?? '')}
           >
-            <NativeSelectOption value="">Todas las localidades</NativeSelectOption>
-            {catalogs.data?.localities.map((locality) => (
-              <NativeSelectOption key={locality.id} value={locality.id}>
-                {locality.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            <SelectTrigger aria-label="Localidad" className="w-full md:w-56">
+              <SelectValue>
+                {params.localityId
+                  ? (catalogs.data?.localities.find((l) => l.id === params.localityId)?.name ??
+                    'Todas las localidades')
+                  : 'Todas las localidades'}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Todas las localidades</SelectItem>
+              {catalogs.data?.localities.map((locality) => (
+                <SelectItem key={locality.id} value={String(locality.id)}>
+                  {locality.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         {tenants.isPending ? (
@@ -176,11 +197,7 @@ export function SchoolsPage() {
             <EmptyState
               title="Aún no hay colegios"
               description="Registra el primero para empezar."
-              action={
-                <Link to="/superadmin/schools/new" className={buttonVariants()}>
-                  Registrar colegio
-                </Link>
-              }
+              action={<Button onClick={() => setNewOpen(true)}>Registrar colegio</Button>}
             />
           )
         ) : (
@@ -194,6 +211,7 @@ export function SchoolsPage() {
           </>
         )}
       </div>
+      <NewSchoolDialog open={newOpen} onOpenChange={setNewOpen} />
     </div>
   );
 }

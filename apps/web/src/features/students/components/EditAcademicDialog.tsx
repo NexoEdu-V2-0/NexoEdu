@@ -1,6 +1,6 @@
 import { StudentStatus, type CatalogItem, type StudentDetail } from '@nexoedu/shared';
 import { X } from 'lucide-react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { CheckboxField } from '@/components/ui/checkbox';
@@ -13,7 +13,13 @@ import {
 } from '@/components/ui/dialog';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useUpdateStudent } from '@/features/students/api';
 import {
   buildAcademicUpdate,
@@ -96,21 +102,33 @@ function AcademicForm({
       <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
         <div className="flex flex-wrap items-start gap-4 *:min-w-0 *:flex-[1_1_180px]">
           <FormField label="Grado" htmlFor="edit-grade">
-            <NativeSelect
-              id="edit-grade"
-              className="w-full"
-              {...register('gradeCode', {
-                onChange: (event: { target: { value: string } }) => {
-                  if (event.target.value !== GRADUATION_GRADE) setValue('readyToGraduate', false);
-                },
-              })}
-            >
-              {grades.map((grade) => (
-                <NativeSelectOption key={grade.code} value={grade.code}>
-                  {grade.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Controller
+              control={control}
+              name="gradeCode"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={(value) => {
+                    const next = value ?? '';
+                    field.onChange(next);
+                    if (next !== GRADUATION_GRADE) setValue('readyToGraduate', false);
+                  }}
+                >
+                  <SelectTrigger id="edit-grade" className="w-full">
+                    <SelectValue>
+                      {grades.find((g) => g.code === field.value)?.name ?? field.value}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {grades.map((grade) => (
+                      <SelectItem key={grade.code} value={grade.code}>
+                        {grade.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
           </FormField>
           <FormField
             label="Grupo"
@@ -128,13 +146,29 @@ function AcademicForm({
             htmlFor="edit-status"
             hint="Aquí solo cambias entre activo e inactivo. Un inactivo no sale en la lista si no lo filtras."
           >
-            <NativeSelect id="edit-status" className="w-full" {...register('status')}>
-              {[StudentStatus.ACTIVE, StudentStatus.INACTIVE].map((status) => (
-                <NativeSelectOption key={status} value={status}>
-                  {STUDENT_STATUS_VIEW[status].label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Controller
+              control={control}
+              name="status"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={(value) => field.onChange(value ?? StudentStatus.ACTIVE)}
+                >
+                  <SelectTrigger id="edit-status" className="w-full">
+                    <SelectValue>
+                      {STUDENT_STATUS_VIEW[field.value]?.label ?? field.value}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[StudentStatus.ACTIVE, StudentStatus.INACTIVE].map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {STUDENT_STATUS_VIEW[status].label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
           </FormField>
         )}
 

@@ -82,7 +82,7 @@ describe('SchoolsPage', () => {
     expect(link.getAttribute('href')).toBe('/superadmin/schools/id-1');
     expect(screen.getByText('Con error', { selector: 'span' })).toBeDefined();
     expect(screen.getByText('Página 1 de 3')).toBeDefined();
-    expect(screen.getAllByRole('link', { name: /Registrar colegio/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Registrar colegio/ })).toHaveLength(1);
   });
 
   it('lee los filtros de la URL', () => {
@@ -100,7 +100,10 @@ describe('SchoolsPage', () => {
   it('al cambiar un filtro lo pone en la URL y vuelve a la página 1', () => {
     renderPage('/superadmin/schools?page=3');
 
-    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'ACTIVE' } });
+    fireEvent.click(screen.getByLabelText('Estado'));
+    const activeOption = screen.getByRole('option', { name: 'Activo' });
+    fireEvent.pointerDown(activeOption);
+    fireEvent.click(activeOption);
 
     expect(screen.getByLabelText('url').textContent).toBe('?status=ACTIVE');
     expect(lastParams()).toMatchObject({ page: 1, status: 'ACTIVE' });

@@ -24,7 +24,13 @@ import { FormField } from '@/components/ui/form-field';
 import { FreshnessChip } from '@/components/ui/freshness-chip';
 import { InfoCard } from '@/components/ui/info-card';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { PasswordInput } from '@/components/ui/password-input';
 import { PasswordStrength } from '@/components/ui/password-strength';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -284,21 +290,25 @@ export function DesignSystemPage() {
               <Input id="demo-doc" placeholder="1045678901" aria-invalid />
             </FormField>
             <FormField label="Grado" htmlFor="demo-grade">
-              <NativeSelect id="demo-grade" defaultValue="">
-                <NativeSelectOption value="" disabled>
-                  Selecciona un grado
-                </NativeSelectOption>
-                <NativeSelectOption value="10">10°</NativeSelectOption>
-                <NativeSelectOption value="11">11°</NativeSelectOption>
-              </NativeSelect>
+              <Select defaultValue="">
+                <SelectTrigger id="demo-grade" className="w-full">
+                  <SelectValue placeholder="Selecciona un grado" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10°</SelectItem>
+                  <SelectItem value="11">11°</SelectItem>
+                </SelectContent>
+              </Select>
             </FormField>
             <FormField label="Localidad" htmlFor="demo-locality" error="Selecciona una localidad.">
-              <NativeSelect id="demo-locality" defaultValue="" aria-invalid>
-                <NativeSelectOption value="" disabled>
-                  Selecciona una localidad
-                </NativeSelectOption>
-                <NativeSelectOption value="1">Riomar</NativeSelectOption>
-              </NativeSelect>
+              <Select defaultValue="">
+                <SelectTrigger id="demo-locality" className="w-full" aria-invalid>
+                  <SelectValue placeholder="Selecciona una localidad" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Riomar</SelectItem>
+                </SelectContent>
+              </Select>
             </FormField>
           </div>
         </Card>

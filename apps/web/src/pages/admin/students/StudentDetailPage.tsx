@@ -115,7 +115,7 @@ function StudentView({
         }
       />
 
-      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         <FreshnessCard title="Vigencia de los datos" status={student.freshness}>
           <UpdatedText dataUpdatedAt={student.dataUpdatedAt} />
         </FreshnessCard>

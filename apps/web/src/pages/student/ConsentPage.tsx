@@ -1,7 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CurrentConsentPolicy } from '@nexoedu/shared';
 import { CircleCheck } from 'lucide-react';
-import { useForm, type FieldErrors, type UseFormRegister } from 'react-hook-form';
+import {
+  Controller,
+  useForm,
+  type Control,
+  type FieldErrors,
+  type UseFormRegister,
+} from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +17,13 @@ import { CheckboxField } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { PlainTextViewer } from '@/components/ui/plain-text-viewer';
 import { SectionCard } from '@/components/ui/section-card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,7 +68,7 @@ export function ConsentPage() {
           </p>
         }
       />
-      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         {policy.isPending || status.isPending ? (
           <ConsentLoading />
         ) : policy.isError || status.isError ? (
@@ -100,6 +112,7 @@ function ConsentForm({ policy, requiresGuardianConsent, firstName }: ConsentForm
   const giveConsent = useGiveConsent();
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting, submitCount },
@@ -154,7 +167,12 @@ function ConsentForm({ policy, requiresGuardianConsent, firstName }: ConsentForm
       </SectionCard>
 
       {requiresGuardianConsent ? (
-        <GuardianFields firstName={firstName} register={register} errors={errors} />
+        <GuardianFields
+          firstName={firstName}
+          register={register}
+          control={control}
+          errors={errors}
+        />
       ) : null}
 
       <SectionCard>
@@ -188,11 +206,12 @@ function ConsentForm({ policy, requiresGuardianConsent, firstName }: ConsentForm
 interface GuardianFieldsProps {
   firstName: string;
   register: UseFormRegister<ConsentFormValues>;
+  control: Control<ConsentFormValues>;
   errors: FieldErrors<ConsentFormValues>;
 }
 
 /** Datos del acudiente: solo para un menor, y nunca precargados. */
-function GuardianFields({ firstName, register, errors }: GuardianFieldsProps) {
+function GuardianFields({ firstName, register, control, errors }: GuardianFieldsProps) {
   const catalogs = useCatalogs();
   const guardianErrors = errors.guardian;
 
@@ -221,20 +240,37 @@ function GuardianFields({ firstName, register, errors }: GuardianFieldsProps) {
           required
           error={guardianErrors?.documentTypeCode?.message}
         >
-          <NativeSelect
-            id="guardian-doc-type"
-            className="w-full"
-            disabled={catalogs.isPending}
-            aria-invalid={!!guardianErrors?.documentTypeCode}
-            {...register('guardian.documentTypeCode')}
-          >
-            <NativeSelectOption value="">Elige un tipo</NativeSelectOption>
-            {catalogs.data?.documentTypes.map((type) => (
-              <NativeSelectOption key={type.code} value={type.code}>
-                {type.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Controller
+            control={control}
+            name="guardian.documentTypeCode"
+            render={({ field }) => (
+              <Select
+                value={field.value ?? ''}
+                onValueChange={(value) => field.onChange(value ?? '')}
+                disabled={catalogs.isPending}
+              >
+                <SelectTrigger
+                  id="guardian-doc-type"
+                  className="w-full"
+                  aria-invalid={!!guardianErrors?.documentTypeCode}
+                >
+                  <SelectValue>
+                    {field.value
+                      ? (catalogs.data?.documentTypes.find((t) => t.code === field.value)?.name ??
+                        'Elige un tipo')
+                      : 'Elige un tipo'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {catalogs.data?.documentTypes.map((type) => (
+                    <SelectItem key={type.code} value={type.code}>
+                      {type.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </FormField>
         <FormField
           label="Número de documento"

@@ -24,7 +24,7 @@ export interface PageHeaderProps {
 export function PageHeader({ title, meta, actions, back }: PageHeaderProps) {
   return (
     <div className="relative -mx-4 -mt-4 border-b border-border-subtle bg-bg-subtle md:-mx-6 md:-mt-6">
-      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-1 pt-5 pb-4 md:pt-6 md:pb-5">
+      <div className="flex w-full flex-col gap-1 px-4 pt-5 pb-4 md:px-6 md:pt-6 md:pb-5">
         {back ? (
           <Link
             to={back.to}

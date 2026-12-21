@@ -10,12 +10,17 @@ import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FreshnessChip } from '@/components/ui/freshness-chip';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { useResendInvitation, useStudent, useStudents } from '@/features/students/api';
@@ -122,138 +127,153 @@ export function StudentsPage() {
         }
         actions={newStudentLink}
       />
-      <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
-        <Card className="gap-4 p-5 text-[15px]">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-            <h2 className="font-brand text-xl font-semibold text-baq-blue-600">
-              Lista de estudiantes
-            </h2>
-            {students.data ? (
-              <span className="text-sm text-text-muted">
-                {countLabel(students.data.total, hasFilters)}
-              </span>
-            ) : null}
-          </div>
+      <div className="flex w-full flex-col gap-4 text-[15px]">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+          <h2 className="font-brand text-xl font-semibold text-baq-blue-600">
+            Lista de estudiantes
+          </h2>
+          {students.data ? (
+            <span className="text-sm text-text-muted">
+              {countLabel(students.data.total, hasFilters)}
+            </span>
+          ) : null}
+        </div>
 
-          <div className="flex flex-wrap items-start gap-3">
-            <div className="flex flex-[2_1_100%] flex-col gap-1.5 md:flex-[2_1_260px]">
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute top-2.5 left-3 size-5 text-text-muted"
-                  aria-hidden="true"
-                />
-                <Input
-                  type="search"
-                  aria-label="Buscar por nombre, apellido o documento"
-                  aria-describedby="search-hint"
-                  placeholder="Buscar por nombre, apellido o documento"
-                  value={searchText}
-                  onChange={(event) => setSearchText(event.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <p id="search-hint" className="text-[13px] text-text-muted">
-                Escribe las tildes: «Jose» no encuentra «José».
-              </p>
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="flex flex-[2_1_100%] flex-col gap-1.5 md:flex-[2_1_260px]">
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute top-2.5 left-3 size-5 text-text-muted"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label="Buscar por nombre, apellido o documento"
+                aria-describedby="search-hint"
+                placeholder="Buscar por nombre, apellido o documento"
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                className="pl-10"
+              />
             </div>
-            <NativeSelect
-              aria-label="Grado"
-              className="flex-[1_1_150px]"
-              value={params.grade ?? ''}
-              onChange={(event) => changeFilter('grade', event.target.value)}
-            >
-              <NativeSelectOption value="">Todos los grados</NativeSelectOption>
+            <p id="search-hint" className="text-[13px] text-text-muted">
+              Escribe las tildes: «Jose» no encuentra «José».
+            </p>
+          </div>
+          <Select
+            value={params.grade ?? ''}
+            onValueChange={(value) => changeFilter('grade', value ?? '')}
+          >
+            <SelectTrigger aria-label="Grado" className="flex-[1_1_150px]">
+              <SelectValue>
+                {params.grade
+                  ? (grades?.find((g) => g.code === params.grade)?.name ?? 'Todos los grados')
+                  : 'Todos los grados'}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Todos los grados</SelectItem>
               {grades?.map((grade) => (
-                <NativeSelectOption key={grade.code} value={grade.code}>
+                <SelectItem key={grade.code} value={grade.code}>
                   {grade.name}
-                </NativeSelectOption>
+                </SelectItem>
               ))}
-            </NativeSelect>
-            <NativeSelect
-              aria-label="Estado"
-              className="flex-[1_1_150px]"
-              value={params.status ?? ''}
-              onChange={(event) => changeFilter('status', event.target.value)}
-            >
-              <NativeSelectOption value="">Activos y egresados</NativeSelectOption>
+            </SelectContent>
+          </Select>
+          <Select
+            value={params.status ?? ''}
+            onValueChange={(value) => changeFilter('status', value ?? '')}
+          >
+            <SelectTrigger aria-label="Estado" className="flex-[1_1_150px]">
+              <SelectValue>
+                {params.status ? STUDENT_STATUS_VIEW[params.status].label : 'Activos y egresados'}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Activos y egresados</SelectItem>
               {Object.values(StudentStatus).map((status) => (
-                <NativeSelectOption key={status} value={status}>
+                <SelectItem key={status} value={status}>
                   {STUDENT_STATUS_VIEW[status].label}
-                </NativeSelectOption>
+                </SelectItem>
               ))}
-            </NativeSelect>
-            <NativeSelect
-              aria-label="Vigencia"
-              className="flex-[1_1_150px]"
-              value={params.freshness ?? ''}
-              onChange={(event) => changeFilter('freshness', event.target.value)}
-            >
-              <NativeSelectOption value="">Todas las vigencias</NativeSelectOption>
+            </SelectContent>
+          </Select>
+          <Select
+            value={params.freshness ?? ''}
+            onValueChange={(value) => changeFilter('freshness', value ?? '')}
+          >
+            <SelectTrigger aria-label="Vigencia" className="flex-[1_1_150px]">
+              <SelectValue>
+                {params.freshness ? FRESHNESS_LABELS[params.freshness] : 'Todas las vigencias'}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Todas las vigencias</SelectItem>
               {(Object.keys(FRESHNESS_LABELS) as FreshnessLight[]).map((light) => (
-                <NativeSelectOption key={light} value={light}>
+                <SelectItem key={light} value={light}>
                   {FRESHNESS_LABELS[light]}
-                </NativeSelectOption>
+                </SelectItem>
               ))}
-            </NativeSelect>
-          </div>
+            </SelectContent>
+          </Select>
+        </div>
 
-          {students.isPending ? (
-            <div className="flex flex-col gap-2" aria-label="Cargando estudiantes">
-              <Skeleton className="h-11 w-full" />
-              <Skeleton className="h-11 w-full" />
-              <Skeleton className="h-11 w-full" />
-            </div>
-          ) : students.isError ? (
+        {students.isPending ? (
+          <div className="flex flex-col gap-2" aria-label="Cargando estudiantes">
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+          </div>
+        ) : students.isError ? (
+          <EmptyState
+            title="No pudimos cargar los estudiantes"
+            description="Revisa tu conexión e intenta de nuevo."
+            action={
+              <Button variant="outline" size="lg" onClick={() => students.refetch()}>
+                Reintentar
+              </Button>
+            }
+          />
+        ) : students.data.items.length === 0 ? (
+          hasFilters ? (
             <EmptyState
-              title="No pudimos cargar los estudiantes"
-              description="Revisa tu conexión e intenta de nuevo."
+              icon={<SearchX aria-hidden="true" />}
+              title="No hay estudiantes con esos filtros"
+              description="Revisa las tildes del nombre (la búsqueda las distingue) o quita algún filtro."
               action={
-                <Button variant="outline" size="lg" onClick={() => students.refetch()}>
-                  Reintentar
+                <Button variant="outline" size="lg" onClick={clearFilters}>
+                  Limpiar filtros
                 </Button>
               }
             />
-          ) : students.data.items.length === 0 ? (
-            hasFilters ? (
-              <EmptyState
-                icon={<SearchX aria-hidden="true" />}
-                title="No hay estudiantes con esos filtros"
-                description="Revisa las tildes del nombre (la búsqueda las distingue) o quita algún filtro."
-                action={
-                  <Button variant="outline" size="lg" onClick={clearFilters}>
-                    Limpiar filtros
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState
-                icon={<Users aria-hidden="true" />}
-                title="Aún no hay estudiantes"
-                description="Créalos uno por uno o súbelos con la carga masiva."
-                action={newStudentLink}
-              />
-            )
           ) : (
-            <>
-              <div className="hidden md:block">
-                <DataTable
-                  columns={studentColumns(rowProps)}
-                  rows={students.data.items}
-                  rowKey={(student) => student.id}
-                  groupLabel={groupLabel}
-                />
-              </div>
-              <StudentCardList students={students.data.items} {...rowProps} />
-              <DataTablePagination
-                page={students.data.page}
-                totalPages={totalPages(students.data.total, students.data.pageSize)}
-                pageSize={students.data.pageSize}
-                total={students.data.total}
-                onPageChange={changePage}
+            <EmptyState
+              icon={<Users aria-hidden="true" />}
+              title="Aún no hay estudiantes"
+              description="Créalos uno por uno o súbelos con la carga masiva."
+              action={newStudentLink}
+            />
+          )
+        ) : (
+          <>
+            <div className="hidden md:block">
+              <DataTable
+                columns={studentColumns(rowProps)}
+                rows={students.data.items}
+                rowKey={(student) => student.id}
+                groupLabel={groupLabel}
               />
-            </>
-          )}
-        </Card>
+            </div>
+            <StudentCardList students={students.data.items} {...rowProps} />
+            <DataTablePagination
+              page={students.data.page}
+              totalPages={totalPages(students.data.total, students.data.pageSize)}
+              pageSize={students.data.pageSize}
+              total={students.data.total}
+              onPageChange={changePage}
+            />
+          </>
+        )}
 
         {editingStudentId && editingStudent.data && catalogs.data ? (
           <EditAcademicDialog
