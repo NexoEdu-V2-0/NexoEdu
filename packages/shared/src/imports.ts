@@ -150,6 +150,49 @@ export const ImportStatus = {
 export type ImportStatus = (typeof ImportStatus)[keyof typeof ImportStatus];
 
 /**
+ * Por qué un lote quedó en FAILED; con esto se sabe si se puede reintentar.
+ * Espeja un enum de Prisma que llega en la migración de HU-39.
+ */
+export const ImportFailureReason = {
+  /**
+   * Un documento o correo se tomó entre validar y confirmar. Se borran las filas y hay que
+   * volver a subir el archivo: no se reintenta, porque volvería a chocar.
+   */
+  CONFLICT: 'CONFLICT',
+  /**
+   * El worker se cayó o agotó sus intentos. Lo que hace falta para seguir (el archivo si
+   * fallaba la validación, las filas si fallaba la confirmación) sigue guardado, así que
+   * `POST /imports/:id/retry` vuelve a encolar el lote.
+   */
+  WORKER_ERROR: 'WORKER_ERROR',
+} as const;
+
+/** Motivo por el que falló un lote. */
+export type ImportFailureReason = (typeof ImportFailureReason)[keyof typeof ImportFailureReason];
+
+/**
+ * Estado de la invitación de cada estudiante creado por un lote (`import_invitations`).
+ * Espeja un enum de Prisma que llega en la migración de HU-39.
+ */
+export const ImportInvitationStatus = {
+  /** Todavía no sale: está en la cola o esperando cupo del límite diario. */
+  PENDING: 'PENDING',
+  /**
+   * El proveedor de correo (Brevo o el SMTP) la aceptó. No quiere decir que llegó al buzón:
+   * los rebotes no se siguen (ver `docs/context/DEBT.md`).
+   */
+  SENT: 'SENT',
+  /** Agotó los reintentos. El admin la puede reenviar con `POST /imports/:id/invitations/retry`. */
+  FAILED: 'FAILED',
+  /** No hizo falta: cuando le tocaba salir, la cuenta ya no estaba pendiente de activar. */
+  SKIPPED: 'SKIPPED',
+} as const;
+
+/** Estado de una invitación de un lote. */
+export type ImportInvitationStatus =
+  (typeof ImportInvitationStatus)[keyof typeof ImportInvitationStatus];
+
+/**
  * Qué pasaría con una fila válida al confirmar la carga (ADR 0014).
  * Un documento que ya existe en ESTE mismo colegio no es un error: se actualiza.
  */
@@ -211,15 +254,16 @@ export interface ImportBatchSummary {
   /**
    * Filas que actualizarían estudiantes que ya existen (0 si el lote es INVALID).
    * El diálogo de confirmación (HU-40) lo usa para avisar cuántos se sobrescriben (ADR 0014).
+   * Cuenta también las filas que no cambian nada: después de confirmar, los cambios reales
+   * ("Y actualizados") son `updateCount - unchangedCount`.
    */
   updateCount: number;
   /** Se queda en 0 hasta que HU-38 confirma la carga; ahí se llena con el resultado. */
   importedCount: number;
   /**
-   * Solo lo llena la respuesta de `POST /imports/:id/confirm` (HU-38): cuántos correos quedan
-   * en espera en la cola de correo justo después de encolar las invitaciones, porque el límite
-   * diario puede pasarlas a otro día (0 si no hay Redis). En `GET /imports` y
-   * `GET /imports/:id` sigue en null, porque no se guarda en la base.
+   * Invitaciones de este lote que todavía no salen (en cola o esperando el cupo diario).
+   * Desde HU-39 se cuenta en `import_invitations` y viene también en `GET /imports` y
+   * `GET /imports/:id`. Null si el lote no se confirmó o no creó estudiantes.
    */
   invitationsPending: number | null;
   uploadedByUserId: string;
@@ -234,20 +278,41 @@ export interface ImportBatchSummary {
   /** Correo de quien subió el archivo ("Subido por …" y línea de tiempo). */
   uploadedByEmail?: string;
   /**
-   * Fecha ISO 8601 en UTC en que terminó la revisión (VALID o INVALID). El archivo se
-   * revisa en la misma petición que lo sube, así que coincide con `createdAt`.
+   * Fecha ISO 8601 en UTC en que terminó la revisión (VALID o INVALID). Con la cola (HU-39)
+   * ya no coincide con `createdAt`: es cuando el worker terminó de validar.
    */
   validatedAt?: string | null;
   /**
-   * Invitaciones que la confirmación le entregó al servicio de correo ("80 de 80
-   * enviadas"). Con Redis quedan en cola y salen según el límite diario. Null si el
-   * lote no creó estudiantes.
+   * Invitaciones que el proveedor de correo aceptó ("80 de 80 enviadas"). Aceptada no es
+   * entregada: un rebote no se ve aquí. Las que siguen en cola no cuentan. Null si el lote
+   * no creó estudiantes.
    */
   invitationsSent?: number | null;
-  /** Fecha ISO 8601 en UTC en que se entregaron esas invitaciones. */
+  /** Fecha ISO 8601 en UTC en que salió la última invitación. */
   invitationsSentAt?: string | null;
-  /** Pendiente back (S3 · HU-39): avance de 0 a 100 mientras el lote está en IMPORTING. */
+  /** Avance de 0 a 100 mientras el lote está en VALIDATING o IMPORTING; 100 al terminar. */
   progress?: number;
+  /** Filas UPDATE que no cambiaron nada del estudiante; null hasta confirmar. */
+  unchangedCount?: number | null;
+  /**
+   * Invitaciones del lote, una por estudiante creado, sin contar las `SKIPPED` (las que ya no
+   * hacían falta). Es `invitationsSent + invitationsPending + invitationsFailed`. Null si el
+   * lote no se confirmó.
+   */
+  invitationsTotal?: number | null;
+  /** Invitaciones que agotaron los reintentos; se pueden reenviar desde el detalle del lote. */
+  invitationsFailed?: number | null;
+  /** Por qué falló el lote; solo viene con `status` FAILED. */
+  failureReason?: ImportFailureReason | null;
+}
+
+/** Respuesta de `POST /imports/:id/invitations/retry` (HU-39). */
+export interface RetryImportInvitationsResponse {
+  /**
+   * Cuántas invitaciones fallidas se volvieron a encolar. Es 0 si no había fallidas, por
+   * ejemplo cuando el botón se pulsa dos veces.
+   */
+  requeued: number;
 }
 
 /** Cuántas invitaciones saldrían al confirmar, según el límite diario de correos. */
