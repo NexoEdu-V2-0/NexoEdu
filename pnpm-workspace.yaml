@@ -22,6 +22,10 @@ overrides:
   # Prisma 7.10.1 trae effect 3.20.0, con un ReDoS de severidad alta
   # (GHSA-7589-6fvf-x4pw). La versión corregida es 3.22.1 o superior.
   effect: ^3.22.1
+  # Prisma 7.10.1 trae mysql2 3.24.4, con inyección SQL en modo
+  # NO_BACKSLASH_ESCAPES (GHSA-f763-mv98-7rv9, alta). Nosotros usamos Postgres,
+  # así que no nos afecta, pero el audit del CI falla. Corregido en 3.25.0.
+  mysql2: ^3.25.0
   # exceljs 4.4.0 (HU-36) trae unzipper 0.10.14, con un Zip Slip de severidad
   # alta (GHSA-2756-j7rr-9464). La versión corregida es 0.12.5 o superior.
   unzipper: ^0.12.5

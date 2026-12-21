@@ -42,6 +42,7 @@ Forzamos versiones de algunas dependencias indirectas para cerrar vulnerabilidad
 | Override | Lo trae | Alerta | Por qué así | Quitar cuando |
 |---|---|---|---|---|
 | `effect: ^3.22.1` | `prisma` 7.10.1 | GHSA-7589-6fvf-x4pw (alta, ReDoS) | Prisma todavía trae `effect` 3.20.0. | Prisma traiga `effect` >= 3.22.1. |
+| `mysql2: ^3.25.0` | `prisma` 7.10.1 | GHSA-f763-mv98-7rv9 (alta, inyección SQL con `NO_BACKSLASH_ESCAPES`) | Prisma lo trae para su soporte de MySQL; nosotros solo usamos Postgres, así que no era explotable, pero el `pnpm audit` del CI fallaba. | Prisma traiga `mysql2` >= 3.25.0. |
 | `unzipper: ^0.12.5` | `exceljs` 4.4.0 | GHSA-2756-j7rr-9464 (alta, Zip Slip) | `exceljs` lee los .xlsx de la carga masiva con `unzipper`. | `exceljs` traiga `unzipper` >= 0.12.5. |
 | `'exceljs>uuid': ^11.1.1` | `exceljs` 4.4.0 | GHSA-w5hq-g745-h8pq (media) | El fallo está en `v3()`/`v5()`/`v6()` con buffer propio; `exceljs` solo usa `v4()`, así que no era explotable, pero la v11 mantiene `require('uuid').v4` y cierra la alerta. | `exceljs` traiga `uuid` >= 11.1.1. |
 | `'@nestjs/cli>minimatch': ^11.0.10` | `@nestjs/cli` 12 | GHSA-3924-r96c-gp9w (baja) | `@nestjs/cli` fija `minimatch` 11.0.9 exacta, así que no basta con actualizar el lockfile. Solo se usa al desarrollar y compilar. | `@nestjs/cli` traiga `minimatch` >= 11.0.10. |
