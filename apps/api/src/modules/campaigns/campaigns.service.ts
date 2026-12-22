@@ -9,6 +9,7 @@ import {
   type DistrictCampaignPatch,
   type PageQuery,
   type PageResult,
+  type CampaignOrigin,
 } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
 import { createValidationPipe } from '../../common/pipes/validation.pipe';
@@ -47,6 +48,19 @@ function patchFields(body: unknown): string[] {
   return fields;
 }
 
+/** Lo que otros módulos pueden saber de una campaña para mostrarla. */
+export interface CampaignSummary {
+  id: string;
+  origin: CampaignOrigin;
+  title: string;
+  startsAt: Date;
+  /** Solo Graduados no tiene cierre. */
+  endsAt: Date | null;
+  status: CampaignStatus;
+}
+
+type SummaryRow = Omit<CampaignSummary, 'origin'>;
+
 /** Reglas de gestión de campañas del colegio y del distrito. */
 @Injectable()
 export class CampaignsService {
@@ -73,6 +87,30 @@ export class CampaignsService {
   /** Lee una campaña; responde 404 si el UUID no pertenece al origen consultado. */
   async find(id: string, district = false): Promise<CampaignDetail> {
     return this.detail(found(await this.repository.find(id, district)));
+  }
+
+  /**
+   * Datos para mostrar campañas que otro módulo solo conoce por id (los tableros).
+   * @param ids campañas buscadas; las que no existan simplemente no vienen.
+   * @param includeInstitutional `true` para buscar también en el colegio de la sesión.
+   * @returns título, fechas, origen y estado actual (vencida cuenta como cerrada).
+   */
+  async findSummaries(ids: string[], includeInstitutional: boolean): Promise<CampaignSummary[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.repository.listByIds(ids, includeInstitutional);
+    const now = new Date();
+    const summarize = (origin: CampaignOrigin) => (row: SummaryRow) => ({
+      id: row.id,
+      origin,
+      title: row.title,
+      startsAt: row.startsAt,
+      endsAt: row.endsAt,
+      status: campaignStatus(row, now),
+    });
+    return [
+      ...rows.district.map(summarize('DISTRICT')),
+      ...rows.institutional.map(summarize('INSTITUTIONAL')),
+    ];
   }
 
   /** Crea en el colegio de la sesión y devuelve 409 si se alcanzó el tope. */

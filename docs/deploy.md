@@ -166,7 +166,8 @@ Las imágenes de las tarjetas de campaña (HU-76, ADR 0012) se guardan en Azure 
 ## Llevarlo a otro servidor (Alcaldía)
 
 Todo está en `deploy/alcaldia/` y no hay que cambiar código. Las decisiones están en el ADR 0010; el paso a paso
-completo del servidor (usuario, firewall, SSH, respaldos, parches) va en el runbook de HU-66.
+completo del servidor (usuario, firewall, SSH, respaldos, parches) va en el runbook de HU-66. Cómo se respalda y se
+restaura la base ya está en [`backup.md`](backup.md).
 
 Se necesita Docker con Compose v2 (probado con la 2.40) y salida a internet para construir las imágenes.
 

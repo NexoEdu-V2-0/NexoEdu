@@ -13,6 +13,8 @@ import { loadDemoSeedConfig } from '../../../src/config/env';
 import { findPasswordPolicyError } from '../../../src/core/auth/password-policy';
 import { PasswordHasher } from '../../../src/core/auth/password-hasher';
 import type { CorePrismaService } from '../../../src/core/prisma/core-prisma.service';
+import { bogotaToday } from '../../../src/modules/campaigns/eligibility.rules';
+import { createMetricsRunner } from '../../../src/modules/indicators/create-metrics-runner';
 import { PrismaClient } from '../../../src/generated/core/client';
 import { TenantMigrationRepository } from '../../../src/tenant-platform/migrations/tenant-migration.repository';
 import { summarizeMigrationError } from '../../../src/tenant-platform/migrations/tenant-migration.rules';
@@ -68,7 +70,15 @@ async function main(): Promise<void> {
     }
     await repository.createDistrictCampaign(db, data);
 
-    // TODO(T3.13): correr metrics:run cuando exista (Jorge).
+    // Deja los tableros con los números de hoy, igual que `metrics:run`.
+    const metrics = await createMetricsRunner(db as CorePrismaService, tenants).runForDate(
+      bogotaToday(new Date()),
+      'all',
+    );
+    if (!metrics.districtOk || metrics.schools.some((school) => !school.ok)) {
+      console.error('Faltaron métricas: corre `pnpm --filter api metrics:run`.');
+      process.exitCode = 1;
+    }
     console.log('Datos demo cargados:', summarize(data));
     if (passwordHash === null) {
       console.log('Sin DEMO_SEED_PASSWORD: las cuentas quedaron en PENDING_ACTIVATION.');

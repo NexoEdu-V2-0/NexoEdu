@@ -68,11 +68,15 @@ Ejemplo: el colegio A tiene 37 estudiantes en rojo que viven en el barrio 45.
 2. **Fecha de Bogotá.** `metric_date` y cualquier "días desde…" se calculan con la fecha de `America/Bogota`, igual que `getFreshnessLight` (`contratos.md §7`).
 3. **Población base.** Salvo que la ficha diga otra cosa, se cuentan los estudiantes con `status IN ('ACTIVE', 'ALUMNI')`. Los `INACTIVE` (trasladados o retirados) no cuentan, porque su dato ya no le toca a ese colegio.
 4. **Valores faltantes.** Si un campo opcional del corte está vacío (por ejemplo, el grupo de un estudiante), la fila va con `dimension_value = 'unknown'`. El tablero muestra "Sin dato" para ese valor.
-5. **Filas en cero.** La fila total (`dimension_key = 'all'`) se guarda siempre, aunque valga 0, para cada `category` de la ficha. Las filas por corte solo se guardan si `value > 0` (si no, habría 187 barrios en cero por colegio y día).
-6. **Recalcular es seguro.** El proceso hace `upsert` por la llave única; correrlo dos veces el mismo día deja el mismo resultado.
+5. **Filas en cero.** La fila total (`dimension_key = 'all'`) se guarda siempre, aunque valga 0, para cada `category` de la ficha. Las filas por corte solo se guardan si `value > 0` (si no, habría 187 barrios en cero por colegio y día). Excepción: en `campaign_participation` cada campaña medida guarda sus filas aunque valgan 0, para que la serie de la campaña no tenga huecos (decisión de Habith, 22 dic).
+6. **Recalcular es seguro.** Para un colegio y un día, el proceso borra primero sus filas y luego hace `upsert` de las nuevas y de la marca de agua, todo en una sola transacción (ADR 0014). Sin el borrado quedarían filas viejas de cortes que ya bajaron a 0. El distrito igual. Correrlo dos veces el mismo día deja el mismo resultado. No se rellenan días pasados: si un día falla, queda un hueco ([`contratos.md §3.5`](../plans/contratos.md)).
 7. **Sin datos personales.** Las tablas de métricas solo tienen conteos y ids de catálogo, nunca nombres, documentos ni correos (Ley 1581). En el distrito, los conteos de 1 a 4 se muestran como "menos de 5" ([regla de conteos pequeños](#regla-de-conteos-pequeños)).
 8. **Del colegio al distrito.** Primero se calcula `school_metrics_daily` para cada colegio `ACTIVE`; luego `district_metrics_daily` es la suma de las filas de colegio con las mismas llaves.
 9. **Comparar colegios.** El distrito no repite un corte "por colegio": para la tabla de colegios del superadmin, el endpoint lee `school_metrics_daily` de todos los colegios (solo SA puede) y, si hace falta agrupar por la localidad **del colegio**, la obtiene al unir `public.tenants` con `public.neighborhoods` y, desde allí, con `public.localities`. Así no se guarda el mismo número dos veces.
+
+## Si un colegio falla
+
+El distrito se suma con las filas que haya ese día. Si el cálculo de un colegio falla y no tenía filas de la fecha, el distrito de ese día **sale sin él y el tablero no lo avisa**: los totales bajan y `activeSchools` cuenta uno menos. Queda un aviso en el log de la API con los colegios que faltaron. Para completarlo se corre de nuevo el cálculo el mismo día; los días pasados no se rellenan (regla 6). Lo mismo pasa con una campaña distrital ya cerrada: si los colegios guardan su corte final en días distintos, el último punto del distrito solo suma a los del último día.
 
 ## Frecuencia y cómo se corre
 

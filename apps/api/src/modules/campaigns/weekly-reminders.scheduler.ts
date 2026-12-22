@@ -6,7 +6,11 @@ import { WeeklyRemindersService } from './weekly-reminders.service';
 
 const JOB_NAME = 'weekly-reminders';
 
-/** Programa el recordatorio semanal dentro de la API si `REMINDERS_CRON` tiene valor. */
+/**
+ * Programa el recordatorio semanal dentro de la API si `REMINDERS_CRON` tiene valor.
+ * El `SchedulerRegistry` sale de `ScheduleModule.forRoot()`, que ya registra
+ * IndicatorsModule y es global.
+ */
 @Injectable()
 export class WeeklyRemindersScheduler implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WeeklyRemindersScheduler.name);

@@ -14,3 +14,4 @@ export * from './consents';
 export * from './audit';
 export * from './notifications';
 export * from './campaigns';
+export * from './indicators';

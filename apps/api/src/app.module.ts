@@ -1,6 +1,5 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
-import { ScheduleModule } from '@nestjs/schedule';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AuthGuardsModule } from './common/guards/auth-guards.module';
 import { HealthController } from './health/health.controller';
@@ -21,12 +20,12 @@ import { ConsentsModule } from './modules/consents/consents.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { IndicatorsModule } from './modules/indicators/indicators.module';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 
 /** Módulo raíz: aquí se registran los módulos de la API. */
 @Module({
   imports: [
-    ScheduleModule.forRoot(),
     CorePrismaModule,
     TenantPrismaModule,
     AppThrottleModule,
@@ -47,6 +46,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     ImportsModule,
     NotificationsModule,
     CampaignsModule,
+    IndicatorsModule,
   ],
   controllers: [HealthController],
   // Filtro global registrado por inyección para que Nest le pase el AlertService.

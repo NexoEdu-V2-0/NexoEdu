@@ -64,6 +64,9 @@ export async function deleteDemoData(db: PrismaClient): Promise<void> {
       await tx.oneTimeToken.deleteMany({ where: byUser });
       await tx.studentProfile.deleteMany({ where: byUserOrTenant });
       await tx.tenantMembership.deleteMany({ where: byUserOrTenant });
+      // Las métricas apuntan al colegio con FK RESTRICT: van antes que él.
+      await tx.schoolMetricsWatermark.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await tx.schoolMetricDaily.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await tx.tenantMigrationRun.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await tx.user.deleteMany({ where: { id: { in: userIds } } });
       await tx.tenant.deleteMany({ where: { id: { in: tenantIds } } });

@@ -26,7 +26,8 @@ import { WeeklyRemindersService } from './weekly-reminders.service';
  * Gestión de campañas institucionales y distritales (HU-43) y quién puede
  * verlas (HU-42), con su seguimiento (HU-47) y Mis campañas del estudiante
  * (HU-44) y el recordatorio semanal (HU-51). EligibilityService se exporta para
- * seguimiento y notificaciones.
+ * seguimiento y notificaciones, y CampaignsService para que los tableros muestren
+ * el título de cada campaña.
  */
 @Module({
   imports: [CatalogsModule, StorageModule, StudentsModule, NotificationsModule],
@@ -55,6 +56,6 @@ import { WeeklyRemindersService } from './weekly-reminders.service';
     WeeklyRemindersScheduler,
     WeeklyRemindersService,
   ],
-  exports: [EligibilityService, CampaignNotifier],
+  exports: [CampaignsService, EligibilityService, CampaignNotifier],
 })
 export class CampaignsModule {}

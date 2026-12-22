@@ -50,6 +50,22 @@ export class CampaignsRepository {
       : this.tenants.forCurrentTenant().campaign.findUnique({ where: { id } });
   }
 
+  /**
+   * Fechas y título de varias campañas de una vez. Las del colegio solo se
+   * buscan si la petición tiene colegio (el superadmin no lo tiene).
+   */
+  async listByIds(ids: string[], includeInstitutional: boolean) {
+    const where = { id: { in: ids } };
+    const select = { id: true, title: true, startsAt: true, endsAt: true, status: true };
+    const [district, institutional] = await Promise.all([
+      this.core.districtCampaign.findMany({ where, select }),
+      includeInstitutional
+        ? this.tenants.forCurrentTenant().campaign.findMany({ where, select })
+        : [],
+    ]);
+    return { district, institutional };
+  }
+
   /** Busca el correo de inicio de sesión y el nombre del colegio de la inscripción. */
   findConfirmationRecipient(userId: string, tenantId: string) {
     return this.core.tenantMembership.findFirst({
