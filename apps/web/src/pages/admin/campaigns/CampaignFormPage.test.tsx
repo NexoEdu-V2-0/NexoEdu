@@ -1,0 +1,135 @@
+import type { CampaignDetail, CampaignOrigin } from '@nexoedu/shared';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildCampaign } from '@/features/campaigns/testing';
+import { ApiError } from '@/lib/api/client';
+import { DistrictCampaignFormPage } from '@/pages/superadmin/campaigns/DistrictCampaignFormPage';
+import { CampaignFormPage } from './CampaignFormPage';
+
+const useCampaign = vi.fn<(origin: CampaignOrigin, id: string) => unknown>();
+const create = vi.fn();
+const update = vi.fn();
+vi.mock('@/features/campaigns/api', () => ({
+  useCampaign: (origin: CampaignOrigin, id: string) => useCampaign(origin, id),
+  useCreateCampaign: () => ({ mutateAsync: create }),
+  useUpdateCampaign: () => ({ mutateAsync: update }),
+  useScopeTenants: () => ({ data: [], isPending: false, isError: false }),
+}));
+vi.mock('@/features/catalogs/api', () => ({
+  useCatalogs: () => ({
+    data: {
+      grades: [{ code: '11', name: '11°' }],
+      localities: [{ id: 1, code: 'RIO', name: 'Riomar' }],
+      neighborhoods: [],
+    },
+  }),
+}));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+function renderAt(path: string, page: ReactElement, campaign?: CampaignDetail) {
+  useCampaign.mockReturnValue({ data: campaign, error: null });
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/c/new" element={page} />
+        <Route path="/c/:id/edit" element={page} />
+        <Route path="*" element={<p>Otra página</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function fill(label: RegExp, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function fillRequired() {
+  fill(/^Título/, 'Actualiza tus datos');
+  fill(/^Descripción/, 'Confirma tus datos.');
+  fill(/^Fecha de inicio/, '2098-01-10');
+  fill(/^Fecha de cierre/, '2098-02-10');
+}
+
+describe('CampaignFormPage', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('no envía si faltan datos y lo dice en cada campo', async () => {
+    renderAt('/c/new', <CampaignFormPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar campaña' }));
+    expect(await screen.findByText('Escribe un título para la campaña.')).toBeDefined();
+    expect(screen.getByText('Elige la fecha de cierre.')).toBeDefined();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('publica con los criterios elegidos y va al detalle', async () => {
+    create.mockResolvedValue(buildCampaign({ id: 'nueva' }));
+    renderAt('/c/new', <CampaignFormPage />);
+    fillRequired();
+    fireEvent.click(screen.getByRole('button', { name: '11°' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar campaña' }));
+    expect(await screen.findByText('Otra página')).toBeDefined();
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      status: 'ACTIVE',
+      criteria: { grades: ['11'] },
+      fieldsToUpdate: ['email', 'phone', 'address'],
+    });
+  });
+
+  it('guarda el borrador y muestra junto al campo el error de la API', async () => {
+    create.mockRejectedValue(
+      new ApiError(400, {
+        statusCode: 400,
+        code: 'VALIDATION_FAILED',
+        message: 'Hay datos inválidos.',
+        correlationId: 'x',
+        details: [{ field: 'startsAt', message: 'El inicio no puede quedar en el pasado.' }],
+      }),
+    );
+    renderAt('/c/new', <CampaignFormPage />);
+    fillRequired();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar borrador' }));
+    expect(await screen.findByText('El inicio no puede quedar en el pasado.')).toBeDefined();
+    expect(create.mock.calls[0]?.[0]).toMatchObject({ status: 'DRAFT' });
+  });
+
+  it('si ya empezó bloquea inicio y criterios, y manda solo lo que cambió', async () => {
+    update.mockResolvedValue(undefined);
+    renderAt(
+      '/c/c1/edit',
+      <CampaignFormPage />,
+      buildCampaign({ startsAt: '2020-01-10T05:00:00.000Z', endsAt: '2098-02-01T04:59:59.000Z' }),
+    );
+    expect(screen.getByText('Esta campaña ya empezó.')).toBeDefined();
+    expect(screen.getByRole('button', { name: '11°' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByLabelText(/^Fecha de inicio/).hasAttribute('readonly')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Guardar borrador' })).toBeNull();
+    fill(/^Título/, 'Otro título');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith([{ title: 'Otro título' }]));
+  });
+
+  it('en Graduados solo deja editar los textos', () => {
+    renderAt(
+      '/c/g/edit',
+      <CampaignFormPage />,
+      buildCampaign({ isSystemCampaign: true, endsAt: null }),
+    );
+    expect(screen.getByLabelText(/^Título/)).toBeDefined();
+    expect(screen.queryByLabelText(/^Fecha de cierre/)).toBeNull();
+    expect(screen.queryByText('Datos que debe actualizar')).toBeNull();
+  });
+
+  it('la distrital exige localidades si el alcance es por localidad', async () => {
+    renderAt('/c/new', <DistrictCampaignFormPage />);
+    fillRequired();
+    fireEvent.click(screen.getByRole('radio', { name: /Por localidad del colegio/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar campaña' }));
+    expect(await screen.findByText('Selecciona al menos una localidad.')).toBeDefined();
+    expect(create).not.toHaveBeenCalled();
+  });
+});

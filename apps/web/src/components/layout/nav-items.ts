@@ -48,7 +48,7 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
 interface BreadcrumbRule {
   pattern: RegExp;
   /** Construye los tramos después de la raíz institucional. */
-  build: (entityLabel?: string) => BreadcrumbItem[];
+  build: (entityLabel: string | undefined, pathname: string) => BreadcrumbItem[];
 }
 
 /** Migas de la lista, el alta, la edición y el detalle de campañas. */
@@ -57,10 +57,18 @@ function campaignBreadcrumbs(base: string): BreadcrumbRule[] {
   return [
     { pattern: new RegExp(`^${base}/?$`), build: () => [{ label: 'Campañas' }] },
     { pattern: new RegExp(`^${base}/new/?$`), build: () => [list, { label: 'Nueva' }] },
-    { pattern: new RegExp(`^${base}/[^/]+/edit/?$`), build: () => [list, { label: 'Editar' }] },
+    {
+      // Se edita desde el detalle, así que el detalle va en medio y con enlace.
+      pattern: new RegExp(`^${base}/[^/]+/edit/?$`),
+      build: (entityLabel, pathname) => [
+        list,
+        { label: entityLabel ?? 'Detalle de campaña', to: pathname.replace(/\/edit\/?$/, '') },
+        { label: 'Editar' },
+      ],
+    },
     {
       pattern: new RegExp(`^${base}/[^/]+/?$`),
-      build: (entityLabel) => [list, { label: entityLabel ?? 'Seguimiento' }],
+      build: (entityLabel) => [list, { label: entityLabel ?? 'Detalle de campaña' }],
     },
   ];
 }
@@ -133,7 +141,7 @@ export function breadcrumbsFor(
 ): BreadcrumbItem[] {
   const rule = BREADCRUMB_RULES.find((entry) => entry.pattern.test(pathname));
   const tail = rule
-    ? rule.build(entityLabel)
+    ? rule.build(entityLabel, pathname)
     : [
         {
           label:

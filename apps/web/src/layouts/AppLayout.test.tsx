@@ -2,7 +2,7 @@ import { Role } from '@nexoedu/shared';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { navItemsByRole, sectionLabelFor } from '@/components/layout/nav-items';
+import { breadcrumbsFor, navItemsByRole, sectionLabelFor } from '@/components/layout/nav-items';
 import { AppLayout } from './AppLayout';
 
 // Simulamos una sesión de superadmin (datos ficticios) sin pasar por la API.
@@ -270,8 +270,17 @@ describe('sectionLabelFor', () => {
   it('nombra las páginas de campañas de los dos roles', () => {
     expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/campaigns')).toBe('Campañas');
     expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/campaigns/new')).toBe('Nueva');
-    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/campaigns/c1')).toBe('Seguimiento');
-    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/campaigns/c1/edit')).toBe('Editar');
+    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/campaigns/c1')).toBe(
+      'Detalle de campaña',
+    );
+    expect(
+      breadcrumbsFor(Role.INSTITUTION_ADMIN, '/admin/campaigns/c1/edit', 'Colegio', 'Censo 2026'),
+    ).toEqual([
+      { label: 'Colegio' },
+      { label: 'Campañas', to: '/admin/campaigns' },
+      { label: 'Censo 2026', to: '/admin/campaigns/c1' },
+      { label: 'Editar' },
+    ]);
   });
 
   it('sin sección usa "Gestión Escolar"', () => {
