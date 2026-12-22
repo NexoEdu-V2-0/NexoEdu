@@ -4,6 +4,7 @@ import type { CreateStudentRequest, StudentStatus } from '@nexoedu/shared';
 import { Prisma } from '../../generated/tenant/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { GRADUATION_GRADE } from './graduate.rules';
+import type { OccupationData } from './occupation.rules';
 import { PublicIdentityWriter } from './public-identity.writer';
 import type { UpdatedAtRange } from './students-list.rules';
 import type { AcademicData } from './student-update.rules';
@@ -205,6 +206,27 @@ export class StudentsRepository {
   updateAcademic(
     id: string,
     data: AcademicData,
+    recordHistory: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ): Promise<StudentDetailRow> {
+    return this.tenants.forCurrentTenant().$transaction(async (tx) => {
+      await tx.student.update({ where: { id }, data, select: { id: true } });
+      await recordHistory(tx);
+      // Leemos al final porque el historial mueve data_updated_at.
+      return tx.student.findUniqueOrThrow({ where: { id }, select: DETAIL_SELECT });
+    });
+  }
+
+  /**
+   * Guarda la ocupación y, en la misma transacción, lo que haga `recordHistory`.
+   * Si cualquiera de los dos falla, no se guarda nada.
+   * @param id Estudiante del colegio actual (quien llama ya comprobó que existe).
+   * @param data Ocupación como debe quedar.
+   * @param recordHistory Escribe el historial con la misma transacción.
+   * @returns El detalle ya actualizado.
+   */
+  updateOccupation(
+    id: string,
+    data: OccupationData,
     recordHistory: (tx: Prisma.TransactionClient) => Promise<unknown>,
   ): Promise<StudentDetailRow> {
     return this.tenants.forCurrentTenant().$transaction(async (tx) => {
