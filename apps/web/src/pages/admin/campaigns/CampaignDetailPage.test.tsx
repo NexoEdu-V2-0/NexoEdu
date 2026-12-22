@@ -1,0 +1,137 @@
+import type { CampaignDetail, CampaignFollowUp, CampaignOrigin } from '@nexoedu/shared';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { FollowUpFilters } from '@/features/campaigns/follow-up.rules';
+import { buildCampaign } from '@/features/campaigns/testing';
+import { ApiError } from '@/lib/api/client';
+import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
+import { CampaignDetailPage } from './CampaignDetailPage';
+
+const useCampaign = vi.fn<(origin: CampaignOrigin, id: string) => unknown>();
+const useCampaignFollowUp =
+  vi.fn<(origin: CampaignOrigin, id: string, filters: FollowUpFilters) => unknown>();
+const downloadFollowUpCsv = vi.fn();
+vi.mock('@/features/campaigns/api', () => ({
+  useCampaign: (origin: CampaignOrigin, id: string) => useCampaign(origin, id),
+  useCampaignFollowUp: (origin: CampaignOrigin, id: string, filters: FollowUpFilters) =>
+    useCampaignFollowUp(origin, id, filters),
+  useUpdateCampaign: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  downloadFollowUpCsv: (...args: unknown[]) => downloadFollowUpCsv(...args),
+}));
+vi.mock('@/features/catalogs/api', () => ({
+  useCatalogs: () => ({ data: { grades: [{ code: '11', name: '11°' }], localities: [] } }),
+}));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const followUp: CampaignFollowUp = {
+  eligible: 4,
+  enrolled: 1,
+  updated: 2,
+  missing: 2,
+  percentUpdated: 50,
+  students: {
+    items: [
+      {
+        studentId: 's1',
+        firstNames: 'Daniela',
+        lastNames: 'Ariza',
+        gradeCode: '11',
+        groupName: 'A',
+        schoolName: 'Colegio El Prado',
+        enrollmentStatus: null,
+        enrolledAt: null,
+        enrollmentUpdatedAt: null,
+      },
+    ],
+    total: 4,
+    page: 1,
+    pageSize: 20,
+  },
+};
+
+function renderPage(campaign: CampaignDetail, page = <CampaignDetailPage />) {
+  useCampaign.mockReturnValue({ data: campaign, isPending: false, isError: false, error: null });
+  useCampaignFollowUp.mockReturnValue({ data: followUp, isError: false, error: null });
+  render(
+    <MemoryRouter initialEntries={['/c/c1']}>
+      <Routes>
+        <Route path="/c/:id" element={page} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe('CampaignDetailPage', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('muestra las cifras y el avance', () => {
+    renderPage(buildCampaign());
+    expect(screen.getByText('2 de 4 actualizaron sus datos')).toBeDefined();
+    expect(
+      screen.getByRole('img', { name: 'Avance de la campaña: 50 % actualizaron' }),
+    ).toBeDefined();
+    expect(screen.getAllByText('Faltante').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Colegio El Prado')).toBeNull();
+  });
+
+  it('filtra por estado y exporta con el mismo filtro', async () => {
+    downloadFollowUpCsv.mockResolvedValue(undefined);
+    renderPage(buildCampaign());
+    const filters = within(screen.getByRole('group', { name: 'Filtrar por estado' }));
+    fireEvent.click(filters.getByRole('button', { name: 'Faltan' }));
+    expect(useCampaignFollowUp).toHaveBeenLastCalledWith('INSTITUTIONAL', 'c1', {
+      state: 'missing',
+      page: 1,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
+    await waitFor(() =>
+      expect(downloadFollowUpCsv).toHaveBeenCalledWith('INSTITUTIONAL', 'c1', 'missing'),
+    );
+  });
+
+  it('una cerrada explica qué pasa al reabrirla; un borrador no se puede extender', () => {
+    renderPage(buildCampaign({ status: 'CLOSED' }));
+    expect(screen.getByText(/tope de 20 campañas abiertas/)).toBeDefined();
+    cleanup();
+    renderPage(buildCampaign({ status: 'DRAFT' }));
+    expect(screen.queryByRole('button', { name: 'Reabrir o extender' })).toBeNull();
+  });
+
+  it('la distrital muestra el colegio de cada estudiante', () => {
+    renderPage(
+      {
+        ...buildCampaign({ origin: 'DISTRICT' }),
+        scope: 'ALL',
+        scopeLocalityIds: [],
+        scopeTenantIds: [],
+      } as CampaignDetail,
+      <DistrictCampaignDetailPage />,
+    );
+    expect(screen.getAllByText('Colegio El Prado').length).toBeGreaterThan(0);
+    expect(screen.getByText('Todos los colegios')).toBeDefined();
+  });
+
+  it('si la campaña no existe lo dice, sin ofrecer reintento', () => {
+    useCampaign.mockReturnValue({
+      isPending: false,
+      isError: true,
+      error: new ApiError(404, {
+        statusCode: 404,
+        code: 'NOT_FOUND',
+        message: 'No encontramos esa campaña.',
+        correlationId: 'x',
+      }),
+    });
+    render(
+      <MemoryRouter>
+        <CampaignDetailPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('No encontramos esta campaña')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+});
