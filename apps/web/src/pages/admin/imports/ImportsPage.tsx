@@ -25,7 +25,12 @@ import {
   parseImportListParams,
   pluralize,
 } from '@/features/imports/imports.rules';
-import { totalPages, updateListSearch } from '@/features/tenants/tenants.rules';
+import {
+  totalPages,
+  updateListPage,
+  updateListPageSize,
+  updateListSearch,
+} from '@/features/tenants/tenants.rules';
 import { toastApiError } from '@/lib/api/errors';
 
 // Esperamos a que la persona deje de escribir antes de buscar, para no
@@ -119,11 +124,11 @@ export function ImportsPage() {
   }
 
   function changePage(page: number) {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      next.set('page', String(page));
-      return next;
-    });
+    setSearchParams((current) => updateListPage(current, page));
+  }
+
+  function changePageSize(pageSize: number) {
+    setSearchParams((current) => updateListPageSize(current, pageSize));
   }
 
   function clearFilters() {
@@ -287,6 +292,7 @@ export function ImportsPage() {
                   pageSize={imports.data.pageSize}
                   total={imports.data.total}
                   onPageChange={changePage}
+                  onPageSizeChange={changePageSize}
                 />
               </>
             )}

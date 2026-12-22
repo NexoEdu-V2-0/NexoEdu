@@ -66,6 +66,7 @@ function renderPage(campaign: CampaignDetail, page = <CampaignDetailPage />) {
 describe('CampaignDetailPage', () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -87,6 +88,7 @@ describe('CampaignDetailPage', () => {
     expect(useCampaignFollowUp).toHaveBeenLastCalledWith('INSTITUTIONAL', 'c1', {
       state: 'missing',
       page: 1,
+      pageSize: 20,
     });
     fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
     await waitFor(() =>
@@ -95,7 +97,6 @@ describe('CampaignDetailPage', () => {
   });
 
   it('la nota de Graduados se oculta y no vuelve a salir', () => {
-    localStorage.clear();
     const graduates = buildCampaign({ isSystemCampaign: true, endsAt: null });
     renderPage(graduates);
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar aviso' }));
@@ -108,6 +109,8 @@ describe('CampaignDetailPage', () => {
   it('una cerrada explica qué pasa al reabrirla; un borrador no se puede extender', () => {
     renderPage(buildCampaign({ status: 'CLOSED' }));
     expect(screen.getByText(/tope de 20 campañas abiertas/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar aviso' }));
+    expect(screen.queryByText(/tope de 20 campañas abiertas/)).toBeNull();
     cleanup();
     renderPage(buildCampaign({ status: 'DRAFT' }));
     expect(screen.queryByRole('button', { name: 'Reabrir o extender' })).toBeNull();

@@ -1,6 +1,6 @@
 import { Role } from '@nexoedu/shared';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { breadcrumbsFor, navItemsByRole, sectionLabelFor } from '@/components/layout/nav-items';
 import { AppLayout } from './AppLayout';
@@ -26,7 +26,16 @@ function renderAt(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route path="/superadmin/schools" element={<p>Inicio superadmin</p>} />
+          <Route
+            path="/superadmin/schools"
+            element={
+              <>
+                <p>Inicio superadmin</p>
+                <Link to="/superadmin/schools?page=2">Página 2</Link>
+                <Link to="/admin/students">Otra pantalla</Link>
+              </>
+            }
+          />
           <Route path="/admin/students" element={<p>Inicio admin</p>} />
         </Route>
         <Route path="/login" element={<p>Pantalla de login</p>} />
@@ -49,6 +58,16 @@ describe('AppLayout', () => {
       '/superadmin/schools',
     );
     expect(within(menu).queryByRole('link', { name: 'Estudiantes' })).toBeNull();
+  });
+
+  it('empieza desde arriba al cambiar de pantalla, no al cambiar un filtro', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    renderAt('/superadmin/schools');
+    fireEvent.click(screen.getByRole('link', { name: 'Página 2' }));
+    expect(scrollTo).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('link', { name: 'Otra pantalla' }));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
   });
 
   it('abre en el celular un menú con textos aunque el escritorio esté colapsado', async () => {

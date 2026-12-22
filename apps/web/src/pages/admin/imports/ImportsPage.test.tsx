@@ -29,7 +29,7 @@ function batch(overrides: Partial<ImportBatchSummary> = {}): ImportBatchSummary 
 }
 
 function page(items: ImportBatchSummary[], total = items.length): unknown {
-  const data: PageResult<ImportBatchSummary> = { items, total, page: 1, pageSize: 10 };
+  const data: PageResult<ImportBatchSummary> = { items, total, page: 1, pageSize: 20 };
   return { isPending: false, isError: false, error: null, data, refetch: vi.fn() };
 }
 
@@ -67,7 +67,8 @@ describe('ImportsPage', () => {
     expect(screen.getByRole('link', { name: 'Ver errores' }).getAttribute('href')).toBe(
       '/admin/imports/b1',
     );
-    expect(screen.getAllByText('Mostrando 1–10 de 118 · Página 1 de 12').length).toBeGreaterThan(0);
+    expect(screen.getByText('118 resultados')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Página 6' })).toBeDefined();
     expect(
       screen.getAllByRole('link', { name: 'Ver detalle de estudiantes_grado11.xlsx' }).length,
     ).toBeGreaterThan(0);
@@ -77,7 +78,7 @@ describe('ImportsPage', () => {
     useImports.mockReturnValue(page([batch()]));
     renderPage();
 
-    expect(useImports).toHaveBeenCalledWith({ page: 1, pageSize: 10 });
+    expect(useImports).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
   });
 
   it('con filtros sin resultados deja limpiarlos', () => {
@@ -88,6 +89,6 @@ describe('ImportsPage', () => {
     expect(screen.getByText('No encontramos cargas con esos filtros')).toBeTruthy();
     useImports.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
-    expect(useImports).toHaveBeenCalledWith({ page: 1, pageSize: 10 });
+    expect(useImports).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
   });
 });

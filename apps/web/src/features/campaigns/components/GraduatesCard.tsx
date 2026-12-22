@@ -8,7 +8,7 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCampaignFollowUp } from '../api';
 import { campaignsPath, formatCount } from '../campaigns.rules';
-import { percentLabel } from '../follow-up.rules';
+import { INITIAL_FOLLOW_UP, percentLabel } from '../follow-up.rules';
 import { CampaignStatusBadge, SystemCampaignBadge } from './CampaignBadges';
 import { ReminderDialog } from './ReminderDialog';
 
@@ -16,7 +16,7 @@ import { ReminderDialog } from './ReminderDialog';
 export function GraduatesCard({ campaign }: { campaign: CampaignDetail }) {
   const [reminderOpen, setReminderOpen] = useState(false);
   // Es la misma consulta con la que abre el detalle, así que allá llega de la caché.
-  const followUp = useCampaignFollowUp(campaign.origin, campaign.id, { state: '', page: 1 });
+  const followUp = useCampaignFollowUp(campaign.origin, campaign.id, INITIAL_FOLLOW_UP);
   const { data } = followUp;
 
   return (

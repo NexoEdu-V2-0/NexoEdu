@@ -6,6 +6,7 @@ import {
   type StudentDetail,
   type UpdateStudentAcademicRequest,
 } from '@nexoedu/shared';
+import { parsePageSize } from '@/components/ui/data-table.rules';
 import { formatBogotaDate } from '@/lib/dates';
 
 const bogotaDate = new Intl.DateTimeFormat('en-CA', {
@@ -71,7 +72,7 @@ export function parseStudentListParams(search: URLSearchParams): ListStudentsQue
   const page = Number(search.get('page'));
   const params: ListStudentsQuery = {
     page: Number.isInteger(page) && page > 0 ? page : 1,
-    pageSize: STUDENTS_PAGE_SIZE,
+    pageSize: parsePageSize(search),
   };
 
   const text = search.get('search')?.trim();

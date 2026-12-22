@@ -80,6 +80,10 @@ Resumen corto, para José y su IA, de las decisiones de backend que afectan al f
 - **Front:** se manda `page` (desde 1) y `pageSize` (máximo 100, por defecto 20) y llega `PageResult<T> = { items, page, pageSize, total }`. La búsqueda espera 300 ms antes de pedir. Llave de TanStack Query con los filtros (`['students', params]`) y `placeholderData: keepPreviousData` para que la tabla no parpadee (ya se usa en `features/tenants/api.ts`).
 - **Por qué:** un colegio puede tener miles de estudiantes; traerlos todos al navegador es lento y expone datos de menores que nadie está mirando. `sort` solo se manda donde el endpoint lo acepta (la lista de estudiantes **no**, punto 5.2).
 
+**4.2.1 Paginador común.**
+- **Front:** las listas usan `DataTablePagination` (`components/ui/data-table.tsx`): total, cantidad por página (20, 50 o 100) y salto directo a una página. `page` y `pageSize` viven en la URL; se leen con `parsePageSize` y se cambian con `updateListPage` y `updateListPageSize` (`features/tenants/tenants.rules.ts`). Cambiar la cantidad vuelve a la página 1.
+- **Por qué:** la lista se puede compartir y el botón atrás funciona. 100 es el máximo que acepta la API. Las listas de campañas filtran en el navegador porque la API no filtra por estado; hay pocas (tope de 20 abiertas por colegio).
+
 **4.3 Catálogos.**
 - **Front:** `useCatalogs()` (`GET /catalogs`, una vez por hora). Selector localidad → barrio filtrando `neighborhoods` por `localityId`. El front muestra el `name` y manda el `code` o el `id`.
 - **Por qué:** son datos fijos (tipos de documento, géneros, grados, 5 localidades, 187 barrios); pedirlos en cada pantalla gasta red. La API los valida igual al guardar.
