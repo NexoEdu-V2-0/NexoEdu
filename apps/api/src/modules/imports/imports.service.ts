@@ -407,6 +407,7 @@ export class ImportsService {
         tx,
         batchId,
         createdUserIds.length + updates.updatedCount + updates.unchangedCount,
+        updates.unchangedCount,
         new Date(),
       );
       return { createdUserIds, ...updates };

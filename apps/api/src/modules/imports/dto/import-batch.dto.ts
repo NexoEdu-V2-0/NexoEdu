@@ -60,6 +60,14 @@ export class ImportBatchSummaryDto implements ImportBatchSummary {
   @ApiProperty()
   importedCount!: number;
 
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'Filas de estudiantes que ya existían y no cambiaron nada (null si el lote no se confirmó).',
+  })
+  unchangedCount?: number | null;
+
   @ApiProperty({ type: Number, nullable: true })
   invitationsPending!: number | null;
 
