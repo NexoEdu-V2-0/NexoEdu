@@ -3,11 +3,7 @@ import type { CreateTenantRequest } from '@nexoedu/shared';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsInt, IsString, Length, Matches, MaxLength, Min } from 'class-validator';
 import { normalizeEmail } from '../../../common/utils/normalize-email';
-
-/** Quita espacios de los extremos y junta los repetidos ("IED   Prueba " → "IED Prueba"). */
-function cleanText({ value }: { value: unknown }): unknown {
-  return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value;
-}
+import { cleanText } from './clean-text';
 
 /** Cuerpo de `POST /tenants`: alta de un colegio por el superadmin. */
 export class CreateTenantDto implements CreateTenantRequest {
