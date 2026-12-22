@@ -31,7 +31,10 @@ function summarize({ schools }: DemoData) {
     egresados: students.filter((student) => student.status === 'ALUMNI').length,
     // Las institucionales de cada colegio más la distrital.
     campañas: schools.reduce((total, school) => total + school.campaigns.length, 1),
-    inscripciones: schools.reduce((total, school) => total + school.enrollments.length, 0),
+    inscripciones: schools.reduce(
+      (total, school) => total + school.enrollments.length + school.graduatesEnrollments.length,
+      0,
+    ),
     consentimientos: schools.reduce((total, school) => total + school.consents.length, 0),
   };
 }

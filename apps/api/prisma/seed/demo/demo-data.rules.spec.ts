@@ -57,8 +57,42 @@ describe('generateDemoData', () => {
       expect(alumni.length / school.students.length).toBeLessThanOrEqual(0.25);
       expect(school.students.some((s) => s.readyToGraduate)).toBe(true);
       for (const student of alumni) {
-        expect(student.occupationPlace === null).toBe(student.occupationStatus === 'NEITHER');
+        const hasPlace = !['NEITHER', null].includes(student.occupationStatus);
+        expect(student.occupationPlace !== null).toBe(hasPlace);
       }
+    }
+  });
+
+  it('tiene egresados sin responder y graduados en el año en que corre', () => {
+    for (const school of data.schools) {
+      const alumni = school.students.filter((s) => s.status === 'ALUMNI');
+      expect(alumni.some((s) => s.occupationStatus === null)).toBe(true);
+      const recent = alumni.filter((s) => s.graduatedAt?.getUTCFullYear() === 2026);
+      expect(recent.length).toBeGreaterThan(0);
+      expect(recent.every((s) => s.readyToGraduate && s.gradeCode === '11')).toBe(true);
+    }
+  });
+
+  it('tiene algunos inactivos, sin inscripciones', () => {
+    for (const school of data.schools) {
+      const inactive = school.students.filter((s) => s.status === 'INACTIVE');
+      expect(inactive.length).toBeGreaterThan(0);
+      const ids = new Set(inactive.map((s) => s.studentId));
+      const all = [...school.enrollments, ...school.graduatesEnrollments];
+      expect(all.some((e) => ids.has(e.studentId))).toBe(false);
+    }
+  });
+
+  it('en Graduados hay quien cumplió, quien solo se inscribió y quien falta', () => {
+    for (const school of data.schools) {
+      const cohort = school.students.filter((s) => s.readyToGraduate);
+      const ids = new Set(cohort.map((s) => s.studentId));
+      const enrollments = school.graduatesEnrollments;
+      expect(enrollments.every((e) => ids.has(e.studentId))).toBe(true);
+      expect(enrollments.some((e) => e.status === 'UPDATED')).toBe(true);
+      expect(enrollments.some((e) => e.status === 'ENROLLED')).toBe(true);
+      expect(enrollments.length).toBeLessThan(cohort.length);
+      expect(enrollments.every((e) => e.enrolledAt >= school.graduatesStartsAt)).toBe(true);
     }
   });
 

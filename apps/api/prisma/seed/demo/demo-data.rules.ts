@@ -104,6 +104,9 @@ export interface DemoEnrollment {
   updatedAt: Date;
 }
 
+/** Inscripción en Graduados. El id de esa campaña lo pone la migración del colegio. */
+export type DemoGraduatesEnrollment = Omit<DemoEnrollment, 'campaignId' | 'campaignOrigin'>;
+
 export interface DemoSchool {
   id: string;
   name: string;
@@ -116,6 +119,8 @@ export interface DemoSchool {
   consents: DemoConsent[];
   campaigns: DemoCampaign[];
   enrollments: DemoEnrollment[];
+  graduatesStartsAt: Date;
+  graduatesEnrollments: DemoGraduatesEnrollment[];
 }
 
 export interface DemoData {
@@ -170,6 +175,9 @@ function buildOccupation(graduationYear: number) {
 /**
  * Crea el estudiante número `index` de un colegio. Uno de cada cinco es egresado;
  * los activos se reparten por turnos entre los grados.
+ *
+ * Unos pocos quedan fijos por número para que los tableros tengan todos los casos:
+ * egresados recién graduados (sin responder ocupación) y estudiantes inactivos.
  */
 function buildStudent(
   catalogs: DemoCatalogs,
@@ -180,6 +188,8 @@ function buildStudent(
   const todayDate = bogotaDate.format(today);
   const year = Number(todayDate.slice(0, 4));
   const isAlumni = index % 5 === 0;
+  const isRecentGraduate = index % 20 === 5;
+  const isInactive = index % 40 === 7;
   const activeIndex = index - Math.floor(index / 5) - 1;
   const gradeIndex = isAlumni
     ? catalogs.gradeCodes.length - 1
@@ -187,7 +197,9 @@ function buildStudent(
   const gradeCode = catalogs.gradeCodes[gradeIndex];
   const isLastGrade = gradeIndex === catalogs.gradeCodes.length - 1;
 
-  const yearsSinceGraduation = faker.number.int({ min: 1, max: 6 });
+  // Se sortea siempre, aunque se descarte, para no correr la secuencia de faker.
+  const pastYears = faker.number.int({ min: 1, max: 6 });
+  const yearsSinceGraduation = isRecentGraduate ? 0 : pastYears;
   const extraYear = faker.number.int({ min: 0, max: 1 });
   const age = isAlumni ? 17 + yearsSinceGraduation : gradeIndex + 6 + extraYear;
   const month = faker.number.int({ min: 1, max: 12 });
@@ -228,15 +240,22 @@ function buildStudent(
     neighborhoodId: neighborhood.id,
     gradeCode,
     groupName: faker.helpers.arrayElement(['A', 'B']),
-    status: isAlumni ? 'ALUMNI' : 'ACTIVE',
-    readyToGraduate: !isAlumni && isLastGrade && isReady,
-    // Fin de año escolar (30 de noviembre).
-    graduatedAt: isAlumni ? new Date(Date.UTC(year - yearsSinceGraduation, 10, 30, 17)) : null,
-    ...(isAlumni
+    status: isAlumni ? 'ALUMNI' : isInactive ? 'INACTIVE' : 'ACTIVE',
+    // Graduar no apaga la marca: así la promoción del año sigue contando.
+    readyToGraduate: isRecentGraduate || (!isAlumni && !isInactive && isLastGrade && isReady),
+    graduatedAt: null,
+    ...(isAlumni && !isRecentGraduate
       ? occupation
       : { occupationStatus: null, occupationPlace: null, occupationSince: null }),
     dataUpdatedAt: freshness === 'NEVER' ? null : daysAgo(today, updatedDaysAgo),
   };
+  if (isAlumni) {
+    // Los recién graduados quedan con fecha de hoy, para que caigan en el año actual
+    // sea cual sea el día en que se corra el seed. Los demás, el 30 de noviembre.
+    student.graduatedAt = isRecentGraduate
+      ? today
+      : new Date(Date.UTC(year - yearsSinceGraduation, 10, 30, 17));
+  }
   return { student, freshness, isMinor };
 }
 
@@ -261,6 +280,35 @@ function buildConsent(today: Date, student: DemoStudent, isMinor: boolean) {
     acceptedAt: daysAgo(today, acceptedDaysAgo),
   };
   return consent;
+}
+
+/**
+ * Inscripciones en la campaña Graduados de un colegio. Solo entra la promoción del año:
+ * los "por graduarse" activos y los que se graduaron hoy (antes de graduarse lo eran).
+ * Quien tiene los datos en verde ya cumplió; del resto, uno sí y otro no quedó inscrito.
+ */
+function buildGraduatesEnrollments(today: Date, students: DemoStudent[]) {
+  const enrollments: DemoGraduatesEnrollment[] = [];
+  let pending = 0;
+  for (const student of students) {
+    if (!student.readyToGraduate) continue;
+    const { studentId, dataUpdatedAt } = student;
+    const age = dataUpdatedAt ? (today.getTime() - dataUpdatedAt.getTime()) / MS_PER_DAY : null;
+    const updatedAt = age !== null && age <= FRESHNESS_RANGES.GREEN.max ? dataUpdatedAt : null;
+    if (!updatedAt) {
+      pending += 1;
+      if (pending % 2 === 0) continue;
+    }
+    const enrolledAt = updatedAt ?? daysAgo(today, faker.number.int({ min: 1, max: 60 }));
+    enrollments.push({
+      id: faker.string.uuid(),
+      studentId,
+      status: updatedAt ? 'UPDATED' : 'ENROLLED',
+      enrolledAt,
+      updatedAt: enrolledAt,
+    });
+  }
+  return enrollments;
 }
 
 /** Las dos campañas institucionales de un colegio: una abierta y una cerrada. */
@@ -338,6 +386,8 @@ function buildSchool(
     consents: [],
     campaigns: [],
     enrollments: [],
+    graduatesStartsAt: daysAgo(today, 70),
+    graduatesEnrollments: [],
   };
   const { open, closed } = buildCampaigns(today);
   school.campaigns = [open, closed];
@@ -378,7 +428,15 @@ function buildSchool(
         0.3,
       ),
     ];
-    school.enrollments.push(...enrollments.filter((item) => item !== null));
+    // Se arman siempre (para gastar lo mismo de faker) y luego se descarta lo que no
+    // podría pasar: un inactivo no se inscribe, y quien se graduó hoy no era egresado
+    // cuando corrió la campaña de egresados.
+    if (student.status === 'INACTIVE') continue;
+    school.enrollments.push(
+      ...enrollments
+        .filter((item) => item !== null)
+        .filter((item) => !(item.campaignId === closed.id && student.graduatedAt === today)),
+    );
   }
   return school;
 }
@@ -397,8 +455,13 @@ export function generateDemoData(catalogs: DemoCatalogs, today: Date): DemoData 
     throw new Error('Faltan catálogos: corre primero pnpm --filter api db:seed');
   }
   faker.seed(2027);
+  const schools = [buildSchool(catalogs, today, 1, first), buildSchool(catalogs, today, 2, second)];
+  // Van al final para que las personas y sus ids no cambien por estas inscripciones.
+  for (const school of schools) {
+    school.graduatesEnrollments = buildGraduatesEnrollments(today, school.students);
+  }
   return {
-    schools: [buildSchool(catalogs, today, 1, first), buildSchool(catalogs, today, 2, second)],
+    schools,
     districtCampaign: {
       id: DEMO_DISTRICT_CAMPAIGN_ID,
       title: 'Censo distrital de datos (demo)',
