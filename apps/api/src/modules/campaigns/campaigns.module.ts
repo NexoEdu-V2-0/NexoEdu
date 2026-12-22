@@ -18,11 +18,15 @@ import { FollowUpService } from './follow-up.service';
 import { MyCampaignsController } from './my-campaigns.controller';
 import { MyCampaignsRepository } from './my-campaigns.repository';
 import { MyCampaignsService } from './my-campaigns.service';
+import { WeeklyRemindersRepository } from './weekly-reminders.repository';
+import { WeeklyRemindersScheduler } from './weekly-reminders.scheduler';
+import { WeeklyRemindersService } from './weekly-reminders.service';
 
 /**
  * Gestión de campañas institucionales y distritales (HU-43) y quién puede
  * verlas (HU-42), con su seguimiento (HU-47) y Mis campañas del estudiante
- * (HU-44). EligibilityService se exporta para seguimiento y notificaciones.
+ * (HU-44) y el recordatorio semanal (HU-51). EligibilityService se exporta para
+ * seguimiento y notificaciones.
  */
 @Module({
   imports: [CatalogsModule, StorageModule, StudentsModule, NotificationsModule],
@@ -47,6 +51,9 @@ import { MyCampaignsService } from './my-campaigns.service';
     FollowUpService,
     MyCampaignsRepository,
     MyCampaignsService,
+    WeeklyRemindersRepository,
+    WeeklyRemindersScheduler,
+    WeeklyRemindersService,
   ],
   exports: [EligibilityService, CampaignNotifier],
 })

@@ -388,6 +388,16 @@ export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig
   };
 }
 
+/**
+ * Lee REMINDERS_CRON (HU-51). Sin valor no se programa nada: en pruebas los
+ * recordatorios se corren a mano porque Render Free se duerme.
+ */
+export function loadRemindersConfig(env: NodeJS.ProcessEnv = process.env): {
+  cron: string | undefined;
+} {
+  return { cron: env.REMINDERS_CRON?.trim() || undefined };
+}
+
 /** Configuración de las alertas de seguridad (HU-74). */
 export interface AlertsConfig {
   /** Correo del equipo que recibe las alertas. Sin él, las alertas quedan apagadas. */

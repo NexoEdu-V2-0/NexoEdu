@@ -1,5 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AuthGuardsModule } from './common/guards/auth-guards.module';
 import { HealthController } from './health/health.controller';
@@ -25,6 +26,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
 /** Módulo raíz: aquí se registran los módulos de la API. */
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     CorePrismaModule,
     TenantPrismaModule,
     AppThrottleModule,

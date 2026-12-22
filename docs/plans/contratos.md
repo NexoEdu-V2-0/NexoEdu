@@ -517,7 +517,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `StudentHistoryService` | `recordChanges(tx, { studentId, before, after, fields, source, changedByUserId })` usando la función pura `diffStudent(before, after, fields): FieldChange[]` (`fields` = los campos que se comparan; `changedByUserId` es `null` si lo hace el sistema). Se llama dentro de la transacción de quien modifica al estudiante y `students.data_updated_at` se actualiza solo si hubo cambios reales | S2 · HU-32 | students, campaigns, imports |
 | `getFreshnessLight(lastUpdate: Date \| null, today: Date): 'GREEN' \| 'YELLOW' \| 'RED'` | función pura en `@nexoedu/shared` (≤90 verde, 91–180 amarillo, >180 o nunca rojo) | S2 · HU-33 | students, indicators, web |
 | `QueueService` / colas BullMQ | colas `mail`, `imports`, `metrics`, `reminders`. Si Redis no está, la API arranca, avisa en el log y el correo se envía directo. | S2 · HU-04 · S3 · HU-39 | mail, imports, indicators |
-| `NotificationsService` | `notify(userId, { type, title, body, link?, tenantId? }): Promise<void>` · `notifyMany(userIds, { type, title, body, link?, tenantId? }): Promise<number>` (devuelve cuántas creó). `tenantId?: string \| null`: `null` (o sin él) para notificaciones del superadmin o sin colegio; quien llama lo toma del `RequestContext`. `notifyMany` quita ids repetidos, no hace nada si la lista queda vacía e inserta en bloque con `createMany` en lotes de 1.000 dentro de una transacción, sin cola (decidido por Habith el 15 dic: con ~2.000 elegibles son 2 consultas; la firma no cambia si algún día pasa a cola). Vive en `src/modules/notifications/` | S3 · HU-50 | campaigns, imports |
+| `NotificationsService` | `notify(userId, { type, title, body, link?, tenantId? }): Promise<void>` · `notifyMany(userIds, { type, title, body, link?, tenantId? }): Promise<number>` (devuelve cuántas creó). `listRemindedSince(userIds, since): Promise<Set<string>>` (S4 · HU-51: quiénes ya recibieron un `CAMPAIGN_REMINDER` desde esa fecha). `tenantId?: string \| null`: `null` (o sin él) para notificaciones del superadmin o sin colegio; quien llama lo toma del `RequestContext`. `notifyMany` quita ids repetidos, no hace nada si la lista queda vacía e inserta en bloque con `createMany` en lotes de 1.000 dentro de una transacción, sin cola (decidido por Habith el 15 dic: con ~2.000 elegibles son 2 consultas; la firma no cambia si algún día pasa a cola). Vive en `src/modules/notifications/` | S3 · HU-50 | campaigns, imports |
 | `EligibilityService` | `listEligibleCampaigns(studentId)` (una sola consulta, colegio de la petición; devuelve institucionales y distritales abiertas con `enrollmentStatus`, Graduados primero) · `countEligible(criteria, schemaName?)` · `listEligibleStudentIds(criteria, schemaName?)` (sin `schemaName` usan el colegio de la petición; las distritales lo pasan para recorrer cada colegio del alcance) · función pura `isEligible(student, criteria, today)` en `eligibility.rules.ts` | S3 · HU-42 | campaigns, indicators |
 | `tenantSql(schemaName)` | Helper en `src/tenant-platform/` que valida `^tenant_[0-9a-f]{12}$` y devuelve el identificador citado (`Prisma.raw`) para usar dentro de `$queryRaw` etiquetado. Única forma permitida de poner un schema en SQL crudo. | S1 · HU-19 | elegibilidad, métricas, seguimiento |
 | `CampaignNotifier` | `onEnrollmentCompleted(enrollment)`: al pasar a `UPDATED`, encola `CAMPAIGN_CONFIRMATION` con el título y `emailMessage` de la campaña. Usa el correo de inicio de sesión. Un fallo de correo no revierte la inscripción | S3 · HU-45 | inscripción (HU-44) |
@@ -606,7 +606,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `ALERT_SERVER_ERROR_THRESHOLD` | api | S3 · HU-74 | `10` | Errores 5xx en la ventana (mínimo 1). |
 | `ALERT_MAIL_FAILED_THRESHOLD` | api | S3 · HU-74 | `3` | Correos que agotaron reintentos en la ventana (mínimo 1). |
 | `METRICS_CRON` | api | S3 · HU-53 | `0 5 * * *` (hora del servidor en UTC) | |
-| `REMINDERS_CRON` | api | S4 · HU-51 | `0 13 * * 1` | |
+| `REMINDERS_CRON` | api | S4 · HU-51 | `0 13 * * 1` | Opcional, en UTC (lunes 8:00 a. m. de Bogotá). Sin valor no se programa; en pruebas se corre `reminders:run` a mano |
 | `LOG_LEVEL` | api | S4 · HU-67 | `info` | |
 | `MFA_ISSUER` | api | S4 · HU-17 | `NexoEdu` | |
 | `MFA_ENCRYPTION_KEY` | api | S4 · HU-17 | 32 bytes en base64 | Cifra los secretos TOTP en la BD |
@@ -643,6 +643,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `pnpm --filter api db:seed` | api | S0 · HU-07 |
 | `pnpm --filter api db:seed:demo` | api | S3 · HU-09 |
 | `pnpm --filter api metrics:run` | api | S3 · HU-53 |
+| `pnpm --filter api reminders:run` (compila y corre `src/scripts/run-reminders.ts`; en la imagen: `node dist/scripts/run-reminders.js`) | api | S4 · HU-51 |
 
 ---
 

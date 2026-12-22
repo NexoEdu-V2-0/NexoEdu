@@ -81,6 +81,10 @@ services:
         sync: false
       - key: MAIL_DAILY_LIMIT
         value: '300'
+      # Recordatorio semanal (HU-51). Vacío a propósito: Render Free se duerme, así
+      # que en pruebas se corre a mano con `pnpm --filter api reminders:run`.
+      - key: REMINDERS_CRON
+        value: ''
       # Alertas de seguridad (HU-74): sin ALERT_EMAIL_TO quedan apagadas.
       - key: ALERT_EMAIL_TO
         sync: false
