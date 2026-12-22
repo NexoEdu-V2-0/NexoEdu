@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRetryProvisioning, useTenant } from '@/features/tenants/api';
 import { SchoolAdminsSection } from '@/features/tenants/components/SchoolAdminsSection';
 import { TenantStatusBadge } from '@/features/tenants/TenantStatusBadge';
+import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 import { formatBogotaDate } from '@/lib/dates';
@@ -26,6 +27,8 @@ export function SchoolDetailPage() {
   const { id = '' } = useParams();
   const tenant = useTenant(id);
   const retry = useRetryProvisioning();
+
+  useBreadcrumbEntity(tenant.data?.name);
 
   // Un 404 tiene su propia pantalla; los demás errores van como toast.
   const notFound = tenant.error instanceof ApiError && tenant.error.status === 404;
@@ -80,7 +83,7 @@ export function SchoolDetailPage() {
         }
       />
 
-      <div className="flex w-full max-w-[1040px] flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         {school.status === TenantStatus.PROVISIONING ? (
           <Callout tone="info">
             Estamos preparando el espacio del colegio. Esta página se actualiza sola.

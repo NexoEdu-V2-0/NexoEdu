@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PageHeader } from './PageHeader';
@@ -8,17 +8,17 @@ describe('PageHeader', () => {
     cleanup();
   });
 
-  it('usa la franja roja bajo la cabecera azul del celular y la azul en escritorio', () => {
+  it('muestra el título y el enlace de volver sin dibujar la franja', () => {
     const { container } = render(
       <MemoryRouter>
-        <PageHeader title="Carga masiva" />
+        <PageHeader title="Carga masiva" back={{ to: '/admin/imports', label: 'Volver' }} />
       </MemoryRouter>,
     );
 
-    const red = container.querySelector('[data-variant="red"]');
-    const blue = container.querySelector('[data-variant="blue"]');
-    expect(red?.className).toContain('lg:hidden');
-    expect(blue?.className).toContain('hidden');
-    expect(blue?.className).toContain('lg:flex');
+    expect(screen.getByRole('heading', { name: 'Carga masiva' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Volver' }).getAttribute('href')).toBe(
+      '/admin/imports',
+    );
+    expect(container.querySelector('[data-variant]')).toBeNull();
   });
 });

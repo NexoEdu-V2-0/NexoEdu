@@ -172,8 +172,8 @@ describe('AppLayout · cabecera', () => {
     renderAt('/superadmin/schools');
 
     const header = screen.getByRole('banner');
-    expect(within(header).getByText('Alcaldía de Barranquilla')).toBeDefined();
-    expect(within(header).getByText('Colegios')).toBeDefined();
+    expect(within(header).getAllByText('Alcaldía de Barranquilla').length).toBeGreaterThan(0);
+    expect(within(header).getAllByText('Colegios').length).toBeGreaterThan(0);
   });
 });
 
@@ -252,9 +252,12 @@ describe('navItemsByRole', () => {
 });
 
 describe('sectionLabelFor', () => {
-  it('usa la entrada del menú también en sus subrutas', () => {
-    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/schools/new')).toBe('Colegios');
+  it('nombra la ruta actual, incluidas las subrutas', () => {
+    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/schools/new')).toBe('Nuevo colegio');
     expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports')).toBe('Carga masiva');
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/students/123')).toBe(
+      'Detalle de estudiante',
+    );
   });
 
   it('nombra aparte las páginas de la carga y el perfil, como el diseño', () => {

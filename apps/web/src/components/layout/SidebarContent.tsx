@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { AccountCard, AccountIsland } from '@/components/layout/AccountMenu';
 import { navItemsByRole } from '@/components/layout/nav-items';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { SessionUser } from '@nexoedu/shared';
 
@@ -82,22 +81,26 @@ export function SidebarContent({
       <div
         className={cn(
           'relative',
-          isMobile ? 'px-3 pt-3' : 'border-b border-white/10 p-5',
+          isMobile ? 'px-3 pt-3' : 'border-b border-white/10 p-5 lg:min-h-42',
           collapsed && 'px-4',
         )}
       >
         {collapsed ? (
-          <Button
-            variant="ghost"
+          <button
+            type="button"
             onClick={onExpand}
             data-sidebar-toggle
-            className="flex h-auto w-full flex-col items-center gap-4 rounded-xl px-0 py-1 hover:bg-white/5"
+            className="group/expand relative flex h-auto w-full cursor-pointer flex-col items-center gap-4 overflow-hidden rounded-xl px-0 py-1 outline-none hover:bg-baq-blue-500"
             title="Expandir menú"
             aria-label="Expandir menú"
           >
-            <img src={nexoIsotipo} alt="Isotipo NexoEdu" className="h-11 w-11 shrink-0" />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 transition-colors group-hover/expand:bg-white/10"
+            />
+            <img src={nexoIsotipo} alt="Isotipo NexoEdu" className="relative h-11 w-11 shrink-0" />
             <OrganizationMark src={organizationIsotipo} alt={`Isotipo ${organizationName}`} />
-          </Button>
+          </button>
         ) : (
           <div className="min-w-0 text-left">
             <div className={cn(isMobile && 'flex h-11 items-center pr-12')}>
