@@ -41,6 +41,9 @@ const detailRow = {
   readyToGraduate: false,
   graduatedAt: null,
   dataUpdatedAt: null,
+  occupationStatus: null,
+  occupationPlace: null,
+  occupationSince: null,
 };
 
 function setup() {
@@ -255,6 +258,9 @@ describe('StudentsService.create', () => {
         readyToGraduate: true,
         graduatedAt: null,
         dataUpdatedAt: now,
+        occupationStatus: null,
+        occupationPlace: null,
+        occupationSince: null,
       },
       userId: 'user-1',
     });

@@ -63,6 +63,9 @@ function detail(overrides: Partial<StudentDetail> = {}): StudentDetail {
     graduatedAt: null,
     dataUpdatedAt: null,
     freshness: 'RED',
+    occupationStatus: null,
+    occupationPlace: null,
+    occupationSince: null,
     ...overrides,
   };
 }
