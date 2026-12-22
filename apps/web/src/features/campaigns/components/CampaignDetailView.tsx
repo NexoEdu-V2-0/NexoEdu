@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Callout } from '@/components/ui/callout';
 import { DismissibleCallout } from '@/components/ui/dismissible-callout';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -126,13 +125,13 @@ function CampaignDetailContent({
       />
 
       {closed ? (
-        <Callout tone="info">
+        <DismissibleCallout id="closed-campaign" tone="info">
           Está <strong>cerrada</strong>. Al reabrirla vuelve a estar activa
           {campaign.origin === 'INSTITUTIONAL'
             ? ` y cuenta otra vez para el tope de ${MAX_OPEN_CAMPAIGNS_PER_SCHOOL} campañas abiertas`
             : ''}
           .
-        </Callout>
+        </DismissibleCallout>
       ) : null}
 
       {campaign.isSystemCampaign ? (

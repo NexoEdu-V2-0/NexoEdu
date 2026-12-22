@@ -1,6 +1,6 @@
 import type { CatalogsResponse, StudentStatus } from '@nexoedu/shared';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { Callout } from '@/components/ui/callout';
+import { DismissibleCallout } from '@/components/ui/dismissible-callout';
 import { CheckboxField } from '@/components/ui/checkbox';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -46,11 +46,11 @@ export function CriteriaSection({
   return (
     <SectionCard title={title} description="Criterios de elegibilidad.">
       {locked ? (
-        <Callout tone="info" title="Esta campaña ya empezó.">
+        <DismissibleCallout id="started-campaign" tone="info" title="Esta campaña ya empezó.">
           Los criterios y el alcance no se pueden cambiar para que nadie que ya se inscribió deje de
           ser elegible. Sí puedes editar el título, la descripción, el mensaje del correo y el
           cierre.
-        </Callout>
+        </DismissibleCallout>
       ) : null}
       <ToggleChips
         label="Grados"

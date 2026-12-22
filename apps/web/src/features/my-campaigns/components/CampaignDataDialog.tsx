@@ -11,7 +11,7 @@ import { useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Callout } from '@/components/ui/callout';
+import { DismissibleCallout } from '@/components/ui/dismissible-callout';
 import {
   Dialog,
   DialogClose,
@@ -166,7 +166,10 @@ function CampaignDataFields({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit(save)} noValidate>
-      <Callout tone="info">
+      <DismissibleCallout
+        id={asksOnlyOccupation(fields) ? 'occupation-data' : 'campaign-data'}
+        tone="info"
+      >
         {asksOnlyOccupation(fields) ? (
           'Esta campaña pide tus datos de ocupación. Si no estudias ni trabajas, elige «Ninguna» y no hay más que llenar.'
         ) : (
@@ -176,7 +179,7 @@ function CampaignDataFields({
             aquí.
           </>
         )}
-      </Callout>
+      </DismissibleCallout>
 
       {asks('email') ? (
         <FormField
