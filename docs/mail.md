@@ -31,7 +31,7 @@ StudentsService, ProvisioningService…
 | `STUDENT_INVITATION` | `schoolName`, `activationUrl` |
 | `PASSWORD_RESET` | `resetUrl` |
 | `CAMPAIGN_CONFIRMATION` | `campaignTitle`, `schoolName`, `emailMessage` (texto plano) |
-| `CAMPAIGN_REMINDER` | `campaignTitle`, `schoolName`, `campaignUrl`, `endsAt` |
+| `CAMPAIGN_REMINDER` | `campaignTitle`, `schoolName`, `campaignUrl`, `endsAt` (sin `campaignTitle`: aviso de datos desactualizados, HU-51) |
 | `SECURITY_ALERT` | `eventType`, `detail` |
 
 La confirmación de campaña se envía al correo de inicio de sesión del estudiante cuando su inscripción pasa a `UPDATED`. La inscripción ya está guardada cuando se intenta enviar o encolar el correo.

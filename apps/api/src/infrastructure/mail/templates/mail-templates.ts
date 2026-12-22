@@ -79,10 +79,21 @@ export function campaignConfirmation(data: TemplateData): RenderedMail {
 /**
  * Recordatorio de una campaña que todavía no ha respondido el estudiante.
  * Datos: `campaignTitle`, `schoolName`, `campaignUrl`, `endsAt` (texto ya formateado).
+ * Sin `campaignTitle` es el aviso semanal a quien solo tiene los datos viejos (HU-51).
  */
 export function campaignReminder(data: TemplateData): RenderedMail {
   const title = value(data, 'campaignTitle');
   const endsAt = value(data, 'endsAt');
+  if (!title) {
+    return buildMail({
+      subject: 'Actualiza tus datos en NexoEdu',
+      heading: 'Revisa tus datos',
+      paragraphs: [
+        `Hace tiempo que no actualizas tu información en ${value(data, 'schoolName')}. Entra y confirma que siga al día.`,
+      ],
+      action: { label: 'Revisar mis datos', url: value(data, 'campaignUrl') },
+    });
+  }
   return buildMail({
     subject: `Recordatorio: ${title}`,
     heading: 'Aún puedes actualizar tus datos',

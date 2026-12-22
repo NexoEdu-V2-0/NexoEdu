@@ -58,10 +58,18 @@ describe('renderMail', () => {
       ['SECURITY_ALERT', 'detail'],
     ];
     for (const [template, key] of cases) {
-      const { html } = renderMail(template, { [key]: script });
+      // Con título, para que el recordatorio pinte los datos de la campaña.
+      const { html } = renderMail(template, { campaignTitle: 'Datos', [key]: script });
       expect(html, `${template}.${key}`).not.toContain('<script');
       expect(html, `${template}.${key}`).toContain('&lt;script&gt;');
     }
+  });
+
+  it('avisa de datos viejos cuando el recordatorio no trae campaña', () => {
+    const { subject, text } = renderMail('CAMPAIGN_REMINDER', { schoolName: 'I.E.D. Ejemplo' });
+    expect(subject).toBe('Actualiza tus datos en NexoEdu');
+    expect(text).toContain('I.E.D. Ejemplo');
+    expect(text).not.toContain('campaña');
   });
 
   it('conserva el mensaje en texto plano y deja el asunto en una línea', () => {
