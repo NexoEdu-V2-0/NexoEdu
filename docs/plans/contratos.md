@@ -148,7 +148,7 @@ packages/shared/src/
 ├── pagination.ts       # PageQuery, PageResult<T>              [S0]
 ├── catalogs.ts         # CatalogItem, Locality, Neighborhood   [S0]
 ├── auth.ts             # LoginRequest, LoginResponse, SessionUser [S1]
-├── tenants.ts          # TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest, UpdateTenantRequest [S1] · CreateTenantAdminRequest, UpdateTenantAdminStatusRequest [S2 · HU-24]
+├── tenants.ts          # TenantStatus, TenantSummary, TenantDetail, CreateTenantRequest, UpdateTenantRequest [S1] · CreateTenantAdminRequest, UpdateTenantAdminStatusRequest [S2 · HU-24] · CONTEXTUAL_ACCESS_*, OpenContextualAccessRequest, ContextualAccessSession [S4 · HU-21]
 ├── students.ts         # StudentStatus, Student*                [S2]
 ├── freshness.ts        # FreshnessLight, getFreshnessLight()    [S2 · HU-33]
 ├── consents.ts         # ConsentRequest, ConsentStatus, CurrentConsentPolicy, UpdateConsentPolicyRequest, CONSENT_POLICY_MAX_LENGTH [S2]
@@ -228,7 +228,7 @@ Desde S2 · HU-24, `admins` lista a todos los admins del colegio, **incluidos lo
 - **Traslado de colegio:** en una transacción se cierra la membresía actual (`status=DISABLED`, `ended_at=now()`, `end_reason='TRANSFER'`) y se abre otra `ACTIVE` en el nuevo colegio. Para estudiantes también se actualiza `student_profiles` (`tenant_id`, `student_id`) y el registro del colegio anterior queda `INACTIVE` (sus datos se conservan). El flujo completo de traslado no está en el backlog (DEBT #4); el modelo ya lo soporta.
 - Las consultas de login y del `TenantGuard` buscan siempre la membresía con `status = 'ACTIVE'`.
 
-**[S3]** `district_campaigns` (con `image_key` null, HU-76, y `last_reminder_at` timestamptz null, HU-46), `notifications` (HU-50: `id`, `user_id`, `tenant_id` null, `type` `NotificationType`, `title`, `body`, `link` null, `read_at` null, `created_at`; índice `(user_id, read_at)`; `link` solo guarda rutas internas que empiezan por `/`), `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
+**[S3]** `district_campaigns` (con `image_key` null, HU-76, y `last_reminder_at` timestamptz null, HU-46), `notifications` (HU-50: `id`, `user_id`, `tenant_id` null, `type` `NotificationType`, `title`, `body`, `link` null, `read_at` null, `created_at`; índice `(user_id, read_at)`; `link` solo guarda rutas internas que empiezan por `/`), `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual, HU-21: `id`, `super_admin_id`, `tenant_id`, `reason`, `expires_at`, `closed_at` null, `created_at`; índice único parcial por `super_admin_id` `WHERE closed_at IS NULL`, así hay una sola sesión abierta por superadmin; sin FK a schemas tenant).
 
 ### 3.3 Schema `tenant_<hex>` (uno por colegio, misma estructura)
 
@@ -480,11 +480,14 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S3 · HU-53 | `POST /indicators/recalculate` | SA | → 202 |
 | S4 · HU-57 | `GET /indicators/school.csv` · `GET /indicators/district.csv` | IA / SA | CSV con celdas escapadas |
 | S4 · HU-17 | `POST /auth/mfa/setup` · `POST /auth/mfa/verify` · `POST /auth/login/mfa` | SA | TOTP |
-| S4 · HU-21 | `POST /tenants/:id/contextual-access` · `DELETE /contextual-access` | SA | `{reason}` → `{expiresAt}` |
+| S4 · HU-21 | `POST /tenants/:id/contextual-access` | SA | `OpenContextualAccessRequest { reason }` (10 a 300 caracteres tras `trim`) → 201 `ContextualAccessSession { tenantId, expiresAt }`. Dura 30 min. Si el superadmin tenía otra sesión abierta (de cualquier colegio) se cierra y queda solo la nueva. 404 `NOT_FOUND` si el colegio no existe; 409 `CONFLICT` si el colegio no está `ACTIVE`; 400 `VALIDATION_FAILED` si el motivo no cumple. Audita `CONTEXTUAL_ACCESS_OPENED` (con el id del colegio, sin el motivo en `metadata`: el motivo queda en `tenant_access_sessions`). `@SensitiveThrottle()` |
+| S4 · HU-21 | `DELETE /contextual-access` | SA | Sin cuerpo → 204. Cierra la sesión abierta del superadmin (`closed_at`); si no tiene ninguna, igual responde 204 (idempotente) |
 
 Las campañas se cierran con `PATCH` y `status: 'CLOSED'`. **No hay `DELETE`** para ningún origen. Las altas aceptan `DRAFT` o `ACTIVE`, incluido el inicio programado. Cada `CampaignDetail` incluye `origin`, `isSystemCampaign` e `imageUrl` (nula mientras no haya una portada disponible). Solo Graduados lleva `endsAt: null`. En ambas listas, `search` busca por título y `sort` acepta `createdAt`, `startsAt` y `title` (anteponer `-` para descendente). El orden por defecto es `-createdAt`.
 
 **Recordatorios (HU-46).** El servidor usa el correo de inicio de sesión y solo avisa a cuentas `ACTIVE`. `notified` cuenta los avisos in-app creados y `emailsQueued` los correos encolados. El envío directo sin Redis no suma a `emailsQueued`. `skippedPendingActivation` cuenta a quienes quedaron fuera porque su cuenta está pendiente de activación. Si falla la creación de avisos in-app, responde 500 `INTERNAL_ERROR` y se puede reintentar. La reserva de 24 h se toma antes de insertar los avisos y se restaura si falla su transacción. Después se procesa un correo por destinatario. Redis reintenta cada correo en la cola; el envío directo registra el fallo y continúa.
+
+**Acceso contextual (HU-21).** Mientras la sesión está vigente, el front manda `X-Tenant-Id: <tenantId>` en cada petición. El `TenantGuard` la acepta solo si el usuario es `SUPER_ADMIN`, tiene una sesión vigente (no cerrada y sin vencer) para ese colegio y el método es GET; entonces pone `accessMode = CONTEXTUAL_ACCESS`, y la auditoría registra al superadmin como actor con ese modo. Sin sesión o con la sesión vencida → 403 `FORBIDDEN`; un método distinto de GET en modo contextual → 403 `FORBIDDEN`. Para los demás roles la cabecera se ignora y el colegio sigue saliendo de la membresía. Al vencer, el front quita el banner y deja de mandar la cabecera. Pendiente de decisión de Habith: cómo pasa el superadmin el `RolesGuard` en rutas `@Roles(INSTITUTION_ADMIN)` (se cierra en el PR del back).
 
 **Restablecimiento por correo (HU-15).** La solicitud válida devuelve `{ "message": "Si el correo corresponde a una cuenta activa, recibirás un enlace para restablecer tu contraseña." }`. Para una cuenta activa se emite un token `PASSWORD_RESET` de un solo uso y una hora de vigencia. Un enlace nuevo reemplaza el anterior.
 
