@@ -295,6 +295,37 @@ describe('Aislamiento entre colegios', () => {
     expect(await db.dataChangeHistory.count({ where: { studentId: studentsB[0] } })).toBe(0);
   });
 
+  it('graduar desde A a un estudiante de B lo salta como NOT_FOUND (HU-34)', async () => {
+    const db = ctx.tenants.forSchema(schoolB.schemaName);
+    const id = studentsB[0]!;
+    // Lo dejamos listo para graduarse: así lo único que lo salva es el colegio.
+    const original = await db.student.findUniqueOrThrow({ where: { id } });
+    await db.student.update({ where: { id }, data: { gradeCode: '11', readyToGraduate: true } });
+    try {
+      const response = await ctx
+        .api()
+        .post('/students/graduate')
+        .set('Authorization', adminA)
+        .send({ studentIds: [id] })
+        .expect(200);
+      expect(response.body).toEqual({
+        graduated: 0,
+        skipped: [{ studentId: id, reason: 'NOT_FOUND' }],
+      });
+      expect(await db.student.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        status: 'ACTIVE',
+        graduatedAt: null,
+      });
+      expect(await db.dataChangeHistory.count({ where: { studentId: id } })).toBe(0);
+    } finally {
+      // Otras pruebas de la suite esperan a B como estaba.
+      await db.student.update({
+        where: { id },
+        data: { gradeCode: original.gradeCode, readyToGraduate: original.readyToGraduate },
+      });
+    }
+  });
+
   it('mandar el colegio B por cabecera no cambia de colegio', async () => {
     const list = await ctx
       .api()
