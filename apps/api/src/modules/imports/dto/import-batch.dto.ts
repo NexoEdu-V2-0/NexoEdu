@@ -7,6 +7,7 @@ import {
   type ImportInvitationsForecast,
   type ImportRowError,
   type PageResult,
+  type RetryImportInvitationsResponse,
 } from '@nexoedu/shared';
 
 /** Cuerpo `multipart/form-data` de `POST /imports`. */
@@ -68,7 +69,11 @@ export class ImportBatchSummaryDto implements ImportBatchSummary {
   })
   unchangedCount?: number | null;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Invitaciones que todavía no salen (null si el lote no creó estudiantes).',
+  })
   invitationsPending!: number | null;
 
   @ApiProperty({ format: 'uuid' })
@@ -96,12 +101,32 @@ export class ImportBatchSummaryDto implements ImportBatchSummary {
     type: Number,
     nullable: true,
     description:
-      'Invitaciones entregadas al servicio de correo al confirmar (null si no creó estudiantes).',
+      'Invitaciones que el proveedor de correo aceptó (null si el lote no creó estudiantes).',
   })
   invitationsSent?: number | null;
 
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'Invitaciones del lote, sin contar las que ya no hacían falta.',
+  })
+  invitationsTotal?: number | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'Invitaciones que agotaron los reintentos.',
+  })
+  invitationsFailed?: number | null;
+
   @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
   invitationsSentAt?: string | null;
+}
+
+/** Respuesta del reintento de invitaciones publicada en Swagger. */
+export class RetryImportInvitationsDto implements RetryImportInvitationsResponse {
+  @ApiProperty({ description: 'Cuántas invitaciones se volvieron a encolar.' })
+  requeued!: number;
 }
 
 /** Pronóstico de invitaciones publicado en Swagger. */

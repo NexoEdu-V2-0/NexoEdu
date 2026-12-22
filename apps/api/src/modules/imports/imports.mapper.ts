@@ -6,6 +6,7 @@ import {
   type ImportRowErrorCode,
   type ImportStatus,
 } from '@nexoedu/shared';
+import type { InvitationCounts } from './import-invitations.rules';
 
 /** Fila de `import_batches` tal como la entrega el repositorio. */
 export interface ImportBatchRow {
@@ -37,8 +38,13 @@ export interface ImportErrorRow {
  * Convierte un lote de la base al resumen del contrato (fechas ISO, sin datos internos).
  * @param row lote de la base.
  * @param uploadedByEmail correo de quien lo subió; no llega si la cuenta ya no existe.
+ * @param counts conteos de `import_invitations`; los lotes anteriores a HU-39 no tienen.
  */
-export function toBatchSummary(row: ImportBatchRow, uploadedByEmail?: string): ImportBatchSummary {
+export function toBatchSummary(
+  row: ImportBatchRow,
+  uploadedByEmail?: string,
+  counts?: InvitationCounts,
+): ImportBatchSummary {
   return {
     id: row.id,
     fileName: row.fileName,
@@ -49,8 +55,9 @@ export function toBatchSummary(row: ImportBatchRow, uploadedByEmail?: string): I
     updateCount: row.updateCount,
     importedCount: row.importedCount,
     unchangedCount: row.unchangedCount,
-    // Lo llena HU-38 al confirmar la carga; antes de eso no hay invitaciones.
-    invitationsPending: null,
+    invitationsPending: counts?.invitationsPending ?? null,
+    invitationsTotal: counts?.invitationsTotal ?? null,
+    invitationsFailed: counts?.invitationsFailed ?? null,
     uploadedByUserId: row.uploadedByUserId,
     uploadedByEmail,
     createdAt: row.createdAt.toISOString(),
@@ -58,8 +65,11 @@ export function toBatchSummary(row: ImportBatchRow, uploadedByEmail?: string): I
     // guarda ya revisado (VALID o INVALID). Por eso la revisión termina al crearlo.
     validatedAt: row.createdAt.toISOString(),
     finishedAt: row.finishedAt?.toISOString() ?? null,
-    invitationsSent: row.invitationsSent,
-    invitationsSentAt: row.invitationsSentAt?.toISOString() ?? null,
+    // Las columnas del lote solo tienen dato en las cargas anteriores a HU-39.
+    invitationsSent: counts ? counts.invitationsSent : row.invitationsSent,
+    invitationsSentAt: counts
+      ? counts.invitationsSentAt
+      : (row.invitationsSentAt?.toISOString() ?? null),
   };
 }
 
@@ -78,15 +88,20 @@ export function toRowErrors(rows: ImportErrorRow[]): ImportRowError[] {
  * Arma el detalle de un lote: su resumen más los errores por fila.
  * @param row lote de la base.
  * @param errors errores por fila (vacío si el lote es VALID).
- * @param extras correo de quien lo subió y pronóstico de invitaciones (solo con el lote VALID).
+ * @param extras correo de quien lo subió, pronóstico de invitaciones (solo con el lote VALID)
+ *   y conteos de invitaciones.
  */
 export function toBatchDetail(
   row: ImportBatchRow,
   errors: ImportErrorRow[],
-  extras: { uploadedByEmail?: string; invitationsForecast?: ImportInvitationsForecast | null } = {},
+  extras: {
+    uploadedByEmail?: string;
+    invitationsForecast?: ImportInvitationsForecast | null;
+    counts?: InvitationCounts;
+  } = {},
 ): ImportBatchDetail {
   return {
-    ...toBatchSummary(row, extras.uploadedByEmail),
+    ...toBatchSummary(row, extras.uploadedByEmail, extras.counts),
     errors: toRowErrors(errors),
     invitationsForecast: extras.invitationsForecast ?? null,
   };

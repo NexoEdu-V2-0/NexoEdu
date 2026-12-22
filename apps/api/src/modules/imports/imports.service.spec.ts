@@ -2,13 +2,15 @@ import { ErrorCode, IMPORT_COLUMNS } from '@nexoedu/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { runWithRequestContext } from '../../common/context/request-context';
 import type { AuditService } from '../../core/audit/audit.service';
-import type { ActivationService } from '../../core/auth/activation.service';
 import type { MailService } from '../../infrastructure/mail/mail.service';
 import type { PublicIdentityWriter } from '../students/public-identity.writer';
 import type { StudentHistoryService } from '../students/student-history.service';
 import type { CatalogService } from '../../core/catalogs/catalog.service';
 import type { StudentIdentityService } from '../students/student-identity.service';
+import type { ImportInvitationsRepository } from './import-invitations.repository';
+import type { ImportInvitationsService } from './import-invitations.service';
 import { ImportsService } from './imports.service';
+import type { NotificationsService } from '../notifications/notifications.service';
 import type { ImportBatchRow } from './imports.mapper';
 import type { ImportsRepository } from './imports.repository';
 
@@ -69,7 +71,6 @@ function setup() {
     updateStudent: vi.fn().mockResolvedValue(undefined),
     completeBatch: vi.fn().mockResolvedValue(undefined),
     markFailed: vi.fn().mockResolvedValue(undefined),
-    recordInvitations: vi.fn().mockResolvedValue(undefined),
   };
   const identityWriter = {
     createManyStudentIdentities: vi
@@ -79,10 +80,15 @@ function setup() {
       ),
   };
   const history = { recordChanges: vi.fn().mockResolvedValue([]) };
-  const activation = { resendStudentInvitation: vi.fn().mockResolvedValue(undefined) };
+  const invitations = {
+    countByBatch: vi.fn().mockResolvedValue(new Map()),
+    send: vi.fn().mockResolvedValue(undefined),
+    retry: vi.fn().mockResolvedValue(2),
+  };
+  const invitationRows = { createPending: vi.fn().mockResolvedValue(undefined) };
+  const notifications = { notify: vi.fn().mockResolvedValue(undefined) };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const mail = {
-    getPendingCount: vi.fn().mockResolvedValue(0),
     getRemainingToday: vi.fn().mockResolvedValue(null),
   };
   const service = new ImportsService(
@@ -91,7 +97,9 @@ function setup() {
     repository as unknown as ImportsRepository,
     identityWriter as unknown as PublicIdentityWriter,
     history as unknown as StudentHistoryService,
-    activation as unknown as ActivationService,
+    invitations as unknown as ImportInvitationsService,
+    invitationRows as unknown as ImportInvitationsRepository,
+    notifications as unknown as NotificationsService,
     audit as unknown as AuditService,
     mail as unknown as MailService,
   );
@@ -102,7 +110,9 @@ function setup() {
     repository,
     identityWriter,
     history,
-    activation,
+    invitations,
+    invitationRows,
+    notifications,
     audit,
     mail,
   };
@@ -490,9 +500,10 @@ describe('ImportsService.confirm', () => {
     expect(repository.transaction).not.toHaveBeenCalled();
   });
 
-  it('crea, actualiza, invita y audita; devuelve el resumen con invitationsPending', async () => {
-    const { service, repository, identityWriter, history, activation, audit, mail, identities } =
-      setup();
+  it('crea, actualiza, invita, avisa y audita; devuelve los conteos de invitaciones', async () => {
+    const context = setup();
+    const { service, repository, identityWriter, history, audit, identities } = context;
+    const { invitations, invitationRows, notifications } = context;
     repository.findRows.mockResolvedValue([
       confirmRow(2, 'CREATE', 'A1'),
       confirmRow(3, 'CREATE', 'A2'),
@@ -516,7 +527,9 @@ describe('ImportsService.confirm', () => {
     repository.findById.mockResolvedValue(
       savedBatch('VALID', { status: 'IMPORTED', unchangedCount: 1 }),
     );
-    mail.getPendingCount.mockResolvedValue(7);
+    invitations.countByBatch.mockResolvedValue(
+      new Map([[BATCH_ID, { invitationsPending: 2, invitationsTotal: 2 }]]),
+    );
 
     const summary = await inRequest(() => service.confirm(BATCH_ID));
 
@@ -539,8 +552,21 @@ describe('ImportsService.confirm', () => {
     );
     // 4 filas aplicadas, y de las 2 UPDATE una no cambió nada.
     expect(repository.completeBatch).toHaveBeenCalledWith(TX, BATCH_ID, 4, 1, expect.any(Date));
-    expect(activation.resendStudentInvitation.mock.calls).toEqual([['account-0'], ['account-1']]);
-    expect(repository.recordInvitations).toHaveBeenCalledWith(BATCH_ID, 2, expect.any(Date));
+    expect(invitationRows.createPending).toHaveBeenCalledWith(TX, BATCH_ID, [
+      'account-0',
+      'account-1',
+    ]);
+    expect(invitations.send).toHaveBeenCalledWith(BATCH_ID, [
+      expect.objectContaining({ userId: 'account-0', attempts: 1 }),
+      expect.objectContaining({ userId: 'account-1', attempts: 1 }),
+    ]);
+    expect(notifications.notify).toHaveBeenCalledWith(USER_ID, {
+      type: 'IMPORT_FINISHED',
+      title: 'Terminó la carga «estudiantes.csv»',
+      body: 'Estudiantes creados: 2. Actualizados: 1. Sin cambios: 1.',
+      link: `/admin/imports/${BATCH_ID}`,
+      tenantId: TENANT_ID,
+    });
     expect(audit.log).toHaveBeenCalledWith({
       action: 'IMPORT_CONFIRMED',
       entityType: 'import_batch',
@@ -552,7 +578,8 @@ describe('ImportsService.confirm', () => {
       id: BATCH_ID,
       status: 'IMPORTED',
       unchangedCount: 1,
-      invitationsPending: 7,
+      invitationsPending: 2,
+      invitationsTotal: 2,
     });
   });
 
@@ -568,23 +595,15 @@ describe('ImportsService.confirm', () => {
     ]);
   });
 
-  it('un fallo al enviar una invitación se audita como MAIL_FAILED y no rompe la respuesta', async () => {
-    const { service, repository, activation, audit } = setup();
+  it('un fallo al avisar que terminó no rompe la confirmación', async () => {
+    const { service, repository, notifications } = setup();
     repository.findRows.mockResolvedValue([confirmRow(2, 'CREATE', 'A1')]);
     repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTED' }));
-    activation.resendStudentInvitation.mockRejectedValue(new Error('smtp caído'));
+    notifications.notify.mockRejectedValue(new Error('db caída'));
 
     const summary = await inRequest(() => service.confirm(BATCH_ID));
 
     expect(summary.status).toBe('IMPORTED');
-    expect(audit.log).toHaveBeenCalledWith({
-      action: 'MAIL_FAILED',
-      entityType: 'mail',
-      metadata: { template: 'STUDENT_INVITATION' },
-    });
-    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'IMPORT_CONFIRMED' }));
-    // La invitación que falló no cuenta como enviada.
-    expect(repository.recordInvitations).toHaveBeenCalledWith(BATCH_ID, 0, expect.any(Date));
   });
 
   it('un documento tomado desde la validación marca FAILED y responde 409 CONFLICT sin escribir', async () => {
@@ -629,5 +648,32 @@ describe('ImportsService.confirm', () => {
 
     await expect(inRequest(() => service.confirm(BATCH_ID))).rejects.toThrow('falla inesperada');
     expect(repository.markFailed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ImportsService.retryInvitations', () => {
+  it('responde 404 si el lote no existe en el colegio', async () => {
+    const { service, repository, invitations } = setup();
+    repository.findById.mockResolvedValue(null);
+    const { status } = await rejection(inRequest(() => service.retryInvitations(BATCH_ID)));
+    expect(status).toBe(404);
+    expect(invitations.retry).not.toHaveBeenCalled();
+  });
+
+  it('responde 409 IMPORT_NOT_RETRYABLE si el lote no está IMPORTED', async () => {
+    const { service, repository, invitations } = setup();
+    repository.findById.mockResolvedValue(savedBatch('VALID'));
+    const { status, body } = await rejection(inRequest(() => service.retryInvitations(BATCH_ID)));
+    expect(status).toBe(409);
+    expect(body?.code).toBe(ErrorCode.IMPORT_NOT_RETRYABLE);
+    expect(invitations.retry).not.toHaveBeenCalled();
+  });
+
+  it('devuelve cuántas se volvieron a encolar', async () => {
+    const { service, repository } = setup();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTED' }));
+    await expect(inRequest(() => service.retryInvitations(BATCH_ID))).resolves.toEqual({
+      requeued: 2,
+    });
   });
 });

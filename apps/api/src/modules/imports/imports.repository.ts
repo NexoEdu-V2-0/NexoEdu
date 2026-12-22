@@ -238,19 +238,6 @@ export class ImportsRepository {
    * conviene dejar guardados. Va fuera de la transacción de la carga, porque esa
    * ya se revirtió y este cambio tiene que quedar guardado.
    */
-  /**
-   * Anota cuántas invitaciones de la carga se le entregaron al servicio de correo.
-   * @param id lote ya confirmado.
-   * @param sent invitaciones entregadas.
-   * @param sentAt momento de la entrega.
-   */
-  async recordInvitations(id: string, sent: number, sentAt: Date): Promise<void> {
-    await this.tenants.forCurrentTenant().importBatch.update({
-      where: { id },
-      data: { invitationsSent: sent, invitationsSentAt: sentAt },
-    });
-  }
-
   async markFailed(id: string, finishedAt: Date): Promise<void> {
     const db = this.tenants.forCurrentTenant();
     const { count } = await db.importBatch.updateMany({
