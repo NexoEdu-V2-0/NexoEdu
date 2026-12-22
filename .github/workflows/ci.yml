@@ -161,14 +161,18 @@ jobs:
   # el sistema base y las dependencias que quedan dentro. Falla si hay alguna crítica.
   # Se arregla subiendo la imagen base del Dockerfile o la dependencia que diga la tabla.
   images:
-    name: Scan docker image (${{ matrix.app }})
+    name: Scan docker image (${{ matrix.image }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       # Si falla una imagen, igual queremos ver el resultado de la otra.
       fail-fast: false
       matrix:
-        app: [api, web]
+        # `migrate` también se despliega en la Alcaldía, así que se escanea como las otras.
+        include:
+          - { image: api, app: api, target: runtime }
+          - { image: web, app: web, target: runtime }
+          - { image: migrate, app: api, target: migrator }
     env:
       # Trivy 0.77.0. Va por digest y no por tag porque en marzo de 2026 publicaron versiones
       # con malware (GHSA-69fq-xp46-6x23) y un digest no se puede reemplazar. Dependabot no lo
@@ -178,12 +182,12 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build image
-        run: docker build -f apps/${{ matrix.app }}/Dockerfile -t nexoedu-${{ matrix.app }}:ci .
+        run: docker build -f apps/${{ matrix.app }}/Dockerfile --target ${{ matrix.target }} -t nexoedu-${{ matrix.image }}:ci .
 
       # Trivy recibe solo un .tar con la imagen: ni el repo, ni el socket de Docker, ni tokens.
       - name: Scan image with Trivy
         run: |
-          docker save nexoedu-${{ matrix.app }}:ci -o image.tar
+          docker save nexoedu-${{ matrix.image }}:ci -o image.tar
           docker run --rm -v "$PWD/image.tar:/image.tar:ro" "$TRIVY_IMAGE" image \
             --input /image.tar --scanners vuln --severity CRITICAL --exit-code 1 \
             --table-mode detailed --no-progress
