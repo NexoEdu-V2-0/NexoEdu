@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Prisma } from '../../generated/tenant/client';
 import type { StudentHistoryRepository } from './student-history.repository';
 import { StudentHistoryService } from './student-history.service';
+import type { StudentIdentityService } from './student-identity.service';
 
 const tx = {} as Prisma.TransactionClient;
 const before: { phone: string | null; address: string | null } = {
@@ -13,10 +14,27 @@ function setup() {
   const repository = {
     insertChanges: vi.fn().mockResolvedValue(undefined),
     touchDataUpdatedAt: vi.fn().mockResolvedValue(undefined),
+    findPage: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
+    findStudentNamesByUserIds: vi.fn().mockResolvedValue([]),
   };
-  const service = new StudentHistoryService(repository as unknown as StudentHistoryRepository);
-  return { service, repository };
+  const identities = { findEmailsByUserIds: vi.fn().mockResolvedValue(new Map()) };
+  const service = new StudentHistoryService(
+    repository as unknown as StudentHistoryRepository,
+    identities as unknown as StudentIdentityService,
+  );
+  return { service, repository, identities };
 }
+
+/** Fila del historial como la entrega el repositorio. */
+const historyRow = (id: string, changedByUserId: string | null) => ({
+  id,
+  field: 'phone',
+  oldValue: null,
+  newValue: '300',
+  source: 'ADMIN_EDIT' as const,
+  changedAt: new Date('2026-12-20T15:00:00.000Z'),
+  changedByUserId,
+});
 
 describe('StudentHistoryService.recordChanges', () => {
   it('no escribe nada si no hubo cambios', async () => {
@@ -82,5 +100,64 @@ describe('StudentHistoryService.recordChanges', () => {
       changedByUserId: null,
     });
     expect(repository.insertChanges.mock.calls[0][1][0]).toMatchObject({ changedByUserId: null });
+  });
+});
+
+describe('StudentHistoryService.list', () => {
+  it('pagina con skip y take, y devuelve total, página y tamaño', async () => {
+    const { service, repository } = setup();
+    repository.findPage.mockResolvedValue({ rows: [], total: 45 });
+    const result = await service.list('s-1', { page: 3, pageSize: 10 });
+    expect(repository.findPage).toHaveBeenCalledWith('s-1', 20, 10);
+    expect(result).toEqual({ items: [], total: 45, page: 3, pageSize: 10 });
+  });
+
+  it('respeta el orden del repositorio y arma el autor de cada cambio', async () => {
+    const { service, repository, identities } = setup();
+    repository.findPage.mockResolvedValue({
+      rows: [
+        historyRow('h-3', 'u-student'),
+        historyRow('h-2', 'u-admin'),
+        historyRow('h-1', null),
+        historyRow('h-0', 'u-admin'),
+      ],
+      total: 4,
+    });
+    repository.findStudentNamesByUserIds.mockResolvedValue([
+      { userId: 'u-student', firstNames: 'Ana Sofía', lastNames: 'Pérez Ruiz' },
+    ]);
+    identities.findEmailsByUserIds.mockResolvedValue(
+      new Map([
+        ['u-student', 'ana@example.test'],
+        ['u-admin', 'admin@example.test'],
+      ]),
+    );
+
+    const { items } = await service.list('s-1', { page: 1, pageSize: 20 });
+
+    expect(identities.findEmailsByUserIds).toHaveBeenCalledWith(['u-student', 'u-admin']);
+    expect(items.map((item) => item.id)).toEqual(['h-3', 'h-2', 'h-1', 'h-0']);
+    expect(items[0]).toEqual({
+      id: 'h-3',
+      field: 'phone',
+      oldValue: null,
+      newValue: '300',
+      source: 'ADMIN_EDIT',
+      changedAt: '2026-12-20T15:00:00.000Z',
+      changedBy: { id: 'u-student', displayName: 'Ana Pérez', email: 'ana@example.test' },
+    });
+    expect(items[1]!.changedBy).toEqual({
+      id: 'u-admin',
+      displayName: null,
+      email: 'admin@example.test',
+    });
+    expect(items[2]!.changedBy).toBeNull();
+  });
+
+  it('deja changedBy en null si la cuenta no tiene correo en public', async () => {
+    const { service, repository } = setup();
+    repository.findPage.mockResolvedValue({ rows: [historyRow('h-1', 'u-ghost')], total: 1 });
+    const { items } = await service.list('s-1', { page: 1, pageSize: 20 });
+    expect(items[0]!.changedBy).toBeNull();
   });
 });

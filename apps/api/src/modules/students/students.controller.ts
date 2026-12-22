@@ -23,12 +23,22 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Role, type PageResult, type StudentDetail, type StudentListItem } from '@nexoedu/shared';
+import {
+  Role,
+  type ChangeHistoryItem,
+  type GraduateStudentsResponse,
+  type PageResult,
+  type StudentDetail,
+  type StudentListItem,
+} from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
+import { ChangeHistoryPageDto } from './dto/change-history-item.dto';
 import { CreateStudentDto } from './dto/create-student.dto';
+import { GraduateStudentsDto, GraduateStudentsResponseDto } from './dto/graduate-students.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { StudentDetailDto } from './dto/student-detail.dto';
+import { StudentHistoryQueryDto } from './dto/student-history-query.dto';
 import { UpdateStudentAcademicDto } from './dto/update-student-academic.dto';
 import { StudentPageDto } from './dto/student-list-item.dto';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
@@ -59,6 +69,21 @@ export class StudentsController {
     return this.students.create(input);
   }
 
+  /** Pasa a egresados a los estudiantes de grado 11 marcados por graduarse (HU-34). */
+  @Post('graduate')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Graduar estudiantes de grado 11',
+    description:
+      'Solo pasan los activos de grado 11 marcados por graduarse; los demás vuelven en skipped con el motivo.',
+  })
+  @ApiOkResponse({ type: GraduateStudentsResponseDto })
+  @ApiBadRequestResponse({ description: 'La lista de estudiantes no es válida.' })
+  @ApiConflictResponse({ description: 'Algún estudiante cambió mientras se graduaba.' })
+  graduate(@Body() input: GraduateStudentsDto): Promise<GraduateStudentsResponse> {
+    return this.students.graduate(input);
+  }
+
   /** Reenvía la invitación de un estudiante pendiente del propio colegio. */
   @Post(':id/resend-invitation')
   @HttpCode(204)
@@ -81,6 +106,22 @@ export class StudentsController {
   @ApiBadRequestResponse({ description: 'Algún filtro no es válido o no existe.' })
   list(@Query() query: ListStudentsQueryDto): Promise<PageResult<StudentListItem>> {
     return this.students.list(query);
+  }
+
+  /** Historial de cambios de un estudiante del colegio (HU-32). */
+  @Get(':id/history')
+  @ApiOperation({
+    summary: 'Consultar el historial de cambios de un estudiante',
+    description: 'Del cambio más reciente al más antiguo.',
+  })
+  @ApiOkResponse({ type: ChangeHistoryPageDto })
+  @ApiBadRequestResponse({ description: 'El id o la paginación no son válidos.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  history(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: StudentHistoryQueryDto,
+  ): Promise<PageResult<ChangeHistoryItem>> {
+    return this.students.history(id, query);
   }
 
   /** Detalle de un estudiante del colegio. */

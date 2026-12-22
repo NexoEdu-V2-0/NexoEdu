@@ -558,6 +558,136 @@ describe('GET /tenants y GET /tenants/:id (HU-23)', () => {
   });
 });
 
+describe('Editar, desactivar y reactivar un colegio (HU-25)', () => {
+  const password = 'una-clave-larga-123';
+  let tenantId: string;
+  let adminEmail: string;
+
+  const patch = (body: Record<string, unknown>, id = tenantId) =>
+    api().patch(`/tenants/${id}`).set('Authorization', superAdmin).send(body);
+  const setActive = (action: 'activate' | 'deactivate', id = tenantId) =>
+    api().post(`/tenants/${id}/${action}`).set('Authorization', superAdmin);
+  const login = () => api().post('/auth/login').send({ email: adminEmail, password });
+  const auditOf = (action: string) => db.auditLog.findMany({ where: { tenantId, action } });
+
+  beforeAll(async () => {
+    adminEmail = uniqueEmail();
+    const response = await createSchool({
+      name: 'Colegio editable',
+      daneCode: randomDane(),
+      neighborhoodId,
+      adminEmail,
+    });
+    tenantId = response.body.id as string;
+    await waitUntilSettled(tenantId);
+    const line = mailLines.find((l) => l.includes('ADMIN_INVITATION') && l.includes(adminEmail));
+    const token = /\/activate\/([A-Za-z0-9_-]{43})/.exec(line ?? '')?.[1];
+    await api().post('/auth/activate').send({ token, password }).expect(200);
+  }, 60_000);
+
+  // afterAll borra usuarios, y las sesiones que abren estas pruebas tienen FK a ellos.
+  afterAll(async () => {
+    await db.refreshToken.deleteMany({
+      where: { user: { memberships: { some: { tenantId } } } },
+    });
+  });
+
+  it('guarda los cambios, permite borrar con null y audita solo los nombres de campo', async () => {
+    const saved = await patch({
+      name: '  Colegio   renombrado ',
+      address: 'Calle 1 # 2-3',
+      phone: '605 339 9999',
+      email: ' Contacto@Colegio.EDU.co ',
+      website: 'https://colegio.edu.co',
+    }).expect(200);
+    expect(saved.body).toMatchObject({
+      name: 'Colegio renombrado',
+      address: 'Calle 1 # 2-3',
+      phone: '605 339 9999',
+      email: 'contacto@colegio.edu.co',
+      website: 'https://colegio.edu.co',
+    });
+
+    const cleared = await patch({ phone: null }).expect(200);
+    expect(cleared.body).toMatchObject({ phone: null, address: 'Calle 1 # 2-3' });
+    // Guardar lo mismo no deja otra fila de auditoría.
+    await patch({ phone: null, name: 'Colegio renombrado' }).expect(200);
+
+    const audit = await auditOf('TENANT_UPDATED');
+    expect(audit.map((a) => a.metadata)).toEqual(
+      expect.arrayContaining([
+        { fields: ['name', 'address', 'phone', 'email', 'website'] },
+        { fields: ['phone'] },
+      ]),
+    );
+    expect(audit).toHaveLength(2);
+    expect(JSON.stringify(audit)).not.toContain('contacto@');
+  });
+
+  it.each([
+    ['daneCode', { daneCode: '108001000001' }],
+    ['slug', { slug: 'x' }],
+    ['status', { status: 'INACTIVE' }],
+    ['latitude', { latitude: 10.9 }],
+    ['nombre null', { name: null }],
+    ['barrio null', { neighborhoodId: null }],
+    ['barrio inexistente', { neighborhoodId: 32_000 }],
+    ['correo inválido', { email: 'no-es-correo' }],
+    ['sitio web con javascript:', { website: 'javascript:alert(1)' }],
+    ['teléfono con letras', { phone: 'llámame' }],
+  ])('%s → 400 y no cambia nada', async (_case, body) => {
+    const before = await db.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+    const response = await patch(body).expect(400);
+    expect(response.body.code).toBe('VALIDATION_FAILED');
+    expect(await db.tenant.findUniqueOrThrow({ where: { id: tenantId } })).toEqual(before);
+  });
+
+  it('al desactivar nadie entra ni refresca y los datos se conservan; al reactivar vuelve a entrar', async () => {
+    const session = await login().expect(200);
+    const cookie = (session.headers['set-cookie'] as unknown as string[])[0]!.split(';', 1)[0]!;
+    const membershipsBefore = await db.tenantMembership.findMany({ where: { tenantId } });
+    const { schemaName } = await db.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+
+    const off = await setActive('deactivate').expect(200);
+    expect(off.body).toMatchObject({ id: tenantId, status: 'INACTIVE' });
+    await login().expect(401);
+    await api().post('/auth/refresh').set('Cookie', cookie).expect(401);
+    expect(
+      await db.refreshToken.count({
+        where: { revokedAt: null, user: { memberships: { some: { tenantId } } } },
+      }),
+    ).toBe(0);
+    expect(await db.tenantMembership.findMany({ where: { tenantId } })).toEqual(membershipsBefore);
+    expect(await tablesOf(schemaName)).toContain('students');
+    // Repetirlo no cambia nada ni vuelve a auditar.
+    await setActive('deactivate').expect(200);
+    expect(await auditOf('TENANT_DEACTIVATED')).toHaveLength(1);
+
+    const on = await setActive('activate').expect(200);
+    expect(on.body.status).toBe('ACTIVE');
+    await setActive('activate').expect(200);
+    expect(await auditOf('TENANT_REACTIVATED')).toHaveLength(1);
+    // La sesión vieja sigue cerrada: hay que volver a iniciar sesión.
+    await api().post('/auth/refresh').set('Cookie', cookie).expect(401);
+    await login().expect(200);
+  }, 60_000);
+
+  it('un colegio en ERROR no se activa ni desactiva (409)', async () => {
+    await db.tenant.update({ where: { id: tenantId }, data: { status: 'ERROR' } });
+    const response = await setActive('deactivate').expect(409);
+    expect(response.body.code).toBe('CONFLICT');
+    await setActive('activate').expect(409);
+    await db.tenant.update({ where: { id: tenantId }, data: { status: 'ACTIVE' } });
+  });
+
+  it('colegio inexistente → 404 e id que no es UUID → 400', async () => {
+    await patch({ name: 'Otro nombre' }, randomUUID()).expect(404);
+    await setActive('deactivate', randomUUID()).expect(404);
+    await setActive('activate', randomUUID()).expect(404);
+    await setActive('activate', 'no-es-uuid').expect(400);
+  });
+});
+
 describe('Permisos', () => {
   const body = () => ({
     name: 'Colegio',
@@ -571,6 +701,9 @@ describe('Permisos', () => {
     await api().post(`/tenants/${randomUUID()}/retry-provisioning`).expect(401);
     await api().get('/tenants').expect(401);
     await api().get(`/tenants/${randomUUID()}`).expect(401);
+    await api().patch(`/tenants/${randomUUID()}`).send({ name: 'Colegio' }).expect(401);
+    await api().post(`/tenants/${randomUUID()}/deactivate`).expect(401);
+    await api().post(`/tenants/${randomUUID()}/activate`).expect(401);
   });
 
   it('admin de colegio o estudiante → 403, aunque mande un token con otro colegio', async () => {
@@ -589,6 +722,17 @@ describe('Permisos', () => {
         .get(`/tenants/${randomUUID()}`)
         .set('Authorization', bearer(role, randomUUID()))
         .expect(403);
+      await api()
+        .patch(`/tenants/${randomUUID()}`)
+        .set('Authorization', bearer(role, randomUUID()))
+        .send({ name: 'Colegio' })
+        .expect(403);
+      for (const action of ['deactivate', 'activate']) {
+        await api()
+          .post(`/tenants/${randomUUID()}/${action}`)
+          .set('Authorization', bearer(role, randomUUID()))
+          .expect(403);
+      }
     }
   });
 

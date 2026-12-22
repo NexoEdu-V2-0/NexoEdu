@@ -4,6 +4,7 @@ import type {
   TenantDetail,
   TenantStatus,
   TenantSummary,
+  UpdateTenantRequest,
   UserStatus,
 } from '@nexoedu/shared';
 
@@ -160,4 +161,51 @@ export function toTenantDetail(tenant: TenantWithDetail, studentCount: number): 
     // uno viejo de un intento anterior, no lo mostramos.
     provisioningError: tenant.status === 'ERROR' ? tenant.provisioningError : null,
   };
+}
+
+/** Valores actuales de lo que se puede editar de un colegio. */
+export type EditableTenantData = Pick<
+  TenantWithDetail,
+  'name' | 'address' | 'phone' | 'email' | 'website'
+> & { neighborhood: { id: number } };
+
+/**
+ * Se queda solo con los campos que llegaron y de verdad son distintos a lo
+ * guardado. Así no se escribe ni se audita cuando el formulario se guarda sin
+ * tocar nada. `undefined` es "no lo mandaron"; `null` es "bórralo".
+ */
+export function changedTenantFields(
+  current: EditableTenantData,
+  input: UpdateTenantRequest,
+): UpdateTenantRequest {
+  const before: Required<UpdateTenantRequest> = {
+    name: current.name,
+    neighborhoodId: current.neighborhood.id,
+    address: current.address,
+    phone: current.phone,
+    email: current.email,
+    website: current.website,
+  };
+  const fields = Object.keys(before) as (keyof UpdateTenantRequest)[];
+  return Object.fromEntries(
+    fields
+      .filter((field) => input[field] !== undefined && input[field] !== before[field])
+      .map((field) => [field, input[field]]),
+  );
+}
+
+/** Qué hacer cuando el superadmin pide activar o desactivar un colegio. */
+export type TenantStatusAction = 'CHANGE' | 'NONE' | 'CONFLICT';
+
+/**
+ * Solo se pasa entre `ACTIVE` e `INACTIVE`. Pedir el estado que ya tiene no
+ * cambia nada. En `PROVISIONING` o `ERROR` el schema puede estar a medias, así
+ * que activar o desactivar se rechaza (eso lo resuelve el reintento).
+ */
+export function decideTenantStatusAction(
+  current: TenantStatus,
+  requested: 'ACTIVE' | 'INACTIVE',
+): TenantStatusAction {
+  if (current === requested) return 'NONE';
+  return current === 'ACTIVE' || current === 'INACTIVE' ? 'CHANGE' : 'CONFLICT';
 }

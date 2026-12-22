@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { TENANT_SCHEMA_PATTERN } from '../../tenant-platform/migrations/tenant-migration.rules';
 import {
   buildSlug,
+  changedTenantFields,
   decideAdminStatusAction,
+  decideTenantStatusAction,
   statusOnReactivation,
   uniqueAdmins,
   newSchemaName,
@@ -198,5 +200,50 @@ describe('statusOnReactivation', () => {
   it('con contraseña vuelve a ACTIVE y sin ella a PENDING_ACTIVATION', () => {
     expect(statusOnReactivation(true)).toBe('ACTIVE');
     expect(statusOnReactivation(false)).toBe('PENDING_ACTIVATION');
+  });
+});
+
+describe('changedTenantFields', () => {
+  const current = {
+    name: 'IED Prueba',
+    neighborhood: { id: 5 },
+    address: 'Calle 1 # 2-3',
+    phone: null,
+    email: 'contacto@colegio.edu.co',
+    website: null,
+  };
+
+  it('devuelve solo lo que llegó y es distinto', () => {
+    expect(
+      changedTenantFields(current, { name: 'IED Nueva', neighborhoodId: 5, phone: '3001234567' }),
+    ).toEqual({ name: 'IED Nueva', phone: '3001234567' });
+  });
+
+  it('null borra un dato que existía, y no cuenta si ya estaba vacío', () => {
+    expect(changedTenantFields(current, { address: null, website: null })).toEqual({
+      address: null,
+    });
+  });
+
+  it('sin campos o con los mismos valores no hay cambios', () => {
+    expect(changedTenantFields(current, {})).toEqual({});
+    expect(changedTenantFields(current, { name: 'IED Prueba', email: current.email })).toEqual({});
+  });
+});
+
+describe('decideTenantStatusAction', () => {
+  it('cambia entre ACTIVE e INACTIVE', () => {
+    expect(decideTenantStatusAction('ACTIVE', 'INACTIVE')).toBe('CHANGE');
+    expect(decideTenantStatusAction('INACTIVE', 'ACTIVE')).toBe('CHANGE');
+  });
+
+  it('pedir el estado actual no hace nada', () => {
+    expect(decideTenantStatusAction('ACTIVE', 'ACTIVE')).toBe('NONE');
+    expect(decideTenantStatusAction('INACTIVE', 'INACTIVE')).toBe('NONE');
+  });
+
+  it.each(['PROVISIONING', 'ERROR'] as const)('un colegio en %s se rechaza', (status) => {
+    expect(decideTenantStatusAction(status, 'ACTIVE')).toBe('CONFLICT');
+    expect(decideTenantStatusAction(status, 'INACTIVE')).toBe('CONFLICT');
   });
 });

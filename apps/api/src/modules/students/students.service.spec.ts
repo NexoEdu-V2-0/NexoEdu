@@ -58,6 +58,17 @@ function setup() {
         return { ...detailRow, ...data };
       },
     ),
+    findForGraduation: vi.fn<StudentsRepository['findForGraduation']>().mockResolvedValue([]),
+    graduate: vi.fn(
+      async (
+        ids: string[],
+        _graduatedAt: Date,
+        recordHistory: (tx: never, graduated: number) => Promise<unknown>,
+      ) => {
+        await recordHistory('tx' as never, ids.length);
+        return ids.length;
+      },
+    ),
   };
   const catalogs = { assertValid: vi.fn().mockResolvedValue(undefined) };
   const identities = {
@@ -67,7 +78,10 @@ function setup() {
   };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const invitations = { sendAfterCreation: vi.fn().mockResolvedValue(undefined) };
-  const history = { recordChanges: vi.fn().mockResolvedValue([]) };
+  const history = {
+    recordChanges: vi.fn().mockResolvedValue([]),
+    list: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 }),
+  };
   const service = new StudentsService(
     repository as unknown as StudentsRepository,
     catalogs as unknown as CatalogService,
@@ -354,5 +368,110 @@ describe('StudentsService.updateAcademic', () => {
       response: { code: ErrorCode.VALIDATION_FAILED, details: [{ field: 'status' }] },
     });
     expect(repository.updateAcademic).not.toHaveBeenCalled();
+  });
+});
+
+describe('StudentsService.history', () => {
+  it('responde 404 sin leer el historial si el estudiante no está en el colegio', async () => {
+    const { service, repository, history } = setup();
+    repository.findById.mockResolvedValue(null);
+    await expect(service.history('s-9', { page: 1, pageSize: 20 })).rejects.toMatchObject({
+      status: 404,
+      response: { code: ErrorCode.NOT_FOUND },
+    });
+    expect(history.list).not.toHaveBeenCalled();
+  });
+
+  it('delega la consulta y no deja auditoría', async () => {
+    const { service, history, audit } = setup();
+    await service.history('s-1', { page: 2, pageSize: 5 });
+    expect(history.list).toHaveBeenCalledWith('s-1', { page: 2, pageSize: 5 });
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+});
+
+describe('StudentsService.graduate', () => {
+  const ready = { status: 'ACTIVE' as const, gradeCode: '11', readyToGraduate: true };
+
+  beforeEach(() => {
+    vi.spyOn(RequestContext, 'getUserOrThrow').mockReturnValue({
+      id: 'admin-1',
+      role: 'INSTITUTION_ADMIN',
+      tenantId: 'school-1',
+      sessionId: 'session-1',
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('si todos se saltan no escribe ni audita', async () => {
+    const { service, repository, history, audit } = setup();
+    repository.findForGraduation.mockResolvedValue([{ id: 's-1', ...ready, gradeCode: '10' }]);
+
+    await expect(service.graduate({ studentIds: ['s-1', 's-2'] })).resolves.toEqual({
+      graduated: 0,
+      skipped: [
+        { studentId: 's-1', reason: 'NOT_GRADE_11' },
+        { studentId: 's-2', reason: 'NOT_FOUND' },
+      ],
+    });
+    expect(repository.graduate).not.toHaveBeenCalled();
+    expect(history.recordChanges).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('gradúa a los válidos, deja historial de cada uno y audita solo conteos', async () => {
+    const { service, repository, history, audit } = setup();
+    repository.findForGraduation.mockResolvedValue([
+      { id: 's-1', ...ready },
+      { id: 's-2', ...ready, status: 'ALUMNI' },
+      { id: 's-3', ...ready },
+    ]);
+
+    await expect(service.graduate({ studentIds: ['s-1', 's-2', 's-3'] })).resolves.toEqual({
+      graduated: 2,
+      skipped: [{ studentId: 's-2', reason: 'ALREADY_ALUMNI' }],
+    });
+
+    expect(repository.graduate).toHaveBeenCalledWith(
+      ['s-1', 's-3'],
+      expect.any(Date),
+      expect.any(Function),
+    );
+    const graduatedAt = repository.graduate.mock.calls[0][1];
+    expect(history.recordChanges).toHaveBeenCalledTimes(2);
+    for (const studentId of ['s-1', 's-3']) {
+      expect(history.recordChanges).toHaveBeenCalledWith('tx', {
+        studentId,
+        before: { status: 'ACTIVE', graduatedAt: null },
+        after: { status: 'ALUMNI', graduatedAt },
+        fields: ['status', 'graduatedAt'],
+        source: 'ADMIN_EDIT',
+        changedByUserId: 'admin-1',
+      });
+    }
+    expect(audit.log).toHaveBeenCalledWith({
+      action: 'STUDENTS_GRADUATED',
+      entityType: 'student',
+      metadata: { graduated: 2, skipped: 1 },
+    });
+  });
+
+  it('si alguien cambió antes de escribir responde 409 sin historial ni auditoría', async () => {
+    const { service, repository, history, audit } = setup();
+    repository.findForGraduation.mockResolvedValue([{ id: 's-1', ...ready }]);
+    repository.graduate.mockImplementation(async (_ids, _graduatedAt, recordHistory) => {
+      await recordHistory('tx' as never, 0);
+      return 0;
+    });
+
+    await expect(service.graduate({ studentIds: ['s-1'] })).rejects.toMatchObject({
+      status: 409,
+      response: { code: ErrorCode.CONFLICT },
+    });
+    expect(history.recordChanges).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });
