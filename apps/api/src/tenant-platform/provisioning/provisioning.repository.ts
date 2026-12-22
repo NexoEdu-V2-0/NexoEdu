@@ -71,7 +71,8 @@ export class ProvisioningRepository {
   }
 
   /**
-   * Deja que el rol de la API (`nexoedu_runtime`, HU-73) entre al schema del colegio.
+   * Deja que el rol de la API (`nexoedu_runtime`, HU-73) y el de respaldo
+   * (`nexoedu_backup`, HU-65) entren al schema del colegio.
    *
    * Solo hace falta `USAGE` en el schema: los permisos sobre las tablas llegan
    * solos por los `ALTER DEFAULT PRIVILEGES` de `prisma/sql/roles.sql`. Lo único
@@ -79,7 +80,7 @@ export class ProvisioningRepository {
    * el próximo `roles.sql`: la API no debe tocar `_prisma_migrations` ni editar
    * las tablas de solo-agregar (`consent_records`, Ley 1581).
    *
-   * Si el rol no existe (local o pruebas sin `roles.sql`) no hace nada: la API
+   * Si los roles no existen (local o pruebas sin `roles.sql`) no hace nada: la API
    * usa entonces el mismo rol que migra y no hay nada que conceder. Sin esta
    * revisión, el GRANT fallaría y ningún colegio podría crearse en esos entornos.
    * Usa una conexión corta con DIRECT_URL, igual que `createSchema`, porque
@@ -92,9 +93,16 @@ export class ProvisioningRepository {
       adapter: new PrismaPg({ connectionString: this.directUrl, max: 1 }),
     });
     try {
-      const roles = await client.$queryRaw<{ found: number }[]>`
-        SELECT 1 AS found FROM pg_roles WHERE rolname = 'nexoedu_runtime'`;
-      if (roles.length === 0) return;
+      const roles = await client.$queryRaw<{ rolname: string }[]>`
+        SELECT rolname::text FROM pg_roles WHERE rolname IN ('nexoedu_runtime', 'nexoedu_backup')`;
+      const exists = (name: string) => roles.some((role) => role.rolname === name);
+
+      // Sin USAGE en el schema, el respaldo de la base fallaría con cada colegio nuevo
+      // hasta el siguiente despliegue (las tablas ya le llegan por privilegios por defecto).
+      if (exists('nexoedu_backup')) {
+        await client.$executeRaw`GRANT USAGE ON SCHEMA ${schema} TO nexoedu_backup`;
+      }
+      if (!exists('nexoedu_runtime')) return;
 
       await client.$executeRaw`GRANT USAGE ON SCHEMA ${schema} TO nexoedu_runtime`;
 
