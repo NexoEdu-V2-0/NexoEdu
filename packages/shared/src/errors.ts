@@ -32,6 +32,11 @@ export const ErrorCode = {
   CAMPAIGN_ALREADY_STARTED: 'CAMPAIGN_ALREADY_STARTED',
   SYSTEM_CAMPAIGN_LOCKED: 'SYSTEM_CAMPAIGN_LOCKED',
   REMINDER_TOO_SOON: 'REMINDER_TOO_SOON',
+  /**
+   * 409: ya hay un cálculo de métricas corriendo (cron, `metrics:run` o
+   * recalculate); se intenta de nuevo cuando termine.
+   */
+  METRICS_RUN_IN_PROGRESS: 'METRICS_RUN_IN_PROGRESS',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
