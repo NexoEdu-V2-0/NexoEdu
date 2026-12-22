@@ -19,10 +19,10 @@ import { toastApiError } from '@/lib/api/errors';
 import { useCampaign } from '../api';
 import { campaignDates, campaignsPath } from '../campaigns.rules';
 import { CampaignOriginBadge, CampaignStatusBadge, SystemCampaignBadge } from './CampaignBadges';
-import { CampaignScopeCard } from './CampaignScopeCard';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
+import { FollowUpSection } from './FollowUpSection';
 
-/** Detalle de una campaña, igual para el admin y el superadmin. */
+/** Detalle y seguimiento de una campaña, igual para el admin y el superadmin. */
 export function CampaignDetailView({ origin, id }: { origin: CampaignOrigin; id: string }) {
   const campaign = useCampaign(origin, id);
   const back = { to: campaignsPath(origin), label: 'Campañas' };
@@ -131,7 +131,7 @@ function CampaignDetailContent({
         </Callout>
       ) : null}
 
-      <CampaignScopeCard campaign={campaign} catalogs={catalogs.data} />
+      <FollowUpSection campaign={campaign} catalogs={catalogs.data} />
 
       <ExtendCampaignDialog campaign={campaign} open={extendOpen} onOpenChange={setExtendOpen} />
     </div>

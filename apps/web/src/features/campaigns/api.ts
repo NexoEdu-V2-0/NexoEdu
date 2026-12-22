@@ -1,5 +1,6 @@
 import type {
   CampaignDetail,
+  CampaignFollowUp,
   CampaignInput,
   CampaignOrigin,
   CampaignPatch,
@@ -8,10 +9,11 @@ import type {
   PageResult,
   TenantSummary,
 } from '@nexoedu/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchTenants } from '@/features/tenants/api';
-import { apiFetch } from '@/lib/api/client';
+import { apiDownload, apiFetch } from '@/lib/api/client';
 import { campaignsEndpoint } from './campaigns.rules';
+import { FOLLOW_UP_PAGE_SIZE, type FollowUpFilters } from './follow-up.rules';
 
 // El máximo que acepta la API por página.
 const MAX_PAGE_SIZE = 100;
@@ -55,6 +57,39 @@ export function useCampaign(origin: CampaignOrigin, id: string) {
       apiFetch<CampaignDetail>(`${campaignsEndpoint(origin)}/${encodeURIComponent(id)}`),
     enabled: id.length > 0,
   });
+}
+
+const followUpPath = (origin: CampaignOrigin, id: string) =>
+  `/campaigns/${origin}/${encodeURIComponent(id)}/follow-up`;
+
+/** Cifras y estudiantes del seguimiento. Mientras llega otra página deja ver la anterior. */
+export function useCampaignFollowUp(
+  origin: CampaignOrigin,
+  id: string,
+  { state, page }: FollowUpFilters,
+) {
+  return useQuery({
+    queryKey: ['campaigns', origin, 'follow-up', id, state, page],
+    queryFn: () => {
+      const query = new URLSearchParams({
+        page: String(page),
+        pageSize: String(FOLLOW_UP_PAGE_SIZE),
+        ...(state ? { state } : {}),
+      });
+      return apiFetch<CampaignFollowUp>(`${followUpPath(origin, id)}?${query}`);
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Descarga el seguimiento en CSV con el mismo filtro de la tabla. */
+export function downloadFollowUpCsv(
+  origin: CampaignOrigin,
+  id: string,
+  state: FollowUpFilters['state'],
+): Promise<void> {
+  const query = state ? `?state=${state}` : '';
+  return apiDownload(`${followUpPath(origin, id)}.csv${query}`, 'seguimiento.csv');
 }
 
 /** Colegios para el alcance "Colegios específicos" de una campaña distrital. */
