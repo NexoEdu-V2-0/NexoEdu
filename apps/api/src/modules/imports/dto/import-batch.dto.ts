@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ImportFailureReason,
   ImportRowErrorCode,
   ImportStatus,
   type ImportBatchDetail,
@@ -92,10 +93,19 @@ export class ImportBatchSummaryDto implements ImportBatchSummary {
     type: String,
     format: 'date-time',
     nullable: true,
-    description:
-      'Fin de la revisión. El archivo se revisa al subirlo, así que es igual a createdAt.',
+    description: 'Fin de la revisión (null mientras se valida).',
   })
   validatedAt?: string | null;
+
+  @ApiPropertyOptional({ description: 'Avance de 0 a 100 al validar o importar.' })
+  progress?: number;
+
+  @ApiPropertyOptional({
+    enum: Object.values(ImportFailureReason),
+    nullable: true,
+    description: 'Por qué falló el lote; solo con FAILED.',
+  })
+  failureReason?: ImportFailureReason | null;
 
   @ApiPropertyOptional({
     type: Number,
@@ -149,6 +159,12 @@ export class ImportBatchDetailDto extends ImportBatchSummaryDto implements Impor
     description: 'Solo con el lote VALID: cuántas invitaciones saldrían hoy al confirmar.',
   })
   invitationsForecast?: ImportInvitationsForecastDto | null;
+
+  @ApiPropertyOptional({
+    description:
+      'El lote se está procesando pero su trabajo se perdió de la cola: se puede reintentar.',
+  })
+  stalled?: boolean;
 }
 
 /** Página del historial publicada en Swagger. */

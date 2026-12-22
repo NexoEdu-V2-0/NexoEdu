@@ -49,6 +49,26 @@ export interface NewImportBatch {
   updateCount?: number;
 }
 
+/** Un lote que se va a validar en la cola: todavía no tiene resultado. */
+export interface NewValidatingBatch {
+  fileName: string;
+  fileSha256: string;
+  totalRows: number;
+  uploadedByUserId: string;
+  fileData: Buffer;
+}
+
+/** Resultado de la validación que se le guarda a un lote en VALIDATING. */
+export type ValidationResult =
+  | { status: 'INVALID'; errors: ImportRowError[]; finishedAt: Date }
+  | {
+      status: 'VALID';
+      rows: NewImportRow[];
+      newCount: number;
+      updateCount: number;
+      finishedAt: Date;
+    };
+
 /** Una fila válida lista para guardarse en `import_rows`. */
 export interface NewImportRow {
   rowNumber: number;
@@ -72,6 +92,8 @@ const BATCH_SELECT = {
   finishedAt: true,
   invitationsSent: true,
   invitationsSentAt: true,
+  progress: true,
+  failureReason: true,
 } as const;
 
 /**
@@ -106,6 +128,75 @@ export class ImportsRepository {
         rows: { createMany: { data: rows } },
       },
       select: BATCH_SELECT,
+    });
+  }
+
+  /** Guarda un lote en VALIDATING con el archivo, para que lo revise el worker. */
+  createValidatingBatch(batch: NewValidatingBatch): Promise<ImportBatchRow> {
+    const { fileData, ...data } = batch;
+    return this.tenants.forCurrentTenant().importBatch.create({
+      data: { ...data, status: 'VALIDATING', progress: 0, fileData: new Uint8Array(fileData) },
+      select: BATCH_SELECT,
+    });
+  }
+
+  /** El archivo guardado de un lote, o null si ya no lo tiene. */
+  async findFile(id: string): Promise<{ fileName: string; buffer: Buffer } | null> {
+    const batch = await this.tenants.forCurrentTenant().importBatch.findUnique({
+      where: { id },
+      select: { fileName: true, fileData: true },
+    });
+    if (!batch?.fileData) return null;
+    return { fileName: batch.fileName, buffer: Buffer.from(batch.fileData) };
+  }
+
+  /**
+   * Guarda el resultado de la validación, todo junto, y borra el archivo. El UPDATE
+   * es condicional: si el trabajo corrió dos veces, el segundo no escribe nada.
+   * @returns false si el lote ya no estaba en VALIDATING.
+   */
+  finishValidation(id: string, result: ValidationResult): Promise<boolean> {
+    return this.transaction(async (tx) => {
+      const counts =
+        result.status === 'VALID'
+          ? { newCount: result.newCount, updateCount: result.updateCount }
+          : { errorCount: result.errors.length };
+      const { count } = await tx.importBatch.updateMany({
+        where: { id, status: 'VALIDATING' },
+        data: {
+          ...counts,
+          status: result.status,
+          finishedAt: result.finishedAt,
+          progress: 100,
+          fileData: null,
+        },
+      });
+      if (count === 0) return false;
+      if (result.status === 'VALID') {
+        await tx.importRow.createMany({
+          data: result.rows.map((row) => ({ ...row, batchId: id })),
+        });
+      } else {
+        await tx.importError.createMany({
+          data: result.errors.map((error) => ({ ...error, batchId: id })),
+        });
+      }
+      return true;
+    });
+  }
+
+  /**
+   * Mueve la barra de avance, solo hacia adelante y solo mientras el lote siga en ese
+   * estado. Va fuera de cualquier transacción para que se vea mientras se procesa.
+   */
+  async saveProgress(
+    id: string,
+    status: 'VALIDATING' | 'IMPORTING',
+    progress: number,
+  ): Promise<void> {
+    await this.tenants.forCurrentTenant().importBatch.updateMany({
+      where: { id, status, progress: { lt: progress } },
+      data: { progress },
     });
   }
 
@@ -153,9 +244,32 @@ export class ImportsRepository {
   async claimForConfirmation(id: string): Promise<boolean> {
     const { count } = await this.tenants.forCurrentTenant().importBatch.updateMany({
       where: { id, status: 'VALID' },
-      data: { status: 'IMPORTING' },
+      // finishedAt traía la fecha de la validación: el lote vuelve a estar sin terminar.
+      data: { status: 'IMPORTING', progress: 0, finishedAt: null },
     });
     return count === 1;
+  }
+
+  /**
+   * Reclama un lote que falló por el worker para volver a procesarlo. Con el archivo
+   * guardado falló la validación; sin él, la confirmación. Como el UPDATE es
+   * condicional, de dos reintentos a la vez solo gana uno.
+   * @returns el estado en el que quedó, o null si no se pudo reclamar.
+   */
+  async claimForRetry(id: string): Promise<'VALIDATING' | 'IMPORTING' | null> {
+    const db = this.tenants.forCurrentTenant();
+    const failed = { id, status: 'FAILED', failureReason: 'WORKER_ERROR' } as const;
+    const reset = { failureReason: null, finishedAt: null, progress: 0 };
+    const validation = await db.importBatch.updateMany({
+      where: { ...failed, fileData: { not: null } },
+      data: { ...reset, status: 'VALIDATING' },
+    });
+    if (validation.count === 1) return 'VALIDATING';
+    const confirmation = await db.importBatch.updateMany({
+      where: { ...failed, fileData: null },
+      data: { ...reset, status: 'IMPORTING' },
+    });
+    return confirmation.count === 1 ? 'IMPORTING' : null;
   }
 
   /** Filas guardadas del lote, en el orden del archivo. */
@@ -217,34 +331,51 @@ export class ImportsRepository {
     });
   }
 
-  /** Deja el lote IMPORTED con sus conteos y borra sus filas (ya no hacen falta). */
+  /**
+   * Deja el lote IMPORTED con sus conteos y borra sus filas (ya no hacen falta).
+   * @returns false si el lote ya no estaba en IMPORTING (otro trabajo lo terminó); quien
+   *   llama debe revertir la transacción.
+   */
   async completeBatch(
     tx: ImportTransaction,
     id: string,
     importedCount: number,
     unchangedCount: number,
     finishedAt: Date,
-  ): Promise<void> {
-    await tx.importBatch.update({
-      where: { id },
-      data: { status: 'IMPORTED', importedCount, unchangedCount, finishedAt },
+  ): Promise<boolean> {
+    const { count } = await tx.importBatch.updateMany({
+      where: { id, status: 'IMPORTING' },
+      data: { status: 'IMPORTED', importedCount, unchangedCount, finishedAt, progress: 100 },
     });
+    if (count === 0) return false;
     await tx.importRow.deleteMany({ where: { batchId: id } });
+    return true;
   }
 
   /**
-   * Marca el lote FAILED y borra sus filas: un lote fallido no se reintenta (hay
-   * que subir el archivo otra vez) y esas filas son datos de menores que no
+   * Marca el lote FAILED por un choque de datos y borra sus filas: no se reintenta
+   * (hay que subir el archivo otra vez) y esas filas son datos de menores que no
    * conviene dejar guardados. Va fuera de la transacción de la carga, porque esa
    * ya se revirtió y este cambio tiene que quedar guardado.
    */
-  async markFailed(id: string, finishedAt: Date): Promise<void> {
+  async markConflict(id: string, finishedAt: Date): Promise<void> {
     const db = this.tenants.forCurrentTenant();
     const { count } = await db.importBatch.updateMany({
       where: { id, status: 'IMPORTING' },
-      data: { status: 'FAILED', finishedAt },
+      data: { status: 'FAILED', failureReason: 'CONFLICT', finishedAt },
     });
     if (count === 1) await db.importRow.deleteMany({ where: { batchId: id } });
+  }
+
+  /**
+   * Marca el lote FAILED porque el proceso se cayó. A propósito conserva el archivo o
+   * las filas: son lo que necesita el reintento para seguir.
+   */
+  async markWorkerError(id: string, finishedAt: Date): Promise<void> {
+    await this.tenants.forCurrentTenant().importBatch.updateMany({
+      where: { id, status: { in: ['VALIDATING', 'IMPORTING'] } },
+      data: { status: 'FAILED', failureReason: 'WORKER_ERROR', finishedAt },
+    });
   }
 
   /** Campos comunes de un lote nuevo. */
@@ -258,6 +389,8 @@ export class ImportsRepository {
       updateCount: batch.updateCount ?? 0,
       uploadedByUserId: batch.uploadedByUserId,
       finishedAt: batch.finishedAt,
+      // Estos dos métodos guardan el lote ya revisado.
+      progress: 100,
     };
   }
 }
