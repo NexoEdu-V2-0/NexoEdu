@@ -5,7 +5,7 @@
 | `metric_key` | `campaign_participation` |
 | Pregunta que responde | De los estudiantes que debían participar en cada campaña, ¿cuántos se inscribieron y cuántos ya actualizaron? |
 | Lo ve | IA (campañas de su colegio y distritales que lo alcanzan) · SA (solo campañas distritales, en total y por colegio) |
-| Frecuencia | Diaria, mientras la campaña está activa, más un corte final el día después de cerrar |
+| Frecuencia | Diaria, mientras la campaña está activa, más un corte final en el primer cálculo exitoso del colegio después de cerrar (ver "Corte final") |
 | Fuente | `tenant.campaigns`, `public.district_campaigns` (criterios de `contratos.md §3.4`), `tenant.campaign_enrollments`, `tenant.students` |
 | Población base | Estudiantes **elegibles** según los criterios de la campaña en la fecha de corte |
 | Historias | Elegibilidad en HU-42 (`EligibilityService`) · seguimiento HU-47 · calcula HU-53 · pinta HU-54, HU-55 |
@@ -44,7 +44,8 @@ Para que el superadmin compare colegios dentro de una campaña distrital, el end
 
 ```sql
 -- 1) Campañas a medir hoy: institucionales del colegio + distritales que lo alcanzan
---    (activas hoy, o que cerraron ayer para guardar el corte final).
+--    (activas hoy, o que cerraron desde la última marca de agua del colegio,
+--    para guardar el corte final; ver "Corte final" más abajo).
 --    El alcance de las distritales (scope ALL / LOCALITIES / TENANTS) lo resuelve
 --    el servicio antes de llamar a esta consulta, que recibe la lista ya filtrada.
 
@@ -86,4 +87,12 @@ Distrito: para cada campaña **distrital**, suma de las tres categorías de todo
 
 - Un estudiante puede inscribirse y luego dejar de ser elegible (por ejemplo, se gradúa). Sigue contando como inscrito, así que `updated` puede superar a `eligible` en casos raros. El tablero limita el porcentaje a 100 % y el CSV muestra los números reales.
 - Las campañas cerradas dejan de calcularse después del corte final; el tablero muestra el último valor guardado de cada una.
+
+## Corte final
+
+Una campaña entra en el cálculo del colegio si está activa hoy **o si cerró desde la última marca de agua del colegio** (`school_metrics_watermarks.last_metric_date`, `contratos.md §3.5`), es decir, si su fecha de cierre en Bogotá es **igual o posterior** a esa marca. Va "igual" porque una campaña que cierra durante el día de la marca se calculó ese día todavía abierta, y su corte final aún no está guardado. Si el colegio todavía no tiene marca, se toman las que cerraron desde ayer.
+
+Antes la regla era "cerraron ayer", pero si el cálculo de ese día fallaba, la campaña se quedaba sin corte final para siempre. Con la marca, el corte se guarda en el siguiente cálculo exitoso. Ejemplo: una campaña cierra el 20 y el cálculo del colegio B falla el 21; su marca sigue en el 20, así que el 22 la campaña todavía entra y queda su corte final con fecha 22. No se rellena el 21 (regla 6 del [README](README.md)).
+
+Decidido por Habith el 22 de diciembre de 2026, al arrancar HU-53.
 - Los criterios no cambian una vez empieza la campaña (409 `CAMPAIGN_ALREADY_STARTED`), así que los elegibles solo se mueven porque los estudiantes cambian (grado, estado, edad).
