@@ -794,3 +794,105 @@ describe('POST /imports/:id/confirm', () => {
     ).toBe('VALID');
   });
 });
+
+describe('POST /imports/:id/retry', () => {
+  const retry = (batchId: string, auth = adminAuth) =>
+    ctx.api().post(`/imports/${batchId}/retry`).set('Authorization', auth);
+  const detail = async (batchId: string) =>
+    (await ctx.api().get(`/imports/${batchId}`).set('Authorization', adminAuth).expect(200)).body;
+  const tenantDb = () => ctx.tenants.forSchema(school.schemaName);
+
+  /** Sube un archivo válido de una fila y devuelve el lote y la fila. */
+  async function uploadOne() {
+    const row = validImportRow(newDocument(), newEmail());
+    const file = buildImportCsv([row]);
+    const batch = (await upload(file).expect(201)).body as ImportBatchDetail;
+    return { batch, row, file };
+  }
+
+  /** Deja el lote como lo dejaría el worker al agotar sus intentos. */
+  const breakBatch = (batchId: string, data: { fileData?: Uint8Array<ArrayBuffer> } = {}) =>
+    tenantDb().importBatch.update({
+      where: { id: batchId },
+      data: {
+        status: 'FAILED',
+        failureReason: 'WORKER_ERROR',
+        finishedAt: new Date(),
+        progress: 40,
+        ...data,
+      },
+    });
+
+  it('el lote validado en línea queda con progress 100 y sin failureReason', async () => {
+    const { batch } = await uploadOne();
+    expect(await detail(batch.id)).toMatchObject({
+      status: 'VALID',
+      progress: 100,
+      failureReason: null,
+      stalled: false,
+    });
+  });
+
+  it('un lote que falló validando se vuelve a validar y conserva su archivo hasta entonces', async () => {
+    const { batch, file } = await uploadOne();
+    // Como si el worker se hubiera caído antes de guardar las filas.
+    await tenantDb().importRow.deleteMany({ where: { batchId: batch.id } });
+    await breakBatch(batch.id, { fileData: new Uint8Array(file) });
+    expect(await detail(batch.id)).toMatchObject({
+      status: 'FAILED',
+      failureReason: 'WORKER_ERROR',
+    });
+
+    const response = await retry(batch.id).expect(200);
+
+    expect(response.body).toMatchObject({ status: 'VALID', progress: 100, failureReason: null });
+    expect(await savedRows(batch.id)).toBe(1);
+    const stored = await tenantDb().importBatch.findUniqueOrThrow({ where: { id: batch.id } });
+    expect(stored.fileData).toBeNull();
+    expect(
+      await ctx.db.auditLog.count({ where: { action: 'IMPORT_RETRIED', entityId: batch.id } }),
+    ).toBe(1);
+  });
+
+  it('un lote que falló importando se importa con sus filas guardadas', async () => {
+    const { batch, row } = await uploadOne();
+    await breakBatch(batch.id);
+
+    const response = await retry(batch.id).expect(200);
+
+    expect(response.body).toMatchObject({ status: 'IMPORTED', importedCount: 1, progress: 100 });
+    expect(await tenantDb().student.count({ where: { documentNumber: row.documentNumber } })).toBe(
+      1,
+    );
+    expect((await retry(batch.id).expect(409)).body.code).toBe('IMPORT_NOT_RETRYABLE');
+  });
+
+  it('responde 409 con el mensaje de cada caso', async () => {
+    const { batch } = await uploadOne();
+    const nothing = await retry(batch.id).expect(409);
+    expect(nothing.body).toMatchObject({
+      code: 'IMPORT_NOT_RETRYABLE',
+      message: 'Esta carga no tiene nada que reintentar: todavía se está procesando o ya terminó.',
+    });
+
+    await tenantDb().importBatch.update({
+      where: { id: batch.id },
+      data: { status: 'FAILED', failureReason: 'CONFLICT' },
+    });
+    expect((await detail(batch.id)).failureReason).toBe('CONFLICT');
+    const conflict = await retry(batch.id).expect(409);
+    expect(conflict.body).toMatchObject({
+      code: 'IMPORT_NOT_RETRYABLE',
+      message:
+        'Esta carga no se puede reintentar porque algunos documentos o correos se registraron después de validarla. Vuelve a subir el archivo.',
+    });
+  });
+
+  it('el lote de otro colegio y uno inexistente responden 404', async () => {
+    const { batch } = await uploadOne();
+    await breakBatch(batch.id);
+    await retry(batch.id, await loginAs(ctx, otherSchool.admin)).expect(404);
+    await retry(randomUUID()).expect(404);
+    await ctx.api().post(`/imports/${batch.id}/retry`).expect(401);
+  });
+});

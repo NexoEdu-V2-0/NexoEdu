@@ -1,5 +1,6 @@
 import {
   type ImportBatchDetail,
+  type ImportFailureReason,
   type ImportBatchSummary,
   type ImportInvitationsForecast,
   type ImportRowError,
@@ -24,6 +25,8 @@ export interface ImportBatchRow {
   finishedAt: Date | null;
   invitationsSent: number | null;
   invitationsSentAt: Date | null;
+  progress: number;
+  failureReason: ImportFailureReason | null;
 }
 
 /** Fila de `import_errors` tal como la entrega el repositorio. */
@@ -61,9 +64,11 @@ export function toBatchSummary(
     uploadedByUserId: row.uploadedByUserId,
     uploadedByEmail,
     createdAt: row.createdAt.toISOString(),
-    // El archivo se revisa completo en la misma petición que lo sube, y el lote se
-    // guarda ya revisado (VALID o INVALID). Por eso la revisión termina al crearlo.
-    validatedAt: row.createdAt.toISOString(),
+    // No hay columna para el fin de la revisión (confirmar reescribe `finishedAt`), así que
+    // se muestra la fecha de creación; en la cola la diferencia son segundos.
+    validatedAt: row.status === 'VALIDATING' ? null : row.createdAt.toISOString(),
+    progress: row.progress,
+    failureReason: row.failureReason,
     finishedAt: row.finishedAt?.toISOString() ?? null,
     // Las columnas del lote solo tienen dato en las cargas anteriores a HU-39.
     invitationsSent: counts ? counts.invitationsSent : row.invitationsSent,

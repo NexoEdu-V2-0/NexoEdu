@@ -1217,6 +1217,35 @@ describe('Cargas masivas por colegio', () => {
     expect(stored.rows).toHaveLength(1);
   });
 
+  it('el admin de A no puede reintentar la carga de B: 404 y el lote sigue FAILED', async () => {
+    const db = ctx.tenants.forSchema(schoolB.schemaName);
+    const batchB = await db.importBatch.create({
+      data: {
+        fileName: 'reintentar-carga-b.csv',
+        fileSha256: 'd'.repeat(64),
+        status: 'FAILED',
+        failureReason: 'WORKER_ERROR',
+        totalRows: 1,
+        newCount: 1,
+        uploadedByUserId: schoolB.admin.userId,
+        finishedAt: new Date(),
+      },
+      select: { id: true },
+    });
+
+    const response = await ctx
+      .api()
+      .post(`/imports/${batchB.id}/retry`)
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(404);
+    expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
+    expect(await db.importBatch.findUniqueOrThrow({ where: { id: batchB.id } })).toMatchObject({
+      status: 'FAILED',
+      failureReason: 'WORKER_ERROR',
+    });
+  });
+
   it('el admin de A no puede reintentar las invitaciones de un lote de B: 404', async () => {
     const db = ctx.tenants.forSchema(schoolB.schemaName);
     const batchB = await db.importBatch.create({

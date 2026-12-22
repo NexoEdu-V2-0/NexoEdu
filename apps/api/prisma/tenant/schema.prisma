@@ -152,6 +152,12 @@ enum ImportStatus {
   FAILED
 }
 
+/// Por qué un lote quedó FAILED (espejo de ImportFailureReason en @nexoedu/shared).
+enum ImportFailureReason {
+  CONFLICT
+  WORKER_ERROR
+}
+
 /// Estado de la invitación de un estudiante creado por un lote (espejo de
 /// ImportInvitationStatus en @nexoedu/shared).
 enum ImportInvitationStatus {
@@ -190,6 +196,12 @@ model ImportBatch {
   invitationsSent   Int?          @map("invitations_sent")
   /// Cuándo se entregaron esas invitaciones al servicio de correo.
   invitationsSentAt DateTime?     @map("invitations_sent_at") @db.Timestamptz(3)
+  /// Avance de 0 a 100 mientras el lote se valida o se importa.
+  progress          Int           @default(0) @db.SmallInt
+  /// El archivo subido, solo mientras se valida en la cola (o si esa validación falló
+  /// con WORKER_ERROR y se puede reintentar). Son datos de menores: se borra al terminar.
+  fileData          Bytes?        @map("file_data")
+  failureReason     ImportFailureReason? @map("failure_reason")
   errors            ImportError[]
   rows              ImportRow[]
   invitations       ImportInvitation[]

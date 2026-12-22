@@ -37,8 +37,6 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 - Decir que el Excel trae una hoja "Instrucciones" que explica cómo llenar cada columna.
 
 ## 2. Back (Jorge, HU-39, S3)
-- El front consulta `GET /imports/:id` cada pocos segundos mientras el lote esté `IMPORTING` o con invitaciones en curso.
-
 ### Lista de estudiantes
 - Filtro "pendientes de activar" en la lista de estudiantes.
 

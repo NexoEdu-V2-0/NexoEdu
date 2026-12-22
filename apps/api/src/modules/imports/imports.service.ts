@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import {
   BadRequestException,
   ConflictException,
@@ -41,12 +42,14 @@ import {
 import { ImportInvitationsRepository } from './import-invitations.repository';
 import { importFinishedBody } from './import-invitations.rules';
 import { ImportInvitationsService, type InvitationToSend } from './import-invitations.service';
+import { IMPORT_JOBS, ImportJobsQueue, type ImportJobName } from './import-jobs.queue';
 import {
   CREATE_BLOCK_SIZE,
   chunk,
   findConfirmConflicts,
   isUniqueViolation,
   notConfirmableMessage,
+  progressOf,
   toComparableStudent,
   toNewStudentData,
   toUpdateData,
@@ -61,7 +64,12 @@ import {
   type ImportBatchRow,
   type ImportErrorRow,
 } from './imports.mapper';
-import { ImportsRepository, type ImportTransaction, type NewImportRow } from './imports.repository';
+import {
+  ImportsRepository,
+  type ImportTransaction,
+  type NewImportRow,
+  type ValidationResult,
+} from './imports.repository';
 import { readCsv } from './readers/csv.reader';
 import { detectImportFileType, type ImportFileType } from './readers/file-signature';
 import type { ReadResult } from './readers/reader.types';
@@ -155,7 +163,27 @@ function toRowData(row: NormalizedImportRow): NewImportRow['data'] {
   return data;
 }
 
-/** Carga masiva de estudiantes: plantilla (HU-36), validación previa (HU-37) y confirmación (HU-38). */
+/** Los dos mensajes del 409 al reintentar (aprobados para HU-39). */
+const RETRY_AFTER_CONFLICT_MESSAGE =
+  'Esta carga no se puede reintentar porque algunos documentos o correos se registraron después de validarla. Vuelve a subir el archivo.';
+const NOTHING_TO_RETRY_MESSAGE =
+  'Esta carga no tiene nada que reintentar: todavía se está procesando o ya terminó.';
+
+/** El 409 de un reintento que no procede. */
+function notRetryable(message: string): ConflictException {
+  return new ConflictException({ code: ErrorCode.IMPORT_NOT_RETRYABLE, message });
+}
+
+/** El trabajo de la cola que mueve un lote que está en ese estado. */
+function jobNameOf(status: 'VALIDATING' | 'IMPORTING'): ImportJobName {
+  return status === 'VALIDATING' ? IMPORT_JOBS.VALIDATE : IMPORT_JOBS.CONFIRM;
+}
+
+/**
+ * Carga masiva de estudiantes: plantilla (HU-36), validación previa (HU-37), confirmación
+ * (HU-38) y su procesamiento en la cola (HU-39). Con Redis, validar y confirmar corren en
+ * el worker; sin Redis, en la misma petición.
+ */
 @Injectable()
 export class ImportsService {
   private readonly logger = new Logger(ImportsService.name);
@@ -171,6 +199,7 @@ export class ImportsService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly mail: MailService,
+    private readonly jobs: ImportJobsQueue,
   ) {}
 
   /**
@@ -191,10 +220,12 @@ export class ImportsService {
   }
 
   /**
-   * Valida el archivo completo y deja un lote VALID o INVALID. Todo o nada
-   * (ADR 0004): si una sola fila falla no se guarda ninguna fila.
+   * Recibe el archivo. El tipo, los encabezados y la cantidad de filas se revisan de una
+   * vez; el resto lo valida el worker (lote en VALIDATING) o, sin Redis, esta misma
+   * petición (lote VALID o INVALID). Todo o nada (ADR 0004): si una sola fila falla no se
+   * guarda ninguna fila.
    * @param file Archivo en memoria (nunca se escribe en disco).
-   * @returns El lote con sus errores por fila (vacío si es VALID).
+   * @returns El lote con sus errores por fila (vacío si todavía no es INVALID).
    * @throws BadRequestException (400) `FILE_TYPE_NOT_ALLOWED`, `IMPORT_INVALID_TEMPLATE`,
    *   `IMPORT_TOO_MANY_ROWS` o `VALIDATION_FAILED` si no trae estudiantes.
    */
@@ -202,30 +233,156 @@ export class ImportsService {
     const read = await this.readUpload(file);
     this.assertRowCount(read.rows.length);
 
-    const catalogs = await this.catalogs.getAll();
-    const prepared = this.prepareRows(read, catalogs);
-    const fileErrors = this.findRowErrors(prepared, catalogs);
-    const database = await this.compareWithDatabase(prepared);
-    const errors = sortErrors([...fileErrors, ...database.errors]);
-
+    const uploadedByUserId = RequestContext.getUserOrThrow().id;
     const batch = {
       fileName: file.originalname,
       fileSha256: sha256Of(file.buffer),
-      totalRows: prepared.length,
-      uploadedByUserId: RequestContext.getUserOrThrow().id,
-      finishedAt: new Date(),
+      totalRows: read.rows.length,
+      uploadedByUserId,
     };
-    if (errors.length > 0) {
-      const saved = await this.repository.createInvalidBatch(batch, errors);
-      return this.toDetail(saved, errors);
+    if (this.jobs.isEnabled()) {
+      const saved = await this.repository.createValidatingBatch({
+        ...batch,
+        fileData: file.buffer,
+      });
+      const detail = await this.toDetail(saved, []);
+      await this.enqueue(IMPORT_JOBS.VALIDATE, saved.id);
+      return detail;
     }
-    const rows = this.toImportRows(prepared, database.actions);
-    const counts = {
-      newCount: rows.filter((row) => row.action === 'CREATE').length,
-      updateCount: rows.filter((row) => row.action === 'UPDATE').length,
-    };
-    const saved = await this.repository.createValidBatch({ ...batch, ...counts }, rows);
+
+    const result = await this.validateRows(read);
+    if (result.status === 'INVALID') {
+      const saved = await this.repository.createInvalidBatch(
+        { ...batch, finishedAt: result.finishedAt },
+        result.errors,
+      );
+      return this.toDetail(saved, result.errors);
+    }
+    const { rows, newCount, updateCount, finishedAt } = result;
+    const saved = await this.repository.createValidBatch(
+      { ...batch, newCount, updateCount, finishedAt },
+      rows,
+    );
     return this.toDetail(saved, []);
+  }
+
+  /**
+   * Valida un lote que quedó en VALIDATING y guarda el resultado. Si el lote ya no está
+   * ahí (trabajo repetido o viejo) no hace nada.
+   * @param batchId Lote del colegio del contexto.
+   */
+  async runValidation(batchId: string): Promise<void> {
+    const batch = await this.repository.findById(batchId);
+    if (batch?.status !== 'VALIDATING') return;
+    const file = await this.repository.findFile(batchId);
+    if (!file) return;
+
+    const read = await this.readUpload({
+      originalname: file.fileName,
+      buffer: file.buffer,
+      size: file.buffer.length,
+    });
+    const result = await this.validateRows(read, (progress) =>
+      this.repository.saveProgress(batchId, 'VALIDATING', progress),
+    );
+    await this.repository.finishValidation(batchId, result);
+  }
+
+  /**
+   * Importa un lote que quedó en IMPORTING. Si ya no está ahí no hace nada.
+   * @param batchId Lote del colegio del contexto.
+   * @throws ConflictException (409) `CONFLICT` si un documento o correo se tomó después
+   *   de validar; el lote queda FAILED.
+   */
+  async runConfirmation(batchId: string): Promise<void> {
+    const batch = await this.repository.findById(batchId);
+    if (batch?.status !== 'IMPORTING') return;
+    await this.importAndInvite(batchId);
+  }
+
+  /** Deja FAILED (reintentable) un lote que el worker no pudo terminar. */
+  async failByWorker(batchId: string): Promise<void> {
+    await this.repository.markWorkerError(batchId, new Date());
+  }
+
+  /**
+   * Vuelve a procesar un lote que falló por el worker, o que sigue en VALIDATING o
+   * IMPORTING pero perdió su trabajo de la cola (el Redis gratis no guarda en disco).
+   * @returns El resumen: en proceso con Redis, ya terminado sin Redis.
+   * @throws NotFoundException (404) si el lote no existe en este colegio.
+   * @throws ConflictException (409) `IMPORT_NOT_RETRYABLE` si no hay nada que reintentar,
+   *   o `CONFLICT` si sin Redis la importación choca con datos nuevos.
+   */
+  async retry(batchId: string): Promise<ImportBatchSummary> {
+    const batch = await this.repository.findById(batchId);
+    if (!batch) throw batchNotFound();
+    if (batch.failureReason === 'CONFLICT') throw notRetryable(RETRY_AFTER_CONFLICT_MESSAGE);
+
+    const status = await this.claimRetry(batch);
+    await this.audit.log({
+      action: 'IMPORT_RETRIED',
+      entityType: 'import_batch',
+      entityId: batchId,
+    });
+    const name = jobNameOf(status);
+    if (this.jobs.isEnabled()) {
+      // El resumen se lee antes de encolar: el worker puede terminar enseguida.
+      const summary = await this.getSummary(batchId);
+      await this.enqueue(name, batchId);
+      return summary;
+    }
+    await this.runInline(batchId, () =>
+      name === IMPORT_JOBS.VALIDATE ? this.runValidation(batchId) : this.runConfirmation(batchId),
+    );
+    return this.getSummary(batchId);
+  }
+
+  /** Decide si el lote se puede reintentar y en qué estado queda para hacerlo. */
+  private async claimRetry(batch: ImportBatchRow): Promise<'VALIDATING' | 'IMPORTING'> {
+    if (batch.status === 'FAILED') {
+      const claimed = await this.repository.claimForRetry(batch.id);
+      if (claimed) return claimed;
+    } else if (batch.status === 'VALIDATING' || batch.status === 'IMPORTING') {
+      // Con un trabajo vivo puede estar esperando su turno: ese no se toca.
+      const { id, status } = batch;
+      if (this.jobs.isEnabled() && !(await this.jobs.hasLiveJob(jobNameOf(status), id))) {
+        return status;
+      }
+    }
+    throw notRetryable(NOTHING_TO_RETRY_MESSAGE);
+  }
+
+  /** Encola un trabajo del lote a nombre de quien hace la petición. */
+  private enqueue(name: ImportJobName, batchId: string): Promise<void> {
+    return this.jobs.enqueue(name, {
+      tenantId: RequestContext.getTenantOrThrow().id,
+      userId: RequestContext.getUserOrThrow().id,
+      batchId,
+    });
+  }
+
+  /**
+   * Procesa en la misma petición (sin Redis). Si algo se cae, el lote queda FAILED y se
+   * puede reintentar, igual que en la cola.
+   */
+  private async runInline(batchId: string, work: () => Promise<void>): Promise<void> {
+    try {
+      await work();
+    } catch (error) {
+      // Un choque de datos ya dejó el lote FAILED; markWorkerError no lo cambia.
+      await this.failByWorker(batchId).catch(() =>
+        this.logger.error('No se pudo marcar una carga como fallida.'),
+      );
+      throw error;
+    }
+  }
+
+  /** El resumen de un lote con los conteos de invitaciones. */
+  private async getSummary(batchId: string): Promise<ImportBatchSummary> {
+    const batch = await this.repository.findById(batchId);
+    if (!batch) throw batchNotFound();
+    const counts = await this.invitations.countByBatch([batchId]);
+    return toBatchSummary(batch, undefined, counts.get(batchId));
   }
 
   /**
@@ -262,7 +419,24 @@ export class ImportsService {
   async getDetail(id: string): Promise<ImportBatchDetail> {
     const batch = await this.repository.findById(id);
     if (!batch) throw batchNotFound();
-    return this.toDetail(batch, await this.repository.findErrors(id));
+    const detail = await this.toDetail(batch, await this.repository.findErrors(id));
+    return { ...detail, stalled: await this.isStalled(batch) };
+  }
+
+  /** True si el lote dice estar en proceso pero su trabajo ya no existe en la cola. */
+  private async isStalled({ id, status }: ImportBatchRow): Promise<boolean> {
+    if (status !== 'VALIDATING' && status !== 'IMPORTING') return false;
+    if (!this.jobs.isEnabled()) return false;
+    try {
+      if (await this.jobs.hasLiveJob(jobNameOf(status), id)) return false;
+    } catch {
+      this.logger.error('No se pudo consultar la cola de cargas.');
+      return false;
+    }
+    // El trabajo pudo terminar entre leer el lote y preguntar por él; si el lote ya
+    // cambió de estado, el trabajo que miramos no era el que le toca ahora.
+    const current = await this.repository.findById(id);
+    return current?.status === status;
   }
 
   /**
@@ -279,11 +453,13 @@ export class ImportsService {
         ? forecastInvitations(batch.newCount, await this.remainingMailsToday())
         : null;
     const counts = await this.invitations.countByBatch([batch.id]);
-    return toBatchDetail(batch, errors, {
+    const detail = toBatchDetail(batch, errors, {
       uploadedByEmail: emails.get(batch.uploadedByUserId),
       invitationsForecast,
       counts: counts.get(batch.id),
     });
+    // Recién guardado nunca está atascado; getDetail lo comprueba aparte.
+    return { ...detail, stalled: false };
   }
 
   /** Cupo de correos que queda hoy; si Redis no responde, se pronostica sin tope. */
@@ -312,10 +488,8 @@ export class ImportsService {
 
   /**
    * Confirma un lote VALID: crea los estudiantes nuevos y actualiza los que ya
-   * están en el colegio, todo o nada (ADR 0004, 0008 y 0014).
-   *
-   * Toda la lógica vive aquí y recibe solo el id del lote a propósito: HU-39 la
-   * pasará a un worker de BullMQ sin reescribirla.
+   * están en el colegio, todo o nada (ADR 0004, 0008 y 0014). Con Redis lo hace el
+   * worker y aquí solo se reclama y se encola.
    *
    * Reglas que conviene tener presentes:
    * - El lote se reclama con un UPDATE condicional VALID a IMPORTING, así dos
@@ -332,23 +506,24 @@ export class ImportsService {
    *   sin esperar los correos.
    *
    * @param batchId Lote del colegio de la petición.
-   * @returns El resumen del lote ya IMPORTED, con los conteos de invitaciones.
+   * @returns El resumen del lote: IMPORTING con Redis, IMPORTED sin Redis.
    * @throws NotFoundException (404) si el lote no existe en este colegio.
    * @throws ConflictException (409) `IMPORT_NOT_CONFIRMABLE` si el lote no está VALID, o
-   *   `CONFLICT` si entre validar y confirmar alguien tomó un documento o correo
-   *   (el lote queda FAILED y no se guarda nada).
+   *   `CONFLICT` (solo sin Redis) si entre validar y confirmar alguien tomó un documento
+   *   o correo (el lote queda FAILED y no se guarda nada).
    */
   async confirm(batchId: string): Promise<ImportBatchSummary> {
     if (!(await this.repository.claimForConfirmation(batchId))) {
       throw await this.notConfirmable(batchId);
     }
 
-    await this.importAndInvite(batchId);
-
-    const batch = await this.repository.findById(batchId);
-    if (!batch) throw batchNotFound();
-    const counts = await this.invitations.countByBatch([batchId]);
-    return toBatchSummary(batch, undefined, counts.get(batchId));
+    if (this.jobs.isEnabled()) {
+      const summary = await this.getSummary(batchId);
+      await this.enqueue(IMPORT_JOBS.CONFIRM, batchId);
+      return summary;
+    }
+    await this.runInline(batchId, () => this.importAndInvite(batchId));
+    return this.getSummary(batchId);
   }
 
   /**
@@ -374,8 +549,8 @@ export class ImportsService {
     try {
       outcome = await this.applyBatch(batchId);
     } catch (error) {
-      await this.failBatch(batchId);
       if (error instanceof ImportConflictError || isUniqueViolation(error)) {
+        await this.failByConflict(batchId);
         throw new ConflictException({
           code: ErrorCode.CONFLICT,
           // Sin listar documentos ni correos: son datos de menores y de otras cuentas.
@@ -437,6 +612,13 @@ export class ImportsService {
 
   /** Verifica de nuevo y escribe todo el lote en una sola transacción. */
   private async applyBatch(batchId: string): Promise<ConfirmOutcome> {
+    // Sin await dentro de la transacción: si el pool tiene una sola conexión, esperar
+    // este UPDATE la dejaría bloqueada contra sí misma.
+    const report = (progress: number) => {
+      void this.repository
+        .saveProgress(batchId, 'IMPORTING', progress)
+        .catch(() => this.logger.error('No se pudo guardar el avance de una carga.'));
+    };
     const { id: tenantId } = RequestContext.getTenantOrThrow();
     const userId = RequestContext.getUserOrThrow().id;
     const rows = await this.repository.findRows(batchId);
@@ -456,20 +638,25 @@ export class ImportsService {
 
     return this.repository.transaction(async (tx) => {
       const creates = rows.filter((row) => row.action === 'CREATE');
-      const createdUserIds = await this.createStudents(tx, creates);
+      const createdUserIds = await this.createStudents(tx, creates, (done) =>
+        report(progressOf(done, rows.length, 99)),
+      );
       await this.invitationRows.createPending(tx, batchId, createdUserIds);
       const updates = await this.updateStudents(
         tx,
         rows.filter((row) => row.action === 'UPDATE'),
         userId,
+        (done) => report(progressOf(creates.length + done, rows.length, 99)),
       );
-      await this.repository.completeBatch(
+      const completed = await this.repository.completeBatch(
         tx,
         batchId,
         createdUserIds.length + updates.updatedCount + updates.unchangedCount,
         updates.unchangedCount,
         new Date(),
       );
+      // Otro trabajo ya terminó este lote: se revierte todo lo que hizo este.
+      if (!completed) throw new Error('El lote ya no estaba en IMPORTING.');
       // createStudents devuelve los ids en el orden de las filas.
       const invitations = createdUserIds.map((userId, index) => ({
         userId,
@@ -481,7 +668,11 @@ export class ImportsService {
   }
 
   /** Crea identidades en `public` y estudiantes del colegio, en bloques de 500. */
-  private async createStudents(tx: ImportTransaction, rows: ConfirmRow[]): Promise<string[]> {
+  private async createStudents(
+    tx: ImportTransaction,
+    rows: ConfirmRow[],
+    onProgress: (done: number) => void,
+  ): Promise<string[]> {
     const userIds: string[] = [];
     const now = new Date();
     for (const block of chunk(rows, CREATE_BLOCK_SIZE)) {
@@ -507,6 +698,7 @@ export class ImportsService {
         ),
       );
       userIds.push(...identities.map((identity) => identity.userId));
+      onProgress(userIds.length);
     }
     return userIds;
   }
@@ -516,6 +708,7 @@ export class ImportsService {
     tx: ImportTransaction,
     rows: ConfirmRow[],
     changedByUserId: string,
+    onProgress: (done: number) => void,
   ): Promise<{ updatedCount: number; unchangedCount: number }> {
     const students = await this.repository.findStudentsByDocuments(
       tx,
@@ -524,7 +717,9 @@ export class ImportsService {
     const byDocument = new Map(students.map((student) => [student.documentNumber, student]));
     let updatedCount = 0;
 
-    for (const { data } of rows) {
+    for (const [index, { data }] of rows.entries()) {
+      if (index > 0 && index % CREATE_BLOCK_SIZE === 0) onProgress(index);
+
       const stored = byDocument.get(data.documentNumber);
       // Existía al verificar; si ya no está, alguien lo borró mientras confirmábamos.
       if (!stored) throw new ImportConflictError();
@@ -548,10 +743,10 @@ export class ImportsService {
     return { updatedCount, unchangedCount: rows.length - updatedCount };
   }
 
-  /** Marca el lote FAILED; si eso también falla solo queda en el log, para no tapar el error original. */
-  private async failBatch(batchId: string): Promise<void> {
+  /** Marca el lote FAILED por choque; si eso también falla solo queda en el log, para no tapar el error original. */
+  private async failByConflict(batchId: string): Promise<void> {
     try {
-      await this.repository.markFailed(batchId, new Date());
+      await this.repository.markConflict(batchId, new Date());
     } catch {
       this.logger.error('No se pudo marcar una carga como fallida.');
     }
@@ -605,21 +800,55 @@ export class ImportsService {
     }
   }
 
+  /**
+   * Revisa todas las filas y arma el resultado del lote. La limpieza y las reglas de cada
+   * fila van en bloques de 500 y entre uno y otro se cede el event loop, porque el worker
+   * corre en el mismo proceso que atiende las peticiones. Los repetidos y la comparación
+   * con la base necesitan el archivo completo.
+   * @param read Archivo ya leído y con la plantilla correcta.
+   * @param onProgress Guarda el avance; no se usa cuando se valida en la petición.
+   */
+  private async validateRows(
+    read: ReadResult,
+    onProgress?: (progress: number) => Promise<void>,
+  ): Promise<ValidationResult> {
+    const catalogs = await this.catalogs.getAll();
+    const now = new Date();
+    const prepared: PreparedRow[] = [];
+    const rowErrors: ImportRowError[] = [];
+    for (const block of chunk(read.rows, CREATE_BLOCK_SIZE)) {
+      const rows = this.prepareRows(block, catalogs);
+      prepared.push(...rows);
+      rowErrors.push(
+        ...rows.flatMap(({ row, rowNumber }) => validateRow(row, rowNumber, catalogs, now)),
+      );
+      await onProgress?.(progressOf(prepared.length, read.rows.length, 80));
+      await yieldToEventLoop();
+    }
+
+    const duplicates = findDuplicatesInFile(this.toIdentityRows(prepared));
+    const database = await this.compareWithDatabase(prepared);
+    await onProgress?.(90);
+
+    const errors = sortErrors([...rowErrors, ...duplicates, ...database.errors]);
+    const finishedAt = new Date();
+    if (errors.length > 0) return { status: 'INVALID', errors, finishedAt };
+    const rows = this.toImportRows(prepared, database.actions);
+    return {
+      status: 'VALID',
+      rows,
+      newCount: rows.filter((row) => row.action === 'CREATE').length,
+      updateCount: rows.filter((row) => row.action === 'UPDATE').length,
+      finishedAt,
+    };
+  }
+
   /** Limpia cada fila y le resuelve los ids del catálogo. */
-  private prepareRows(read: ReadResult, catalogs: CatalogsResponse): PreparedRow[] {
-    return read.rows.map(({ rowNumber, values }) => ({
+  private prepareRows(rows: ReadResult['rows'], catalogs: CatalogsResponse): PreparedRow[] {
+    return rows.map(({ rowNumber, values }) => ({
       rowNumber,
       row: resolveCatalogIds(normalizeRow(values), catalogs),
     }));
-  }
-
-  /** Errores que se ven solo con el archivo: fila por fila y repetidos entre filas. */
-  private findRowErrors(prepared: PreparedRow[], catalogs: CatalogsResponse): ImportRowError[] {
-    const now = new Date();
-    return [
-      ...prepared.flatMap(({ row, rowNumber }) => validateRow(row, rowNumber, catalogs, now)),
-      ...findDuplicatesInFile(this.toIdentityRows(prepared)),
-    ];
   }
 
   /** Compara el archivo con la base: una sola consulta de documentos y una de correos. */

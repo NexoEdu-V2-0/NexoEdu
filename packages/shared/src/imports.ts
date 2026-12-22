@@ -278,8 +278,8 @@ export interface ImportBatchSummary {
   /** Correo de quien subió el archivo ("Subido por …" y línea de tiempo). */
   uploadedByEmail?: string;
   /**
-   * Fecha ISO 8601 en UTC en que terminó la revisión (VALID o INVALID). Con la cola (HU-39)
-   * ya no coincide con `createdAt`: es cuando el worker terminó de validar.
+   * Fecha ISO 8601 en UTC de la revisión. No hay columna propia: es igual a `createdAt`
+   * (en la cola la diferencia son segundos) y null mientras el lote está VALIDATING.
    */
   validatedAt?: string | null;
   /**
@@ -332,6 +332,12 @@ export interface ImportBatchDetail extends ImportBatchSummary {
    * los demás estados. Sin Redis no hay límite diario y todas salen hoy.
    */
   invitationsForecast?: ImportInvitationsForecast | null;
+  /**
+   * True si el lote está en VALIDATING o IMPORTING y su trabajo ya no existe en la cola
+   * (un reinicio de Redis lo perdió): la pantalla ofrece "Intentar de nuevo"
+   * (`POST /imports/:id/retry`). Solo viene en `GET /imports/:id`; sin Redis es false.
+   */
+  stalled?: boolean;
 }
 
 /** Campos por los que se puede ordenar el historial de cargas. */

@@ -9,6 +9,7 @@ import type { CatalogService } from '../../core/catalogs/catalog.service';
 import type { StudentIdentityService } from '../students/student-identity.service';
 import type { ImportInvitationsRepository } from './import-invitations.repository';
 import type { ImportInvitationsService } from './import-invitations.service';
+import type { ImportJobsQueue } from './import-jobs.queue';
 import { ImportsService } from './imports.service';
 import type { NotificationsService } from '../notifications/notifications.service';
 import type { ImportBatchRow } from './imports.mapper';
@@ -35,6 +36,8 @@ const savedBatch = (status: 'VALID' | 'INVALID', extra: Partial<ImportBatchRow> 
     finishedAt: new Date('2026-12-15T10:00:01Z'),
     invitationsSent: null,
     invitationsSentAt: null,
+    progress: 100,
+    failureReason: null,
     ...extra,
   }) satisfies ImportBatchRow;
 
@@ -69,8 +72,16 @@ function setup() {
     createStudents: vi.fn().mockResolvedValue(undefined),
     findStudentsByDocuments: vi.fn().mockResolvedValue([]),
     updateStudent: vi.fn().mockResolvedValue(undefined),
-    completeBatch: vi.fn().mockResolvedValue(undefined),
-    markFailed: vi.fn().mockResolvedValue(undefined),
+    completeBatch: vi.fn().mockResolvedValue(true),
+    markConflict: vi.fn().mockResolvedValue(undefined),
+    markWorkerError: vi.fn().mockResolvedValue(undefined),
+    createValidatingBatch: vi
+      .fn()
+      .mockImplementation(async () => savedBatch('VALID', { status: 'VALIDATING', progress: 0 })),
+    findFile: vi.fn().mockResolvedValue(null),
+    finishValidation: vi.fn().mockResolvedValue(true),
+    saveProgress: vi.fn().mockResolvedValue(undefined),
+    claimForRetry: vi.fn().mockResolvedValue(null),
   };
   const identityWriter = {
     createManyStudentIdentities: vi
@@ -91,6 +102,12 @@ function setup() {
   const mail = {
     getRemainingToday: vi.fn().mockResolvedValue(null),
   };
+  // Por defecto sin Redis, como en local y en las e2e.
+  const jobs = {
+    isEnabled: vi.fn().mockReturnValue(false),
+    enqueue: vi.fn().mockResolvedValue(undefined),
+    hasLiveJob: vi.fn().mockResolvedValue(false),
+  };
   const service = new ImportsService(
     catalogs as unknown as CatalogService,
     identities as unknown as StudentIdentityService,
@@ -102,6 +119,7 @@ function setup() {
     notifications as unknown as NotificationsService,
     audit as unknown as AuditService,
     mail as unknown as MailService,
+    jobs as unknown as ImportJobsQueue,
   );
   return {
     service,
@@ -115,6 +133,7 @@ function setup() {
     notifications,
     audit,
     mail,
+    jobs,
   };
 }
 
@@ -573,7 +592,8 @@ describe('ImportsService.confirm', () => {
       entityId: BATCH_ID,
       metadata: { createdCount: 2, updatedCount: 1, unchangedCount: 1 },
     });
-    expect(repository.markFailed).not.toHaveBeenCalled();
+    expect(repository.markConflict).not.toHaveBeenCalled();
+    expect(repository.markWorkerError).not.toHaveBeenCalled();
     expect(summary).toMatchObject({
       id: BATCH_ID,
       status: 'IMPORTED',
@@ -618,7 +638,7 @@ describe('ImportsService.confirm', () => {
     expect(status).toBe(409);
     expect(body?.code).toBe(ErrorCode.CONFLICT);
     expect(body?.message).not.toContain('A1');
-    expect(repository.markFailed).toHaveBeenCalledWith(BATCH_ID, expect.any(Date));
+    expect(repository.markConflict).toHaveBeenCalledWith(BATCH_ID, expect.any(Date));
     expect(repository.transaction).not.toHaveBeenCalled();
     expect(identityWriter.createManyStudentIdentities).not.toHaveBeenCalled();
     expect(audit.log).not.toHaveBeenCalled();
@@ -633,10 +653,10 @@ describe('ImportsService.confirm', () => {
 
     expect(status).toBe(409);
     expect(body?.code).toBe(ErrorCode.CONFLICT);
-    expect(repository.markFailed).toHaveBeenCalledTimes(1);
+    expect(repository.markConflict).toHaveBeenCalledTimes(1);
   });
 
-  it('otro error deja FAILED y se relanza; si marcar FAILED falla, igual se relanza el original', async () => {
+  it('otro error deja FAILED con WORKER_ERROR y se relanza; si marcar FAILED falla, igual se relanza el original', async () => {
     const { service, repository, history, identities } = setup();
     repository.findRows.mockResolvedValue([confirmRow(2, 'UPDATE', 'B1')]);
     identities.findTakenDocuments.mockResolvedValue([
@@ -644,10 +664,11 @@ describe('ImportsService.confirm', () => {
     ]);
     repository.findStudentsByDocuments.mockResolvedValue([storedStudent('B1')]);
     history.recordChanges.mockRejectedValue(new Error('falla inesperada'));
-    repository.markFailed.mockRejectedValue(new Error('tampoco se pudo'));
+    repository.markWorkerError.mockRejectedValue(new Error('tampoco se pudo'));
 
     await expect(inRequest(() => service.confirm(BATCH_ID))).rejects.toThrow('falla inesperada');
-    expect(repository.markFailed).toHaveBeenCalledTimes(1);
+    expect(repository.markWorkerError).toHaveBeenCalledTimes(1);
+    expect(repository.markConflict).not.toHaveBeenCalled();
   });
 });
 
@@ -675,5 +696,207 @@ describe('ImportsService.retryInvitations', () => {
     await expect(inRequest(() => service.retryInvitations(BATCH_ID))).resolves.toEqual({
       requeued: 2,
     });
+  });
+});
+
+describe('ImportsService con la cola (HU-39)', () => {
+  /** Mismo montaje, pero con Redis disponible. */
+  function queued() {
+    const context = setup();
+    context.jobs.isEnabled.mockReturnValue(true);
+    return context;
+  }
+
+  const jobData = { tenantId: TENANT_ID, userId: USER_ID, batchId: BATCH_ID };
+
+  it('al subir guarda el lote VALIDATING con el archivo y encola la validación', async () => {
+    const { service, repository, jobs, identities } = queued();
+    const file = csvFile([validValues(1)]);
+
+    const detail = await inRequest(() => service.validateUpload(file));
+
+    expect(detail.status).toBe('VALIDATING');
+    expect(repository.createValidatingBatch).toHaveBeenCalledWith(
+      expect.objectContaining({ totalRows: 1, fileData: file.buffer, uploadedByUserId: USER_ID }),
+    );
+    expect(jobs.enqueue).toHaveBeenCalledWith('imports:validate', {
+      ...jobData,
+      batchId: detail.id,
+    });
+    expect(identities.findTakenDocuments).not.toHaveBeenCalled();
+    expect(repository.createValidBatch).not.toHaveBeenCalled();
+  });
+
+  it('con la plantilla mala responde 400 sin crear ni encolar nada', async () => {
+    const { service, repository, jobs } = queued();
+    const buffer = Buffer.from('nombre\nAna\n');
+    const file = { originalname: 'otro.csv', buffer, size: buffer.length };
+
+    const { status } = await rejection(inRequest(() => service.validateUpload(file)));
+
+    expect(status).toBe(400);
+    expect(repository.createValidatingBatch).not.toHaveBeenCalled();
+    expect(jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('el worker valida por bloques de 500, mueve el avance y guarda el resultado', async () => {
+    const { service, repository } = setup();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'VALIDATING' }));
+    const rows = Array.from({ length: 501 }, (_, i) =>
+      validValues(1, { documentNumber: `DOC${i}`, email: `d${i}@example.test` }),
+    );
+    repository.findFile.mockResolvedValue({
+      fileName: 'estudiantes.csv',
+      buffer: csvFile(rows).buffer,
+    });
+
+    await inRequest(() => service.runValidation(BATCH_ID));
+
+    expect(repository.saveProgress.mock.calls.map((call) => call[2])).toEqual([79, 80, 90]);
+    expect(repository.finishValidation).toHaveBeenCalledWith(
+      BATCH_ID,
+      expect.objectContaining({ status: 'VALID', newCount: 501, updateCount: 0 }),
+    );
+  });
+
+  it('el worker ignora un trabajo cuyo lote ya cambió de estado', async () => {
+    const { service, repository } = setup();
+    repository.findById.mockResolvedValue(savedBatch('VALID'));
+
+    await inRequest(() => service.runValidation(BATCH_ID));
+    await inRequest(() => service.runConfirmation(BATCH_ID));
+
+    expect(repository.findFile).not.toHaveBeenCalled();
+    expect(repository.findRows).not.toHaveBeenCalled();
+  });
+
+  it('confirmar solo reclama el lote, encola y devuelve IMPORTING', async () => {
+    const { service, repository, jobs } = queued();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTING' }));
+
+    const summary = await inRequest(() => service.confirm(BATCH_ID));
+
+    expect(summary.status).toBe('IMPORTING');
+    expect(jobs.enqueue).toHaveBeenCalledWith('imports:confirm', jobData);
+    expect(repository.findRows).not.toHaveBeenCalled();
+  });
+
+  it('si otro trabajo ya terminó el lote, la transacción se revierte sin avisar ni invitar', async () => {
+    const { service, repository, invitations, notifications } = setup();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTING' }));
+    repository.findRows.mockResolvedValue([confirmRow(2, 'CREATE', 'A1')]);
+    repository.completeBatch.mockResolvedValue(false);
+
+    await expect(inRequest(() => service.runConfirmation(BATCH_ID))).rejects.toThrow();
+
+    expect(invitations.send).not.toHaveBeenCalled();
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('reintentar un lote que falló validando lo reclama, encola y audita', async () => {
+    const { service, repository, jobs, audit } = queued();
+    repository.findById
+      .mockResolvedValueOnce(
+        savedBatch('VALID', { status: 'FAILED', failureReason: 'WORKER_ERROR' }),
+      )
+      .mockResolvedValue(savedBatch('VALID', { status: 'VALIDATING' }));
+    repository.claimForRetry.mockResolvedValue('VALIDATING');
+
+    const summary = await inRequest(() => service.retry(BATCH_ID));
+
+    expect(summary.status).toBe('VALIDATING');
+    expect(jobs.enqueue).toHaveBeenCalledWith('imports:validate', jobData);
+    expect(audit.log).toHaveBeenCalledWith({
+      action: 'IMPORT_RETRIED',
+      entityType: 'import_batch',
+      entityId: BATCH_ID,
+    });
+  });
+
+  it.each([
+    ['VALIDATING', 'imports:validate'],
+    ['IMPORTING', 'imports:confirm'],
+  ] as const)('reencola un lote %s que perdió su trabajo', async (status, job) => {
+    const { service, repository, jobs } = queued();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status }));
+
+    await inRequest(() => service.retry(BATCH_ID));
+
+    expect(jobs.hasLiveJob).toHaveBeenCalledWith(job, BATCH_ID);
+    expect(jobs.enqueue).toHaveBeenCalledWith(job, jobData);
+    expect(repository.claimForRetry).not.toHaveBeenCalled();
+  });
+
+  it('no toca un lote cuyo trabajo sigue vivo', async () => {
+    const { service, repository, jobs } = queued();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTING' }));
+    jobs.hasLiveJob.mockResolvedValue(true);
+
+    const { status, body } = await rejection(inRequest(() => service.retry(BATCH_ID)));
+
+    expect(status).toBe(409);
+    expect(body?.code).toBe(ErrorCode.IMPORT_NOT_RETRYABLE);
+    expect(jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('un choque de datos tiene su propio mensaje 409', async () => {
+    const { service, repository } = queued();
+    repository.findById.mockResolvedValue(
+      savedBatch('VALID', { status: 'FAILED', failureReason: 'CONFLICT' }),
+    );
+
+    const { status, body } = await rejection(inRequest(() => service.retry(BATCH_ID)));
+
+    expect(status).toBe(409);
+    expect(body).toMatchObject({
+      code: ErrorCode.IMPORT_NOT_RETRYABLE,
+      message:
+        'Esta carga no se puede reintentar porque algunos documentos o correos se registraron después de validarla. Vuelve a subir el archivo.',
+    });
+    expect(repository.claimForRetry).not.toHaveBeenCalled();
+  });
+
+  it.each(['VALID', 'INVALID', 'IMPORTED', 'FAILED', 'IMPORTING'] as const)(
+    'sin Redis o terminado (%s) no hay nada que reintentar',
+    async (status) => {
+      const { service, repository, audit } = setup();
+      repository.findById.mockResolvedValue(savedBatch('VALID', { status }));
+
+      const { status: code, body } = await rejection(inRequest(() => service.retry(BATCH_ID)));
+
+      expect(code).toBe(409);
+      expect(body?.message).toBe(
+        'Esta carga no tiene nada que reintentar: todavía se está procesando o ya terminó.',
+      );
+      expect(audit.log).not.toHaveBeenCalled();
+    },
+  );
+
+  it('retry responde 404 si el lote no existe en el colegio', async () => {
+    const { service, repository } = queued();
+    repository.findById.mockResolvedValue(null);
+    expect((await rejection(inRequest(() => service.retry(BATCH_ID)))).status).toBe(404);
+  });
+
+  it.each([
+    ['sin trabajo', false, true],
+    ['con trabajo vivo', true, false],
+  ])('el detalle de un lote en proceso %s dice stalled=%s', async (_, alive, stalled) => {
+    const { service, repository, jobs } = queued();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'VALIDATING' }));
+    jobs.hasLiveJob.mockResolvedValue(alive);
+
+    expect((await service.getDetail(BATCH_ID)).stalled).toBe(stalled);
+    expect(jobs.hasLiveJob).toHaveBeenCalledWith('imports:validate', BATCH_ID);
+  });
+
+  it('sin Redis o si la cola no responde, stalled es false', async () => {
+    const { service, repository, jobs } = setup();
+    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTING' }));
+    expect((await service.getDetail(BATCH_ID)).stalled).toBe(false);
+
+    jobs.isEnabled.mockReturnValue(true);
+    jobs.hasLiveJob.mockRejectedValue(new Error('redis caído'));
+    expect((await service.getDetail(BATCH_ID)).stalled).toBe(false);
   });
 });
