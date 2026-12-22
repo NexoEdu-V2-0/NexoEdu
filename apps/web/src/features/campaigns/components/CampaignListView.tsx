@@ -42,6 +42,7 @@ import {
 } from '../campaigns.rules';
 import { CampaignOriginBadge, CampaignStatusBadge } from './CampaignBadges';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
+import { GraduatesCard } from './GraduatesCard';
 
 /** Textos que cambian entre el colegio y la Alcaldía. */
 const TEXTS = {
@@ -63,6 +64,7 @@ const TEXTS = {
 export function CampaignListView({ origin }: { origin: CampaignOrigin }) {
   const texts = TEXTS[origin];
   const campaigns = useCampaigns(origin);
+  const graduates = campaigns.data?.find((campaign) => campaign.isSystemCampaign);
 
   useEffect(() => {
     if (campaigns.error) toastApiError(campaigns.error);
@@ -103,6 +105,7 @@ export function CampaignListView({ origin }: { origin: CampaignOrigin }) {
           {origin === CampaignOrigin.INSTITUTIONAL ? (
             <OpenCampaigns count={countOpenCampaigns(campaigns.data)} />
           ) : null}
+          {graduates ? <GraduatesCard campaign={graduates} /> : null}
           <CampaignGrid title={texts.list} origin={origin} campaigns={campaigns.data} />
         </>
       )}

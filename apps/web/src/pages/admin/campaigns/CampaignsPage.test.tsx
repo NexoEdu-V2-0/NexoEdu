@@ -1,16 +1,23 @@
 import type { CampaignDetail, CampaignOrigin } from '@nexoedu/shared';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCampaign } from '@/features/campaigns/testing';
+import { ApiError } from '@/lib/api/client';
 import { DistrictCampaignsPage } from '@/pages/superadmin/campaigns/DistrictCampaignsPage';
 import { CampaignsPage } from './CampaignsPage';
 
 const useCampaigns = vi.fn<(origin: CampaignOrigin) => unknown>();
 const mutateAsync = vi.fn();
+const remind = vi.fn();
 vi.mock('@/features/campaigns/api', () => ({
   useCampaigns: (origin: CampaignOrigin) => useCampaigns(origin),
   useUpdateCampaign: () => ({ mutateAsync, isPending: false }),
+  useCampaignFollowUp: () => ({
+    data: { eligible: 38, enrolled: 4, updated: 21, missing: 17, percentUpdated: 55.3 },
+  }),
+  useRemindCampaign: () => useMutation({ mutationFn: () => remind() as Promise<unknown> }),
 }));
 vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({ data: { localities: [{ id: 1, name: 'Riomar' }] } }),
@@ -19,7 +26,11 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 function renderPage(campaigns: CampaignDetail[], page = <CampaignsPage />) {
   useCampaigns.mockReturnValue({ data: campaigns, isPending: false, isError: false });
-  render(<MemoryRouter>{page}</MemoryRouter>);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>{page}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 const closed = buildCampaign({ id: 'c2', title: 'Cerrada en 2025', status: 'CLOSED' });
@@ -64,6 +75,35 @@ describe('CampaignsPage', () => {
     });
     fireEvent.click(submit);
     expect(mutateAsync).toHaveBeenCalledWith([{ endsAt: '2099-03-16T04:59:59.000Z' }]);
+  });
+
+  it('Graduados va fija arriba, fuera del tope, y envía el recordatorio', async () => {
+    remind.mockResolvedValue({ notified: 15, emailsQueued: 15, skippedPendingActivation: 2 });
+    renderPage([buildCampaign({ id: 'g', title: 'Graduados', isSystemCampaign: true })]);
+    expect(screen.getByText('0 de 20')).toBeDefined();
+    expect(screen.getByText('21 de 38 actualizaron sus datos')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar recordatorio' }));
+    expect(await screen.findByText(/a los 17 estudiantes de grado 11/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar recordatorio' }));
+    await waitFor(() => expect(remind).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('si ya se envió un recordatorio, dice cuándo se puede enviar el próximo', async () => {
+    remind.mockRejectedValue(
+      new ApiError(409, {
+        statusCode: 409,
+        code: 'REMINDER_TOO_SOON',
+        message: 'Espera 24 horas.',
+        correlationId: 'x',
+        details: { nextAllowedAt: '2026-12-22T20:30:00.000Z' },
+      }),
+    );
+    renderPage([buildCampaign({ id: 'g', title: 'Graduados', isSystemCampaign: true })]);
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar recordatorio' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar recordatorio' }));
+    expect(await screen.findByText(/Podrás enviar otro desde el/)).toBeDefined();
   });
 
   it('la distrital muestra el alcance y no el tope', () => {

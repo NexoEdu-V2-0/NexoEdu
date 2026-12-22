@@ -4,6 +4,7 @@ import type {
   CampaignInput,
   CampaignOrigin,
   CampaignPatch,
+  CampaignReminderResponse,
   DistrictCampaignInput,
   DistrictCampaignPatch,
   PageResult,
@@ -90,6 +91,20 @@ export function downloadFollowUpCsv(
 ): Promise<void> {
   const query = state ? `?state=${state}` : '';
   return apiDownload(`${followUpPath(origin, id)}.csv${query}`, 'seguimiento.csv');
+}
+
+/**
+ * Envía el recordatorio a quienes faltan (`POST /campaigns/:origin/:id/remind`).
+ *
+ * @throws {ApiError} 409 `REMINDER_TOO_SOON` si ya se envió uno en las últimas 24 horas.
+ */
+export function useRemindCampaign(origin: CampaignOrigin, id: string) {
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<CampaignReminderResponse>(`/campaigns/${origin}/${encodeURIComponent(id)}/remind`, {
+        method: 'POST',
+      }),
+  });
 }
 
 /** Colegios para el alcance "Colegios específicos" de una campaña distrital. */
