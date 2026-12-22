@@ -22,7 +22,8 @@ import { MyCampaignsService } from './my-campaigns.service';
 /**
  * Gestión de campañas institucionales y distritales (HU-43) y quién puede
  * verlas (HU-42), con su seguimiento (HU-47) y Mis campañas del estudiante
- * (HU-44). EligibilityService se exporta para seguimiento y notificaciones.
+ * (HU-44). EligibilityService se exporta para seguimiento y notificaciones, y
+ * CampaignsService para que los tableros muestren el título de cada campaña.
  */
 @Module({
   imports: [CatalogsModule, StorageModule, StudentsModule, NotificationsModule],
@@ -48,6 +49,6 @@ import { MyCampaignsService } from './my-campaigns.service';
     MyCampaignsRepository,
     MyCampaignsService,
   ],
-  exports: [EligibilityService, CampaignNotifier],
+  exports: [CampaignsService, EligibilityService, CampaignNotifier],
 })
 export class CampaignsModule {}

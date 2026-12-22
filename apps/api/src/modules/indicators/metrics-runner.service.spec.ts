@@ -37,6 +37,7 @@ let runner: MetricsRunner;
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   repository.listActiveSchools.mockResolvedValue([school('1'), school('2'), school('3', DATE)]);
   repository.listDistrictCampaigns.mockResolvedValue([]);
   repository.findLastCutBefore.mockResolvedValue(null);
@@ -68,6 +69,19 @@ describe('MetricsRunner', () => {
     const report = await runner.runForDate(DATE, 'missing');
     expect(report.schools).toEqual([]);
     expect(repository.replaceDistrictMetrics).toHaveBeenCalledOnce();
+  });
+
+  it('avisa en el log qué colegios quedan fuera del distrito', async () => {
+    await runner.runForDate(DATE, 'all');
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(
+      `El distrito del ${DATE} se calcula sin estos colegios: Colegio 2 (2)`,
+    );
+  });
+
+  it('no lo avisa si el colegio que falló conserva sus filas del día', async () => {
+    repository.listActiveSchools.mockResolvedValue([school('2', DATE)]);
+    await runner.runForDate(DATE, 'all');
+    expect(Logger.prototype.warn).not.toHaveBeenCalled();
   });
 
   it('avisa en el reporte si falla el distrito', async () => {

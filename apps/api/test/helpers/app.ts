@@ -31,6 +31,8 @@ export interface TestApp {
 export async function createTestApp(): Promise<TestApp> {
   vi.stubEnv('JWT_ACCESS_SECRET', 'e2e-helpers-test-secret-local-only-1234');
   vi.stubEnv('WEB_BASE_URL', 'http://web.test');
+  // Sin cron: un cálculo en mitad de una prueba cambiaría las filas que revisa.
+  vi.stubEnv('METRICS_CRON', '');
   // Silencia el log de Nest (incluida la "invitación" del correo console).
   vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });

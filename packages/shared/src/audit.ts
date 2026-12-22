@@ -35,6 +35,7 @@ export const AuditAction = {
   CAMPAIGN_UPDATED: 'CAMPAIGN_UPDATED',
   CAMPAIGN_IMAGE_UPDATED: 'CAMPAIGN_IMAGE_UPDATED',
   CAMPAIGN_REMINDER_SENT: 'CAMPAIGN_REMINDER_SENT',
+  METRICS_RECALCULATED: 'METRICS_RECALCULATED',
 } as const;
 
 /** Qué pasó: una de las acciones sensibles que se auditan. */

@@ -74,6 +74,10 @@ Ejemplo: el colegio A tiene 37 estudiantes en rojo que viven en el barrio 45.
 8. **Del colegio al distrito.** Primero se calcula `school_metrics_daily` para cada colegio `ACTIVE`; luego `district_metrics_daily` es la suma de las filas de colegio con las mismas llaves.
 9. **Comparar colegios.** El distrito no repite un corte "por colegio": para la tabla de colegios del superadmin, el endpoint lee `school_metrics_daily` de todos los colegios (solo SA puede) y, si hace falta agrupar por la localidad **del colegio**, la obtiene al unir `public.tenants` con `public.neighborhoods` y, desde allí, con `public.localities`. Así no se guarda el mismo número dos veces.
 
+## Si un colegio falla
+
+El distrito se suma con las filas que haya ese día. Si el cálculo de un colegio falla y no tenía filas de la fecha, el distrito de ese día **sale sin él y el tablero no lo avisa**: los totales bajan y `activeSchools` cuenta uno menos. Queda un aviso en el log de la API con los colegios que faltaron. Para completarlo se corre de nuevo el cálculo el mismo día; los días pasados no se rellenan (regla 6). Lo mismo pasa con una campaña distrital ya cerrada: si los colegios guardan su corte final en días distintos, el último punto del distrito solo suma a los del último día.
+
 ## Frecuencia y cómo se corre
 
 - **Una vez al día**, con el cron de la API (`@nestjs/schedule`). Según `contratos.md §9`, `METRICS_CRON` se configura con `0 5 * * *` en UTC, que corresponde a las 12:00 a. m. de Bogotá. Es el mismo `MetricsRunner.runForDate(date)` que llaman `pnpm --filter api metrics:run` y `POST /indicators/recalculate` (`sprint-3.md`, T3.13).
