@@ -1,8 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import type { ChangeSource, FieldChange } from '@nexoedu/shared';
+import type {
+  ChangeHistoryItem,
+  ChangeSource,
+  FieldChange,
+  PageResult,
+  StudentHistoryQuery,
+} from '@nexoedu/shared';
+import { toDisplayName } from '../../core/auth/session.rules';
 import type { Prisma } from '../../generated/tenant/client';
 import { StudentHistoryRepository } from './student-history.repository';
 import { diffStudent } from './student-history.rules';
+import { StudentIdentityService } from './student-identity.service';
 
 /** Datos que necesita `StudentHistoryService.recordChanges`. */
 export interface RecordChangesInput<T extends object> {
@@ -20,10 +28,62 @@ export interface RecordChangesInput<T extends object> {
   changedByUserId: string | null;
 }
 
-/** Guarda el historial de cambios de los datos de un estudiante (HU-32). */
+/** Guarda y consulta el historial de cambios de los datos de un estudiante (HU-32). */
 @Injectable()
 export class StudentHistoryService {
-  constructor(private readonly repository: StudentHistoryRepository) {}
+  constructor(
+    private readonly repository: StudentHistoryRepository,
+    private readonly identities: StudentIdentityService,
+  ) {}
+
+  /**
+   * Historial de un estudiante, del cambio más reciente al más antiguo.
+   *
+   * No comprueba que el estudiante exista: quien llama debe hacerlo antes para
+   * responder 404.
+   *
+   * @param studentId Estudiante del colegio del usuario.
+   * @param query Página y tamaño; los valores por defecto (1 y 20) los pone el DTO.
+   * @returns La página con el autor de cada cambio; `changedBy` es null si lo hizo el sistema.
+   */
+  async list(
+    studentId: string,
+    query: StudentHistoryQuery,
+  ): Promise<PageResult<ChangeHistoryItem>> {
+    const { page, pageSize } = query;
+    const { rows, total } = await this.repository.findPage(
+      studentId,
+      (page - 1) * pageSize,
+      pageSize,
+    );
+    const authorIds = [
+      ...new Set(rows.flatMap((row) => (row.changedByUserId ? [row.changedByUserId] : []))),
+    ];
+    // El correo está en public y el nombre en el schema del colegio, así que son
+    // dos consultas aparte, solo con los autores de esta página.
+    const [emails, students] = await Promise.all([
+      this.identities.findEmailsByUserIds(authorIds),
+      this.repository.findStudentNamesByUserIds(authorIds),
+    ]);
+    const names = new Map(
+      students.map((s) => [s.userId, toDisplayName(s.firstNames, s.lastNames)]),
+    );
+
+    const items = rows.map(({ changedByUserId, changedAt, ...row }) => {
+      const email = changedByUserId ? emails.get(changedByUserId) : undefined;
+      return {
+        ...row,
+        changedAt: changedAt.toISOString(),
+        // Las cuentas no se borran, así que siempre debería haber correo. Si faltara,
+        // preferimos no mostrar autor antes que inventar uno a medias.
+        changedBy:
+          changedByUserId && email
+            ? { id: changedByUserId, displayName: names.get(changedByUserId) ?? null, email }
+            : null,
+      };
+    });
+    return { items, total, page, pageSize };
+  }
 
   /**
    * Registra los campos que cambiaron entre `input.before` y `input.after`.

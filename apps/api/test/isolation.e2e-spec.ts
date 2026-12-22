@@ -295,6 +295,30 @@ describe('Aislamiento entre colegios', () => {
     expect(await db.dataChangeHistory.count({ where: { studentId: studentsB[0] } })).toBe(0);
   });
 
+  it('el historial de un estudiante de A pedido por el admin de B responde 404 (HU-32)', async () => {
+    const id = studentsA[0]!;
+    await ctx
+      .api()
+      .patch(`/students/${id}`)
+      .set('Authorization', adminA)
+      .send({ groupName: 'Historial' })
+      .expect(200);
+
+    const response = await ctx
+      .api()
+      .get(`/students/${id}/history`)
+      .set('Authorization', adminB)
+      .expect(404);
+    expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
+    // Su propio colegio sí lo ve.
+    const own = await ctx
+      .api()
+      .get(`/students/${id}/history`)
+      .set('Authorization', adminA)
+      .expect(200);
+    expect(own.body.total).toBeGreaterThan(0);
+  });
+
   it('graduar desde A a un estudiante de B lo salta como NOT_FOUND (HU-34)', async () => {
     const db = ctx.tenants.forSchema(schoolB.schemaName);
     const id = studentsB[0]!;

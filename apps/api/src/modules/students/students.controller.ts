@@ -25,6 +25,7 @@ import {
 } from '@nestjs/swagger';
 import {
   Role,
+  type ChangeHistoryItem,
   type GraduateStudentsResponse,
   type PageResult,
   type StudentDetail,
@@ -32,10 +33,12 @@ import {
 } from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
+import { ChangeHistoryPageDto } from './dto/change-history-item.dto';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { GraduateStudentsDto, GraduateStudentsResponseDto } from './dto/graduate-students.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { StudentDetailDto } from './dto/student-detail.dto';
+import { StudentHistoryQueryDto } from './dto/student-history-query.dto';
 import { UpdateStudentAcademicDto } from './dto/update-student-academic.dto';
 import { StudentPageDto } from './dto/student-list-item.dto';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
@@ -103,6 +106,22 @@ export class StudentsController {
   @ApiBadRequestResponse({ description: 'Algún filtro no es válido o no existe.' })
   list(@Query() query: ListStudentsQueryDto): Promise<PageResult<StudentListItem>> {
     return this.students.list(query);
+  }
+
+  /** Historial de cambios de un estudiante del colegio (HU-32). */
+  @Get(':id/history')
+  @ApiOperation({
+    summary: 'Consultar el historial de cambios de un estudiante',
+    description: 'Del cambio más reciente al más antiguo.',
+  })
+  @ApiOkResponse({ type: ChangeHistoryPageDto })
+  @ApiBadRequestResponse({ description: 'El id o la paginación no son válidos.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  history(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: StudentHistoryQueryDto,
+  ): Promise<PageResult<ChangeHistoryItem>> {
+    return this.students.history(id, query);
   }
 
   /** Detalle de un estudiante del colegio. */
