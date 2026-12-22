@@ -39,11 +39,11 @@ describe('vigencia de la sesión', () => {
 });
 
 describe('solo lectura', () => {
-  it.each(['GET', 'HEAD'])('permite %s', (method) => {
-    expect(canUseContextualAccess(method)).toBe(true);
+  it('permite GET', () => {
+    expect(canUseContextualAccess('GET')).toBe(true);
   });
 
-  it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])('rechaza %s', (method) => {
+  it.each(['HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])('rechaza %s', (method) => {
     expect(canUseContextualAccess(method)).toBe(false);
   });
 });

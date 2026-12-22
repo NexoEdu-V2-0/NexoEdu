@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { Role } from '@nexoedu/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { runWithRequestContext, type RequestContextData } from '../common/context/request-context';
+import { NO_CONTEXTUAL_ACCESS_KEY } from '../common/decorators/no-contextual-access.decorator';
 import { TENANT_SCOPED_KEY } from '../common/decorators/tenant-scoped.decorator';
 import type { AuditService } from '../core/audit/audit.service';
 import type { ContextualAccessService } from '../core/contextual-access/contextual-access.service';
@@ -31,7 +32,9 @@ function setup(role: Role, method = 'GET', header: string | null = SCHOOL_ID) {
   const execution = {
     getHandler: () => handler,
     getClass: () => class {},
-    switchToHttp: () => ({ getRequest: () => ({ method, headers }) }),
+    switchToHttp: () => ({
+      getRequest: () => ({ method, headers, route: { path: '/students/:id' } }),
+    }),
   } as unknown as ExecutionContext;
   const context: RequestContextData = {
     correlationId: 'c-1',
@@ -39,7 +42,7 @@ function setup(role: Role, method = 'GET', header: string | null = SCHOOL_ID) {
     user: { id: 'u-1', role, tenantId: null, sessionId: 's-1' },
   };
   const run = () => runWithRequestContext(context, () => guard.canActivate(execution));
-  return { run, context, tenants, audit, alerts, contextual };
+  return { run, context, tenants, audit, alerts, contextual, handler };
 }
 
 describe('TenantGuard con acceso contextual', () => {
@@ -61,6 +64,32 @@ describe('TenantGuard con acceso contextual', () => {
     expect(contextual.findActiveTenant).not.toHaveBeenCalled();
     expect(audit.log).toHaveBeenCalledOnce();
     expect(alerts.recordSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('audita cada consulta con el método y el patrón de la ruta', async () => {
+    const { run, audit } = setup(Role.SUPER_ADMIN);
+    await run();
+    await run();
+    expect(audit.log).toHaveBeenCalledTimes(2);
+    expect(audit.log).toHaveBeenCalledWith({
+      action: 'CONTEXTUAL_ACCESS_REQUEST',
+      metadata: { method: 'GET', route: '/students/:id' },
+    });
+  });
+
+  it('responde 403 en una ruta con @NoContextualAccess, aunque haya sesión', async () => {
+    const { run, context, contextual, handler } = setup(Role.SUPER_ADMIN);
+    Reflect.defineMetadata(NO_CONTEXTUAL_ACCESS_KEY, true, handler);
+    await expect(run()).rejects.toMatchObject({ status: 403 });
+    expect(context.tenant).toBeUndefined();
+    expect(contextual.findActiveTenant).not.toHaveBeenCalled();
+  });
+
+  it('niega el acceso si la consulta no se pudo auditar', async () => {
+    const { run, context, audit } = setup(Role.SUPER_ADMIN);
+    audit.log.mockRejectedValue(new Error('sin base'));
+    await expect(run()).rejects.toMatchObject({ status: 403 });
+    expect(context.tenant).toBeUndefined();
   });
 
   it('falla cerrado si no hay sesión o Core no responde', async () => {

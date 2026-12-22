@@ -11,6 +11,7 @@ const allowed: ContextualRoleCheck = {
   method: 'GET',
   hasContextualHeader: true,
   isTenantScoped: true,
+  blocksContextualAccess: false,
 };
 
 describe('allowsContextualSuperAdmin', () => {
@@ -24,6 +25,7 @@ describe('allowsContextualSuperAdmin', () => {
     ['sin la cabecera', { hasContextualHeader: false }],
     ['una ruta sin alcance de colegio', { isTenantScoped: false }],
     ['una escritura', { method: 'PATCH' }],
+    ['una ruta con @NoContextualAccess()', { blocksContextualAccess: true }],
   ])('niega con %s', (_case, change) => {
     expect(allowsContextualSuperAdmin({ ...allowed, ...change })).toBe(false);
   });

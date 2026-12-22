@@ -53,8 +53,9 @@ export function isSessionActive(session: AccessSessionDates, now: Date): boolean
 /**
  * El modo soporte es de solo lectura.
  * @param method método HTTP de la petición.
- * @returns `true` para GET y para HEAD, que Express atiende con los mismos manejadores `@Get`.
+ * @returns `true` solo para GET, como decidió Habith (22 dic). HEAD queda fuera aunque
+ * Express lo atienda con los manejadores `@Get`: el front nunca lo usa.
  */
 export function canUseContextualAccess(method: string): boolean {
-  return method === 'GET' || method === 'HEAD';
+  return method === 'GET';
 }

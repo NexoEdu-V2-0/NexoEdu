@@ -7,10 +7,17 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { CONTEXTUAL_ACCESS_HEADER, ErrorCode, Role, type ApiErrorBody } from '@nexoedu/shared';
+import {
+  AuditAction,
+  CONTEXTUAL_ACCESS_HEADER,
+  ErrorCode,
+  Role,
+  type ApiErrorBody,
+} from '@nexoedu/shared';
 import { isUUID } from 'class-validator';
 import type { Request } from 'express';
 import { RequestContext, type RequestContextData } from '../common/context/request-context';
+import { NO_CONTEXTUAL_ACCESS_KEY } from '../common/decorators/no-contextual-access.decorator';
 import { TENANT_SCOPED_KEY } from '../common/decorators/tenant-scoped.decorator';
 import { AuditService } from '../core/audit/audit.service';
 import { canUseContextualAccess } from '../core/contextual-access/contextual-access.rules';
@@ -48,7 +55,13 @@ export class TenantGuard implements CanActivate {
         const request = execution.switchToHttp().getRequest<Request>();
         const header = request.headers[CONTEXTUAL_ACCESS_HEADER];
         if (header !== undefined) {
-          if (await this.enterContextualAccess(context, request.method, header)) return true;
+          // RolesGuard ya cierra estas rutas; se repite aquí por si algún día una
+          // admite al superadmin por su rol.
+          const blocked = !!this.reflector.getAllAndOverride<boolean>(NO_CONTEXTUAL_ACCESS_KEY, [
+            execution.getHandler(),
+            execution.getClass(),
+          ]);
+          if (await this.enterContextualAccess(context, request, header, blocked)) return true;
         }
       } else if (context.user) {
         const tenant = await this.tenants.resolve(context.user);
@@ -80,17 +93,20 @@ export class TenantGuard implements CanActivate {
   /**
    * Llena el colegio del contexto si el superadmin tiene una sesión vigente para el
    * que pide la cabecera. Solo lectura; ante cualquier duda, devuelve false.
+   * @throws el error de la auditoría si la consulta no se pudo registrar.
    */
   private async enterContextualAccess(
     context: RequestContextData,
-    method: string,
+    request: Request,
     header: string | string[],
+    blocked: boolean,
   ): Promise<boolean> {
     const tenantId = typeof header === 'string' && isUUID(header) ? header : null;
-    if (context.user && tenantId && canUseContextualAccess(method)) {
+    if (context.user && tenantId && !blocked && canUseContextualAccess(request.method)) {
       const tenant = await this.contextualAccess.findActiveTenant(context.user.id, tenantId);
       if (tenant) {
         context.tenant = { ...tenant, accessMode: 'CONTEXTUAL_ACCESS' };
+        await this.auditContextualRequest(context, request);
         return true;
       }
     }
@@ -102,6 +118,29 @@ export class TenantGuard implements CanActivate {
       this.logger.warn(`Falló la auditoría de acceso denegado (${context.correlationId}).`);
     }
     return false;
+  }
+
+  /**
+   * Deja rastro de cada consulta en modo soporte. Se guarda el patrón de la ruta
+   * (`/students/:id`) y no la URL: los ids y las búsquedas pueden ser datos personales.
+   * @throws si no se pudo guardar; sin rastro no hay acceso, así que se quita el colegio.
+   */
+  private async auditContextualRequest(
+    context: RequestContextData,
+    request: Request,
+  ): Promise<void> {
+    try {
+      const route = (request.route as { path?: unknown } | undefined)?.path;
+      if (typeof route !== 'string') throw new Error('Petición sin patrón de ruta');
+      await this.audit.log({
+        action: AuditAction.CONTEXTUAL_ACCESS_REQUEST,
+        metadata: { method: request.method, route },
+      });
+    } catch (error) {
+      context.tenant = undefined;
+      this.logger.warn(`Falló la auditoría del acceso contextual (${context.correlationId}).`);
+      throw error;
+    }
   }
 
   /** El 403 común de las rutas de colegio. */

@@ -8,6 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { CONTEXTUAL_ACCESS_HEADER, ErrorCode, type ApiErrorBody, type Role } from '@nexoedu/shared';
 import type { Request } from 'express';
 import { RequestContext } from '../context/request-context';
+import { NO_CONTEXTUAL_ACCESS_KEY } from '../decorators/no-contextual-access.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 import { TENANT_SCOPED_KEY } from '../decorators/tenant-scoped.decorator';
 import { allowsContextualSuperAdmin } from './contextual-access-role.rules';
@@ -50,10 +51,16 @@ export class RolesGuard implements CanActivate {
       userRole,
       method: request.method,
       hasContextualHeader: request.headers[CONTEXTUAL_ACCESS_HEADER] !== undefined,
-      isTenantScoped: !!this.reflector.getAllAndOverride<boolean>(TENANT_SCOPED_KEY, [
-        context.getHandler(),
-        context.getClass(),
-      ]),
+      isTenantScoped: this.hasFlag(context, TENANT_SCOPED_KEY),
+      blocksContextualAccess: this.hasFlag(context, NO_CONTEXTUAL_ACCESS_KEY),
     });
+  }
+
+  /** Indica si la ruta o su controlador tienen la marca. */
+  private hasFlag(context: ExecutionContext, key: string): boolean {
+    return !!this.reflector.getAllAndOverride<boolean>(key, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
   }
 }

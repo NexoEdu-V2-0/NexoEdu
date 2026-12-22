@@ -10,15 +10,15 @@ export interface ContextualRoleCheck {
   hasContextualHeader: boolean;
   /** La ruta está marcada con `@TenantScoped()`. */
   isTenantScoped: boolean;
+  /** La ruta está marcada con `@NoContextualAccess()`. */
+  blocksContextualAccess: boolean;
 }
 
 /**
  * Decide si el superadmin puede pasar el RolesGuard en una ruta del administrador
  * de colegio. Aquí no se valida la sesión: eso lo hace el TenantGuard, que corre
  * después y solo en rutas de colegio, por eso se exige que la ruta lo sea.
- *
- * Pendiente de confirmación de Habith (contratos.md §6.2, acceso contextual). Si
- * se decide otra cosa, se cambia este archivo y su llamada en RolesGuard.
+ * Las rutas cerradas al modo soporte (los CSV con datos personales) quedan fuera.
  *
  * @returns `true` solo para una lectura de colegio con la cabecera de acceso contextual.
  */
@@ -28,6 +28,7 @@ export function allowsContextualSuperAdmin(check: ContextualRoleCheck): boolean 
     check.routeRoles.includes(Role.INSTITUTION_ADMIN) &&
     check.hasContextualHeader &&
     check.isTenantScoped &&
+    !check.blocksContextualAccess &&
     canUseContextualAccess(check.method)
   );
 }

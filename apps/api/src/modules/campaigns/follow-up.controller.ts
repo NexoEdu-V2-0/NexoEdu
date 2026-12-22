@@ -16,6 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CampaignOrigin, Role } from '@nexoedu/shared';
+import { NoContextualAccess } from '../../common/decorators/no-contextual-access.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
@@ -57,6 +58,7 @@ export class FollowUpController {
 
   /** CSV del seguimiento de una campaña del propio colegio. */
   @Get('INSTITUTIONAL/:id/follow-up.csv')
+  @NoContextualAccess()
   @Roles(Role.INSTITUTION_ADMIN)
   @TenantScoped()
   @SensitiveThrottle()

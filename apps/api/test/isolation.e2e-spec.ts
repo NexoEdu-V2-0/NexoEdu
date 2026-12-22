@@ -526,6 +526,61 @@ describe('Acceso contextual del superadmin (HU-21)', () => {
       .send({ reason: 'Prueba de aislamiento entre colegios' })
       .expect(201);
 
+  it('cada consulta queda auditada con el patrón de la ruta, sin ids ni búsqueda', async () => {
+    await openAccess(schoolA.id);
+    const correlationId = randomUUID();
+    await read('/students?search=A1', schoolA.id)
+      .set('x-correlation-id', correlationId)
+      .expect(200);
+    const detailId = randomUUID();
+    await read(`/students/${studentsA[0]}`, schoolA.id)
+      .set('x-correlation-id', detailId)
+      .expect(200);
+
+    const requestLog = (id: string) =>
+      ctx.db.auditLog.findMany({
+        where: { correlationId: id, action: 'CONTEXTUAL_ACCESS_REQUEST' },
+      });
+    const [list, ...rest] = await requestLog(correlationId);
+    expect(rest).toEqual([]);
+    expect(list).toMatchObject({
+      actorUserId: superAdmin.userId,
+      tenantId: schoolA.id,
+      accessMode: 'CONTEXTUAL_ACCESS',
+    });
+    expect(list?.metadata).toEqual({ method: 'GET', route: '/students' });
+    const [detail] = await requestLog(detailId);
+    expect(detail?.metadata).toEqual({ method: 'GET', route: '/students/:id' });
+    await ctx.api().delete('/contextual-access').set('Authorization', superAdminAuth).expect(204);
+  });
+
+  it('los CSV con datos personales quedan fuera del modo soporte (403)', async () => {
+    await openAccess(schoolA.id);
+    // Con un id cualquiera: se niega antes de buscar el lote o la campaña.
+    for (const path of [
+      `/imports/${randomUUID()}/errors.csv`,
+      `/campaigns/INSTITUTIONAL/${randomUUID()}/follow-up.csv`,
+    ]) {
+      const response = await read(path, schoolA.id).expect(403);
+      expect(response.body.code).toBe('FORBIDDEN');
+      // La misma ruta sí existe para el administrador del colegio.
+      await ctx.api().get(path).set('Authorization', adminA).expect(404);
+    }
+    await ctx.api().delete('/contextual-access').set('Authorization', superAdminAuth).expect(204);
+  });
+
+  it('si el colegio se desactiva con la sesión vigente, deja de leer (403)', async () => {
+    await openAccess(schoolA.id);
+    await read('/students', schoolA.id).expect(200);
+    await ctx.db.tenant.update({ where: { id: schoolA.id }, data: { status: 'INACTIVE' } });
+    try {
+      await read('/students', schoolA.id).expect(403);
+    } finally {
+      await ctx.db.tenant.update({ where: { id: schoolA.id }, data: { status: 'ACTIVE' } });
+      await ctx.api().delete('/contextual-access').set('Authorization', superAdminAuth).expect(204);
+    }
+  });
+
   it('sin sesión, la cabecera no da acceso (403)', async () => {
     const response = await read('/students', schoolA.id).expect(403);
     expect(response.body.code).toBe('FORBIDDEN');
@@ -542,7 +597,7 @@ describe('Acceso contextual del superadmin (HU-21)', () => {
       .head('/students')
       .set('Authorization', superAdminAuth)
       .set('X-Tenant-Id', schoolA.id)
-      .expect(200);
+      .expect(403);
     await ctx
       .api()
       .head('/students')
