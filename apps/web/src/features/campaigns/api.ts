@@ -60,6 +60,27 @@ export function useCampaign(origin: CampaignOrigin, id: string) {
   });
 }
 
+/**
+ * Sube la portada (`PUT /campaigns/:id/image`). Recibe el id porque en un alta
+ * la campaña se acaba de crear.
+ *
+ * @throws {ApiError} 400 si no es una imagen válida; 413 si pesa más de 2 MB.
+ */
+export function useUploadCampaignImage(origin: CampaignOrigin) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, file }: { id: string; file: File }) => {
+      const body = new FormData();
+      body.append('image', file);
+      return apiFetch<CampaignDetail>(
+        `${campaignsEndpoint(origin)}/${encodeURIComponent(id)}/image`,
+        { method: 'PUT', body },
+      );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+  });
+}
+
 const followUpPath = (origin: CampaignOrigin, id: string) =>
   `/campaigns/${origin}/${encodeURIComponent(id)}/follow-up`;
 
