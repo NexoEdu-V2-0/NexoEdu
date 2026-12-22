@@ -140,3 +140,47 @@ export interface UpdateStudentAcademicRequest {
    */
   readyToGraduate?: boolean;
 }
+
+/** Máximo de estudiantes que se pueden graduar en una sola petición. */
+export const MAX_GRADUATE_BATCH = 500;
+
+/**
+ * Por qué no se graduó un estudiante. Si cumple varios motivos, se devuelve
+ * solo el primero en el orden en que están aquí.
+ *
+ * - `NOT_FOUND`: no existe en este colegio. Un id de otro colegio también cae
+ *   aquí, así no se puede adivinar qué ids existen.
+ * - `ALREADY_ALUMNI`: ya es egresado.
+ * - `INACTIVE`: está inactivo.
+ * - `NOT_GRADE_11`: no está en grado 11.
+ * - `NOT_READY_TO_GRADUATE`: no está marcado "por graduarse".
+ */
+export const GraduateSkipReason = {
+  NOT_FOUND: 'NOT_FOUND',
+  ALREADY_ALUMNI: 'ALREADY_ALUMNI',
+  INACTIVE: 'INACTIVE',
+  NOT_GRADE_11: 'NOT_GRADE_11',
+  NOT_READY_TO_GRADUATE: 'NOT_READY_TO_GRADUATE',
+} as const;
+
+/** Tipo de los valores posibles de {@link GraduateSkipReason}. */
+export type GraduateSkipReason = (typeof GraduateSkipReason)[keyof typeof GraduateSkipReason];
+
+/** Cuerpo de `POST /students/graduate` (HU-34). */
+export interface GraduateStudentsRequest {
+  /** Ids (uuid) de los estudiantes: de 1 a {@link MAX_GRADUATE_BATCH}, sin repetidos. */
+  studentIds: string[];
+}
+
+/** Estudiante que no se pudo graduar y el motivo. */
+export interface GraduateSkippedStudent {
+  studentId: string;
+  reason: GraduateSkipReason;
+}
+
+/** Resultado de `POST /students/graduate`. */
+export interface GraduateStudentsResponse {
+  /** Cuántos pasaron a egresados. */
+  graduated: number;
+  skipped: GraduateSkippedStudent[];
+}
