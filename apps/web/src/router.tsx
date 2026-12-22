@@ -1,6 +1,8 @@
 import { Role } from '@nexoedu/shared';
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from '@/layouts/AppLayout';
+import { CampaignDetailPage } from '@/pages/admin/campaigns/CampaignDetailPage';
+import { CampaignsPage } from '@/pages/admin/campaigns/CampaignsPage';
 import { ConsentPolicyPage } from '@/pages/admin/ConsentPolicyPage';
 import { ImportDetailPage } from '@/pages/admin/imports/ImportDetailPage';
 import { ImportNewPage } from '@/pages/admin/imports/ImportNewPage';
@@ -14,6 +16,8 @@ import { ActivatePage } from '@/pages/public/ActivatePage';
 import { LoginPage } from '@/pages/public/LoginPage';
 import { ConsentPage } from '@/pages/student/ConsentPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
+import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
+import { DistrictCampaignsPage } from '@/pages/superadmin/campaigns/DistrictCampaignsPage';
 import { SchoolDetailPage } from '@/pages/superadmin/schools/SchoolDetailPage';
 import { NewSchoolPage } from '@/pages/superadmin/schools/NewSchoolPage';
 import { SchoolsPage } from '@/pages/superadmin/schools/SchoolsPage';
@@ -43,6 +47,8 @@ export const router = createBrowserRouter([
               { path: '/superadmin/schools', element: <SchoolsPage /> },
               { path: '/superadmin/schools/new', element: <NewSchoolPage /> },
               { path: '/superadmin/schools/:id', element: <SchoolDetailPage /> },
+              { path: '/superadmin/campaigns', element: <DistrictCampaignsPage /> },
+              { path: '/superadmin/campaigns/:id', element: <DistrictCampaignDetailPage /> },
             ],
           },
           {
@@ -54,6 +60,8 @@ export const router = createBrowserRouter([
               { path: '/admin/imports', element: <ImportsPage /> },
               { path: '/admin/imports/new', element: <ImportNewPage /> },
               { path: '/admin/imports/:id', element: <ImportDetailPage /> },
+              { path: '/admin/campaigns', element: <CampaignsPage /> },
+              { path: '/admin/campaigns/:id', element: <CampaignDetailPage /> },
               { path: '/admin/consent-policy', element: <ConsentPolicyPage /> },
             ],
           },

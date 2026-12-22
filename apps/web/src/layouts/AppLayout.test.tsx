@@ -241,11 +241,12 @@ describe('navItemsByRole', () => {
     }
   });
 
-  it('el admin del colegio ve Estudiantes, Carga masiva y Política de datos; el estudiante no tiene menú', () => {
+  it('el admin del colegio ve sus cuatro secciones; el estudiante no tiene menú', () => {
     expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
       'Estudiantes',
       'Carga masiva',
       'Política de datos',
+      'Campañas',
     ]);
     expect(navItemsByRole.STUDENT).toEqual([]);
   });
@@ -264,6 +265,13 @@ describe('sectionLabelFor', () => {
     expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports/new')).toBe('Nueva carga');
     expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports/b1')).toBe('Detalle de carga');
     expect(sectionLabelFor(Role.STUDENT, '/student/profile')).toBe('Mi perfil');
+  });
+
+  it('nombra las páginas de campañas de los dos roles', () => {
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/campaigns')).toBe('Campañas');
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/campaigns/new')).toBe('Nueva');
+    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/campaigns/c1')).toBe('Seguimiento');
+    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/campaigns/c1/edit')).toBe('Editar');
   });
 
   it('sin sección usa "Gestión Escolar"', () => {
