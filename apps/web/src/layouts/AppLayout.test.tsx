@@ -213,7 +213,8 @@ describe('AppLayout · marca del colegio', () => {
     session.user = { ...superadmin, role: 'STUDENT', tenantId: 't-1', tenantName: 'I.E.D. Prueba' };
     renderAt('/superadmin/schools');
 
-    expect(screen.queryByRole('navigation', { name: 'Menú principal' })).toBeNull();
+    const navigation = screen.getByRole('navigation', { name: 'Menú principal' });
+    expect(within(navigation).queryByText('Mi perfil')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /superadmin@nexoedu.test/ }));
 
     const menu = await screen.findByRole('menu');
@@ -241,14 +242,14 @@ describe('navItemsByRole', () => {
     }
   });
 
-  it('el admin del colegio ve sus cuatro secciones; el estudiante no tiene menú', () => {
+  it('el admin del colegio ve sus cuatro secciones y el estudiante, sus campañas', () => {
     expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
       'Estudiantes',
       'Carga masiva',
       'Política de datos',
       'Campañas',
     ]);
-    expect(navItemsByRole.STUDENT).toEqual([]);
+    expect(navItemsByRole.STUDENT.map((item) => item.label)).toEqual(['Mis campañas']);
   });
 });
 

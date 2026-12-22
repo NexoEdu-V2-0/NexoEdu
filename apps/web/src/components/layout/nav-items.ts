@@ -42,7 +42,7 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
     { label: 'Política de datos', href: '/admin/consent-policy', icon: ShieldCheck },
     { label: 'Campañas', href: '/admin/campaigns', icon: Megaphone },
   ],
-  [Role.STUDENT]: [],
+  [Role.STUDENT]: [{ label: 'Mis campañas', href: '/student/campaigns', icon: Megaphone }],
 };
 
 interface BreadcrumbRule {
@@ -122,6 +122,7 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
   { pattern: /^\/admin\/consent-policy\/?$/, build: () => [{ label: 'Política de datos' }] },
   // Las campañas son iguales para el admin y el superadmin; solo cambia la carpeta.
   ...['/admin/campaigns', '/superadmin/campaigns'].flatMap(campaignBreadcrumbs),
+  { pattern: /^\/student\/campaigns\/?$/, build: () => [{ label: 'Mis campañas' }] },
   { pattern: /^\/student\/profile\/?$/, build: () => [{ label: 'Mi perfil' }] },
   { pattern: /^\/consent\/?$/, build: () => [{ label: 'Autorización de datos' }] },
 ];

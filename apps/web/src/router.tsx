@@ -16,6 +16,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ActivatePage } from '@/pages/public/ActivatePage';
 import { LoginPage } from '@/pages/public/LoginPage';
 import { ConsentPage } from '@/pages/student/ConsentPage';
+import { MyCampaignsPage } from '@/pages/student/MyCampaignsPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
 import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
 import { DistrictCampaignFormPage } from '@/pages/superadmin/campaigns/DistrictCampaignFormPage';
@@ -75,6 +76,7 @@ export const router = createBrowserRouter([
             element: <RequireRole role={Role.STUDENT} />,
             children: [
               { path: '/student/profile', element: <ProfilePage /> },
+              { path: '/student/campaigns', element: <MyCampaignsPage /> },
               { path: '/consent', element: <ConsentPage /> },
             ],
           },
