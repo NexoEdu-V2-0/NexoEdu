@@ -23,6 +23,9 @@ const student: StudentDetail = {
   graduatedAt: null,
   dataUpdatedAt: null,
   freshness: 'RED',
+  occupationStatus: null,
+  occupationPlace: null,
+  occupationSince: null,
 };
 
 const catalogs: CatalogsResponse = {

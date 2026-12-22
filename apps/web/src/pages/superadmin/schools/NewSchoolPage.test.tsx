@@ -46,6 +46,13 @@ function change(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
+function choose(label: string, optionName: string) {
+  fireEvent.click(screen.getByLabelText(label));
+  const option = screen.getByRole('option', { name: optionName });
+  fireEvent.pointerDown(option);
+  fireEvent.click(option);
+}
+
 describe('NewSchoolPage', () => {
   beforeEach(() => {
     mutateAsync.mockReset();
@@ -70,7 +77,8 @@ describe('NewSchoolPage', () => {
   it('solo ofrece los barrios de la localidad elegida', () => {
     renderPage();
 
-    change('Localidad', '1');
+    choose('Localidad', 'Localidad Uno');
+    fireEvent.click(screen.getByLabelText('Barrio'));
 
     const options = screen.getAllByRole('option').map((option) => option.textContent);
     expect(options).toContain('Barrio Diez');
@@ -83,8 +91,8 @@ describe('NewSchoolPage', () => {
 
     change('Nombre del colegio', 'Colegio Demo A');
     change('Código DANE', '108001000001');
-    change('Localidad', '1');
-    change('Barrio', '10');
+    choose('Localidad', 'Localidad Uno');
+    choose('Barrio', 'Barrio Diez');
     change('Correo del administrador', 'Admin@Demo.edu.co');
     fireEvent.click(screen.getByRole('button', { name: 'Registrar colegio' }));
 
@@ -104,8 +112,8 @@ describe('NewSchoolPage', () => {
 
     change('Nombre del colegio', 'Colegio Demo A');
     change('Código DANE', '108001000001');
-    change('Localidad', '1');
-    change('Barrio', '10');
+    choose('Localidad', 'Localidad Uno');
+    choose('Barrio', 'Barrio Diez');
     change('Correo del administrador', 'admin@demo.edu.co');
     fireEvent.click(screen.getByRole('button', { name: 'Registrar colegio' }));
 

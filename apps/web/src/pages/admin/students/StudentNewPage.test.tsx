@@ -27,17 +27,24 @@ function type(label: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
+function choose(label: RegExp, optionName: string) {
+  fireEvent.click(screen.getByLabelText(label));
+  const option = screen.getByRole('option', { name: optionName });
+  fireEvent.pointerDown(option);
+  fireEvent.click(option);
+}
+
 function fillForm() {
-  type(/^Tipo de documento/, 'TI');
+  choose(/^Tipo de documento/, 'Tarjeta de identidad');
   type(/^Número de documento/, '1043567890');
   type(/^Nombres/, 'Daniela');
   type(/^Apellidos/, 'Ariza');
   type(/^Fecha de nacimiento/, '2012-03-14');
-  type(/^Género/, '1');
+  choose(/^Género/, 'Femenino');
   type(/^Correo/, 'daniela@ejemplo.edu.co');
-  type(/^Localidad/, '1');
-  type(/^Barrio/, '2');
-  type(/^Grado/, '11');
+  choose(/^Localidad/, 'Riomar');
+  choose(/^Barrio/, 'El Prado');
+  choose(/^Grado/, '11°');
 }
 
 describe('StudentNewPage', () => {

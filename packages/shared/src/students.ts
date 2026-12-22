@@ -22,6 +22,19 @@ export const OccupationStatus = {
 /** Si estudia, trabaja, ambas o ninguna. Espejo del enum de la base. */
 export type OccupationStatus = (typeof OccupationStatus)[keyof typeof OccupationStatus];
 
+/**
+ * Cuerpo de `PUT /me/student/occupation` (HU-35, solo egresados). Los límites
+ * son los mismos de `CampaignDataUpdate` (HU-44). Con `NEITHER`, `place` y
+ * `since` van vacíos (`null` o sin enviar).
+ */
+export interface OccupationRequest {
+  status: OccupationStatus;
+  /** Dónde estudia o trabaja: máximo 150 caracteres. */
+  place?: string | null;
+  /** Desde cuándo: `YYYY-MM-DD`, no puede ser futura. */
+  since?: string | null;
+}
+
 /** Origen de un cambio en los datos de un estudiante (historial de cambios). */
 export const ChangeSource = {
   ADMIN_EDIT: 'ADMIN_EDIT',
@@ -39,6 +52,37 @@ export interface FieldChange {
   oldValue: string | null;
   newValue: string | null;
 }
+
+/** Quién hizo un cambio del historial. */
+export interface ChangeHistoryAuthor {
+  id: string;
+  /**
+   * Igual que en `SessionUser`: primer nombre y primer apellido para el
+   * estudiante. `null` para el admin y el superadmin, que no tienen nombre
+   * guardado: ahí la web muestra el correo.
+   */
+  displayName: string | null;
+  email: string;
+}
+
+/** Fila de `GET /students/:id/history` (HU-32): un campo que cambió. */
+export interface ChangeHistoryItem {
+  id: string;
+  field: string;
+  oldValue: string | null;
+  newValue: string | null;
+  source: ChangeSource;
+  /** Fecha del cambio en ISO 8601 UTC. */
+  changedAt: string;
+  /** `null` si el cambio lo hizo el sistema. */
+  changedBy: ChangeHistoryAuthor | null;
+}
+
+/**
+ * Parámetros de `GET /students/:id/history`. El orden es fijo, del cambio más
+ * reciente al más antiguo, así que no se aceptan `sort` ni `search`.
+ */
+export type StudentHistoryQuery = Omit<PageQuery, 'sort' | 'search'>;
 
 /** Datos que envía el administrador para crear un estudiante en su colegio. */
 export interface CreateStudentRequest {
@@ -84,6 +128,11 @@ export interface StudentDetail {
   /** Última actualización de datos en ISO 8601 UTC, si existe. */
   dataUpdatedAt: string | null;
   freshness: FreshnessLight;
+  /** Ocupación reportada; `null` si nunca la ha reportado. */
+  occupationStatus: OccupationStatus | null;
+  occupationPlace: string | null;
+  /** Desde cuándo, en formato YYYY-MM-DD. */
+  occupationSince: string | null;
 }
 
 /**
@@ -139,4 +188,48 @@ export interface UpdateStudentAcademicRequest {
    * hay que mandar `false` en la misma petición.
    */
   readyToGraduate?: boolean;
+}
+
+/** Máximo de estudiantes que se pueden graduar en una sola petición. */
+export const MAX_GRADUATE_BATCH = 500;
+
+/**
+ * Por qué no se graduó un estudiante. Si cumple varios motivos, se devuelve
+ * solo el primero en el orden en que están aquí.
+ *
+ * - `NOT_FOUND`: no existe en este colegio. Un id de otro colegio también cae
+ *   aquí, así no se puede adivinar qué ids existen.
+ * - `ALREADY_ALUMNI`: ya es egresado.
+ * - `INACTIVE`: está inactivo.
+ * - `NOT_GRADE_11`: no está en grado 11.
+ * - `NOT_READY_TO_GRADUATE`: no está marcado "por graduarse".
+ */
+export const GraduateSkipReason = {
+  NOT_FOUND: 'NOT_FOUND',
+  ALREADY_ALUMNI: 'ALREADY_ALUMNI',
+  INACTIVE: 'INACTIVE',
+  NOT_GRADE_11: 'NOT_GRADE_11',
+  NOT_READY_TO_GRADUATE: 'NOT_READY_TO_GRADUATE',
+} as const;
+
+/** Tipo de los valores posibles de {@link GraduateSkipReason}. */
+export type GraduateSkipReason = (typeof GraduateSkipReason)[keyof typeof GraduateSkipReason];
+
+/** Cuerpo de `POST /students/graduate` (HU-34). */
+export interface GraduateStudentsRequest {
+  /** Ids (uuid) de los estudiantes: de 1 a {@link MAX_GRADUATE_BATCH}, sin repetidos. */
+  studentIds: string[];
+}
+
+/** Estudiante que no se pudo graduar y el motivo. */
+export interface GraduateSkippedStudent {
+  studentId: string;
+  reason: GraduateSkipReason;
+}
+
+/** Resultado de `POST /students/graduate`. */
+export interface GraduateStudentsResponse {
+  /** Cuántos pasaron a egresados. */
+  graduated: number;
+  skipped: GraduateSkippedStudent[];
 }

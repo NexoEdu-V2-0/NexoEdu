@@ -24,7 +24,13 @@ import { FormField } from '@/components/ui/form-field';
 import { FreshnessChip } from '@/components/ui/freshness-chip';
 import { InfoCard } from '@/components/ui/info-card';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { PasswordInput } from '@/components/ui/password-input';
 import { PasswordStrength } from '@/components/ui/password-strength';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -69,10 +75,12 @@ const showcaseUser: SessionUser = {
 /** Contenido de relleno para las vistas del layout. */
 function ShowcaseContent() {
   return (
-    <div className="space-y-3">
-      <Skeleton className="h-5 w-1/2" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
+    <div className="mx-auto flex w-full min-w-[320px] max-w-[1200px] flex-col gap-5">
+      <div className="space-y-3">
+        <Skeleton className="h-5 w-1/2" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
     </div>
   );
 }
@@ -209,7 +217,7 @@ export function DesignSystemPage() {
               user={showcaseUser}
               onLogout={() => undefined}
               institutionLabel="Alcaldía de Barranquilla"
-              sectionLabel="Colegios"
+              breadcrumbs={[{ label: 'Alcaldía de Barranquilla' }, { label: 'Colegios' }]}
               actions={
                 <Button variant="accent">
                   <Plus />
@@ -231,7 +239,7 @@ export function DesignSystemPage() {
             user={showcaseUser}
             onLogout={() => undefined}
             institutionLabel="Alcaldía de Barranquilla"
-            sectionLabel="Colegios"
+            breadcrumbs={[{ label: 'Alcaldía de Barranquilla' }, { label: 'Colegios' }]}
             actions={
               <Button variant="accent" size="icon" aria-label="Nuevo colegio">
                 <Plus />
@@ -282,21 +290,25 @@ export function DesignSystemPage() {
               <Input id="demo-doc" placeholder="1045678901" aria-invalid />
             </FormField>
             <FormField label="Grado" htmlFor="demo-grade">
-              <NativeSelect id="demo-grade" defaultValue="">
-                <NativeSelectOption value="" disabled>
-                  Selecciona un grado
-                </NativeSelectOption>
-                <NativeSelectOption value="10">10°</NativeSelectOption>
-                <NativeSelectOption value="11">11°</NativeSelectOption>
-              </NativeSelect>
+              <Select defaultValue="">
+                <SelectTrigger id="demo-grade" className="w-full">
+                  <SelectValue placeholder="Selecciona un grado" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10°</SelectItem>
+                  <SelectItem value="11">11°</SelectItem>
+                </SelectContent>
+              </Select>
             </FormField>
             <FormField label="Localidad" htmlFor="demo-locality" error="Selecciona una localidad.">
-              <NativeSelect id="demo-locality" defaultValue="" aria-invalid>
-                <NativeSelectOption value="" disabled>
-                  Selecciona una localidad
-                </NativeSelectOption>
-                <NativeSelectOption value="1">Riomar</NativeSelectOption>
-              </NativeSelect>
+              <Select defaultValue="">
+                <SelectTrigger id="demo-locality" className="w-full" aria-invalid>
+                  <SelectValue placeholder="Selecciona una localidad" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Riomar</SelectItem>
+                </SelectContent>
+              </Select>
             </FormField>
           </div>
         </Card>
@@ -420,41 +432,27 @@ export function DesignSystemPage() {
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <CampaignCard
-              status="ACTIVE"
               title="Campaña de lectura crítica"
               description="Fomento de lectura crítica en grados 6° a 11° en instituciones oficiales del Distrito."
               imageUrl="/nexoedu-isotipo-color.svg"
-              imageAlt="Isotipo de NexoEdu"
-              avatars={[
-                { initials: 'AM', colorClassName: 'bg-baq-blue-600 text-white' },
-                { initials: 'LC', colorClassName: 'bg-baq-green-600 text-white' },
-              ]}
-              extraCount="+42"
-              onClick={() => toast('Campaña: Lectura crítica (demo)')}
+              dates="12/12/2026 – 31/01/2027"
+              badges={
+                <>
+                  <Badge variant="blue">Institucional</Badge>
+                  <Badge variant="green">Activa</Badge>
+                </>
+              }
             />
             <CampaignCard
-              status="ACTIVE"
-              isUpcoming
-              title="Caracterización Egresados"
+              title="Caracterización de egresados"
               description="Seguimiento de inserción universitaria y laboral para promociones 2023–2025."
-              footerText="Inicia 15 Ene 2027"
-              footerTextClassName="text-text-muted"
-              onClick={() => toast('Campaña: Caracterización Egresados (demo)')}
-            />
-            <CampaignCard
-              status="CLOSED"
-              title="Actualización de datos 2025"
-              description="Consolidación de datos de contacto y acudientes del cierre del año lectivo 2025."
-              footerText="100% completada"
-              footerTextClassName="text-baq-green-600"
-              onClick={() => toast('Campaña: Actualización de datos 2025 (demo)')}
-            />
-            <CampaignCard
-              status="DRAFT"
-              title="Encuesta de transporte escolar"
-              description="Borrador de campaña institucional; todavía no la ven los estudiantes."
-              footerText="Sin publicar"
-              onClick={() => toast('Campaña: Encuesta de transporte (demo)')}
+              dates="15/01/2027 – 28/02/2027"
+              badges={
+                <>
+                  <Badge>Distrital · Alcaldía</Badge>
+                  <Badge variant="yellow">Programada</Badge>
+                </>
+              }
             />
           </div>
         </section>

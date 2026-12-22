@@ -24,6 +24,9 @@ const student: StudentDetail = {
   graduatedAt: null,
   dataUpdatedAt: null,
   freshness: 'RED',
+  occupationStatus: null,
+  occupationPlace: null,
+  occupationSince: null,
 };
 
 const catalogs: CatalogsResponse = {
@@ -76,7 +79,10 @@ describe('StudentDetailPage', () => {
     mutateAsync.mockResolvedValue(student);
     renderPage('/admin/students/s1?edit=1');
 
-    fireEvent.change(screen.getByLabelText(/^Grado/), { target: { value: '10' } });
+    fireEvent.click(screen.getByLabelText(/^Grado/));
+    const grade10 = screen.getByRole('option', { name: '10°' });
+    fireEvent.pointerDown(grade10);
+    fireEvent.click(grade10);
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     await waitFor(() =>

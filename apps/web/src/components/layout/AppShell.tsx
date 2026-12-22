@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { MobileSidebar } from '@/components/layout/MobileSidebar';
+import type { BreadcrumbItem } from '@/components/layout/nav-items';
 import { cn } from '@/lib/utils';
 
 type AppShellProps = {
@@ -16,8 +17,8 @@ type AppShellProps = {
   organizationIsotipo?: string | null;
   /** Línea bajo el nombre en el menú. */
   organizationSubtitle?: string;
-  /** Sección en la que está la persona. */
-  sectionLabel: string;
+  /** Migas de pan de la cabecera. */
+  breadcrumbs: BreadcrumbItem[];
   /** Botones de la pantalla, a la derecha de la cabecera. */
   actions?: ReactNode;
   /** Modo vitrina: lo dibuja dentro de un marco, como escritorio o como celular. */
@@ -38,7 +39,7 @@ export function AppShell({
   institutionLabel,
   organizationIsotipo,
   organizationSubtitle,
-  sectionLabel,
+  breadcrumbs,
   actions,
   preview,
   className,
@@ -110,8 +111,7 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader
           mobilePreview={isMobilePreview}
-          institutionLabel={institutionLabel}
-          sectionLabel={sectionLabel}
+          breadcrumbs={breadcrumbs}
           menuOpen={mobileOpen}
           onOpenMobileMenu={() => setMobileOpen(true)}
           actions={actions}

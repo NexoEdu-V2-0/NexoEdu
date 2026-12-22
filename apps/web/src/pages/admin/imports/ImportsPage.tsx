@@ -1,15 +1,20 @@
 import type { ImportBatchSummary } from '@nexoedu/shared';
 import { ImportStatus } from '@nexoedu/shared';
-import { FileUp, Plus, Search, SearchX } from 'lucide-react';
+import { Eye, FileUp, Plus, Search, SearchX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useImports } from '@/features/imports/api';
 import { ImportStatusBadge } from '@/features/imports/components/ImportStatusBadge';
@@ -32,7 +37,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 const DEFAULT_SORT = '-createdAt';
 
 const detailLinkClass =
-  'font-semibold whitespace-nowrap text-baq-blue-600 underline-offset-4 hover:underline';
+  'inline-flex min-h-8 items-center gap-1.5 rounded-sm font-semibold whitespace-nowrap text-baq-blue-600 underline-offset-4 outline-none hover:text-baq-blue-500 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50';
 
 const columns: DataTableColumn<ImportBatchSummary>[] = [
   {
@@ -58,13 +63,14 @@ const columns: DataTableColumn<ImportBatchSummary>[] = [
   { key: 'errorCount', header: 'Errores', sortable: true, render: (batch) => batch.errorCount },
   {
     key: 'actions',
-    header: '',
+    header: 'Acciones',
     render: (batch) => (
       <Link
         to={`/admin/imports/${batch.id}`}
         aria-label={`Ver detalle de ${batch.fileName}`}
         className={detailLinkClass}
       >
+        <Eye className="size-4" aria-hidden="true" />
         Ver detalle
       </Link>
     ),
@@ -159,7 +165,7 @@ export function ImportsPage() {
         actions={newImportLink}
       />
 
-      <div className="flex w-full max-w-[880px] flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         {neverImported ? (
           <EmptyState
             icon={<FileUp aria-hidden="true" />}
@@ -168,7 +174,7 @@ export function ImportsPage() {
             action={newImportLink}
           />
         ) : (
-          <Card className="gap-4 p-5 text-[15px]">
+          <div className="flex flex-col gap-4 text-[15px]">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
               <h2 className="font-brand text-xl font-semibold text-baq-blue-600">
                 Historial de cargas
@@ -197,32 +203,43 @@ export function ImportsPage() {
                   className="pl-10"
                 />
               </div>
-              <NativeSelect
-                aria-label="Estado"
-                className="flex-[1_1_180px]"
+              <Select
                 value={params.status ?? ''}
-                onChange={(event) => changeStatus(event.target.value)}
+                onValueChange={(value) => changeStatus(value ?? '')}
               >
-                <NativeSelectOption value="">Todos los estados</NativeSelectOption>
-                {Object.values(ImportStatus).map((status) => (
-                  <NativeSelectOption key={status} value={status}>
-                    {IMPORT_STATUS_VIEW[status].label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+                <SelectTrigger aria-label="Estado" className="flex-[1_1_180px]">
+                  <SelectValue>
+                    {params.status ? IMPORT_STATUS_VIEW[params.status].label : 'Todos los estados'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Todos los estados</SelectItem>
+                  {Object.values(ImportStatus).map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {IMPORT_STATUS_VIEW[status].label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {/* En el celular no hay encabezados que pulsar: el orden va en un selector. */}
-              <NativeSelect
-                aria-label="Ordenar por"
-                className="flex-[1_1_100%] md:hidden"
+              <Select
                 value={params.sort ?? DEFAULT_SORT}
-                onChange={(event) => changeSort(event.target.value)}
+                onValueChange={(value) => changeSort(value ?? DEFAULT_SORT)}
               >
-                {IMPORT_SORT_OPTIONS.map((option) => (
-                  <NativeSelectOption key={option.value} value={option.value}>
-                    {option.label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+                <SelectTrigger aria-label="Ordenar por" className="flex-[1_1_100%] md:hidden">
+                  <SelectValue>
+                    {IMPORT_SORT_OPTIONS.find((o) => o.value === (params.sort ?? DEFAULT_SORT))
+                      ?.label ?? IMPORT_SORT_OPTIONS[0]?.label}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {IMPORT_SORT_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {imports.isPending ? (
@@ -261,7 +278,6 @@ export function ImportsPage() {
                     rowKey={(batch) => batch.id}
                     sort={params.sort ?? DEFAULT_SORT}
                     onSortChange={changeSort}
-                    minWidth={760}
                   />
                 </div>
                 <ImportCardList batches={imports.data.items} />
@@ -274,7 +290,7 @@ export function ImportsPage() {
                 />
               </>
             )}
-          </Card>
+          </div>
         )}
       </div>
     </div>

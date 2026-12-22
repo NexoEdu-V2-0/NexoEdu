@@ -1,7 +1,25 @@
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
-import { sectionLabelFor } from '@/components/layout/nav-items';
+import { breadcrumbsFor } from '@/components/layout/nav-items';
 import { useSession } from '@/lib/auth/session';
+
+/** Contexto para que una página detalle ponga su nombre en la miga de pan. */
+export interface BreadcrumbOutletContext {
+  /** Define la etiqueta de la entidad actual (nombre del colegio, estudiante o archivo). */
+  setEntityLabel: (label: string | undefined) => void;
+}
+
+/** Hook para que las páginas de detalle publiquen su nombre en el breadcrumb. */
+export function useBreadcrumbEntity(label: string | undefined) {
+  const context = useOutletContext<BreadcrumbOutletContext | null>();
+
+  useEffect(() => {
+    if (!context) return;
+    context.setEntityLabel(label);
+    return () => context.setEntityLabel(undefined);
+  }, [label, context]);
+}
 
 /**
  * Marco de todas las páginas privadas: conecta `AppShell` con la sesión y la
@@ -11,15 +29,25 @@ export function AppLayout() {
   const { user, logout } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [entity, setEntity] = useState<{ path: string; label?: string }>({ path: pathname });
+  const setEntityLabel = useCallback(
+    (label: string | undefined) => setEntity({ path: pathname, label }),
+    [pathname],
+  );
+  const outletContext = useMemo<BreadcrumbOutletContext>(
+    () => ({ setEntityLabel }),
+    [setEntityLabel],
+  );
 
   // RequireAuth ya lo garantiza; esto es solo para que TypeScript lo sepa.
   if (!user) return null;
 
-  const sectionLabel = sectionLabelFor(user.role, pathname);
-
   // Con colegio se muestra su marca; sin colegio (superadmin), la de la Alcaldía.
   // TODO: usar el logo del colegio cuando la API lo entregue (propuesta de marca por colegio).
   const school = user.tenantName;
+  const institutionLabel = school ?? 'Alcaldía de Barranquilla';
+  const currentEntity = entity.path === pathname ? entity.label : undefined;
+  const breadcrumbs = breadcrumbsFor(user.role, pathname, institutionLabel, currentEntity);
 
   async function handleLogout() {
     await logout();
@@ -30,12 +58,12 @@ export function AppLayout() {
     <AppShell
       user={user}
       onLogout={handleLogout}
-      institutionLabel={school ?? 'Alcaldía de Barranquilla'}
+      institutionLabel={institutionLabel}
       organizationIsotipo={school ? null : undefined}
       organizationSubtitle={school ? 'Institución educativa' : undefined}
-      sectionLabel={sectionLabel}
+      breadcrumbs={breadcrumbs}
     >
-      <Outlet />
+      <Outlet context={outletContext} />
     </AppShell>
   );
 }

@@ -30,7 +30,7 @@ export function ImportErrorsTable({ errors }: { errors: ImportRowError[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="hidden sm:block">
-        <DataTable columns={columns} rows={rows} rowKey={(error) => error.key} minWidth={520} />
+        <DataTable columns={columns} rows={rows} rowKey={(error) => error.key} />
       </div>
       <ul aria-label="Errores del archivo" className="flex flex-col gap-2.5 sm:hidden">
         {rows.map((error) => (
