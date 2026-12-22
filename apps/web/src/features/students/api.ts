@@ -1,4 +1,6 @@
 import type {
+  GraduateStudentsRequest,
+  GraduateStudentsResponse,
   CreateStudentRequest,
   ListStudentsQuery,
   PageResult,
@@ -94,6 +96,28 @@ export function useUpdateStudent(id: string) {
       queryClient.setQueryData(['students', 'detail', id], student);
       await queryClient.invalidateQueries({ queryKey: ['students', 'list'] });
     },
+  });
+}
+
+/**
+ * Gradúa estudiantes (`POST /students/graduate`). Los que no cumplen no fallan:
+ * vuelven en `skipped` con el motivo.
+ */
+// TODO(T3.7): el endpoint llega con HU-34; mientras tanto responde el mock.
+export function useGraduateStudents() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (studentIds: string[]) =>
+      apiFetch<GraduateStudentsResponse>('/students/graduate', {
+        method: 'POST',
+        json: { studentIds } satisfies GraduateStudentsRequest,
+      }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['students'] }),
+        // Al graduarse dejan de ser elegibles, por ejemplo en la campaña Graduados.
+        queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+      ]),
   });
 }
 

@@ -11,6 +11,8 @@ export interface DataTableColumn<T> {
   key: string;
   /** Texto del encabezado. */
   header: string;
+  /** Reemplaza el texto del encabezado (por ejemplo, la casilla de "seleccionar todos"). */
+  headerContent?: ReactNode;
   /** Renderiza el contenido de la celda. */
   render: (row: T) => ReactNode;
   /** Si el encabezado es un botón para ordenar por esta columna. */
@@ -77,7 +79,7 @@ export function DataTable<T>({
                     onClick={() => onSortChange(nextSort(sort, column.key))}
                   />
                 ) : (
-                  column.header
+                  (column.headerContent ?? column.header)
                 )}
               </TableHead>
             ))}
