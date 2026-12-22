@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { SidebarContent, type SidebarContentProps } from '@/components/layout/SidebarContent';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 type AppSidebarProps = SidebarContentProps & {
@@ -82,17 +81,18 @@ export function AppSidebar({
           onExpand={toggle}
           cornerAction={
             !collapsed && (
-              <Button
-                variant="ghost"
-                size="icon"
+              <button
+                type="button"
                 onClick={toggle}
                 data-sidebar-toggle
-                className="absolute top-5 right-5 text-baq-blue-200 hover:bg-white/10 hover:text-white"
+                className="group/collapse absolute top-5 right-5 flex h-8 w-8 cursor-pointer rounded-lg text-baq-blue-200 transition-colors outline-none hover:bg-baq-blue-500 hover:text-white"
                 title="Contraer menú"
                 aria-label="Contraer menú"
               >
-                <ChevronLeft />
-              </Button>
+                <span className="flex h-full w-full items-center justify-center rounded-lg transition-colors group-hover/collapse:bg-white/10">
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </button>
             )
           }
         />

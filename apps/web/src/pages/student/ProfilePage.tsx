@@ -92,7 +92,7 @@ function ProfileView({
         }
       />
 
-      <div className="flex w-full max-w-[1040px] flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         <FreshnessCard title="Vigencia de tus datos" status={student.freshness}>
           <UpdatedText dataUpdatedAt={student.dataUpdatedAt} /> Cuando tu colegio abra una campaña
           podrás revisarlos y ponerlos al día.

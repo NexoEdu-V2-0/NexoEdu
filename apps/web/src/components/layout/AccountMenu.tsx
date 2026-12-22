@@ -61,7 +61,7 @@ function AccountMenuItems({ user, onLogout, onNavigate }: AccountMenuProps) {
 
 // Ítems del popover en los azules del sidebar para no desentonar.
 const menuItemClass =
-  'min-h-10 gap-2.5 rounded-lg px-2 text-sm font-medium text-baq-blue-100 focus:bg-white/10 focus:text-white not-data-[variant=destructive]:focus:**:text-white [&_svg]:text-baq-blue-200';
+  'min-h-10 cursor-pointer gap-2.5 rounded-lg px-2 text-sm font-medium text-baq-blue-100 focus:bg-white/10 focus:text-white data-highlighted:bg-white/10 data-highlighted:text-white data-highlighted:**:text-white not-data-[variant=destructive]:focus:**:text-white [&_svg]:text-baq-blue-200';
 
 // Fondo baq-blue-500: el mismo del botón de expandir del sidebar colapsado.
 const popupClass = 'bg-baq-blue-500 p-1.5 text-white ring-white/10';
@@ -83,14 +83,14 @@ export function AccountCard({ collapsed = false, ...props }: AccountCardProps) {
     <div
       className={cn(
         'flex items-stretch overflow-hidden rounded-xl border border-white/10 bg-baq-blue-700/45 has-aria-expanded:bg-white/8',
-        collapsed && 'justify-center border-transparent bg-transparent',
+        collapsed && 'justify-center border-0 bg-transparent has-aria-expanded:bg-transparent',
       )}
     >
       <DropdownMenu>
         <DropdownMenuTrigger
           className={cn(
-            'flex min-w-0 items-center gap-3 p-2.5 text-left text-white outline-none hover:bg-white/5',
-            !collapsed && 'flex-1',
+            'flex min-w-0 items-center text-left text-white outline-none hover:bg-white/5 data-popup-open:bg-white/10 data-popup-open:text-white',
+            collapsed ? 'size-11 justify-center rounded-xl p-0' : 'flex-1 gap-3 p-2.5',
           )}
           title={collapsed ? user.email : undefined}
           aria-label={collapsed ? `Cuenta de ${displayName ?? user.email}` : undefined}

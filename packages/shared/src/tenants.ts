@@ -36,6 +36,25 @@ export interface CreateTenantRequest {
 }
 
 /**
+ * Cuerpo de `PATCH /tenants/:id` (HU-25, solo superadmin). Solo cambian los
+ * campos que se envían; en los de contacto, `null` borra el dato.
+ *
+ * El código DANE, el slug, el schema y el estado no se cambian por aquí. La
+ * localidad sale del barrio, igual que al crear el colegio.
+ */
+export interface UpdateTenantRequest {
+  /** Nombre del colegio. */
+  name?: string;
+  /** Id del barrio donde queda el colegio (catálogo de `GET /catalogs`). */
+  neighborhoodId?: number;
+  address?: string | null;
+  phone?: string | null;
+  /** Correo de contacto del colegio; no es el de ningún usuario. */
+  email?: string | null;
+  website?: string | null;
+}
+
+/**
  * Resumen de un colegio: lo que devuelve el alta (202) y cada fila de la lista.
  */
 export interface TenantSummary {
@@ -102,4 +121,10 @@ export interface TenantDetail extends TenantSummary {
   provisioningError: string | null;
   /** Barrio del colegio, para la fila "Barrio" de "Datos del colegio" (HU-24F). */
   neighborhood: { id: number; name: string };
+  /** Dirección del colegio; `null` si no se ha registrado. */
+  address: string | null;
+  phone: string | null;
+  /** Correo de contacto del colegio; no es el de ningún usuario. */
+  email: string | null;
+  website: string | null;
 }

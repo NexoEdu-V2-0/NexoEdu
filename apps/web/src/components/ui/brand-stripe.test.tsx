@@ -7,11 +7,11 @@ describe('BrandStripe', () => {
     cleanup();
   });
 
-  it('por defecto es azul y de 6 px', () => {
+  it('por defecto es azul y de 4 px', () => {
     const { container } = render(<BrandStripe />);
     const stripe = container.firstElementChild as HTMLElement;
 
-    expect(stripe.style.height).toBe('6px');
+    expect(stripe.style.height).toBe('4px');
     expect(stripe.firstElementChild?.className).toContain('bg-baq-blue-600');
   });
 
