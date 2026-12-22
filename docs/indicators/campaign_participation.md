@@ -44,8 +44,8 @@ Para que el superadmin compare colegios dentro de una campaña distrital, el end
 
 ```sql
 -- 1) Campañas a medir hoy: institucionales del colegio + distritales que lo alcanzan
---    (activas hoy, o que cerraron desde la última marca de agua del colegio,
---    para guardar el corte final; ver "Corte final" más abajo).
+--    (activas el día del cálculo, o que cerraron desde el último corte anterior
+--    de este colegio, para guardar el corte final; ver "Corte final" más abajo).
 --    El alcance de las distritales (scope ALL / LOCALITIES / TENANTS) lo resuelve
 --    el servicio antes de llamar a esta consulta, que recibe la lista ya filtrada.
 
@@ -91,8 +91,21 @@ Distrito: para cada campaña **distrital**, suma de las tres categorías de todo
 
 ## Corte final
 
-Una campaña entra en el cálculo del colegio si está activa hoy **o si cerró desde la última marca de agua del colegio** (`school_metrics_watermarks.last_metric_date`, `contratos.md §3.5`), es decir, si su fecha de cierre en Bogotá es **igual o posterior** a esa marca. Va "igual" porque una campaña que cierra durante el día de la marca se calculó ese día todavía abierta, y su corte final aún no está guardado. Si el colegio todavía no tiene marca, se toman las que cerraron desde ayer.
+Una campaña entra en el cálculo de un colegio para el día `D` si está activa ese día **o si cerró desde el último corte anterior a `D`** de ese colegio, es decir, si su fecha de cierre en Bogotá es **igual o posterior** a:
 
-Antes la regla era "cerraron ayer", pero si el cálculo de ese día fallaba, la campaña se quedaba sin corte final para siempre. Con la marca, el corte se guarda en el siguiente cálculo exitoso. Ejemplo: una campaña cierra el 20 y el cálculo del colegio B falla el 21; su marca sigue en el 20, así que el 22 la campaña todavía entra y queda su corte final con fecha 22. No se rellena el 21 (regla 6 del [README](README.md)).
+```sql
+SELECT max(metric_date) FROM school_metrics_daily
+WHERE tenant_id = :tenant_id AND metric_date < :metric_date;
+```
+
+Va "igual" porque una campaña que cierra durante el día de ese corte se calculó todavía abierta, y su corte final aún no está guardado. Si el colegio no tiene cortes anteriores, se toman las que cerraron desde el día antes de `D`.
+
+No se usa la marca de agua (`school_metrics_watermarks`) porque al recalcular el mismo día la marca ya vale `D`, y la campaña quedaría por fuera justo cuando se borran las filas de ese día.
+
+Antes la regla era "cerraron ayer", pero si el cálculo de ese día fallaba, la campaña se quedaba sin corte final para siempre. Con el último corte, el corte final se guarda en el siguiente cálculo exitoso.
+
+**Ejemplo 1: un día falla.** Una campaña cierra el 20. El cálculo del colegio B falla el 21, así que su último corte sigue siendo el 20. El 22, el último corte anterior es el 20, la campaña todavía entra y su corte final queda con fecha 22. El 21 no se rellena (regla 6 del [README](README.md)).
+
+**Ejemplo 2: recalcular el mismo día.** Una campaña cierra el 20 y el cálculo del 21 sale bien: el último corte anterior al 21 es el 20, la campaña entra y queda su corte final del 21. Esa tarde alguien corre `POST /indicators/recalculate` para el 21: se borran las filas del 21, el último corte anterior al 21 sigue siendo el 20 y la campaña vuelve a entrar, así que su corte final se guarda otra vez. Con la marca de agua (que ya valía 21) la campaña habría quedado por fuera y el borrado se habría llevado su corte final.
 
 Decidido por Habith el 22 de diciembre de 2026, al arrancar HU-53.
