@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import http from 'node:http';
+import { buildStudents, createCampaignsMock } from './mock-campaigns.mjs';
 
 const PORT = Number(process.env.MOCK_API_PORT || 3001);
 const TENANT_ID = '11111111-1111-4111-8111-111111111111';
@@ -290,6 +291,10 @@ const students = [
   },
 ];
 
+// Más estudiantes, para que la paginación y las cifras de las campañas tengan qué mostrar.
+students.push(...buildStudents(42));
+tenants[0].studentCount = students.length;
+
 const imports = [
   {
     id: 'i0000000-0000-4000-8000-000000000001',
@@ -501,6 +506,18 @@ function toImportSummary(b) {
   return summary;
 }
 
+const handleCampaigns = createCampaignsMock({
+  students,
+  tenants,
+  schoolId: TENANT_ID,
+  sendJson,
+  sendError,
+  requireRole,
+  paginate,
+  readBody,
+  readJsonBody,
+});
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://localhost:${PORT}`);
   const { pathname } = url;
@@ -706,6 +723,9 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, admin);
     }
 
+    // --- Campañas, seguimiento, Mis campañas y graduación ---
+    if (await handleCampaigns(req, res, url, user)) return;
+
     // --- Estudiantes (INSTITUTION_ADMIN) ---
     if (method === 'GET' && pathname === '/students') {
       if (!requireRole(res, user, ['INSTITUTION_ADMIN'])) return;
@@ -730,6 +750,11 @@ const server = http.createServer(async (req, res) => {
         }
         return true;
       });
+      // Como la API: primero los activos, después los egresados, cada grupo por apellido.
+      const rank = { ACTIVE: 0, ALUMNI: 1, INACTIVE: 2 };
+      filtered.sort(
+        (a, b) => rank[a.status] - rank[b.status] || a.lastNames.localeCompare(b.lastNames, 'es'),
+      );
       return sendJson(res, 200, paginate(filtered.map(toStudentListItem), url));
     }
 
