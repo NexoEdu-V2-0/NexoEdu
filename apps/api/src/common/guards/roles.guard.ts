@@ -5,9 +5,12 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ErrorCode, type ApiErrorBody, type Role } from '@nexoedu/shared';
+import { CONTEXTUAL_ACCESS_HEADER, ErrorCode, type ApiErrorBody, type Role } from '@nexoedu/shared';
+import type { Request } from 'express';
 import { RequestContext } from '../context/request-context';
 import { ROLES_KEY } from '../decorators/roles.decorator';
+import { TENANT_SCOPED_KEY } from '../decorators/tenant-scoped.decorator';
+import { allowsContextualSuperAdmin } from './contextual-access-role.rules';
 
 /** Aplica las listas de roles después de que JwtAuthGuard resuelve la identidad. */
 @Injectable()
@@ -24,6 +27,7 @@ export class RolesGuard implements CanActivate {
 
     const { user, correlationId } = RequestContext.get();
     if (user && roles.includes(user.role)) return true;
+    if (user && this.isContextualRead(context, roles, user.role)) return true;
 
     const body: ApiErrorBody = {
       statusCode: 403,
@@ -32,5 +36,24 @@ export class RolesGuard implements CanActivate {
       correlationId,
     };
     throw new ForbiddenException(body);
+  }
+
+  /** Superadmin leyendo una ruta de colegio en modo soporte (HU-21). */
+  private isContextualRead(
+    context: ExecutionContext,
+    routeRoles: readonly Role[],
+    userRole: Role,
+  ): boolean {
+    const request = context.switchToHttp().getRequest<Request>();
+    return allowsContextualSuperAdmin({
+      routeRoles,
+      userRole,
+      method: request.method,
+      hasContextualHeader: request.headers[CONTEXTUAL_ACCESS_HEADER] !== undefined,
+      isTenantScoped: !!this.reflector.getAllAndOverride<boolean>(TENANT_SCOPED_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]),
+    });
   }
 }
