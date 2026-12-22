@@ -563,6 +563,8 @@ Cuando una HU arranca sobre lo que dejó otra persona, el punto de entrega es **
 
 Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, en `vite.config.ts`/plantilla de nginx (las del proxy) o `src/config/env.ts` (las `VITE_*`, que quedan públicas en el bundle), se documenta en el `.env.example` correspondiente, en `render.yaml` (si aplica) y en esta tabla, todo en el mismo PR.
 
+**Valores de ejemplo en producción (S4 · HU-75):** con `NODE_ENV=production`, la API, el seed y el runner de colegios no arrancan si `DATABASE_URL`, `DIRECT_URL`, `REDIS_URL`, `JWT_ACCESS_SECRET`, `STORAGE_SIGNING_SECRET`, `BREVO_API_KEY` o `SEED_SUPERADMIN_PASSWORD` traen un valor de ejemplo (`…change-before-deploy`, `CHANGE_ME…` o la clave local `nexoedu` de Postgres). El error dice qué variable es, nunca su valor.
+
 | Variable | App | Desde | Ejemplo / valor por defecto | Nota |
 |---|---|---|---|---|
 | `PORT` | api | S0 | `3001` | |
