@@ -85,6 +85,11 @@
   --radius-lg: 0.75rem; /* 12px */
   --radius-xl: 1rem; /* 16px */
 
+  /* Alto único de la portada de campaña: igual en listas, vista previa y Mis campañas. */
+  --spacing-campaign-cover: 10rem; /* 160px */
+  /* Ancho mínimo de la tarjeta de campaña: cuando cabe otra, la fila gana una columna. */
+  --spacing-campaign-card: 22rem; /* 352px */
+
   --shadow-card: 0 1px 3px rgb(20 35 52 / 0.05), 0 6px 16px -4px rgb(20 35 52 / 0.08);
   --shadow-card-hover: 0 4px 12px rgb(20 35 52 / 0.08), 0 12px 24px -6px rgb(20 35 52 / 0.12);
   --shadow-pop: 0 16px 36px -8px rgb(20 35 52 / 0.24);

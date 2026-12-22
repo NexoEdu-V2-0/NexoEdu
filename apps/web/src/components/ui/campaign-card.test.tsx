@@ -1,25 +1,32 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { CampaignCard } from './campaign-card';
 
+const base = { title: 'Demo', description: 'Texto', dates: 'Hasta 31/01/2027' };
+
 describe('CampaignCard', () => {
-  it('muestra "Borrador" para una campaña DRAFT', () => {
-    render(<CampaignCard status="DRAFT" title="Demo" description="Demo" />);
-    expect(screen.getByText('Borrador')).toBeDefined();
+  afterEach(cleanup);
+
+  it('muestra título, badges, fechas y acciones', () => {
+    render(
+      <CampaignCard {...base} badges={<span>Institucional</span>}>
+        <button type="button">Ver</button>
+      </CampaignCard>,
+    );
+    expect(screen.getByRole('heading', { name: 'Demo' })).toBeDefined();
+    expect(screen.getByText('Institucional')).toBeDefined();
+    expect(screen.getByText('Hasta 31/01/2027')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Ver' })).toBeDefined();
   });
 
-  it('muestra "En curso" para una campaña ACTIVE ya iniciada', () => {
-    render(<CampaignCard status="ACTIVE" title="Demo" description="Demo" />);
-    expect(screen.getByText('En curso')).toBeDefined();
+  it('usa el fondo por defecto si no hay imagen', () => {
+    const { container } = render(<CampaignCard {...base} imageUrl={null} />);
+    expect(container.querySelector('[data-slot="campaign-cover"]')).not.toBeNull();
+    expect(container.querySelector('img')).toBeNull();
   });
 
-  it('muestra "Programada" para una campaña ACTIVE que aún no inicia', () => {
-    render(<CampaignCard status="ACTIVE" isUpcoming title="Demo" description="Demo" />);
-    expect(screen.getByText('Programada')).toBeDefined();
-  });
-
-  it('muestra "Finalizada" para una campaña CLOSED, aunque marquen isUpcoming', () => {
-    render(<CampaignCard status="CLOSED" isUpcoming title="Demo" description="Demo" />);
-    expect(screen.getByText('Finalizada')).toBeDefined();
+  it('pinta la portada cuando llega la URL', () => {
+    const { container } = render(<CampaignCard {...base} imageUrl="/api/files/demo.webp" />);
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/files/demo.webp');
   });
 });
