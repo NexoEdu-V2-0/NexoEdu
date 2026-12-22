@@ -14,14 +14,22 @@ const entries = contents
 if (entries.length !== 10_000) throw new Error('La lista de contraseñas comunes está incompleta.');
 const commonPasswords = new Set(entries.map((value) => value.toLowerCase()));
 
+/**
+ * Revisa la política sin depender de HTTP, para usarla también fuera de Nest (seed demo).
+ * @returns el mensaje del problema, o null si la contraseña cumple.
+ */
+export function findPasswordPolicyError(password: string): string | null {
+  if ([...password].length < 10) return 'La contraseña debe tener al menos 10 caracteres.';
+  if (commonPasswords.has(password.toLowerCase())) {
+    return 'Elige una contraseña que no sea de uso común.';
+  }
+  return null;
+}
+
 /** Rechaza contraseñas cortas o comunes; conserva el texto original para el hash. */
 export function assertPasswordPolicy(password: string, field: 'password' | 'newPassword'): void {
-  if ([...password].length < 10) {
-    invalidPassword(field, 'La contraseña debe tener al menos 10 caracteres.');
-  }
-  if (commonPasswords.has(password.toLowerCase())) {
-    invalidPassword(field, 'Elige una contraseña que no sea de uso común.');
-  }
+  const message = findPasswordPolicyError(password);
+  if (message) invalidPassword(field, message);
 }
 
 /** Devuelve un 400 de validación asociado al campo de contraseña indicado. */
