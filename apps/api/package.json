@@ -16,6 +16,7 @@
     "db:check:tenant-migrations": "tsx scripts/check-tenant-migrations.ts",
     "db:seed": "tsx prisma/seed/seed.ts",
     "db:seed:demo": "tsx prisma/seed/demo/demo-seed.ts",
+    "metrics:run": "tsx scripts/run-metrics.ts",
     "test": "vitest run",
     "test:e2e": "vitest run --config test/vitest.e2e.config.ts",
     "lint": "eslint src"
