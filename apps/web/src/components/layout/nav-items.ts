@@ -1,5 +1,12 @@
 import { Role } from '@nexoedu/shared';
-import { FileUp, GraduationCap, School, ShieldCheck, type LucideIcon } from 'lucide-react';
+import {
+  FileUp,
+  GraduationCap,
+  Megaphone,
+  School,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react';
 
 /** Una entrada del menú lateral. */
 export interface NavItem {
@@ -25,19 +32,45 @@ export interface BreadcrumbItem {
  * en el menú de la cuenta.
  */
 export const navItemsByRole: Record<Role, NavItem[]> = {
-  [Role.SUPER_ADMIN]: [{ label: 'Colegios', href: '/superadmin/schools', icon: School }],
+  [Role.SUPER_ADMIN]: [
+    { label: 'Colegios', href: '/superadmin/schools', icon: School },
+    { label: 'Campañas', href: '/superadmin/campaigns', icon: Megaphone },
+  ],
   [Role.INSTITUTION_ADMIN]: [
     { label: 'Estudiantes', href: '/admin/students', icon: GraduationCap },
     { label: 'Carga masiva', href: '/admin/imports', icon: FileUp },
     { label: 'Política de datos', href: '/admin/consent-policy', icon: ShieldCheck },
+    { label: 'Campañas', href: '/admin/campaigns', icon: Megaphone },
   ],
-  [Role.STUDENT]: [],
+  [Role.STUDENT]: [{ label: 'Mis campañas', href: '/student/campaigns', icon: Megaphone }],
 };
 
 interface BreadcrumbRule {
   pattern: RegExp;
   /** Construye los tramos después de la raíz institucional. */
-  build: (entityLabel?: string) => BreadcrumbItem[];
+  build: (entityLabel: string | undefined, pathname: string) => BreadcrumbItem[];
+}
+
+/** Migas de la lista, el alta, la edición y el detalle de campañas. */
+function campaignBreadcrumbs(base: string): BreadcrumbRule[] {
+  const list = { label: 'Campañas', to: base };
+  return [
+    { pattern: new RegExp(`^${base}/?$`), build: () => [{ label: 'Campañas' }] },
+    { pattern: new RegExp(`^${base}/new/?$`), build: () => [list, { label: 'Nueva' }] },
+    {
+      // Se edita desde el detalle, así que el detalle va en medio y con enlace.
+      pattern: new RegExp(`^${base}/[^/]+/edit/?$`),
+      build: (entityLabel, pathname) => [
+        list,
+        { label: entityLabel ?? 'Detalle de campaña', to: pathname.replace(/\/edit\/?$/, '') },
+        { label: 'Editar' },
+      ],
+    },
+    {
+      pattern: new RegExp(`^${base}/[^/]+/?$`),
+      build: (entityLabel) => [list, { label: entityLabel ?? 'Detalle de campaña' }],
+    },
+  ];
 }
 
 const BREADCRUMB_RULES: BreadcrumbRule[] = [
@@ -87,6 +120,9 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
     build: () => [{ label: 'Carga masiva' }],
   },
   { pattern: /^\/admin\/consent-policy\/?$/, build: () => [{ label: 'Política de datos' }] },
+  // Las campañas son iguales para el admin y el superadmin; solo cambia la carpeta.
+  ...['/admin/campaigns', '/superadmin/campaigns'].flatMap(campaignBreadcrumbs),
+  { pattern: /^\/student\/campaigns\/?$/, build: () => [{ label: 'Mis campañas' }] },
   { pattern: /^\/student\/profile\/?$/, build: () => [{ label: 'Mi perfil' }] },
   { pattern: /^\/consent\/?$/, build: () => [{ label: 'Autorización de datos' }] },
 ];
@@ -106,7 +142,7 @@ export function breadcrumbsFor(
 ): BreadcrumbItem[] {
   const rule = BREADCRUMB_RULES.find((entry) => entry.pattern.test(pathname));
   const tail = rule
-    ? rule.build(entityLabel)
+    ? rule.build(entityLabel, pathname)
     : [
         {
           label:

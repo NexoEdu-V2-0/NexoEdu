@@ -2,7 +2,7 @@ import { Role } from '@nexoedu/shared';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { navItemsByRole, sectionLabelFor } from '@/components/layout/nav-items';
+import { breadcrumbsFor, navItemsByRole, sectionLabelFor } from '@/components/layout/nav-items';
 import { AppLayout } from './AppLayout';
 
 // Simulamos una sesión de superadmin (datos ficticios) sin pasar por la API.
@@ -213,7 +213,8 @@ describe('AppLayout · marca del colegio', () => {
     session.user = { ...superadmin, role: 'STUDENT', tenantId: 't-1', tenantName: 'I.E.D. Prueba' };
     renderAt('/superadmin/schools');
 
-    expect(screen.queryByRole('navigation', { name: 'Menú principal' })).toBeNull();
+    const navigation = screen.getByRole('navigation', { name: 'Menú principal' });
+    expect(within(navigation).queryByText('Mi perfil')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /superadmin@nexoedu.test/ }));
 
     const menu = await screen.findByRole('menu');
@@ -241,13 +242,14 @@ describe('navItemsByRole', () => {
     }
   });
 
-  it('el admin del colegio ve Estudiantes, Carga masiva y Política de datos; el estudiante no tiene menú', () => {
+  it('el admin del colegio ve sus cuatro secciones y el estudiante, sus campañas', () => {
     expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
       'Estudiantes',
       'Carga masiva',
       'Política de datos',
+      'Campañas',
     ]);
-    expect(navItemsByRole.STUDENT).toEqual([]);
+    expect(navItemsByRole.STUDENT.map((item) => item.label)).toEqual(['Mis campañas']);
   });
 });
 
@@ -264,6 +266,22 @@ describe('sectionLabelFor', () => {
     expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports/new')).toBe('Nueva carga');
     expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports/b1')).toBe('Detalle de carga');
     expect(sectionLabelFor(Role.STUDENT, '/student/profile')).toBe('Mi perfil');
+  });
+
+  it('nombra las páginas de campañas de los dos roles', () => {
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/campaigns')).toBe('Campañas');
+    expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/campaigns/new')).toBe('Nueva');
+    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/campaigns/c1')).toBe(
+      'Detalle de campaña',
+    );
+    expect(
+      breadcrumbsFor(Role.INSTITUTION_ADMIN, '/admin/campaigns/c1/edit', 'Colegio', 'Censo 2026'),
+    ).toEqual([
+      { label: 'Colegio' },
+      { label: 'Campañas', to: '/admin/campaigns' },
+      { label: 'Censo 2026', to: '/admin/campaigns/c1' },
+      { label: 'Editar' },
+    ]);
   });
 
   it('sin sección usa "Gestión Escolar"', () => {
