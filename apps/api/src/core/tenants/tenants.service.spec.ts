@@ -31,6 +31,9 @@ function setup() {
     findPage: vi.fn().mockResolvedValue({ items: [row], total: 41 }),
     findDetail: vi.fn().mockResolvedValue(null),
     countStudents: vi.fn().mockResolvedValue(7),
+    update: vi.fn().mockResolvedValue(undefined),
+    deactivate: vi.fn().mockResolvedValue(true),
+    activate: vi.fn().mockResolvedValue(true),
   };
   const catalogs = { assertValid: vi.fn().mockResolvedValue(undefined) };
   const provisioning = {
@@ -168,5 +171,95 @@ describe('TenantsService.getDetail', () => {
     repository.findDetail.mockResolvedValueOnce(detailRow);
     await expect(service.getDetail('t-1')).resolves.toMatchObject({ studentCount: 0 });
     expect(repository.countStudents).not.toHaveBeenCalled();
+  });
+});
+
+describe('TenantsService.update', () => {
+  const detailRow = {
+    ...row,
+    status: 'ACTIVE' as const,
+    neighborhood: { id: 5, name: 'Villa Santos', locality: { id: 1, name: 'Riomar' } },
+    address: null,
+    phone: null,
+    email: null,
+    website: null,
+    schemaName: 'tenant_0123456789ab',
+    schemaVersion: null,
+    provisioningError: null,
+    memberships: [],
+  };
+
+  it('guarda lo que cambió y audita solo los nombres de los campos', async () => {
+    const { service, repository, audit } = setup();
+    repository.findDetail.mockResolvedValue(detailRow);
+    await service.update('t-1', { name: 'IED Prueba', phone: '3001234567' });
+
+    expect(repository.update).toHaveBeenCalledWith('t-1', { phone: '3001234567' });
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'TENANT_UPDATED', metadata: { fields: ['phone'] } }),
+    );
+    expect(JSON.stringify(audit.log.mock.calls)).not.toContain('3001234567');
+  });
+
+  it('sin cambios reales no escribe ni audita', async () => {
+    const { service, repository, audit, catalogs } = setup();
+    repository.findDetail.mockResolvedValue(detailRow);
+    await service.update('t-1', { name: 'IED Prueba', neighborhoodId: 5 });
+    expect(catalogs.assertValid).not.toHaveBeenCalled();
+    expect(repository.update).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('barrio nuevo inválido → no guarda', async () => {
+    const { service, repository, catalogs } = setup();
+    repository.findDetail.mockResolvedValue(detailRow);
+    catalogs.assertValid.mockRejectedValue(new Error('barrio inválido'));
+    await expect(service.update('t-1', { neighborhoodId: 99 })).rejects.toThrow('barrio inválido');
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('colegio inexistente → 404', async () => {
+    const { service } = setup();
+    await expect(service.update('t-x', { name: 'Otro' })).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('TenantsService.deactivate y activate', () => {
+  it('desactiva un colegio ACTIVE y audita', async () => {
+    const { service, repository, audit } = setup();
+    repository.findSummary.mockResolvedValue({ ...row, status: 'ACTIVE' });
+    await expect(service.deactivate('t-1')).resolves.toMatchObject({ status: 'INACTIVE' });
+    expect(repository.deactivate).toHaveBeenCalledWith('t-1');
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'TENANT_DEACTIVATED', tenantId: 't-1' }),
+    );
+  });
+
+  it('reactiva un colegio INACTIVE y audita', async () => {
+    const { service, repository, audit } = setup();
+    repository.findSummary.mockResolvedValue({ ...row, status: 'INACTIVE' });
+    await expect(service.activate('t-1')).resolves.toMatchObject({ status: 'ACTIVE' });
+    expect(repository.activate).toHaveBeenCalledWith('t-1');
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'TENANT_REACTIVATED' }),
+    );
+  });
+
+  it('pedir el estado actual no cambia ni audita', async () => {
+    const { service, repository, audit } = setup();
+    repository.findSummary.mockResolvedValue({ ...row, status: 'INACTIVE' });
+    await service.deactivate('t-1');
+    expect(repository.deactivate).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('colegio en ERROR → 409 e inexistente → 404', async () => {
+    const { service, repository } = setup();
+    await expect(service.deactivate('t-1')).rejects.toMatchObject({ status: 409 });
+    await expect(service.activate('t-1')).rejects.toMatchObject({ status: 409 });
+    repository.findSummary.mockResolvedValue(null);
+    await expect(service.activate('t-x')).rejects.toMatchObject({ status: 404 });
+    expect(repository.deactivate).not.toHaveBeenCalled();
+    expect(repository.activate).not.toHaveBeenCalled();
   });
 });

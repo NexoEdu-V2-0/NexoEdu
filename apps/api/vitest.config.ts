@@ -15,8 +15,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
-    root: './src',
-    include: ['**/*.spec.ts'],
+    // Desde la raíz de la API para recoger también las reglas del seed demo.
+    include: ['src/**/*.spec.ts', 'prisma/seed/**/*.spec.ts'],
     environment: 'node',
   },
 });

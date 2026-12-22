@@ -1,14 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { type PageResult, type TenantDetail, type TenantSummary } from '@nexoedu/shared';
+import {
+  AuditAction,
+  type PageResult,
+  type TenantDetail,
+  type TenantSummary,
+} from '@nexoedu/shared';
 import { AuditService } from '../audit/audit.service';
 import { CatalogService } from '../catalogs/catalog.service';
 import { ProvisioningService } from '../../tenant-platform/provisioning/provisioning.service';
 import type { CreateTenantDto } from './dto/create-tenant.dto';
 import type { ListTenantsQueryDto } from './dto/list-tenants-query.dto';
+import type { UpdateTenantDto } from './dto/update-tenant.dto';
 import { conflict, tenantNotFound } from './tenants-errors';
 import { TenantsRepository } from './tenants.repository';
 import {
   buildSlug,
+  changedTenantFields,
+  decideTenantStatusAction,
   newSchemaName,
   parseTenantSort,
   toTenantDetail,
@@ -16,8 +24,9 @@ import {
 } from './tenants.rules';
 
 /**
- * Alta de colegios por el superadmin (HU-22). Registra el colegio y su admin
- * en `public` y deja el resto (schema, migraciones, invitación) al provisioning.
+ * Gestión de colegios por el superadmin: alta (HU-22), consulta (HU-23) y
+ * edición o desactivación (HU-25). El alta registra el colegio y su admin en
+ * `public` y deja el resto (schema, migraciones, invitación) al provisioning.
  */
 @Injectable()
 export class TenantsService {
@@ -115,5 +124,80 @@ export class TenantsService {
     const studentCount =
       tenant.status === 'ACTIVE' ? await this.repository.countStudents(tenant.schemaName) : 0;
     return toTenantDetail(tenant, studentCount);
+  }
+
+  /**
+   * Edita los datos del colegio. Solo guarda y audita lo que cambió.
+   * @returns el detalle ya actualizado.
+   * @throws NotFoundException (404) si el colegio no existe.
+   * @throws BadRequestException (400) si el barrio nuevo no existe o está inactivo.
+   */
+  async update(id: string, input: UpdateTenantDto): Promise<TenantDetail> {
+    const current = await this.repository.findDetail(id);
+    if (!current) throw tenantNotFound();
+
+    const changes = changedTenantFields(current, input);
+    const fields = Object.keys(changes);
+    if (fields.length > 0) {
+      // Solo se valida un barrio nuevo: si el actual se desactivó en el
+      // catálogo, igual se tienen que poder editar los demás datos.
+      await this.catalogs.assertValid({ neighborhoodId: changes.neighborhoodId });
+      await this.repository.update(id, changes);
+      await this.audit.log({
+        action: AuditAction.TENANT_UPDATED,
+        entityType: 'tenant',
+        entityId: id,
+        tenantId: id,
+        // Solo los nombres de los campos: los valores pueden ser datos de contacto.
+        metadata: { fields },
+      });
+    }
+    return this.getDetail(id);
+  }
+
+  /**
+   * Desactiva el colegio: sus usuarios pierden la sesión y no pueden entrar,
+   * pero sus datos se conservan. Si ya estaba desactivado no cambia nada.
+   * @throws NotFoundException (404) si el colegio no existe.
+   * @throws ConflictException (409) si está en PROVISIONING o ERROR.
+   */
+  deactivate(id: string): Promise<TenantSummary> {
+    return this.changeStatus(id, 'INACTIVE');
+  }
+
+  /**
+   * Vuelve a activar un colegio desactivado. Si ya estaba activo no cambia nada.
+   * @throws NotFoundException (404) si el colegio no existe.
+   * @throws ConflictException (409) si está en PROVISIONING o ERROR.
+   */
+  activate(id: string): Promise<TenantSummary> {
+    return this.changeStatus(id, 'ACTIVE');
+  }
+
+  /** Lo común de activar y desactivar: decidir, cambiar y auditar. */
+  private async changeStatus(id: string, requested: 'ACTIVE' | 'INACTIVE'): Promise<TenantSummary> {
+    const tenant = await this.repository.findSummary(id);
+    if (!tenant) throw tenantNotFound();
+
+    const action = decideTenantStatusAction(tenant.status, requested);
+    if (action === 'CONFLICT') {
+      throw conflict('Este colegio todavía no está listo; no se puede activar ni desactivar.');
+    }
+    if (action === 'NONE') return toTenantSummary(tenant);
+
+    const deactivating = requested === 'INACTIVE';
+    const changed = deactivating
+      ? await this.repository.deactivate(id)
+      : await this.repository.activate(id);
+    // Si otra petición se adelantó, no se audita dos veces el mismo cambio.
+    if (changed) {
+      await this.audit.log({
+        action: deactivating ? AuditAction.TENANT_DEACTIVATED : AuditAction.TENANT_REACTIVATED,
+        entityType: 'tenant',
+        entityId: id,
+        tenantId: id,
+      });
+    }
+    return toTenantSummary({ ...tenant, status: requested });
   }
 }

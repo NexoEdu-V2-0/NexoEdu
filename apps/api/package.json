@@ -15,6 +15,7 @@
     "db:migrate:tenants": "tsx scripts/migrate-tenants.ts",
     "db:check:tenant-migrations": "tsx scripts/check-tenant-migrations.ts",
     "db:seed": "tsx prisma/seed/seed.ts",
+    "db:seed:demo": "tsx prisma/seed/demo/demo-seed.ts",
     "test": "vitest run",
     "test:e2e": "vitest run --config test/vitest.e2e.config.ts",
     "lint": "eslint src"
@@ -49,6 +50,7 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@nestjs/cli": "^12.0.15",
     "@nestjs/testing": "^12.7.3",
     "@swc/core": "^1.16.31",
