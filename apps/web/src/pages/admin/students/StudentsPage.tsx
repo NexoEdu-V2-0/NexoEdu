@@ -4,12 +4,14 @@ import {
   type StudentListItem,
   type FreshnessLight,
 } from '@nexoedu/shared';
-import { Eye, Mail, Pencil, Plus, Search, SearchX, Users } from 'lucide-react';
+import { Eye, GraduationCap, Mail, Pencil, Plus, Search, SearchX, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FreshnessChip } from '@/components/ui/freshness-chip';
@@ -25,7 +27,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { useResendInvitation, useStudent, useStudents } from '@/features/students/api';
 import { EditAcademicDialog } from '@/features/students/components/EditAcademicDialog';
+import { GraduateDialog } from '@/features/students/components/GraduateDialog';
+import { GraduationNotices } from '@/features/students/components/GraduationNotices';
 import { StudentStatusBadge } from '@/features/students/components/StudentStatusBadge';
+import {
+  canSelectToGraduate,
+  studentCount,
+  type GraduationResult,
+} from '@/features/students/graduation.rules';
 import {
   catalogName,
   FRESHNESS_LABELS,
@@ -60,6 +69,11 @@ export function StudentsPage() {
   const resend = useResendInvitation();
   const [searchText, setSearchText] = useState(params.search ?? '');
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
+  // Guardamos los estudiantes y no solo sus ids: la selección sigue al cambiar de
+  // página y el diálogo necesita los nombres.
+  const [selected, setSelected] = useState<StudentListItem[]>([]);
+  const [graduating, setGraduating] = useState<StudentListItem[] | null>(null);
+  const [graduation, setGraduation] = useState<GraduationResult | null>(null);
 
   const closeEdit = useCallback(() => setEditingStudentId(null), []);
 
@@ -102,6 +116,20 @@ export function StudentsPage() {
     });
   }
 
+  function toggleSelected(students: StudentListItem[], checked: boolean) {
+    const ids = new Set(students.map((student) => student.id));
+    setSelected((current) => [
+      ...current.filter((student) => !ids.has(student.id)),
+      ...(checked ? students : []),
+    ]);
+  }
+
+  function finishGraduation(result: GraduationResult) {
+    setGraduation(result);
+    setGraduating(null);
+    setSelected([]);
+  }
+
   const hasFilters = Boolean(params.search || params.grade || params.status || params.freshness);
   const grades = catalogs.data?.grades;
   const rowProps = {
@@ -109,6 +137,10 @@ export function StudentsPage() {
     onResend: resendTo,
     resendingId: resend.isPending ? resend.variables : undefined,
     onEdit: (student: StudentListItem) => setEditingStudentId(student.id),
+    onGraduate: (student: StudentListItem) => setGraduating([student]),
+    selectedIds: new Set(selected.map((student) => student.id)),
+    graduatedIds: new Set(graduation?.graduated.map((student) => student.id)),
+    onToggle: toggleSelected,
   };
   const newStudentLink = (
     <Link to="/admin/students/new" className={buttonVariants({ size: 'lg' })}>
@@ -139,6 +171,11 @@ export function StudentsPage() {
             </span>
           ) : null}
         </div>
+
+        {graduation ? (
+          // La key vuelve a abrir los avisos con cada resultado nuevo.
+          <GraduationNotices key={graduationKey(graduation)} result={graduation} />
+        ) : null}
 
         <div className="flex flex-wrap items-start gap-3">
           <div className="flex flex-[2_1_100%] flex-col gap-1.5 md:flex-[2_1_260px]">
@@ -219,6 +256,26 @@ export function StudentsPage() {
           </Select>
         </div>
 
+        {selected.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-baq-green-200 bg-baq-green-50 px-3.5 py-3">
+            <span aria-live="polite" className="font-semibold text-baq-green-800">
+              {selected.length === 1 ? '1 seleccionado' : `${selected.length} seleccionados`}
+            </span>
+            <Button variant="text" size="inline" onClick={() => setSelected([])}>
+              Quitar selección
+            </Button>
+            <Button
+              variant="accent"
+              size="lg"
+              className="sm:ml-auto"
+              onClick={() => setGraduating(selected)}
+            >
+              <GraduationCap aria-hidden="true" />
+              Graduar {studentCount(selected.length)}
+            </Button>
+          </div>
+        ) : null}
+
         {students.isPending ? (
           <div className="flex flex-col gap-2" aria-label="Cargando estudiantes">
             <Skeleton className="h-11 w-full" />
@@ -259,7 +316,7 @@ export function StudentsPage() {
           <>
             <div className="hidden md:block">
               <DataTable
-                columns={studentColumns(rowProps)}
+                columns={studentColumns(students.data.items, rowProps)}
                 rows={students.data.items}
                 rowKey={(student) => student.id}
                 groupLabel={groupLabel}
@@ -276,6 +333,13 @@ export function StudentsPage() {
           </>
         )}
 
+        {graduating ? (
+          <GraduateDialog
+            students={graduating}
+            onClose={() => setGraduating(null)}
+            onDone={finishGraduation}
+          />
+        ) : null}
         {editingStudentId ? (
           <EditFromList studentId={editingStudentId} onClose={closeEdit} />
         ) : null}
@@ -319,6 +383,14 @@ function countLabel(total: number, filtered: boolean): string {
   return total === 1 ? '1 estudiante' : `${total} estudiantes`;
 }
 
+function graduationKey({ graduated, skipped }: GraduationResult): string {
+  return [
+    ...graduated.map(({ id }) => id),
+    '|',
+    ...skipped.map(({ student }) => student.id),
+  ].join();
+}
+
 /** Lo que necesitan la tabla y las tarjetas para pintar una fila. */
 interface RowProps {
   grades: CatalogItem[] | undefined;
@@ -326,14 +398,41 @@ interface RowProps {
   /** Estudiante cuya invitación se está enviando. */
   resendingId: string | undefined;
   onEdit: (student: StudentListItem) => void;
+  onGraduate: (student: StudentListItem) => void;
+  selectedIds: Set<string>;
+  /** Los que se acaban de graduar, para señalarlos en la lista. */
+  graduatedIds: Set<string>;
+  onToggle: (students: StudentListItem[], checked: boolean) => void;
 }
 
-function studentColumns(props: RowProps): DataTableColumn<StudentListItem>[] {
+function studentColumns(
+  students: StudentListItem[],
+  props: RowProps,
+): DataTableColumn<StudentListItem>[] {
+  const selectable = students.filter(canSelectToGraduate);
+  const chosen = selectable.filter((student) => props.selectedIds.has(student.id)).length;
+  const selectColumn: DataTableColumn<StudentListItem> = {
+    key: 'select',
+    header: 'Seleccionar',
+    headerContent: (
+      <Checkbox
+        aria-label="Seleccionar los de grado 11 de esta página"
+        checked={chosen === selectable.length}
+        indeterminate={chosen > 0 && chosen < selectable.length}
+        onChange={(event) => props.onToggle(selectable, event.target.checked)}
+      />
+    ),
+    render: (student) => <SelectStudent student={student} {...props} />,
+  };
   return [
+    // Sin nadie de grado 11 en la página, la columna solo estorbaría.
+    ...(selectable.length > 0 ? [selectColumn] : []),
     {
       key: 'student',
       header: 'Estudiante',
-      render: (student) => <StudentName student={student} />,
+      render: (student) => (
+        <StudentName student={student} justGraduated={props.graduatedIds.has(student.id)} />
+      ),
     },
     {
       key: 'grade',
@@ -376,8 +475,14 @@ function StudentCardList({ students, ...props }: RowProps & { students: StudentL
             ) : null}
             <div className="flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-white px-3.5 py-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 flex-[1_1_160px]">
-                  <StudentName student={student} />
+                <div className="flex min-w-0 flex-[1_1_160px] gap-2.5">
+                  <SelectStudent student={student} {...props} />
+                  <div className="min-w-0">
+                    <StudentName
+                      student={student}
+                      justGraduated={props.graduatedIds.has(student.id)}
+                    />
+                  </div>
                 </div>
                 <StudentStatusBadge status={student.status} />
               </div>
@@ -399,7 +504,29 @@ function gradeAndGroup(student: StudentListItem, grades: CatalogItem[] | undefin
   return student.groupName ? `${grade} · ${student.groupName}` : grade;
 }
 
-function StudentName({ student }: { student: StudentListItem }) {
+/** Casilla para graduar; no sale en quien no puede graduarse. */
+function SelectStudent({
+  student,
+  selectedIds,
+  onToggle,
+}: Pick<RowProps, 'selectedIds' | 'onToggle'> & { student: StudentListItem }) {
+  if (!canSelectToGraduate(student)) return null;
+  return (
+    <Checkbox
+      aria-label={`Seleccionar a ${student.firstNames} ${student.lastNames}`}
+      checked={selectedIds.has(student.id)}
+      onChange={(event) => onToggle([student], event.target.checked)}
+    />
+  );
+}
+
+function StudentName({
+  student,
+  justGraduated,
+}: {
+  student: StudentListItem;
+  justGraduated: boolean;
+}) {
   return (
     <>
       <span className="block font-semibold wrap-anywhere">
@@ -408,6 +535,7 @@ function StudentName({ student }: { student: StudentListItem }) {
       <span className="block text-sm text-text-muted">
         {student.documentTypeCode} {student.documentNumber}
       </span>
+      {justGraduated ? <Badge variant="green">Recién graduado</Badge> : null}
       {student.pendingActivation ? (
         <span className="mt-0.5 flex items-center gap-1 text-[13px] text-baq-yellow-800">
           <Mail className="size-3.5" aria-hidden="true" />
@@ -434,6 +562,8 @@ function RowActions({
   onResend,
   resendingId,
   onEdit,
+  onGraduate,
+  selectedIds,
 }: RowProps & { student: StudentListItem }) {
   const name = `${student.firstNames} ${student.lastNames}`;
   return (
@@ -465,6 +595,18 @@ function RowActions({
         >
           <Mail className="size-4" aria-hidden="true" />
           Reenviar invitación
+        </button>
+      ) : null}
+      {/* Con la fila seleccionada se gradúa desde la barra, para no tener dos caminos. */}
+      {canSelectToGraduate(student) && !selectedIds.has(student.id) ? (
+        <button
+          type="button"
+          onClick={() => onGraduate(student)}
+          aria-label={`Graduar a ${name}`}
+          className={`${actionClass} text-baq-green-700 hover:text-baq-green-600`}
+        >
+          <GraduationCap className="size-4" aria-hidden="true" />
+          Graduar
         </button>
       ) : null}
     </div>

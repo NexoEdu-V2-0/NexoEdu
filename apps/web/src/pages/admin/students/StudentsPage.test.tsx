@@ -4,7 +4,7 @@ import type {
   StudentDetail,
   StudentListItem,
 } from '@nexoedu/shared';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,10 +14,12 @@ const useStudents = vi.fn<(params: ListStudentsQuery) => unknown>();
 const useStudent = vi.fn<(id: string) => unknown>();
 const mutate = vi.fn();
 const mutateAsync = vi.fn();
+const graduate = vi.fn();
 vi.mock('@/features/students/api', () => ({
   useStudents: (params: ListStudentsQuery) => useStudents(params),
   useStudent: (id: string) => useStudent(id),
   useResendInvitation: () => ({ mutate, isPending: false }),
+  useGraduateStudents: () => ({ mutateAsync: graduate, isPending: false }),
   useUpdateStudent: () => ({ mutateAsync, isPending: false }),
 }));
 vi.mock('@/features/catalogs/api', () => ({
@@ -98,6 +100,7 @@ describe('StudentsPage', () => {
     mutate.mockReset();
     mutateAsync.mockReset();
     vi.mocked(toast.error).mockClear();
+    graduate.mockReset();
   });
 
   it('agrupa los egresados y solo reenvía a quien no ha activado', () => {
@@ -119,6 +122,38 @@ describe('StudentsPage', () => {
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[0]!);
     expect(mutate.mock.calls[0]?.[0]).toBe('s1');
+  });
+
+  it('gradúa la selección y dice quiénes pasaron y quiénes no', async () => {
+    useStudents.mockReturnValue(
+      page([
+        student(),
+        student({ id: 's2', firstNames: 'Tomás', lastNames: 'Mejía' }),
+        student({ id: 's3', firstNames: 'Sara', lastNames: 'Pacheco', gradeCode: '10' }),
+      ]),
+    );
+    graduate.mockResolvedValue({
+      graduated: 1,
+      skipped: [{ studentId: 's2', reason: 'NOT_READY_TO_GRADUATE' }],
+    });
+    renderPage();
+
+    // Los de otro grado no se pueden elegir.
+    expect(screen.queryByRole('checkbox', { name: 'Seleccionar a Sara Pacheco' })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Seleccionar los de grado 11/ }));
+    expect(screen.getByText('2 seleccionados')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Graduar 2 estudiantes' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('Mejía, Tomás')).toBeTruthy();
+    fireEvent.click(dialog.getByRole('button', { name: 'Graduar a 2 estudiantes' }));
+    await waitFor(() => expect(graduate).toHaveBeenCalledWith(['s1', 's2']));
+
+    expect(await screen.findByText('Se graduó 1 estudiante')).toBeTruthy();
+    expect(screen.getByText(/no está marcado para graduarse/)).toBeTruthy();
+    expect(screen.queryByText('2 seleccionados')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso: Se graduó 1 estudiante' }));
+    expect(screen.queryByText('Se graduó 1 estudiante')).toBeNull();
   });
 
   it('con filtros sin resultados deja limpiarlos', () => {
