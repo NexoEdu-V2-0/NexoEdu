@@ -678,3 +678,9 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | Secretos | Render, Vercel y environment `pruebas` de GitHub | Archivo `.env` con permisos 600 o Docker secrets |
 
 Todo PR que agregue infraestructura (Redis, cron, colas, archivos) debe funcionar en `docker compose up` **y** describir en su PR cómo se configura en Render.
+
+## 13. Pendientes por revisar
+
+| Tema | Qué falta decidir | Mientras tanto |
+|---|---|---|
+| Destino de los respaldos (HU-65, [`backup.md`](../backup.md)) | Con la Alcaldía: carpeta de red en otro equipo o almacenamiento en la nube (un bucket), y quién guarda la clave privada de `age`. Subir a un bucket necesita una herramienta que no está en el plan | Un respaldo de pruebas en una carpeta privada de Drive, sin datos reales (todavía sin subir) |
