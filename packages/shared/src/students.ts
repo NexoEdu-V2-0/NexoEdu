@@ -22,6 +22,19 @@ export const OccupationStatus = {
 /** Si estudia, trabaja, ambas o ninguna. Espejo del enum de la base. */
 export type OccupationStatus = (typeof OccupationStatus)[keyof typeof OccupationStatus];
 
+/**
+ * Cuerpo de `PUT /me/student/occupation` (HU-35, solo egresados). Los límites
+ * son los mismos de `CampaignDataUpdate` (HU-44). Con `NEITHER`, `place` y
+ * `since` van vacíos (`null` o sin enviar).
+ */
+export interface OccupationRequest {
+  status: OccupationStatus;
+  /** Dónde estudia o trabaja: máximo 150 caracteres. */
+  place?: string | null;
+  /** Desde cuándo: `YYYY-MM-DD`, no puede ser futura. */
+  since?: string | null;
+}
+
 /** Origen de un cambio en los datos de un estudiante (historial de cambios). */
 export const ChangeSource = {
   ADMIN_EDIT: 'ADMIN_EDIT',
@@ -115,6 +128,11 @@ export interface StudentDetail {
   /** Última actualización de datos en ISO 8601 UTC, si existe. */
   dataUpdatedAt: string | null;
   freshness: FreshnessLight;
+  /** Ocupación reportada; `null` si nunca la ha reportado. */
+  occupationStatus: OccupationStatus | null;
+  occupationPlace: string | null;
+  /** Desde cuándo, en formato YYYY-MM-DD. */
+  occupationSince: string | null;
 }
 
 /**

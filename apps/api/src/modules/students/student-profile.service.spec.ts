@@ -36,6 +36,9 @@ describe('StudentProfileService', () => {
       readyToGraduate: false,
       graduatedAt: new Date('2025-11-28T22:00:00Z'),
       dataUpdatedAt: null,
+      occupationStatus: null,
+      occupationPlace: null,
+      occupationSince: null,
     });
 
     await expect(service.findOwnProfile('user-id')).resolves.toMatchObject({
