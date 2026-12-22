@@ -28,7 +28,7 @@ services:
   # Entrada desde internet: termina el TLS y manda todo a la web.
   proxy:
     <<: *hardening
-    image: nginx:1.30.9-alpine3.24
+    image: nginx:1.31-alpine3.24
     restart: unless-stopped
     # Usuario nginx. Por no ser root escucha en 8080 y 8443, y afuera se ven como 80 y 443.
     user: '101:101'
