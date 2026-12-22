@@ -51,6 +51,16 @@ export class NotificationsRepository {
     return { items, total };
   }
 
+  /** De estos usuarios, cuáles recibieron un recordatorio desde `since`. */
+  async findRemindedSince(userIds: string[], since: Date): Promise<string[]> {
+    const rows = await this.prisma.notification.findMany({
+      where: { userId: { in: userIds }, type: 'CAMPAIGN_REMINDER', createdAt: { gte: since } },
+      select: { userId: true },
+      distinct: ['userId'],
+    });
+    return rows.map(({ userId }) => userId);
+  }
+
   /** Cuenta las notificaciones sin leer del usuario. */
   countUnread(userId: string): Promise<number> {
     return this.prisma.notification.count({ where: { userId, readAt: null } });

@@ -55,6 +55,20 @@ export class NotificationsService {
   }
 
   /**
+   * De estos usuarios, cuáles ya recibieron un recordatorio (manual o semanal)
+   * desde una fecha. Lo usa el recordatorio semanal para no repetir.
+   * @param userIds a quiénes revisar.
+   * @param since desde cuándo mirar.
+   */
+  async listRemindedSince(userIds: readonly string[], since: Date): Promise<Set<string>> {
+    const found = new Set<string>();
+    for (const batch of chunk(userIds, NOTIFY_MANY_CHUNK_SIZE)) {
+      for (const id of await this.repository.findRemindedSince(batch, since)) found.add(id);
+    }
+    return found;
+  }
+
+  /**
    * Página de notificaciones del usuario, la más reciente primero.
    * @param userId usuario autenticado: nunca viene del cliente.
    * @param query página y tamaño (máximo 100, lo valida el DTO).
