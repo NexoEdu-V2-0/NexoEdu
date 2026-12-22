@@ -6,7 +6,7 @@ import {
   type CatalogsResponse,
 } from '@nexoedu/shared';
 import { Check } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -22,7 +22,7 @@ import { CharacterCount, Textarea } from '@/components/ui/textarea';
 import { fieldErrorsFrom, formatDate } from '@/features/students/students.rules';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
-import { useCreateCampaign, useUpdateCampaign } from '../api';
+import { useCreateCampaign, useUpdateCampaign, useUploadCampaignImage } from '../api';
 import {
   buildCampaignPatches,
   campaignFormSchema,
@@ -38,6 +38,7 @@ import {
 } from '../campaign-form.rules';
 import { campaignsPath, FIELD_GROUPS, toggleFieldGroup } from '../campaigns.rules';
 import { CampaignOriginBadge } from './CampaignBadges';
+import { CampaignImageSection } from './CampaignImageSection';
 import { CriteriaSection } from './CriteriaSection';
 import { ScopeSection } from './ScopeSection';
 
@@ -57,6 +58,17 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
   const navigate = useNavigate();
   const create = useCreateCampaign(origin);
   const update = useUpdateCampaign(origin, campaign?.id ?? '');
+  const uploadImage = useUploadCampaignImage(origin);
+  // El archivo elegido y una URL temporal para verlo sin subirlo.
+  const [image, setImage] = useState<{ file: File; url: string } | null>(null);
+  const previewUrl = image?.url ?? campaign?.imageUrl ?? null;
+
+  // Suelta la URL temporal al cambiar de imagen o salir; si no, el archivo se queda en memoria.
+  useEffect(() => {
+    if (!image) return;
+    return () => URL.revokeObjectURL(image.url);
+  }, [image]);
+
   // La fecha de "hoy" se fija al abrir; la API vuelve a validarla al guardar.
   const schema = useMemo(() => campaignFormSchema(campaign, new Date()), [campaign]);
   const form = useForm<CampaignFormValues>({
@@ -72,8 +84,8 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
   const canBeDraft = !campaign || campaign.status === CampaignStatus.DRAFT;
 
   async function save(values: CampaignFormValues, publish: boolean) {
+    let id = campaign?.id;
     try {
-      let id = campaign?.id;
       if (campaign) {
         const patches = buildCampaignPatches(campaign, values, publish, new Date());
         if (patches.length > 0) await update.mutateAsync(patches);
@@ -81,13 +93,22 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
         const status = publish ? CampaignStatus.ACTIVE : CampaignStatus.DRAFT;
         id = (await create.mutateAsync(toCampaignInput(values, origin, status, new Date()))).id;
       }
+    } catch (error) {
+      showErrors(error);
+      return;
+    }
+    try {
+      if (image && id) await uploadImage.mutateAsync({ id, file: image.file });
       toast.success(
         publish ? 'Campaña publicada' : campaign ? 'Cambios guardados' : 'Borrador guardado',
       );
       // Reemplaza el formulario en el historial: con "atrás" no se vuelve a abrir.
       navigate(`${campaignsPath(origin)}/${id}`, { replace: true });
     } catch (error) {
-      showErrors(error);
+      // La campaña ya quedó guardada: seguimos en su edición para no crearla dos veces.
+      toastApiError(error);
+      toast.warning('La campaña se guardó, pero sin la imagen nueva. Intenta subirla otra vez.');
+      navigate(`${campaignsPath(origin)}/${id}/edit`, { replace: true });
     }
   }
 
@@ -124,6 +145,13 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
           <InfoSection />
           {isSystem ? null : (
             <>
+              <CampaignImageSection
+                file={image?.file ?? null}
+                previewUrl={previewUrl}
+                onChange={(file) =>
+                  setImage(file ? { file, url: URL.createObjectURL(file) } : null)
+                }
+              />
               <DatesSection locked={locked} />
               {isDistrict ? (
                 <ScopeSection localities={catalogs.localities} locked={locked} />
@@ -163,7 +191,7 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
           </div>
         </div>
 
-        <CampaignPreview origin={origin} imageUrl={campaign?.imageUrl ?? null} />
+        <CampaignPreview origin={origin} imageUrl={previewUrl} />
       </form>
     </FormProvider>
   );

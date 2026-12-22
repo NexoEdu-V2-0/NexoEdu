@@ -11,10 +11,12 @@ import { CampaignFormPage } from './CampaignFormPage';
 const useCampaign = vi.fn<(origin: CampaignOrigin, id: string) => unknown>();
 const create = vi.fn();
 const update = vi.fn();
+const upload = vi.fn();
 vi.mock('@/features/campaigns/api', () => ({
   useCampaign: (origin: CampaignOrigin, id: string) => useCampaign(origin, id),
   useCreateCampaign: () => ({ mutateAsync: create }),
   useUpdateCampaign: () => ({ mutateAsync: update }),
+  useUploadCampaignImage: () => ({ mutateAsync: upload }),
   useScopeTenants: () => ({ data: [], isPending: false, isError: false }),
 }));
 vi.mock('@/features/catalogs/api', () => ({
@@ -26,7 +28,7 @@ vi.mock('@/features/catalogs/api', () => ({
     },
   }),
 }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
 function renderAt(path: string, page: ReactElement, campaign?: CampaignDetail) {
   useCampaign.mockReturnValue({ data: campaign, error: null });
@@ -95,6 +97,30 @@ describe('CampaignFormPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar borrador' }));
     expect(await screen.findByText('El inicio no puede quedar en el pasado.')).toBeDefined();
     expect(create.mock.calls[0]?.[0]).toMatchObject({ status: 'DRAFT' });
+  });
+
+  it('sube la portada después de crear, y si falla no crea la campaña otra vez', async () => {
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }),
+    );
+    create.mockResolvedValue(buildCampaign({ id: 'nueva' }));
+    upload.mockRejectedValue(new Error('red'));
+    renderAt('/c/new', <CampaignFormPage />);
+    fillRequired();
+    const input = screen.getByLabelText('Imagen de la tarjeta', { selector: 'input' });
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'a.gif', { type: 'image/gif' })] },
+    });
+    expect(screen.getByText('La imagen debe ser JPG, PNG o WebP.')).toBeDefined();
+
+    const file = new File(['x'], 'portada.png', { type: 'image/png' });
+    fireEvent.change(input, { target: { files: [file] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar campaña' }));
+    expect(await screen.findByText('Otra página')).toBeDefined();
+    expect(upload).toHaveBeenCalledWith({ id: 'nueva', file });
+    expect(create).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 
   it('si ya empezó bloquea inicio y criterios, y manda solo lo que cambió', async () => {
