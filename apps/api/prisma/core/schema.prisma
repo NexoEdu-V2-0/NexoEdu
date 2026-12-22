@@ -120,6 +120,8 @@ model Tenant {
   migrationRuns TenantMigrationRun[]
   studentProfiles StudentProfile[]
   notifications   Notification[]
+  metrics          SchoolMetricDaily[]
+  metricsWatermark SchoolMetricsWatermark?
 
   @@map("tenants")
 }
@@ -387,4 +389,53 @@ model DistrictCampaign {
   updatedAt               DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("district_campaigns")
+}
+
+// ---------------------------------------------------------------------------
+// Métricas de los tableros (HU-53, contratos.md §3.5). Solo guardan conteos.
+// Ninguna columna de la llave es nula: 'all' = sin división, 'unknown' = sin dato.
+// ---------------------------------------------------------------------------
+
+/// Un número de un colegio en un día de Bogotá, con un solo corte.
+model SchoolMetricDaily {
+  id             String   @id @default(uuid()) @db.Uuid
+  metricDate     DateTime @map("metric_date") @db.Date
+  tenantId       String   @map("tenant_id") @db.Uuid
+  metricKey      String   @map("metric_key") @db.VarChar
+  category       String   @default("all") @db.VarChar
+  dimensionKey   String   @map("dimension_key") @db.VarChar
+  dimensionValue String   @map("dimension_value") @db.VarChar
+  value          Decimal  @db.Decimal(14, 0)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([metricDate, tenantId, metricKey, category, dimensionKey, dimensionValue])
+  @@index([tenantId, metricKey, metricDate])
+  @@map("school_metrics_daily")
+}
+
+/// Suma de los colegios en un día.
+model DistrictMetricDaily {
+  id             String   @id @default(uuid()) @db.Uuid
+  metricDate     DateTime @map("metric_date") @db.Date
+  metricKey      String   @map("metric_key") @db.VarChar
+  category       String   @default("all") @db.VarChar
+  dimensionKey   String   @map("dimension_key") @db.VarChar
+  dimensionValue String   @map("dimension_value") @db.VarChar
+  value          Decimal  @db.Decimal(14, 0)
+
+  @@unique([metricDate, metricKey, category, dimensionKey, dimensionValue])
+  @@index([metricKey, metricDate])
+  @@map("district_metrics_daily")
+}
+
+/// Último día calculado bien de cada colegio (marca de agua).
+model SchoolMetricsWatermark {
+  tenantId       String   @id @map("tenant_id") @db.Uuid
+  lastMetricDate DateTime @map("last_metric_date") @db.Date
+  updatedAt      DateTime @map("updated_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("school_metrics_watermarks")
 }

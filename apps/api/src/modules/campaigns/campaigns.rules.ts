@@ -54,7 +54,13 @@ export interface DistrictScope {
   scopeTenantIds: string[];
 }
 
-function readCriteria(row: CampaignRow): EligibilityCriteria {
+/**
+ * Pasa las columnas `criteria_*` de una campaña (del colegio o distrital) a los
+ * criterios que entiende EligibilityService.
+ * @param row Columnas de criterios como vienen de la base.
+ * @returns los criterios; un valor nulo queda como `undefined` (no filtra).
+ */
+export function readCriteria(row: ReturnType<typeof criteriaColumns>): EligibilityCriteria {
   return {
     grades: row.criteriaGrades,
     statuses: row.criteriaStatuses,

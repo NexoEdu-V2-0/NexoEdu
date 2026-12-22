@@ -43,6 +43,8 @@ export async function cleanUp(ctx: TestApp, tenantIds: string[], extraUserIds: s
   await db.studentProfile.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await db.tenantMembership.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await db.user.deleteMany({ where: { id: { in: userIds } } });
+  await db.schoolMetricsWatermark.deleteMany({ where: { tenantId: { in: tenantIds } } });
+  await db.schoolMetricDaily.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await db.tenantMigrationRun.deleteMany({ where: { tenantId: { in: tenantIds } } });
   await db.tenant.deleteMany({ where: { id: { in: tenantIds } } });
   for (const tenant of tenants) {
