@@ -129,6 +129,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 - **Depende de:** `ImportBatchSummary` de S2 con `progress`; antes de que entre el back, datos simulados con `// TODO(T3.11)`.
 - **Front (José):** barra de progreso en `/admin/imports` con consulta cada 2 s a `GET /imports/:id` mientras esté en proceso.
 - **Agregado (Habith, 21 dic), va en un PR aparte y no bloquea el back de T3.11:** en el detalle del lote, los conteos de invitaciones (enviadas, pendientes y con error) y un botón "Reenviar invitaciones fallidas" que llama `POST /imports/:id/invitations/retry` y muestra `requeued`. Se decide por `status` (no por el 200/202) y se sigue consultando mientras `invitationsPending > 0`.
+- **Agregado (22 dic):** con `stalled: true` en `GET /imports/:id`, mostrar "Intentar de nuevo" (`POST /imports/:id/retry`) aunque el lote siga en `VALIDATING` o `IMPORTING`. Sin eso la pantalla se queda cargando.
 
 ### T3.12 — HU-50 Notificaciones in-app (back) (Oscar; era de Habith) · NEXOEDU-62 · 2 pts
 

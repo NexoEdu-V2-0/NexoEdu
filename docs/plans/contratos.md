@@ -493,6 +493,11 @@ Las campañas se cierran con `PATCH` y `status: 'CLOSED'`. **No hay `DELETE`** p
 
 Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activación, inscripción, importación y exportación con límites propios en `THROTTLE_*`.
 
+**Pendientes de la carga masiva (HU-39).** No frenan el back.
+
+- **Pantalla (José, HU-39F):** `GET /imports/:id` trae `stalled`. Cuando es `true`, el lote sigue en `VALIDATING` o `IMPORTING` pero su trabajo se perdió de la cola: la pantalla deja de mostrar solo el avance y ofrece "Intentar de nuevo" (`POST /imports/:id/retry`), igual que en un lote `FAILED` con `failureReason = WORKER_ERROR`.
+- **Borrado de datos (Jorge):** un lote `FAILED` con `WORKER_ERROR` conserva `file_data` o sus `import_rows` para poder reintentarlo, y hoy nada los borra si nadie lo reintenta. Son datos de menores; el plazo está sin decidir (`docs/context/DEBT.md`).
+
 ---
 
 ## 7. Servicios internos (lo que un módulo le ofrece a otro)
