@@ -1,0 +1,344 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  OccupationStatus,
+  type CampaignFieldToUpdate,
+  type CatalogsResponse,
+  type MyCampaignCard,
+  type StudentDetail,
+} from '@nexoedu/shared';
+import { Check, X } from 'lucide-react';
+import { useMemo } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
+import { FormField } from '@/components/ui/form-field';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { CAMPAIGN_ORIGIN_LABELS, toBogotaDay } from '@/features/campaigns/campaigns.rules';
+import { RadioCards } from '@/features/campaigns/components/RadioCards';
+import { useCatalogs } from '@/features/catalogs/api';
+import { neighborhoodsByLocality } from '@/features/catalogs/catalogs.rules';
+import { useMyStudent } from '@/features/students/api';
+import { fieldErrorsFrom } from '@/features/students/students.rules';
+import { ApiError } from '@/lib/api/client';
+import { toastApiError } from '@/lib/api/errors';
+import { useUpdateCampaignData } from '../api';
+import {
+  asksOnlyOccupation,
+  campaignDataSchema,
+  OCCUPATION_OPTIONS,
+  toCampaignDataForm,
+  toCampaignDataUpdate,
+  type CampaignDataForm,
+} from '../campaign-data.rules';
+
+/** Propiedades del diálogo "Actualizar mis datos". */
+export interface CampaignDataDialogProps {
+  campaign: MyCampaignCard;
+  onClose: () => void;
+}
+
+/** Pide solo los datos de la campaña, ya llenos con lo que tenemos. */
+export function CampaignDataDialog({ campaign, onClose }: CampaignDataDialogProps) {
+  const student = useMyStudent();
+  const catalogs = useCatalogs();
+  const failed = student.isError || catalogs.isError;
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-2xl p-6 text-[15px] sm:max-w-[520px]"
+      >
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="font-brand text-[22px] leading-tight font-semibold text-baq-blue-600">
+              Actualizar mis datos
+            </DialogTitle>
+            <DialogDescription className="mt-1.5 text-[15px] wrap-anywhere text-text-secondary">
+              {campaign.title} · {CAMPAIGN_ORIGIN_LABELS[campaign.origin]}
+            </DialogDescription>
+          </div>
+          <DialogClose
+            aria-label="Cerrar"
+            render={<Button variant="ghost" size="icon-lg" className="-mt-1 -mr-2" />}
+          >
+            <X aria-hidden="true" />
+          </DialogClose>
+        </div>
+        {student.data && catalogs.data ? (
+          <CampaignDataFields
+            campaign={campaign}
+            student={student.data}
+            catalogs={catalogs.data}
+            onClose={onClose}
+          />
+        ) : failed ? (
+          <EmptyState
+            title="No pudimos cargar tus datos"
+            description="Revisa tu conexión e intenta de nuevo."
+            action={
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => {
+                  if (student.isError) void student.refetch();
+                  if (catalogs.isError) void catalogs.refetch();
+                }}
+              >
+                Reintentar
+              </Button>
+            }
+          />
+        ) : (
+          <Skeleton className="h-48 w-full" aria-label="Cargando tus datos" />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CampaignDataFields({
+  campaign,
+  student,
+  catalogs,
+  onClose,
+}: CampaignDataDialogProps & { student: StudentDetail; catalogs: CatalogsResponse }) {
+  const fields = campaign.fieldsToUpdate;
+  const update = useUpdateCampaignData(campaign);
+  const today = toBogotaDay(new Date());
+  const schema = useMemo(() => campaignDataSchema(fields, today), [fields, today]);
+  const {
+    control,
+    register,
+    handleSubmit,
+    setError,
+    setValue,
+    formState: { errors },
+  } = useForm<CampaignDataForm>({
+    resolver: zodResolver(schema),
+    defaultValues: toCampaignDataForm(student),
+  });
+  const [localityId, neighborhoodId, occupation] = useWatch({
+    control,
+    name: ['localityId', 'neighborhoodId', 'occupationStatus'],
+  });
+
+  const asks = (field: CampaignFieldToUpdate) => fields.includes(field);
+  const neither = occupation === OccupationStatus.NEITHER;
+  const change = { shouldDirty: true, shouldValidate: true };
+
+  async function save(values: CampaignDataForm) {
+    try {
+      await update.mutateAsync(toCampaignDataUpdate(values, fields));
+      toast.success('Listo, tus datos quedaron actualizados');
+      onClose();
+    } catch (error) {
+      const details = error instanceof ApiError ? fieldErrorsFrom(error.details) : [];
+      const known = details.filter(({ field }) => field in values);
+      for (const { field, message } of known) {
+        setError(field as keyof CampaignDataForm, { message });
+      }
+      if (known.length === 0) toastApiError(error);
+    }
+  }
+
+  return (
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit(save)} noValidate>
+      <Callout tone="info">
+        {asksOnlyOccupation(fields) ? (
+          'Esta campaña pide tus datos de ocupación. Si no estudias ni trabajas, elige «Ninguna» y no hay más que llenar.'
+        ) : (
+          <>
+            Te pedimos <strong>solo los datos de esta campaña</strong>, con lo que ya tenemos. Si
+            están bien, confírmalos tal cual. Documento, fecha de nacimiento y colegio no se cambian
+            aquí.
+          </>
+        )}
+      </Callout>
+
+      {asks('email') ? (
+        <FormField
+          label="Correo electrónico"
+          required
+          htmlFor="data-email"
+          error={errors.email?.message}
+        >
+          <Input
+            id="data-email"
+            type="email"
+            autoComplete="email"
+            aria-required="true"
+            aria-invalid={!!errors.email}
+            {...register('email')}
+          />
+        </FormField>
+      ) : null}
+      {asks('phone') ? (
+        <FormField label="Teléfono" optional htmlFor="data-phone" error={errors.phone?.message}>
+          <Input
+            id="data-phone"
+            type="tel"
+            autoComplete="tel"
+            aria-invalid={!!errors.phone}
+            {...register('phone')}
+          />
+        </FormField>
+      ) : null}
+      {asks('address') ? (
+        <FormField
+          label="Dirección"
+          optional
+          htmlFor="data-address"
+          error={errors.address?.message}
+        >
+          <Input
+            id="data-address"
+            autoComplete="street-address"
+            aria-invalid={!!errors.address}
+            {...register('address')}
+          />
+        </FormField>
+      ) : null}
+      {asks('localityId') ? (
+        <FormField
+          label="Localidad"
+          required
+          htmlFor="data-locality"
+          error={errors.localityId?.message}
+        >
+          <Select
+            value={localityId}
+            onValueChange={(value) => {
+              setValue('localityId', value ?? '', change);
+              // El barrio anterior no pertenece a la localidad nueva.
+              setValue('neighborhoodId', '');
+            }}
+          >
+            <SelectTrigger id="data-locality" className="w-full" aria-invalid={!!errors.localityId}>
+              <SelectValue>{nameOf(catalogs.localities, localityId)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {catalogs.localities.map((locality) => (
+                <SelectItem key={locality.id} value={String(locality.id)}>
+                  {locality.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+      ) : null}
+      {asks('neighborhoodId') ? (
+        <FormField
+          label="Barrio"
+          required
+          htmlFor="data-neighborhood"
+          error={errors.neighborhoodId?.message}
+        >
+          <Select
+            value={neighborhoodId}
+            onValueChange={(value) => setValue('neighborhoodId', value ?? '', change)}
+          >
+            <SelectTrigger
+              id="data-neighborhood"
+              className="w-full"
+              aria-invalid={!!errors.neighborhoodId}
+            >
+              <SelectValue>{nameOf(catalogs.neighborhoods, neighborhoodId)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {neighborhoodsByLocality(catalogs.neighborhoods, Number(localityId)).map(
+                (neighborhood) => (
+                  <SelectItem key={neighborhood.id} value={String(neighborhood.id)}>
+                    {neighborhood.name}
+                  </SelectItem>
+                ),
+              )}
+            </SelectContent>
+          </Select>
+        </FormField>
+      ) : null}
+      {asks('occupationStatus') ? (
+        <RadioCards
+          name="occupationStatus"
+          label="Situación ocupacional"
+          required
+          options={OCCUPATION_OPTIONS}
+          value={occupation}
+          onChange={(value) => setValue('occupationStatus', value, { shouldDirty: true })}
+          error={errors.occupationStatus?.message}
+        />
+      ) : null}
+      {asks('occupationPlace') && !neither ? (
+        <FormField
+          label="Lugar de estudio o trabajo"
+          required
+          htmlFor="data-place"
+          error={errors.occupationPlace?.message}
+        >
+          <Input
+            id="data-place"
+            autoComplete="organization"
+            aria-required="true"
+            aria-invalid={!!errors.occupationPlace}
+            {...register('occupationPlace')}
+          />
+        </FormField>
+      ) : null}
+      {asks('occupationSince') && !neither ? (
+        <FormField
+          label="Fecha de inicio"
+          required
+          htmlFor="data-since"
+          hint="Cuándo empezaste en ese lugar."
+          error={errors.occupationSince?.message}
+        >
+          <Input
+            id="data-since"
+            type="date"
+            max={today}
+            aria-required="true"
+            aria-invalid={!!errors.occupationSince}
+            {...register('occupationSince')}
+          />
+        </FormField>
+      ) : null}
+
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="outline" size="lg" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button type="submit" variant="accent" size="lg" disabled={update.isPending}>
+          <Check aria-hidden="true" />
+          {update.isPending ? 'Guardando…' : 'Guardar y confirmar'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Nombre de la opción elegida, o la invitación a elegir una. */
+function nameOf(items: { id: number; name: string }[], id: string): string {
+  return items.find((item) => String(item.id) === id)?.name ?? 'Selecciona una opción';
+}

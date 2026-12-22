@@ -25,3 +25,7 @@ dump.rdb
 
 # Imágenes que guarda el almacenamiento local en desarrollo (HU-76)
 .uploads/
+
+# Certificados TLS y desafíos de Let's Encrypt del servidor de la Alcaldía (HU-75)
+deploy/alcaldia/certs/
+deploy/alcaldia/acme/

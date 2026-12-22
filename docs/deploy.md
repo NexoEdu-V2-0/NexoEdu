@@ -165,18 +165,58 @@ Las imágenes de las tarjetas de campaña (HU-76, ADR 0012) se guardan en Azure 
 
 ## Llevarlo a otro servidor (Alcaldía)
 
-Sin cambiar código:
+Todo está en `deploy/alcaldia/` y no hay que cambiar código. Las decisiones están en el ADR 0010; el paso a paso
+completo del servidor (usuario, firewall, SSH, respaldos, parches) va en el runbook de HU-66.
 
-1. Base: `pg_dump` de Supabase y `pg_restore` en su PostgreSQL (todos los schemas).
-2. Migraciones: `docker build -f apps/api/Dockerfile --target migrator -t nexoedu-migrate .`
-   y correrla con `DIRECT_URL` (y `SEED_SUPERADMIN_*` si aplica). Corre `scripts/migrate-all.sh`:
-   migraciones Core, seed y migraciones de cada colegio, en ese orden. Después, `roles.sql`
-   con `-v migrator_role=nexoedu_migrator` (ADR 0009), y la API con `DATABASE_URL` como `nexoedu_runtime`.
-3. API y web: construir las imágenes con sus Dockerfiles y correrlas con sus variables.
-   La imagen de la web es nginx con el build de Vite: sirve la app en el puerto 3000 y
-   reenvía `/api/` a la URL de `API_URL` (por ejemplo `http://api:3001`, sin barra final).
-4. `docker-compose.yml` en la raíz muestra cómo encajan las piezas y sirve de ensayo local:
-   `docker compose up --build`.
+Se necesita Docker con Compose v2 (probado con la 2.40) y salida a internet para construir las imágenes.
+
+1. Descargar el repositorio en el tag de la versión y entrar a la carpeta:
+
+   ```bash
+   git clone --branch v2.0.0 --depth 1 https://github.com/NexoEdu-V2-0/NexoEdu.git
+   cd NexoEdu/deploy/alcaldia
+   cp .env.example .env && chmod 600 .env
+   ```
+
+   En `.env` se reemplazan todos los `CHANGE_ME` por secretos nuevos, distintos a los de pruebas.
+2. Poner el certificado en `certs/`: `fullchain.pem` y `privkey.pem` (ver abajo).
+3. Desplegar. El orden es el mismo la primera vez y en cada actualización:
+
+   ```bash
+   docker compose --profile deploy build
+   docker compose run --rm migrate
+   docker compose run --rm roles
+   docker compose up -d
+   ```
+
+4. Comprobar `https://<dominio>/api/health`, entrar como superadmin y dejar vacías `SEED_SUPERADMIN_EMAIL` y
+   `SEED_SUPERADMIN_PASSWORD` en `.env`.
+
+Si se traen datos de otra base con `pg_dump` y `pg_restore` (todos los schemas), tienen que quedar con
+`nexoedu_migrator` como dueño; si no, las migraciones fallan. Ese paso todavía no está ensayado (HU-66).
+
+Para ensayar solo las piezas en local, sin TLS ni endurecimiento, sigue sirviendo `docker compose up --build` en la raíz.
+
+### Certificado TLS
+
+El proxy corre con el usuario 101 (nginx), así que la clave tiene que ser suya:
+
+```bash
+sudo chown 101 certs/privkey.pem && sudo chmod 400 certs/privkey.pem
+```
+
+- **De la Alcaldía:** `fullchain.pem` es el certificado del dominio seguido de los intermedios, en ese orden.
+- **Let's Encrypt:** el proxy no arranca sin certificado, así que el primero se pide con el proxy apagado:
+
+  ```bash
+  sudo certbot certonly --standalone -d <dominio>
+  sudo cp -L /etc/letsencrypt/live/<dominio>/{fullchain,privkey}.pem certs/
+  ```
+
+  Después se renueva sin apagar nada, con `--webroot -w <ruta>/deploy/alcaldia/acme`. Cada renovación tiene que
+  volver a copiar los dos archivos y ajustar el dueño (`--deploy-hook` de certbot).
+
+Al cambiar el certificado se recarga nginx sin cortar el servicio: `docker compose exec proxy nginx -s reload`.
 
 ## Limitaciones del plan gratis
 

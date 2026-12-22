@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { StudentStatus, type StudentDetail } from '@nexoedu/shared';
+import { OccupationStatus, StudentStatus, type StudentDetail } from '@nexoedu/shared';
 
 /** Contrato del detalle de un estudiante en Swagger. */
 export class StudentDetailDto implements StudentDetail {
@@ -59,4 +59,13 @@ export class StudentDetailDto implements StudentDetail {
 
   @ApiProperty({ enum: ['GREEN', 'YELLOW', 'RED'] })
   freshness!: StudentDetail['freshness'];
+
+  @ApiProperty({ enum: OccupationStatus, nullable: true })
+  occupationStatus!: StudentDetail['occupationStatus'];
+
+  @ApiProperty({ type: String, nullable: true })
+  occupationPlace!: string | null;
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  occupationSince!: string | null;
 }

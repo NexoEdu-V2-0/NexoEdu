@@ -22,6 +22,19 @@ export const OccupationStatus = {
 /** Si estudia, trabaja, ambas o ninguna. Espejo del enum de la base. */
 export type OccupationStatus = (typeof OccupationStatus)[keyof typeof OccupationStatus];
 
+/**
+ * Cuerpo de `PUT /me/student/occupation` (HU-35, solo egresados). Los límites
+ * son los mismos de `CampaignDataUpdate` (HU-44). Con `NEITHER`, `place` y
+ * `since` van vacíos (`null` o sin enviar).
+ */
+export interface OccupationRequest {
+  status: OccupationStatus;
+  /** Dónde estudia o trabaja: máximo 150 caracteres. */
+  place?: string | null;
+  /** Desde cuándo: `YYYY-MM-DD`, no puede ser futura. */
+  since?: string | null;
+}
+
 /** Origen de un cambio en los datos de un estudiante (historial de cambios). */
 export const ChangeSource = {
   ADMIN_EDIT: 'ADMIN_EDIT',
@@ -39,6 +52,37 @@ export interface FieldChange {
   oldValue: string | null;
   newValue: string | null;
 }
+
+/** Quién hizo un cambio del historial. */
+export interface ChangeHistoryAuthor {
+  id: string;
+  /**
+   * Igual que en `SessionUser`: primer nombre y primer apellido para el
+   * estudiante. `null` para el admin y el superadmin, que no tienen nombre
+   * guardado: ahí la web muestra el correo.
+   */
+  displayName: string | null;
+  email: string;
+}
+
+/** Fila de `GET /students/:id/history` (HU-32): un campo que cambió. */
+export interface ChangeHistoryItem {
+  id: string;
+  field: string;
+  oldValue: string | null;
+  newValue: string | null;
+  source: ChangeSource;
+  /** Fecha del cambio en ISO 8601 UTC. */
+  changedAt: string;
+  /** `null` si el cambio lo hizo el sistema. */
+  changedBy: ChangeHistoryAuthor | null;
+}
+
+/**
+ * Parámetros de `GET /students/:id/history`. El orden es fijo, del cambio más
+ * reciente al más antiguo, así que no se aceptan `sort` ni `search`.
+ */
+export type StudentHistoryQuery = Omit<PageQuery, 'sort' | 'search'>;
 
 /** Datos que envía el administrador para crear un estudiante en su colegio. */
 export interface CreateStudentRequest {
@@ -84,6 +128,11 @@ export interface StudentDetail {
   /** Última actualización de datos en ISO 8601 UTC, si existe. */
   dataUpdatedAt: string | null;
   freshness: FreshnessLight;
+  /** Ocupación reportada; `null` si nunca la ha reportado. */
+  occupationStatus: OccupationStatus | null;
+  occupationPlace: string | null;
+  /** Desde cuándo, en formato YYYY-MM-DD. */
+  occupationSince: string | null;
 }
 
 /**
