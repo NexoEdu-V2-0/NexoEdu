@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
@@ -16,6 +26,7 @@ import { CreateTenantDto } from './dto/create-tenant.dto';
 import { ListTenantsQueryDto } from './dto/list-tenants-query.dto';
 import { TenantDetailDto, TenantPageDto } from './dto/tenant-detail.dto';
 import { TenantSummaryDto } from './dto/tenant-summary.dto';
+import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { TenantsService } from './tenants.service';
 
 /** Gestión de colegios. Todo es solo para el superadmin. */
@@ -73,5 +84,48 @@ export class TenantsController {
   @ApiNotFoundResponse({ description: 'El colegio no existe.' })
   getDetail(@Param('id', ParseUUIDPipe) id: string): Promise<TenantDetail> {
     return this.tenants.getDetail(id);
+  }
+
+  /** Edita los datos del colegio; el DANE, el slug y el estado no cambian por aquí. */
+  @Patch(':id')
+  @ApiOperation({
+    summary: 'Editar un colegio',
+    description: 'Solo cambia los campos enviados; en los de contacto, `null` borra el dato.',
+  })
+  @ApiOkResponse({ type: TenantDetailDto })
+  @ApiBadRequestResponse({
+    description: 'Datos inválidos, barrio inexistente o campos no editables.',
+  })
+  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: UpdateTenantDto,
+  ): Promise<TenantDetail> {
+    return this.tenants.update(id, input);
+  }
+
+  /** Desactiva el colegio y cierra las sesiones de sus usuarios. */
+  @Post(':id/deactivate')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Desactivar un colegio',
+    description: 'Sus usuarios pierden la sesión y no pueden entrar. Los datos se conservan.',
+  })
+  @ApiOkResponse({ type: TenantSummaryDto })
+  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
+  @ApiConflictResponse({ description: 'El colegio todavía no está listo (PROVISIONING o ERROR).' })
+  deactivate(@Param('id', ParseUUIDPipe) id: string): Promise<TenantSummary> {
+    return this.tenants.deactivate(id);
+  }
+
+  /** Vuelve a activar un colegio desactivado. */
+  @Post(':id/activate')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Reactivar un colegio' })
+  @ApiOkResponse({ type: TenantSummaryDto })
+  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
+  @ApiConflictResponse({ description: 'El colegio todavía no está listo (PROVISIONING o ERROR).' })
+  activate(@Param('id', ParseUUIDPipe) id: string): Promise<TenantSummary> {
+    return this.tenants.activate(id);
   }
 }

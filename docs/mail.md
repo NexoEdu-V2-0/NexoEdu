@@ -44,7 +44,16 @@ La confirmación de campaña se envía al correo de inicio de sesión del estudi
   - Si el correo pasa el límite, no se pierde: se reprograma para el día siguiente a las **00:05 de Bogotá**, sin gastar un intento.
   - Si la entrega falla, el cupo se devuelve.
   - Sin Redis no hay límite (anotado en `docs/context/DEBT.md`).
-- `getPendingCount()` dice cuántos correos esperan: en cola o reprogramados por el límite. La carga masiva (HU-38) lo usará para `invitationsPending`. `getFailedCount()` dice cuántos agotaron los intentos. Los dos dan 0 sin Redis.
+- `getPendingCount()` dice cuántos correos esperan: en cola o reprogramados por el límite. La carga masiva lo usa para pronosticar el cupo. `getFailedCount()` dice cuántos agotaron los intentos. Los dos dan 0 sin Redis.
+
+## Invitaciones de estudiantes (HU-39)
+
+El trabajo de `STUDENT_INVITATION` viaja sin enlace, solo con ids (`tenantId`, `userId` y `batchId` si viene de una carga). Los módulos se enganchan con `registerTemplateHooks`:
+
+- **auth** registra `prepare`: justo antes de enviar, y ya con cupo, revisa que la cuenta siga pendiente en ese colegio y emite el token. Si ya no hace falta, el correo se omite. Así el enlace no se vence esperando el límite diario. Si un intento falla, cierra ese token. Los trabajos viejos que ya traen `activationUrl` salen tal cual.
+- Otros módulos pueden escuchar `onSent`, `onSkipped`, `onAttemptFailed` y `onFailed` de la misma plantilla (la carga masiva lo usará para anotar cada invitación). Solo puede haber un `prepare` por plantilla.
+
+`send(message, { jobId })` deja buscar el trabajo después con `hasJob(jobId)`.
 
 ## Qué pasa cuando un correo no sale
 
@@ -58,7 +67,7 @@ La recuperación es reenviar la invitación (`POST /students/:id/resend-invitati
 
 ### Por qué el worker no usa `@Processor`
 
-`@nestjs/bullmq` crea el worker siempre, aunque no haya Redis, y entonces llenaría el log de errores de conexión. Por eso `MailService` crea la `Queue` y el `Worker` a mano en `onModuleInit`, solo si `QueueService.isEnabled()`, y los cierra al apagar la API.
+`@nestjs/bullmq` crea el worker siempre, aunque no haya Redis, y entonces llenaría el log de errores de conexión. Por eso `MailService` crea la `Queue` (en `onModuleInit`) y el `Worker` (en `onApplicationBootstrap`, con los hooks ya registrados) a mano, solo si `QueueService.isEnabled()`, y los cierra al apagar la API.
 
 ## Variables de entorno
 

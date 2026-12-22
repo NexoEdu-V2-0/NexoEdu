@@ -163,6 +163,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T3.15 — HU-09 Datos demo (Oscar) · NEXOEDU-21 · 3 pts
 
 - **Lunes 28 a martes 29 (lo usan T3.2, T3.13 y S4).** `prisma/seed/demo/` con `@faker-js/faker` (locale `es`) y semilla fija (`faker.seed(2027)`): 2 colegios (`demo-colegio-a`, `demo-colegio-b`) en localidades distintas, ~200 estudiantes cada uno repartidos por grados, ~20% egresados con ocupación, fechas de actualización variadas para que haya verdes, amarillos y rojos, consentimientos, campañas activas y cerradas (institucionales y una distrital) con inscripciones. Documentos en un rango claramente falso (empiezan por `999`), correos `@demo.nexoedu.test`. `pnpm --filter api db:seed:demo` borra y recrea solo los colegios `demo-*`. Se niega a correr si `NODE_ENV=production` salvo `ALLOW_DEMO_SEED=true`. Al final corre `metrics:run`.
+- "Mismo conjunto de datos" significa las mismas personas e ids; las fechas son relativas al día en que corre el seed.
 
 ### T3.16 — HU-74 Alertas de eventos de seguridad (Jorge) · NEXOEDU-313 · 2 pts
 

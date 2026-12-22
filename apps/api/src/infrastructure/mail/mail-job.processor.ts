@@ -2,6 +2,7 @@ import { DelayedError } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import type { AuditService } from '../../core/audit/audit.service';
 import type { AlertService } from '../alerts/alert.service';
+import { MailHookRegistry } from './mail-template.hooks';
 import { dailyCounterKey, maskEmail, nextDailyWindow } from './mail.rules';
 import type { MailMessage } from './mail.types';
 
@@ -38,6 +39,7 @@ export class MailJobProcessor {
    * @param dailyLimit máximo de correos por día.
    * @param alerts cuenta los correos fallidos para avisar al equipo (HU-74).
    * @param now reloj, para las pruebas.
+   * @param hooks hooks por plantilla que registraron los módulos.
    */
   constructor(
     private readonly counter: DailyCounter,
@@ -46,6 +48,7 @@ export class MailJobProcessor {
     private readonly dailyLimit: number,
     private readonly alerts: Pick<AlertService, 'recordSecurityEvent'>,
     private readonly now: () => Date = () => new Date(),
+    private readonly hooks: MailHookRegistry = new MailHookRegistry(),
   ) {}
 
   /**
@@ -67,13 +70,30 @@ export class MailJobProcessor {
       throw new DelayedError();
     }
 
+    // `prepare` va después del cupo: un correo reprogramado para mañana no debe
+    // emitir hoy un token que se vencería esperando.
+    let message: MailMessage | null;
     try {
-      await this.deliver(job.data);
+      message = await this.hooks.prepare(job.data);
     } catch (error) {
-      // No salió: el cupo del día no se gasta.
       await this.counter.decr(key).catch(() => undefined);
       throw error;
     }
+    if (message === null) {
+      await this.counter.decr(key).catch(() => undefined);
+      await this.hooks.notify('onSkipped', job.data);
+      return;
+    }
+
+    try {
+      await this.deliver(message);
+    } catch (error) {
+      // No salió: el cupo del día no se gasta.
+      await this.counter.decr(key).catch(() => undefined);
+      await this.hooks.notify('onAttemptFailed', job.data);
+      throw error;
+    }
+    await this.hooks.notify('onSent', job.data);
   }
 
   /**
@@ -85,6 +105,7 @@ export class MailJobProcessor {
     if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
     const { template, to } = job.data;
     this.logger.error(`No se pudo enviar el correo [${template}] a ${maskEmail(to)}`);
+    await this.hooks.notify('onFailed', job.data);
     try {
       await this.audit.log({ action: 'MAIL_FAILED', entityType: 'mail', metadata: { template } });
     } catch {

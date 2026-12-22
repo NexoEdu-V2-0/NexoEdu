@@ -57,4 +57,36 @@ describe('MailService sin Redis', () => {
     const { service } = build();
     expect(await service.getRemainingToday()).toBeNull();
   });
+
+  it('corre prepare y avisa que salió, igual que el worker', async () => {
+    const { service, deliver } = build();
+    const onSent = vi.fn();
+    service.registerTemplateHooks('ADMIN_INVITATION', {
+      prepare: async () => ({ schoolName: 'IED Preparada' }),
+    });
+    service.registerTemplateHooks('ADMIN_INVITATION', { onSent });
+
+    await service.send({ ...message, data: { userId: 'u1' } });
+
+    const delivery = deliver.mock.calls[0]?.[0] as { message: { data: unknown } };
+    expect(delivery.message.data).toEqual({ userId: 'u1', schoolName: 'IED Preparada' });
+    expect(onSent).toHaveBeenCalledWith({ userId: 'u1' });
+  });
+
+  it('si el proveedor falla avisa el intento y el fallo definitivo', async () => {
+    const { service } = build(vi.fn().mockRejectedValue(new Error('SMTP caído')));
+    const hooks = { onAttemptFailed: vi.fn(), onFailed: vi.fn(), onSent: vi.fn() };
+    service.registerTemplateHooks('ADMIN_INVITATION', hooks);
+
+    await expect(service.send(message)).rejects.toThrow('SMTP caído');
+
+    expect(hooks.onAttemptFailed).toHaveBeenCalledOnce();
+    expect(hooks.onFailed).toHaveBeenCalledOnce();
+    expect(hooks.onSent).not.toHaveBeenCalled();
+  });
+
+  it('sin Redis no conserva trabajos', async () => {
+    const { service } = build();
+    await expect(service.hasJob('invite-1')).resolves.toBe(false);
+  });
 });

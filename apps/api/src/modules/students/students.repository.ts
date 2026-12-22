@@ -3,6 +3,8 @@ import { Injectable } from '@nestjs/common';
 import type { CreateStudentRequest, StudentStatus } from '@nexoedu/shared';
 import { Prisma } from '../../generated/tenant/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
+import { GRADUATION_GRADE } from './graduate.rules';
+import type { OccupationData } from './occupation.rules';
 import { PublicIdentityWriter } from './public-identity.writer';
 import type { UpdatedAtRange } from './students-list.rules';
 import type { AcademicData } from './student-update.rules';
@@ -43,10 +45,17 @@ const DETAIL_SELECT = {
   readyToGraduate: true,
   graduatedAt: true,
   dataUpdatedAt: true,
+  occupationStatus: true,
+  occupationPlace: true,
+  occupationSince: true,
 } as const;
 
 export type StudentDetailRow = Prisma.StudentGetPayload<{ select: typeof DETAIL_SELECT }>;
 export type StudentListRow = Prisma.StudentGetPayload<{ select: typeof LIST_SELECT }>;
+
+// El historial son dos consultas por estudiante: con 500 no caben en los 5 s
+// que Prisma da por defecto a una transacción.
+const GRADUATE_TRANSACTION_TIMEOUT_MS = 60_000;
 
 /** Filtros de la lista, ya traducidos por el servicio. */
 export interface StudentListFilter {
@@ -205,6 +214,73 @@ export class StudentsRepository {
       // Leemos al final porque el historial mueve data_updated_at.
       return tx.student.findUniqueOrThrow({ where: { id }, select: DETAIL_SELECT });
     });
+  }
+
+  /**
+   * Guarda la ocupación y, en la misma transacción, lo que haga `recordHistory`.
+   * Si cualquiera de los dos falla, no se guarda nada.
+   * @param id Estudiante del colegio actual (quien llama ya comprobó que existe).
+   * @param data Ocupación como debe quedar.
+   * @param recordHistory Escribe el historial con la misma transacción.
+   * @returns El detalle ya actualizado.
+   */
+  updateOccupation(
+    id: string,
+    data: OccupationData,
+    recordHistory: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ): Promise<StudentDetailRow> {
+    return this.tenants.forCurrentTenant().$transaction(async (tx) => {
+      await tx.student.update({ where: { id }, data, select: { id: true } });
+      await recordHistory(tx);
+      // Leemos al final porque el historial mueve data_updated_at.
+      return tx.student.findUniqueOrThrow({ where: { id }, select: DETAIL_SELECT });
+    });
+  }
+
+  /**
+   * Trae de los ids pedidos lo necesario para decidir quién se gradúa. Como el
+   * cliente es del schema del colegio, un id de otro colegio simplemente no aparece.
+   * @param ids Estudiantes pedidos.
+   */
+  findForGraduation(ids: string[]) {
+    return this.tenants.forCurrentTenant().student.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, status: true, gradeCode: true, readyToGraduate: true },
+    });
+  }
+
+  /**
+   * Pasa a egresados a los estudiantes y, en la misma transacción, lo que haga
+   * `recordHistory`. Si cualquiera de los dos falla, no se guarda nada.
+   * @param ids Estudiantes que se gradúan.
+   * @param graduatedAt Fecha de graduación.
+   * @param recordHistory Escribe el historial con la misma transacción. Recibe
+   *   cuántas filas se actualizaron: si lanza un error, se deshace todo.
+   * @returns Cuántos quedaron como egresados.
+   */
+  graduate(
+    ids: string[],
+    graduatedAt: Date,
+    recordHistory: (tx: Prisma.TransactionClient, graduated: number) => Promise<unknown>,
+  ): Promise<number> {
+    return this.tenants.forCurrentTenant().$transaction(
+      async (tx) => {
+        const { count } = await tx.student.updateMany({
+          // Repetimos las reglas en el where por si otro admin cambió al estudiante
+          // entre la lectura y esta escritura (lo desactivó, le cambió el grado…).
+          where: {
+            id: { in: ids },
+            status: 'ACTIVE',
+            gradeCode: GRADUATION_GRADE,
+            readyToGraduate: true,
+          },
+          data: { status: 'ALUMNI', graduatedAt },
+        });
+        await recordHistory(tx, count);
+        return count;
+      },
+      { timeout: GRADUATE_TRANSACTION_TIMEOUT_MS },
+    );
   }
 
   /** Busca un estudiante por id dentro del colegio actual; null si no está ahí. */

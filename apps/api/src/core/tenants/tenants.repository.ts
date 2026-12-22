@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { TenantAdmin, TenantStatus, UserStatus } from '@nexoedu/shared';
+import type { TenantAdmin, TenantStatus, UpdateTenantRequest, UserStatus } from '@nexoedu/shared';
 import type { Prisma } from '../../generated/core/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { CorePrismaService } from '../prisma/core-prisma.service';
@@ -113,6 +113,51 @@ export class TenantsRepository {
       data: { status: 'PROVISIONING', provisioningError: null },
     });
     return updated.count === 1 ? this.findSummary(id) : null;
+  }
+
+  /** Guarda los datos editables del colegio; solo toca los campos que vengan. */
+  async update(id: string, data: UpdateTenantRequest): Promise<void> {
+    await this.prisma.tenant.update({ where: { id }, data, select: { id: true } });
+  }
+
+  /**
+   * Pasa el colegio de ACTIVE a INACTIVE y, en la misma transacción, revoca las
+   * sesiones de quienes tienen membresía activa en él: o queda todo o nada. Las
+   * membresías y los datos no se tocan, para que al reactivarlo todo siga igual.
+   * @returns false si ya no estaba en ACTIVE (otra petición se adelantó).
+   */
+  deactivate(id: string): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.tenant.updateMany({
+        where: { id, status: 'ACTIVE' },
+        data: { status: 'INACTIVE' },
+      });
+      if (updated.count !== 1) return false;
+      await tx.refreshToken.updateMany({
+        where: {
+          revokedAt: null,
+          user: {
+            isSuperAdmin: false,
+            memberships: { some: { tenantId: id, status: 'ACTIVE' } },
+          },
+        },
+        data: { revokedAt: new Date() },
+      });
+      return true;
+    });
+  }
+
+  /**
+   * Pasa el colegio de INACTIVE a ACTIVE. Las sesiones revocadas no vuelven:
+   * cada quien inicia sesión otra vez.
+   * @returns false si ya no estaba en INACTIVE.
+   */
+  async activate(id: string): Promise<boolean> {
+    const updated = await this.prisma.tenant.updateMany({
+      where: { id, status: 'INACTIVE' },
+      data: { status: 'ACTIVE' },
+    });
+    return updated.count === 1;
   }
 
   /**

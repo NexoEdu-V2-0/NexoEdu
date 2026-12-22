@@ -18,6 +18,7 @@ import {
 } from '../src/core/auth/one-time-token.service';
 import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
+import { ConsoleMailAdapter } from '../src/infrastructure/mail/adapters/console-mail.adapter';
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
 import { EligibilityService } from '../src/modules/campaigns/eligibility.service';
@@ -295,6 +296,61 @@ describe('Aislamiento entre colegios', () => {
     expect(await db.dataChangeHistory.count({ where: { studentId: studentsB[0] } })).toBe(0);
   });
 
+  it('el historial de un estudiante de A pedido por el admin de B responde 404 (HU-32)', async () => {
+    const id = studentsA[0]!;
+    await ctx
+      .api()
+      .patch(`/students/${id}`)
+      .set('Authorization', adminA)
+      .send({ groupName: 'Historial' })
+      .expect(200);
+
+    const response = await ctx
+      .api()
+      .get(`/students/${id}/history`)
+      .set('Authorization', adminB)
+      .expect(404);
+    expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
+    // Su propio colegio sí lo ve.
+    const own = await ctx
+      .api()
+      .get(`/students/${id}/history`)
+      .set('Authorization', adminA)
+      .expect(200);
+    expect(own.body.total).toBeGreaterThan(0);
+  });
+
+  it('graduar desde A a un estudiante de B lo salta como NOT_FOUND (HU-34)', async () => {
+    const db = ctx.tenants.forSchema(schoolB.schemaName);
+    const id = studentsB[0]!;
+    // Lo dejamos listo para graduarse: así lo único que lo salva es el colegio.
+    const original = await db.student.findUniqueOrThrow({ where: { id } });
+    await db.student.update({ where: { id }, data: { gradeCode: '11', readyToGraduate: true } });
+    try {
+      const response = await ctx
+        .api()
+        .post('/students/graduate')
+        .set('Authorization', adminA)
+        .send({ studentIds: [id] })
+        .expect(200);
+      expect(response.body).toEqual({
+        graduated: 0,
+        skipped: [{ studentId: id, reason: 'NOT_FOUND' }],
+      });
+      expect(await db.student.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        status: 'ACTIVE',
+        graduatedAt: null,
+      });
+      expect(await db.dataChangeHistory.count({ where: { studentId: id } })).toBe(0);
+    } finally {
+      // Otras pruebas de la suite esperan a B como estaba.
+      await db.student.update({
+        where: { id },
+        data: { gradeCode: original.gradeCode, readyToGraduate: original.readyToGraduate },
+      });
+    }
+  });
+
   it('mandar el colegio B por cabecera no cambia de colegio', async () => {
     const list = await ctx
       .api()
@@ -432,7 +488,8 @@ describe('Activación de estudiantes', () => {
     const expired = await tokens.issue(account.id, 'ACTIVATION', -1);
     await ctx.api().get(`/auth/activation/${expired}`).expect(410);
     const previous = await tokens.issue(account.id, 'ACTIVATION', ACTIVATION_TOKEN_TTL_MS);
-    const mail = vi.spyOn(ctx.app.get(MailService), 'send').mockResolvedValue(undefined);
+    // El enlace se arma dentro de `send`, así que se mira lo que llega al proveedor.
+    const mail = vi.spyOn(ConsoleMailAdapter.prototype, 'deliver');
     let activationUrl: string;
     try {
       const path = `/students/${studentId}/resend-invitation`;
@@ -440,10 +497,9 @@ describe('Activación de estudiantes', () => {
       expect(mail).not.toHaveBeenCalled();
       await ctx.api().post(path).set('Authorization', adminA).expect(204);
       expect(mail).toHaveBeenCalledOnce();
-      expect(mail).toHaveBeenCalledWith(
-        expect.objectContaining({ to: email, template: 'STUDENT_INVITATION' }),
-      );
-      activationUrl = mail.mock.calls[0][0].data.activationUrl;
+      const { message } = mail.mock.calls[0][0];
+      expect(message).toMatchObject({ to: email, template: 'STUDENT_INVITATION' });
+      activationUrl = message.data.activationUrl;
     } finally {
       mail.mockRestore();
     }
@@ -738,6 +794,50 @@ describe('Perfil propio del estudiante', () => {
     );
     await accept().send({ givenBy: 'GUARDIAN', guardian }).expect(201);
     await ctx.api().get('/me/student').set('Authorization', authorization).expect(200);
+  });
+
+  it('un egresado de A cambia su ocupación y la fila de B queda igual (HU-35)', async () => {
+    const email = `ocupacion-${randomUUID()}@example.test`;
+    const password = `Prueba-${randomUUID()}`;
+    const account = await ctx.db.user.create({
+      data: {
+        email,
+        status: 'ACTIVE',
+        passwordHash: await ctx.app.get(PasswordHasher).hash(password),
+        memberships: { create: { tenantId: schoolA.id, role: 'STUDENT' } },
+      },
+    });
+    const dbA = ctx.tenants.forSchema(schoolA.schemaName);
+    const dbB = ctx.tenants.forSchema(schoolB.schemaName);
+    const idA = await createStudent(ctx, schoolA);
+    const idB = await createStudent(ctx, schoolB);
+    const data = { userId: account.id, status: 'ALUMNI' } as const;
+    await dbA.student.update({ where: { id: idA }, data });
+    // Mismo usuario en el schema de B: solo la membresía decide cuál se toca.
+    await dbB.student.update({ where: { id: idB }, data });
+    const authorization = await loginAs(ctx, { userId: account.id, email, password });
+    const consent = vi
+      .spyOn(ctx.app.get(ConsentsService), 'mustConsent')
+      .mockResolvedValueOnce(false);
+    try {
+      await ctx
+        .api()
+        .put('/me/student/occupation')
+        .set('Authorization', authorization)
+        .set('X-Tenant-Id', schoolB.id)
+        .send({ status: 'STUDYING' })
+        .expect(200);
+    } finally {
+      consent.mockRestore();
+    }
+
+    expect(await dbA.student.findUniqueOrThrow({ where: { id: idA } })).toMatchObject({
+      occupationStatus: 'STUDYING',
+    });
+    expect(await dbB.student.findUniqueOrThrow({ where: { id: idB } })).toMatchObject({
+      occupationStatus: null,
+    });
+    expect(await dbB.dataChangeHistory.count({ where: { studentId: idB } })).toBe(0);
   });
 
   it('devuelve 404 para una cuenta de estudiante sin perfil en su colegio', async () => {
