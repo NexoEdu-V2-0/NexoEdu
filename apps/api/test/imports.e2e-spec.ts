@@ -547,6 +547,8 @@ describe('POST /imports/:id/confirm', () => {
       unchangedCount: 0,
       invitationsPending: 0,
       invitationsSent: 3,
+      invitationsFailed: 0,
+      invitationsTotal: 3,
     });
     expect(response.body.finishedAt).not.toBeNull();
     expect(response.body.invitationsSentAt).not.toBeNull();
@@ -574,12 +576,63 @@ describe('POST /imports/:id/confirm', () => {
       });
       // Cada cuenta nueva recibió su enlace de activación.
       expect(await ctx.db.oneTimeToken.count({ where: { userId: student.userId } })).toBe(1);
+      expect(
+        await tenantDb().importInvitation.findUniqueOrThrow({
+          where: { batchId_userId: { batchId: batch.id, userId: student.userId } },
+        }),
+      ).toMatchObject({ status: 'SENT', attempts: 1, sentAt: expect.any(Date) });
     }
+
+    const detail = await ctx
+      .api()
+      .get(`/imports/${batch.id}`)
+      .set('Authorization', adminAuth)
+      .expect(200);
+    expect(detail.body).toMatchObject({
+      invitationsTotal: 3,
+      invitationsSent: 3,
+      invitationsPending: 0,
+      invitationsFailed: 0,
+    });
+    expect(
+      await ctx.db.notification.findFirstOrThrow({
+        where: { userId: school.admin.userId, link: `/admin/imports/${batch.id}` },
+      }),
+    ).toMatchObject({
+      type: 'IMPORT_FINISHED',
+      tenantId: school.id,
+      title: 'Terminó la carga «estudiantes.csv»',
+      body: 'Estudiantes creados: 3. Actualizados: 0. Sin cambios: 0.',
+    });
 
     const audit = await ctx.db.auditLog.findFirstOrThrow({
       where: { action: 'IMPORT_CONFIRMED', entityId: batch.id },
     });
     expect(audit.metadata).toEqual({ createdCount: 3, updatedCount: 0, unchangedCount: 0 });
+  });
+
+  it('reintenta solo las invitaciones fallidas y el segundo clic no repite', async () => {
+    const batch = await uploadValid([1, 2].map(() => validImportRow(newDocument(), newEmail())));
+    const retry = () =>
+      ctx.api().post(`/imports/${batch.id}/invitations/retry`).set('Authorization', adminAuth);
+
+    const early = await retry().expect(409);
+    expect(early.body.code).toBe('IMPORT_NOT_RETRYABLE');
+
+    await confirm(batch.id).expect(200);
+    const failed = await tenantDb().importInvitation.findFirstOrThrow({
+      where: { batchId: batch.id },
+    });
+    await tenantDb().importInvitation.update({
+      where: { id: failed.id },
+      data: { status: 'FAILED', sentAt: null },
+    });
+
+    expect((await retry().expect(202)).body).toEqual({ requeued: 1 });
+    expect((await retry().expect(202)).body).toEqual({ requeued: 0 });
+    expect(
+      await tenantDb().importInvitation.findUniqueOrThrow({ where: { id: failed.id } }),
+    ).toMatchObject({ status: 'SENT', attempts: 2 });
   });
 
   it('confirmar dos veces responde 409 IMPORT_NOT_CONFIRMABLE y no duplica nada', async () => {

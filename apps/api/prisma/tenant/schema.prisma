@@ -152,6 +152,15 @@ enum ImportStatus {
   FAILED
 }
 
+/// Estado de la invitación de un estudiante creado por un lote (espejo de
+/// ImportInvitationStatus en @nexoedu/shared).
+enum ImportInvitationStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
 /// Qué pasará con una fila válida al confirmar la carga (ADR 0014).
 enum ImportRowAction {
   CREATE
@@ -183,6 +192,7 @@ model ImportBatch {
   invitationsSentAt DateTime?     @map("invitations_sent_at") @db.Timestamptz(3)
   errors            ImportError[]
   rows              ImportRow[]
+  invitations       ImportInvitation[]
 
   /// El historial de cargas se lista de la más reciente a la más antigua.
   @@index([createdAt])
@@ -217,6 +227,26 @@ model ImportRow {
 
   @@index([batchId])
   @@map("import_rows")
+}
+
+/// Una invitación por estudiante creado al confirmar un lote (HU-39). Solo guarda
+/// ids: ningún dato personal.
+model ImportInvitation {
+  id        String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  batchId   String                 @map("batch_id") @db.Uuid
+  batch     ImportBatch            @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// Usuario en public.users (sin FK: está en otro schema).
+  userId    String                 @map("user_id") @db.Uuid
+  status    ImportInvitationStatus
+  /// Sube en cada reenvío; forma parte del id del trabajo en la cola.
+  attempts  Int                    @default(1)
+  /// Cuándo la aceptó el proveedor de correo.
+  sentAt    DateTime?              @map("sent_at") @db.Timestamptz(3)
+  createdAt DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([batchId, userId])
+  @@map("import_invitations")
 }
 
 enum CampaignOrigin {

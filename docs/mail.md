@@ -44,16 +44,16 @@ La confirmación de campaña se envía al correo de inicio de sesión del estudi
   - Si el correo pasa el límite, no se pierde: se reprograma para el día siguiente a las **00:05 de Bogotá**, sin gastar un intento.
   - Si la entrega falla, el cupo se devuelve.
   - Sin Redis no hay límite (anotado en `docs/context/DEBT.md`).
-- `getPendingCount()` dice cuántos correos esperan: en cola o reprogramados por el límite. La carga masiva lo usa para pronosticar el cupo. `getFailedCount()` dice cuántos agotaron los intentos. Los dos dan 0 sin Redis.
+- `getPendingCount()` dice cuántos correos esperan: en cola o reprogramados por el límite. La carga masiva lo usa para pronosticar el cupo; sus `invitationsPending` salen de `import_invitations`. `getFailedCount()` dice cuántos agotaron los intentos. Los dos dan 0 sin Redis.
 
 ## Invitaciones de estudiantes (HU-39)
 
 El trabajo de `STUDENT_INVITATION` viaja sin enlace, solo con ids (`tenantId`, `userId` y `batchId` si viene de una carga). Los módulos se enganchan con `registerTemplateHooks`:
 
 - **auth** registra `prepare`: justo antes de enviar, y ya con cupo, revisa que la cuenta siga pendiente en ese colegio y emite el token. Si ya no hace falta, el correo se omite. Así el enlace no se vence esperando el límite diario. Si un intento falla, cierra ese token. Los trabajos viejos que ya traen `activationUrl` salen tal cual.
-- Otros módulos pueden escuchar `onSent`, `onSkipped`, `onAttemptFailed` y `onFailed` de la misma plantilla (la carga masiva lo usará para anotar cada invitación). Solo puede haber un `prepare` por plantilla.
+- **imports** anota cada resultado en `import_invitations` (`SENT`, `SKIPPED` o `FAILED`).
 
-`send(message, { jobId })` deja buscar el trabajo después con `hasJob(jobId)`.
+`POST /imports/:id/invitations/retry` reenvía las `FAILED` y las `PENDING` huérfanas solo si su trabajo ya no está en la cola y ninguna invitación del lote cambió en los últimos 5 minutos (así no se toma un lote que todavía se está enviando). Una `PENDING` queda huérfana, por ejemplo, si Redis se reinició. El id del trabajo es `invite-<batchId>-<userId>-<attempts>`.
 
 ## Qué pasa cuando un correo no sale
 

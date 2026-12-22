@@ -15,14 +15,16 @@ import {
   type ImportRowError,
   type ImportTemplateFormat,
   type ListImportsQuery,
+  NOTIFICATION_TITLE_MAX_LENGTH,
   type PageResult,
+  type RetryImportInvitationsResponse,
 } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
 import { loadImportsConfig } from '../../config/env';
 import { AuditService } from '../../core/audit/audit.service';
-import { ActivationService } from '../../core/auth/activation.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
 import { MailService } from '../../infrastructure/mail/mail.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PublicIdentityWriter } from '../students/public-identity.writer';
 import { StudentHistoryService } from '../students/student-history.service';
 import { StudentIdentityService } from '../students/student-identity.service';
@@ -36,6 +38,9 @@ import {
   validateRow,
   type NormalizedImportRow,
 } from './import.rules';
+import { ImportInvitationsRepository } from './import-invitations.repository';
+import { importFinishedBody } from './import-invitations.rules';
+import { ImportInvitationsService, type InvitationToSend } from './import-invitations.service';
 import {
   CREATE_BLOCK_SIZE,
   chunk,
@@ -106,7 +111,7 @@ function badRequest(code: ErrorCode, message: string, details?: unknown): BadReq
 /** Lo que dejó la transacción de la confirmación. */
 interface ConfirmOutcome {
   /** Cuentas nuevas, para enviarles la invitación después del commit. */
-  createdUserIds: string[];
+  invitations: InvitationToSend[];
   updatedCount: number;
   unchangedCount: number;
 }
@@ -161,7 +166,9 @@ export class ImportsService {
     private readonly repository: ImportsRepository,
     private readonly identityWriter: PublicIdentityWriter,
     private readonly history: StudentHistoryService,
-    private readonly activation: ActivationService,
+    private readonly invitations: ImportInvitationsService,
+    private readonly invitationRows: ImportInvitationsRepository,
+    private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly mail: MailService,
   ) {}
@@ -236,8 +243,11 @@ export class ImportsService {
     const emails = await this.identities.findEmailsByUserIds(
       items.map((item) => item.uploadedByUserId),
     );
+    const counts = await this.invitations.countByBatch(items.map((item) => item.id));
     return {
-      items: items.map((item) => toBatchSummary(item, emails.get(item.uploadedByUserId))),
+      items: items.map((item) =>
+        toBatchSummary(item, emails.get(item.uploadedByUserId), counts.get(item.id)),
+      ),
       total,
       page: query.page,
       pageSize: query.pageSize,
@@ -268,9 +278,11 @@ export class ImportsService {
       batch.status === 'VALID'
         ? forecastInvitations(batch.newCount, await this.remainingMailsToday())
         : null;
+    const counts = await this.invitations.countByBatch([batch.id]);
     return toBatchDetail(batch, errors, {
       uploadedByEmail: emails.get(batch.uploadedByUserId),
       invitationsForecast,
+      counts: counts.get(batch.id),
     });
   }
 
@@ -314,10 +326,13 @@ export class ImportsService {
    *   sin cambios), así coincide con las filas del archivo.
    * - El correo de una cuenta existente no se cambia: es su login.
    * - Las invitaciones salen después del commit y solo para las cuentas creadas;
-   *   si un envío falla se audita `MAIL_FAILED` y la carga sigue IMPORTED.
+   *   cada una queda en `import_invitations` y si un envío falla la carga sigue
+   *   IMPORTED.
+   * - Quien subió el archivo recibe el aviso apenas se guardan los estudiantes,
+   *   sin esperar los correos.
    *
    * @param batchId Lote del colegio de la petición.
-   * @returns El resumen del lote ya IMPORTED, con `invitationsPending`.
+   * @returns El resumen del lote ya IMPORTED, con los conteos de invitaciones.
    * @throws NotFoundException (404) si el lote no existe en este colegio.
    * @throws ConflictException (409) `IMPORT_NOT_CONFIRMABLE` si el lote no está VALID, o
    *   `CONFLICT` si entre validar y confirmar alguien tomó un documento o correo
@@ -328,6 +343,33 @@ export class ImportsService {
       throw await this.notConfirmable(batchId);
     }
 
+    await this.importAndInvite(batchId);
+
+    const batch = await this.repository.findById(batchId);
+    if (!batch) throw batchNotFound();
+    const counts = await this.invitations.countByBatch([batchId]);
+    return toBatchSummary(batch, undefined, counts.get(batchId));
+  }
+
+  /**
+   * Vuelve a encolar las invitaciones de un lote que fallaron o se perdieron.
+   * @throws NotFoundException (404) si el lote no existe en este colegio.
+   * @throws ConflictException (409) `IMPORT_NOT_RETRYABLE` si el lote no está IMPORTED.
+   */
+  async retryInvitations(batchId: string): Promise<RetryImportInvitationsResponse> {
+    const batch = await this.repository.findById(batchId);
+    if (!batch) throw batchNotFound();
+    if (batch.status !== 'IMPORTED') {
+      throw new ConflictException({
+        code: ErrorCode.IMPORT_NOT_RETRYABLE,
+        message: 'Las invitaciones se pueden reintentar cuando la carga termine de importarse.',
+      });
+    }
+    return { requeued: await this.invitations.retry(batchId) };
+  }
+
+  /** Guarda el lote ya reclamado, avisa, audita y por último encola las invitaciones. */
+  private async importAndInvite(batchId: string): Promise<void> {
     let outcome: ConfirmOutcome;
     try {
       outcome = await this.applyBatch(batchId);
@@ -344,24 +386,43 @@ export class ImportsService {
       throw error;
     }
 
-    const invitationsSent = await this.sendInvitations(outcome.createdUserIds);
-    if (outcome.createdUserIds.length > 0) {
-      await this.repository.recordInvitations(batchId, invitationsSent, new Date());
-    }
+    await this.notifyFinished(batchId, outcome);
     await this.audit.log({
       action: 'IMPORT_CONFIRMED',
       entityType: 'import_batch',
       entityId: batchId,
       metadata: {
-        createdCount: outcome.createdUserIds.length,
+        createdCount: outcome.invitations.length,
         updatedCount: outcome.updatedCount,
         unchangedCount: outcome.unchangedCount,
       },
     });
+    await this.invitations.send(batchId, outcome.invitations);
+  }
 
-    const batch = await this.repository.findById(batchId);
-    if (!batch) throw batchNotFound();
-    return { ...toBatchSummary(batch), invitationsPending: await this.countPendingMails() };
+  /** Aviso in-app a quien subió el archivo; si falla no tumba la carga ya guardada. */
+  private async notifyFinished(batchId: string, outcome: ConfirmOutcome): Promise<void> {
+    try {
+      const batch = await this.repository.findById(batchId);
+      if (!batch) return;
+      // El nombre del archivo lo pone la persona y puede no caber en el título.
+      const room = NOTIFICATION_TITLE_MAX_LENGTH - 'Terminó la carga «»'.length;
+      const name =
+        batch.fileName.length > room ? `${batch.fileName.slice(0, room - 1)}…` : batch.fileName;
+      await this.notifications.notify(batch.uploadedByUserId, {
+        type: 'IMPORT_FINISHED',
+        title: `Terminó la carga «${name}»`,
+        body: importFinishedBody(
+          outcome.invitations.length,
+          outcome.updatedCount,
+          outcome.unchangedCount,
+        ),
+        link: `/admin/imports/${batchId}`,
+        tenantId: RequestContext.getTenantOrThrow().id,
+      });
+    } catch {
+      this.logger.error('No se pudo avisar que terminó una carga.');
+    }
   }
 
   /** El error que corresponde cuando no se pudo reclamar el lote: no existe o no está VALID. */
@@ -394,10 +455,9 @@ export class ImportsService {
     }
 
     return this.repository.transaction(async (tx) => {
-      const createdUserIds = await this.createStudents(
-        tx,
-        rows.filter((row) => row.action === 'CREATE'),
-      );
+      const creates = rows.filter((row) => row.action === 'CREATE');
+      const createdUserIds = await this.createStudents(tx, creates);
+      await this.invitationRows.createPending(tx, batchId, createdUserIds);
       const updates = await this.updateStudents(
         tx,
         rows.filter((row) => row.action === 'UPDATE'),
@@ -410,7 +470,13 @@ export class ImportsService {
         updates.unchangedCount,
         new Date(),
       );
-      return { createdUserIds, ...updates };
+      // createStudents devuelve los ids en el orden de las filas.
+      const invitations = createdUserIds.map((userId, index) => ({
+        userId,
+        email: creates[index].data.email,
+        attempts: 1,
+      }));
+      return { invitations, ...updates };
     });
   }
 
@@ -480,42 +546,6 @@ export class ImportsService {
       updatedCount += 1;
     }
     return { updatedCount, unchangedCount: rows.length - updatedCount };
-  }
-
-  /** Invita una por una a las cuentas creadas; un fallo no tumba la carga ya confirmada. */
-  /**
-   * Manda la invitación de cada estudiante nuevo.
-   * @returns cuántas se le entregaron al servicio de correo (las que fallaron no cuentan).
-   */
-  private async sendInvitations(userIds: string[]): Promise<number> {
-    let sent = 0;
-    for (const userId of userIds) {
-      try {
-        await this.activation.resendStudentInvitation(userId);
-        sent += 1;
-      } catch {
-        // Igual que el alta individual: el admin puede reenviar la invitación.
-        this.logger.error('No se pudo enviar la invitación de un estudiante importado.');
-        await this.audit
-          .log({
-            action: 'MAIL_FAILED',
-            entityType: 'mail',
-            metadata: { template: 'STUDENT_INVITATION' },
-          })
-          .catch(() => this.logger.error('No se pudo registrar el fallo de la invitación.'));
-      }
-    }
-    return sent;
-  }
-
-  /** Correos en espera; si la cola no responde, null (los datos ya están guardados). */
-  private async countPendingMails(): Promise<number | null> {
-    try {
-      return await this.mail.getPendingCount();
-    } catch {
-      this.logger.error('No se pudo consultar la cola de correos.');
-      return null;
-    }
   }
 
   /** Marca el lote FAILED; si eso también falla solo queda en el log, para no tapar el error original. */
