@@ -2,6 +2,29 @@ import { CircleAlert } from 'lucide-react';
 import { useId, type ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
+/** Propiedades de {@link Checkbox}. */
+export interface CheckboxProps extends Omit<ComponentProps<'input'>, 'type'> {
+  /** Obligatoria porque la casilla va sola, sin texto a la vista. */
+  'aria-label': string;
+  /** Raya en vez de chulo: hay algunas filas marcadas, pero no todas. */
+  indeterminate?: boolean;
+}
+
+/** Casilla sola, para elegir filas de una tabla. */
+export function Checkbox({ indeterminate = false, className, ...props }: CheckboxProps) {
+  return (
+    <input
+      type="checkbox"
+      // `indeterminate` no existe como atributo de HTML, solo como propiedad.
+      ref={(input) => {
+        if (input) input.indeterminate = indeterminate;
+      }}
+      className={cn('block size-5 shrink-0 accent-baq-blue-600', className)}
+      {...props}
+    />
+  );
+}
+
 /** Propiedades de {@link CheckboxField}. */
 export interface CheckboxFieldProps extends Omit<ComponentProps<'input'>, 'type'> {
   /** Texto de la casilla, en negrita. */
