@@ -164,6 +164,10 @@ export class TenantsRepository {
         neighborhood: {
           select: { id: true, name: true, locality: { select: { id: true, name: true } } },
         },
+        address: true,
+        phone: true,
+        email: true,
+        website: true,
         schemaName: true,
         schemaVersion: true,
         provisioningError: true,

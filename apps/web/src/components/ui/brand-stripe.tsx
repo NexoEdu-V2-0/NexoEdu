@@ -8,7 +8,7 @@ export interface BrandStripeProps {
    * tercio azul no se distinguiría.
    */
   variant?: 'blue' | 'red';
-  /** Grosor en píxeles (6 por defecto). */
+  /** Grosor en píxeles (4 por defecto). */
   thickness?: number;
   /** Clases extra opcionales (por ejemplo, para posicionarla). */
   className?: string;
@@ -18,7 +18,7 @@ export interface BrandStripeProps {
  * Franja tricolor institucional de Barranquilla (azul o rojo, amarillo, verde).
  * Ocupa el ancho de su contenedor. Se usa arriba de layouts y bandas de título.
  */
-export function BrandStripe({ variant = 'blue', thickness = 6, className }: BrandStripeProps) {
+export function BrandStripe({ variant = 'blue', thickness = 4, className }: BrandStripeProps) {
   return (
     <div
       className={cn('tricolor-bar', className)}

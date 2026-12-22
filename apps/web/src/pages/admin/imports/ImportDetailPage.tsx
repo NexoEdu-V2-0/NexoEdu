@@ -30,6 +30,7 @@ import {
   invitationsSplit,
   pluralize,
 } from '@/features/imports/imports.rules';
+import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 import type { ImportWizardState } from './ImportNewPage';
@@ -54,6 +55,8 @@ export function ImportDetailPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   // La respuesta de confirmar trae `invitationsPending`, que el detalle no guarda.
   const [confirmResult, setConfirmResult] = useState<ImportBatchSummary | null>(null);
+
+  useBreadcrumbEntity(batch.data?.fileName);
 
   useEffect(() => {
     if (batch.error && !isNotFound(batch.error)) toastApiError(batch.error);
@@ -126,7 +129,7 @@ export function ImportDetailPage() {
         back={{ to: '/admin/imports', label: 'Volver al historial' }}
       />
 
-      <div className="flex w-full max-w-[880px] flex-col gap-5 text-[15px]">
+      <div className="flex w-full flex-col gap-5 text-[15px]">
         {withSteps ? (
           <StepsView
             batch={data}
@@ -372,7 +375,7 @@ function HistoryView({
   if (batch.status === ImportStatus.INVALID) {
     const rowsWithErrors = countRowsWithErrors(batch.errors);
     return (
-      <Card className="gap-4 p-5 text-[15px]">
+      <div className="flex flex-col gap-4 text-[15px]">
         <ImportNotice tone="danger" title={errorsTitle(batch)}>
           <p className="text-danger-700">
             No se guardó ningún estudiante. Corrige el archivo y súbelo otra vez.
@@ -385,7 +388,7 @@ function HistoryView({
         </p>
         <ImportErrorsTable errors={batch.errors} />
         <ErrorsActions batchId={batch.id} />
-      </Card>
+      </div>
     );
   }
 

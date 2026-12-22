@@ -11,6 +11,14 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
+/** Un tramo de la miga de pan del header. */
+export interface BreadcrumbItem {
+  /** Texto visible. */
+  label: string;
+  /** Ruta a la que lleva; el último tramo no lleva enlace. */
+  to?: string;
+}
+
 /**
  * Menú de cada rol. Las pantallas nuevas de S2 a S4 solo agregan su entrada
  * aquí; el layout no se toca. El estudiante no tiene menú: su "Mi perfil" va
@@ -26,31 +34,96 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
   [Role.STUDENT]: [],
 };
 
-// Páginas que no están en el menú pero tienen su propio nombre en la cabecera.
-// Van de la más específica a la más general: gana la primera que coincide.
-const PAGE_LABELS: { pattern: RegExp; label: string }[] = [
-  { pattern: /^\/admin\/students\/new\/?$/, label: 'Nuevo estudiante' },
-  { pattern: /^\/admin\/students\/[^/]+\/?$/, label: 'Detalle de estudiante' },
-  { pattern: /^\/admin\/imports\/new\/?$/, label: 'Nueva carga' },
-  { pattern: /^\/admin\/imports\/[^/]+\/?$/, label: 'Detalle de carga' },
-  { pattern: /^\/student\/profile/, label: 'Mi perfil' },
-  { pattern: /^\/consent\/?$/, label: 'Autorización de datos' },
+interface BreadcrumbRule {
+  pattern: RegExp;
+  /** Construye los tramos después de la raíz institucional. */
+  build: (entityLabel?: string) => BreadcrumbItem[];
+}
+
+const BREADCRUMB_RULES: BreadcrumbRule[] = [
+  {
+    pattern: /^\/superadmin\/schools\/new\/?$/,
+    build: () => [{ label: 'Colegios', to: '/superadmin/schools' }, { label: 'Nuevo colegio' }],
+  },
+  {
+    pattern: /^\/superadmin\/schools\/[^/]+\/?$/,
+    build: (entityLabel) => [
+      { label: 'Colegios', to: '/superadmin/schools' },
+      { label: entityLabel ?? 'Detalle de colegio' },
+    ],
+  },
+  {
+    pattern: /^\/superadmin\/schools\/?$/,
+    build: () => [{ label: 'Colegios' }],
+  },
+  {
+    pattern: /^\/admin\/students\/new\/?$/,
+    build: () => [{ label: 'Estudiantes', to: '/admin/students' }, { label: 'Nuevo estudiante' }],
+  },
+  {
+    pattern: /^\/admin\/students\/[^/]+\/?$/,
+    build: (entityLabel) => [
+      { label: 'Estudiantes', to: '/admin/students' },
+      { label: entityLabel ?? 'Detalle de estudiante' },
+    ],
+  },
+  {
+    pattern: /^\/admin\/students\/?$/,
+    build: () => [{ label: 'Estudiantes' }],
+  },
+  {
+    pattern: /^\/admin\/imports\/new\/?$/,
+    build: () => [{ label: 'Carga masiva', to: '/admin/imports' }, { label: 'Nueva carga' }],
+  },
+  {
+    pattern: /^\/admin\/imports\/[^/]+\/?$/,
+    build: (entityLabel) => [
+      { label: 'Carga masiva', to: '/admin/imports' },
+      { label: entityLabel ?? 'Detalle de carga' },
+    ],
+  },
+  {
+    pattern: /^\/admin\/imports\/?$/,
+    build: () => [{ label: 'Carga masiva' }],
+  },
+  { pattern: /^\/admin\/consent-policy\/?$/, build: () => [{ label: 'Política de datos' }] },
+  { pattern: /^\/student\/profile\/?$/, build: () => [{ label: 'Mi perfil' }] },
+  { pattern: /^\/consent\/?$/, build: () => [{ label: 'Autorización de datos' }] },
 ];
+
+/**
+ * Migas de pan para la cabecera.
+ *
+ * La primera miga es la institución (colegio o Alcaldía) y las siguientes salen
+ * de la ruta. Los detalles de una entidad usan `entityLabel` cuando ya se conoce
+ * su nombre; si no, muestran un nombre genérico.
+ */
+export function breadcrumbsFor(
+  role: Role,
+  pathname: string,
+  institutionLabel: string,
+  entityLabel?: string,
+): BreadcrumbItem[] {
+  const rule = BREADCRUMB_RULES.find((entry) => entry.pattern.test(pathname));
+  const tail = rule
+    ? rule.build(entityLabel)
+    : [
+        {
+          label:
+            navItemsByRole[role].find((item) => pathname.startsWith(item.href))?.label ??
+            'Gestión Escolar',
+        },
+      ];
+  return [{ label: institutionLabel }, ...tail];
+}
 
 /**
  * Nombre de la sección que muestra la cabecera para una ruta.
  *
- * Las subrutas se quedan con el nombre de su entrada del menú (por ejemplo
- * /superadmin/schools/new es "Colegios"), salvo las de `PAGE_LABELS`, que el
- * diseño nombra aparte.
- *
- * @param role Rol de la sesión.
- * @param pathname Ruta actual.
- * @returns El nombre, o "Gestión Escolar" si la ruta no es de ninguna sección.
+ * Se conserva para compatibilidad con pruebas y usos puntuales; la cabecera usa
+ * `breadcrumbsFor`.
  */
 export function sectionLabelFor(role: Role, pathname: string): string {
-  const page = PAGE_LABELS.find((entry) => entry.pattern.test(pathname));
-  if (page) return page.label;
-  const section = navItemsByRole[role].find((item) => pathname.startsWith(item.href));
-  return section?.label ?? 'Gestión Escolar';
+  const items = breadcrumbsFor(role, pathname, '');
+  return items[items.length - 1]?.label ?? 'Gestión Escolar';
 }

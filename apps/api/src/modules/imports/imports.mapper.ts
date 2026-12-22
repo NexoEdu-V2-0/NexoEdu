@@ -17,6 +17,7 @@ export interface ImportBatchRow {
   newCount: number;
   updateCount: number;
   importedCount: number;
+  unchangedCount: number | null;
   uploadedByUserId: string;
   createdAt: Date;
   finishedAt: Date | null;
@@ -47,6 +48,7 @@ export function toBatchSummary(row: ImportBatchRow, uploadedByEmail?: string): I
     newCount: row.newCount,
     updateCount: row.updateCount,
     importedCount: row.importedCount,
+    unchangedCount: row.unchangedCount,
     // Lo llena HU-38 al confirmar la carga; antes de eso no hay invitaciones.
     invitationsPending: null,
     uploadedByUserId: row.uploadedByUserId,

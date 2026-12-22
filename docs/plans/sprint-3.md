@@ -180,7 +180,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T3.18 — HU-25 Editar y desactivar colegio (back) (Oscar; era de Daniel) · NEXOEDU-37 · 1 pt
 
-- **Back (Oscar, en el módulo `tenants` donde dejó HU-24):** `PATCH /tenants/:id` (nombre y barrio; la localidad sale del barrio; el DANE no cambia), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría.
+- **Back (Oscar, en el módulo `tenants` donde dejó HU-24):** `PATCH /tenants/:id` (nombre, barrio, dirección, teléfono, correo y web; la localidad sale del barrio; el DANE no cambia; sin coordenadas), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría.
 
 ### T3.18F — HU-25F Pantalla de editar y desactivar colegio (José; era de Oscar) · NEXOEDU-362 · 1 pt
 

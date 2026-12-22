@@ -170,6 +170,8 @@ model ImportBatch {
   newCount          Int           @default(0) @map("new_count")
   updateCount       Int           @default(0) @map("update_count")
   importedCount     Int           @default(0) @map("imported_count")
+  /// Filas UPDATE que al confirmar no cambiaron nada. Null hasta que se confirma.
+  unchangedCount    Int?          @map("unchanged_count")
   /// Usuario en public.users (sin FK: está en otro schema).
   uploadedByUserId  String        @map("uploaded_by_user_id") @db.Uuid
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)

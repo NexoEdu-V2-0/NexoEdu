@@ -38,7 +38,9 @@ export interface DataTableProps<T> {
   sort?: DataTableSort;
   /** Se llama con el orden nuevo al pulsar un encabezado ordenable. */
   onSortChange?: (sort: DataTableSort) => void;
-  /** Ancho mínimo de la tabla en px: en el celular se desplaza de lado en vez de apretarse. */
+  /** Ancho mínimo de la tabla en px. Por defecto 320: en el celular se desplaza
+   * de lado en vez de apretarse, y nunca se aplica un ancho menor que el mínimo global.
+   */
   minWidth?: number;
 }
 
@@ -55,11 +57,11 @@ export function DataTable<T>({
   emptyMessage = 'No hay datos para mostrar.',
   sort,
   onSortChange,
-  minWidth,
+  minWidth = 320,
 }: DataTableProps<T>) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <Table style={minWidth ? { minWidth } : undefined}>
+      <Table style={{ minWidth }}>
         <TableHeader className="bg-baq-blue-50">
           <TableRow className="hover:bg-transparent">
             {columns.map((column) => (

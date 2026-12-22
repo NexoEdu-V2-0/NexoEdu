@@ -148,12 +148,15 @@ describe('ConsentPage', () => {
 
     await screen.findByText('Datos del acudiente');
     await waitFor(() =>
-      expect(screen.getByRole('option', { name: 'Cédula de ciudadanía' })).toBeDefined(),
+      expect(screen.getByLabelText(/Tipo de documento/).hasAttribute('disabled')).toBe(false),
     );
     fireEvent.change(screen.getByLabelText(/Nombre completo/), {
       target: { value: 'Marta Rojas' },
     });
-    fireEvent.change(screen.getByLabelText(/Tipo de documento/), { target: { value: 'CC' } });
+    fireEvent.click(screen.getByLabelText(/Tipo de documento/));
+    const ccOption = screen.getByRole('option', { name: 'Cédula de ciudadanía' });
+    fireEvent.pointerDown(ccOption);
+    fireEvent.click(ccOption);
     fireEvent.change(screen.getByLabelText(/Número de documento/), {
       target: { value: '32765432' },
     });
