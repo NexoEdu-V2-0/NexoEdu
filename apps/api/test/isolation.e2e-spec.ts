@@ -18,6 +18,7 @@ import {
 } from '../src/core/auth/one-time-token.service';
 import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
+import { ConsoleMailAdapter } from '../src/infrastructure/mail/adapters/console-mail.adapter';
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
 import { EligibilityService } from '../src/modules/campaigns/eligibility.service';
@@ -432,7 +433,8 @@ describe('Activación de estudiantes', () => {
     const expired = await tokens.issue(account.id, 'ACTIVATION', -1);
     await ctx.api().get(`/auth/activation/${expired}`).expect(410);
     const previous = await tokens.issue(account.id, 'ACTIVATION', ACTIVATION_TOKEN_TTL_MS);
-    const mail = vi.spyOn(ctx.app.get(MailService), 'send').mockResolvedValue(undefined);
+    // El enlace se arma dentro de `send`, así que se mira lo que llega al proveedor.
+    const mail = vi.spyOn(ConsoleMailAdapter.prototype, 'deliver');
     let activationUrl: string;
     try {
       const path = `/students/${studentId}/resend-invitation`;
@@ -440,10 +442,9 @@ describe('Activación de estudiantes', () => {
       expect(mail).not.toHaveBeenCalled();
       await ctx.api().post(path).set('Authorization', adminA).expect(204);
       expect(mail).toHaveBeenCalledOnce();
-      expect(mail).toHaveBeenCalledWith(
-        expect.objectContaining({ to: email, template: 'STUDENT_INVITATION' }),
-      );
-      activationUrl = mail.mock.calls[0][0].data.activationUrl;
+      const { message } = mail.mock.calls[0][0];
+      expect(message).toMatchObject({ to: email, template: 'STUDENT_INVITATION' });
+      activationUrl = message.data.activationUrl;
     } finally {
       mail.mockRestore();
     }
@@ -1115,6 +1116,33 @@ describe('Cargas masivas por colegio', () => {
       .importBatch.findUniqueOrThrow({ where: { id: batchB.id }, include: { rows: true } });
     expect(stored.status).toBe('VALID');
     expect(stored.rows).toHaveLength(1);
+  });
+
+  it('el admin de A no puede reintentar las invitaciones de un lote de B: 404', async () => {
+    const db = ctx.tenants.forSchema(schoolB.schemaName);
+    const batchB = await db.importBatch.create({
+      data: {
+        fileName: 'reintentar-b.csv',
+        fileSha256: 'c'.repeat(64),
+        status: 'IMPORTED',
+        totalRows: 1,
+        uploadedByUserId: schoolB.admin.userId,
+        finishedAt: new Date(),
+        invitations: { create: { userId: schoolB.admin.userId, status: 'FAILED' } },
+      },
+      select: { id: true },
+    });
+
+    const response = await ctx
+      .api()
+      .post(`/imports/${batchB.id}/invitations/retry`)
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(404);
+    expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
+    expect(
+      await db.importInvitation.findFirstOrThrow({ where: { batchId: batchB.id } }),
+    ).toMatchObject({ status: 'FAILED', attempts: 1 });
   });
 });
 

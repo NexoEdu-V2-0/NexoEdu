@@ -26,7 +26,8 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 ### Pantalla de progreso en dos etapas
 1. **Guardando estudiantes** (la importante): mientras el lote esté `IMPORTING`, con el aviso "No cierres la página". Barra con avance real cuando HU-39 agregue `progress` (0-100); antes, solo indicador de carga.
 2. **Enviando invitaciones** (en segundo plano): empieza cuando el lote queda `IMPORTED`. El admin puede salir y seguir usando la página. Muestra "X de N enviadas" y "N con error".
-- Cuando terminan las invitaciones, llega una notificación in-app `IMPORT_FINISHED` (ya existe en HU-50) con el resumen: estudiantes creados y actualizados, invitaciones enviadas y con error.
+- La notificación in-app `IMPORT_FINISHED` llega apenas se guardan los estudiantes; las invitaciones enviadas y con error se ven en el detalle del lote.
+- En el detalle del lote, "N invitaciones sin enviar" con el botón de reintentar (`POST /imports/:id/invitations/retry`).
 
 ### Resultado de la importación
 - Mostrar los cambios reales: "X nuevos, Y actualizados y Z sin cambios", con Y = `updateCount - unchangedCount` (el back devuelve `unchangedCount` desde HU-39; en lotes confirmados antes viene null y ahí no se puede calcular). Hoy dice "0 nuevos y 5.000 actualizados" aunque ninguno haya cambiado.
@@ -36,32 +37,18 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 - Decir que el Excel trae una hoja "Instrucciones" que explica cómo llenar cada columna.
 
 ## 2. Back (Jorge, HU-39, S3)
-- `POST /imports/:id/confirm` responde apenas termina la transacción (lote `IMPORTED`) y deja las invitaciones en la cola `imports`; no espera a que salgan.
-- Emitir el token de activación en el worker, justo cuando el correo sale (no al confirmar ni al encolar), y hacer en bloque lo que se pueda (ver "Resumen" al final).
-- Contadores en el lote para el progreso de las invitaciones. Se reusa `invitations_sent` (con `invitations_sent_at`), que ya existe en `import_batches` desde el PR #170; hoy cuenta las invitaciones entregadas al servicio de correo, y con HU-39 pasaría a contar las que de verdad salieron (ajustar su JSDoc en `@nexoedu/shared`). Nuevas solo `invitations_total` e `invitations_failed` (migración tenant nueva + campos en `ImportBatchSummary`; contrato primero).
 - El front consulta `GET /imports/:id` cada pocos segundos mientras el lote esté `IMPORTING` o con invitaciones en curso.
-- Al terminar las invitaciones: notificación `IMPORT_FINISHED` al admin que subió la carga.
 
-### ¿Qué pasa si falla una invitación?
-- Hoy: se registra en el log (sin datos personales) y se audita `MAIL_FAILED`; la carga sigue `IMPORTED` y el admin reenvía desde el estudiante.
-- Propuesta: cada invitación usa los reintentos de la cola de correo (3, con espera creciente; HU-49). Si el límite diario se agota, la invitación se reprograma para el día siguiente (eso no es error). Si agota los reintentos, cuenta en `invitations_failed` y se audita `MAIL_FAILED`.
-- El resumen y la notificación dicen cuántas fallaron, con el botón de reintentar del lote (ver abajo).
-- Nunca se revierte la carga por una invitación fallida: los datos ya son correctos y la cuenta queda pendiente de activar.
-
-### Saber cuáles invitaciones no salieron y retomarlas
-- Hoy no se puede: si la petición se corta (como el 16 dic, 3.628 de 5.000), nada registra a quién le faltó la invitación. La lista solo marca `pendingActivation` por estudiante (la columna existe, pero no hay filtro), y eso no distingue "nunca se invitó" de "se invitó y no ha activado". En la prueba, los 5.000 aparecen igual.
-- Propuesta: guardar el estado de la invitación por fila del lote (pendiente, enviada, fallida). Puede ser una tabla `import_invitations` o reusar `import_rows` sin borrarlas hasta terminar las invitaciones (ojo: son datos de menores y hoy se borran al importar).
-- `POST /imports/:id/invitations/retry` vuelve a encolar solo las pendientes o fallidas del lote. Así se puede retomar si la API se reinicia, y el worker de HU-39 también retoma solo.
-- En la lista de estudiantes, filtro "pendientes de activar", y en el detalle del lote, "N invitaciones sin enviar" con el botón de reintentar.
+### Lista de estudiantes
+- Filtro "pendientes de activar" en la lista de estudiantes.
 
 ### Límite diario de Brevo (decisión de Habith)
 - `MAIL_DAILY_LIMIT=300` (plan gratis de Brevo): 5.000 invitaciones tardan **17 días** en salir.
-- El enlace de activación vence a las **72 h** y hoy se emite al encolar: lo que salga desde el día 4 llega vencido. Arreglo: emitir el token cuando el correo va a salir (en el worker), no al confirmar.
 - Opciones: subir de plan en el proveedor, invitar por tandas, o que el colegio active a los estudiantes de otra forma.
 - En la Alcaldía lo normal es su propio correo institucional (Microsoft 365 o Google Workspace del dominio .gov.co, o su servidor de correo) por el adaptador `smtp`. El límite lo pone ese servidor, no Brevo, así que `MAIL_DAILY_LIMIT` y el envío pausado (correos por minuto) deben quedar configurables.
 
 ### Optimizar cada invitación (HU-39)
-- Hoy cada invitación hace ~5 consultas: membresía, usuario, token, encolar y auditoría. La confirmación ya conoce colegio, correos y userId: sobran membresía y usuario; tokens y auditoría `STUDENT_INVITED` en bloque (`createMany`).
+- Cada invitación vuelve a consultar cuenta y membresía justo antes de enviar y emite su token uno por uno. Se podrían agrupar los tokens (`createMany`).
 - Todo lo de esta sección sirve con cualquier proveedor (console, smtp o brevo): nada depende de una API exclusiva de Brevo (ADR 0002, portabilidad).
 
 ## 3. Plantilla (Habith, HU-36)
@@ -73,13 +60,8 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 ## Resumen: optimizaciones del envío de invitaciones (prioridad)
 El servicio de correo (HU-49) se queda como está: cola, reintentos, límite diario y adaptadores. Cambia cómo lo usa la carga.
 
-Necesarias (HU-39):
-1. Sacar las invitaciones de la petición de confirmar: trabajo "invitar lote X" en la cola.
-2. Emitir el token de activación cuando el correo sale (en el worker), no al encolar. Evita enlaces vencidos (72 h) cuando el límite diario retrasa días; arregla también el alta individual.
-3. Estado de cada invitación del lote + `POST /imports/:id/invitations/retry` para retomar pendientes o fallidas.
-
 Recomendadas:
-4. Menos consultas por invitación (sin buscar de nuevo membresía y usuario; auditoría en bloque).
-5. Ritmo por minuto configurable (`MAIL_RATE_PER_MINUTE`, limitador de BullMQ), aparte de `MAIL_DAILY_LIMIT`: los SMTP institucionales limitan por minuto.
+1. Menos consultas por invitación.
+2. Ritmo por minuto configurable (`MAIL_RATE_PER_MINUTE`, limitador de BullMQ), aparte de `MAIL_DAILY_LIMIT`: los SMTP institucionales limitan por minuto.
 
 No hace falta: cambiar de proveedor ni tocar adaptadores.

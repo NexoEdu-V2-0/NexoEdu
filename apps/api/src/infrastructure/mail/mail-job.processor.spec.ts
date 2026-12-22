@@ -2,6 +2,7 @@ import { DelayedError } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MailJobProcessor, type MailJobLike } from './mail-job.processor';
+import { MailHookRegistry } from './mail-template.hooks';
 
 const now = new Date('2027-01-01T15:00:00Z');
 const alerts = { recordSecurityEvent: vi.fn().mockResolvedValue(undefined) };
@@ -138,5 +139,95 @@ describe('MailJobProcessor.handleFailed', () => {
     const { log, processor } = build();
     await processor.handleFailed(undefined);
     expect(log).not.toHaveBeenCalled();
+  });
+});
+
+describe('MailJobProcessor con hooks', () => {
+  const invitation = () =>
+    fakeJob({
+      data: { to: 'a@x.test', template: 'STUDENT_INVITATION', data: { userId: 'u1' } },
+    });
+
+  function build(deliver = vi.fn().mockResolvedValue(undefined), limit = 10) {
+    const hooks = {
+      prepare: vi.fn().mockResolvedValue({ activationUrl: 'http://web.test/activate/t' }),
+      onSent: vi.fn().mockResolvedValue(undefined),
+      onSkipped: vi.fn().mockResolvedValue(undefined),
+      onAttemptFailed: vi.fn().mockResolvedValue(undefined),
+      onFailed: vi.fn().mockResolvedValue(undefined),
+    };
+    const registry = new MailHookRegistry();
+    registry.register('STUDENT_INVITATION', hooks);
+    const counter = fakeCounter();
+    const log = vi.fn().mockResolvedValue(undefined);
+    const processor = new MailJobProcessor(
+      counter,
+      deliver,
+      { log },
+      limit,
+      alerts,
+      () => now,
+      registry,
+    );
+    return { processor, hooks, counter, deliver, registry, log };
+  }
+
+  it('completa los datos al enviar sin guardarlos en el trabajo', async () => {
+    const { processor, hooks, deliver } = build();
+    const job = invitation();
+    await processor.process(job);
+    expect(deliver).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { userId: 'u1', activationUrl: 'http://web.test/activate/t' },
+      }),
+    );
+    expect(job.data.data).toEqual({ userId: 'u1' });
+    expect(hooks.onSent).toHaveBeenCalledWith({ userId: 'u1' });
+  });
+
+  it('si prepare devuelve null lo omite, devuelve el cupo y no falla', async () => {
+    const { processor, hooks, deliver, counter } = build();
+    hooks.prepare.mockResolvedValue(null);
+    await processor.process(invitation());
+    expect(deliver).not.toHaveBeenCalled();
+    expect(counter.value).toBe(0);
+    expect(hooks.onSkipped).toHaveBeenCalledOnce();
+    expect(hooks.onSent).not.toHaveBeenCalled();
+  });
+
+  it('sin cupo no llama prepare', async () => {
+    const { processor, hooks } = build(vi.fn(), 0);
+    await expect(processor.process(invitation())).rejects.toBeInstanceOf(DelayedError);
+    expect(hooks.prepare).not.toHaveBeenCalled();
+  });
+
+  it('un trabajo viejo que ya trae el enlace sale tal cual', async () => {
+    const { processor, hooks, deliver } = build();
+    const job = invitation();
+    job.data.data.activationUrl = 'http://web.test/activate/viejo';
+    await processor.process(job);
+    expect(hooks.prepare).not.toHaveBeenCalled();
+    expect(deliver).toHaveBeenCalledWith(job.data);
+  });
+
+  it('avisa cada intento fallido y, solo en el último, el fallo definitivo', async () => {
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const { processor, hooks } = build(vi.fn().mockRejectedValue(new Error('caído')));
+    await expect(processor.process(invitation())).rejects.toThrow('caído');
+    expect(hooks.onAttemptFailed).toHaveBeenCalledOnce();
+    await processor.handleFailed(invitation());
+    expect(hooks.onFailed).not.toHaveBeenCalled();
+    await processor.handleFailed({ ...invitation(), attemptsMade: 3 });
+    expect(hooks.onFailed).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+  });
+
+  it('un aviso que falla no repite el envío, y solo admite un prepare', async () => {
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const { processor, hooks, registry } = build();
+    hooks.onSent.mockRejectedValue(new Error('db caída'));
+    await expect(processor.process(invitation())).resolves.toBeUndefined();
+    expect(() => registry.register('STUDENT_INVITATION', { prepare: vi.fn() })).toThrow();
+    vi.restoreAllMocks();
   });
 });

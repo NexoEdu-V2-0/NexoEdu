@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import {
   ErrorCode,
   Role,
@@ -7,6 +7,7 @@ import {
 } from '@nexoedu/shared';
 import { RequestContext, runWithRequestContext } from '../../common/context/request-context';
 import { loadMailConfig } from '../../config/env';
+import type { MailData } from '../../infrastructure/mail/mail-template.hooks';
 import { MailService } from '../../infrastructure/mail/mail.service';
 import { AuditService } from '../audit/audit.service';
 import { UsersRepository } from '../users/users.repository';
@@ -26,9 +27,20 @@ const bogotaDate = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+/** Lo que necesita la carga masiva para encolar una invitación. */
+export interface StudentInvitationJob {
+  userId: string;
+  email: string;
+  tenantId: string;
+  /** Lote que creó al estudiante; con él se anota el resultado del envío. */
+  batchId: string;
+  /** Id del trabajo en la cola. */
+  jobId: string;
+}
+
 /** Consulta y activa cuentas a partir de una invitación vigente. */
 @Injectable()
-export class ActivationService {
+export class ActivationService implements OnModuleInit {
   constructor(
     private readonly invitations: OneTimeTokenRepository,
     private readonly users: UsersRepository,
@@ -39,6 +51,19 @@ export class ActivationService {
     private readonly mail: MailService,
     private readonly audit: AuditService,
   ) {}
+
+  /**
+   * El token de la invitación se emite cuando el correo va a salir y no al
+   * encolarlo: con el límite diario puede esperar días y llegaría vencido.
+   */
+  onModuleInit(): void {
+    this.mail.registerTemplateHooks('STUDENT_INVITATION', {
+      prepare: (data) => this.prepareStudentInvitation(data),
+      // El enlace que no salió se cierra; el siguiente intento emite otro.
+      onAttemptFailed: ({ userId }) =>
+        userId ? this.tokens.revokeAll(userId, 'ACTIVATION') : Promise.resolve(),
+    });
+  }
 
   /** Devuelve los datos del formulario o lanza 410 si la invitación perdió vigencia. */
   async inspect(token: string): Promise<ActivationInfoResponse> {
@@ -78,6 +103,7 @@ export class ActivationService {
 
   /**
    * Reenvía la invitación de un estudiante pendiente del colegio de la petición.
+   * El enlace no viaja aquí: lo arma `prepare` cuando el correo va a salir.
    * @throws 404 si la cuenta no tiene una membresía de estudiante en ese colegio.
    * @throws 410 si la cuenta ya no está pendiente de activación.
    */
@@ -91,17 +117,49 @@ export class ActivationService {
         message: 'No encontramos ese estudiante.',
       });
     }
+    // Se revisa antes de encolar para que el administrador se entere ahora mismo.
+    if (account.status !== 'PENDING_ACTIVATION') throw invalidActivationLink();
 
-    const token = await this.tokens.issue(account.id, 'ACTIVATION', ACTIVATION_TOKEN_TTL_MS);
     await this.mail.send({
       to: account.email,
       template: 'STUDENT_INVITATION',
-      data: {
-        schoolName: membership.tenant.name,
-        activationUrl: `${loadMailConfig().webBaseUrl}/activate/${token}`,
-      },
+      data: { tenantId, userId: account.id },
     });
     await this.audit.log({ action: 'STUDENT_INVITED', entityType: 'user', entityId: account.id });
+  }
+
+  /**
+   * Encola la invitación de un estudiante creado por un lote. No revisa la cuenta
+   * ni usa el contexto de la petición: `prepare` la revisa al enviar. No audita
+   * cada una porque la carga ya deja `IMPORT_CONFIRMED` con sus conteos.
+   * @throws si la cola no la recibe o, sin Redis, si el envío falla.
+   */
+  async enqueueStudentInvitation(job: StudentInvitationJob): Promise<void> {
+    const { userId, email, tenantId, batchId, jobId } = job;
+    await this.mail.send(
+      { to: email, template: 'STUDENT_INVITATION', data: { tenantId, userId, batchId } },
+      { jobId },
+    );
+  }
+
+  /** Vuelve a revisar la cuenta y, si sigue pendiente en ese colegio, arma el enlace. */
+  private async prepareStudentInvitation({ userId, tenantId }: MailData) {
+    if (!userId || !tenantId) return null;
+    const account = await this.users.findById(userId);
+    const membership = await this.users.findActiveMembershipWithTenant(userId);
+    if (
+      account?.status !== 'PENDING_ACTIVATION' ||
+      membership?.role !== Role.STUDENT ||
+      membership.tenant.id !== tenantId ||
+      membership.tenant.status !== 'ACTIVE'
+    ) {
+      return null;
+    }
+    const token = await this.tokens.issue(userId, 'ACTIVATION', ACTIVATION_TOKEN_TTL_MS);
+    return {
+      schoolName: membership.tenant.name,
+      activationUrl: `${loadMailConfig().webBaseUrl}/activate/${token}`,
+    };
   }
 
   private async resolveInvitation(token: string) {
