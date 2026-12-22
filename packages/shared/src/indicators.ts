@@ -165,7 +165,8 @@ export interface AlumniOccupationIndicator<N> {
  * Participación en una campaña. Hay una por cada campaña con filas en el rango,
  * sin contar Graduados. Las cerradas también salen, con su último valor
  * guardado, y por eso cada una trae su propio `lastMetricDate`. Los números
- * salen solo de las tablas de métricas; el título se busca aparte para mostrarlo.
+ * salen solo de las tablas de métricas; el título, el cierre y si está activa se
+ * buscan aparte en la campaña para mostrarlos.
  * En casos raros `updated` puede superar a `eligible`: la web limita el
  * porcentaje a 100.
  */
@@ -173,6 +174,13 @@ export interface CampaignParticipationItem<N> {
   campaignId: string;
   origin: CampaignOrigin;
   title: string;
+  /** Fecha y hora de cierre, ISO 8601 en UTC (Graduados no sale aquí, así que nunca es nula). */
+  endsAt: string;
+  /**
+   * `true` si la campaña está abierta hoy. Sirve para separar las activas de las
+   * cerradas (la tarjeta "Campañas activas" solo cuenta las abiertas).
+   */
+  active: boolean;
   lastMetricDate: string;
   latest: Record<ParticipationStage, N>;
   series: CategoryPoint<ParticipationStage, N>[];

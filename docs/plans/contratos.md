@@ -308,7 +308,7 @@ Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
 - La marca se mueve en cada cálculo exitoso del colegio, aunque los datos no cambien: `last_metric_date` es el día calculado y `updated_at` el momento en que terminó. Si el cálculo del colegio falla, no se mueve nada.
 - No se rellenan días pasados: si el colegio B falló el 20 y corre bien el 21, solo se guarda el 21 y su marca pasa del 19 al 21. La base solo tiene los datos actuales, así que es mejor un hueco que un dato falso.
 - El cron calcula solo los colegios `ACTIVE` que no tienen la marca de hoy. `metrics:run` y `POST /indicators/recalculate` calculan todos (sirven para refrescar antes de una demo). Al final siempre se recalcula el distrito.
-- Recalcular el mismo día borra primero las filas de ese colegio y ese día, y guarda las nuevas y la marca en la misma transacción (con solo el upsert quedarían filas viejas de cortes que ya están en 0). El distrito igual: borra el día y vuelve a insertar.
+- Recalcular el mismo día: en una sola transacción se borran primero las filas de ese colegio y ese día, y luego se hace `upsert` de las nuevas y de la marca (ADR 0014). Sin el borrado quedarían filas viejas de cortes que ya están en 0. El distrito igual: borrar el día y luego `upsert`.
 - El seed demo (`deleteDemoData`) borra las marcas y las métricas de los colegios demo antes que los colegios.
 
 ---
