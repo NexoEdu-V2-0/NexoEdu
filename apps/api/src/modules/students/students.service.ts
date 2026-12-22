@@ -7,6 +7,8 @@ import {
 import {
   ErrorCode,
   type CreateStudentRequest,
+  type GraduateStudentsRequest,
+  type GraduateStudentsResponse,
   type ListStudentsQuery,
   type PageResult,
   type StudentDetail,
@@ -16,6 +18,7 @@ import {
 import { RequestContext } from '../../common/context/request-context';
 import { AuditService } from '../../core/audit/audit.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
+import { splitGraduation } from './graduate.rules';
 import { findStudentCreationErrors } from './student-creation.rules';
 import { toStudentDetail, toStudentListItem } from './student-detail.mapper';
 import { StudentHistoryService } from './student-history.service';
@@ -52,6 +55,9 @@ function studentNotFound(): NotFoundException {
     message: 'No encontramos ese estudiante.',
   });
 }
+
+// Los campos que mueve una graduación; son los que quedan en el historial.
+const GRADUATION_FIELDS = ['status', 'graduatedAt'] as const;
 
 function invalidUpdate(message: string, details: { field: string; message: string }[] = []) {
   return new BadRequestException({ code: ErrorCode.VALIDATION_FAILED, message, details });
@@ -189,5 +195,51 @@ export class StudentsService {
       metadata: { fields: changes.map((change) => change.field) },
     });
     return toStudentDetail(updated);
+  }
+
+  /**
+   * Gradúa a los estudiantes que cumplan las reglas (HU-34) y dice por qué no
+   * pasaron los demás. Los cambios y su historial se guardan juntos.
+   * @param input Ids ya validados por el DTO.
+   * @returns Cuántos se graduaron y los saltados con su motivo.
+   * @throws ConflictException (409) si algún estudiante dejó de cumplir las reglas
+   *   mientras se graduaba; en ese caso no se guarda nada.
+   */
+  async graduate(input: GraduateStudentsRequest): Promise<GraduateStudentsResponse> {
+    const students = await this.repository.findForGraduation(input.studentIds);
+    const { toGraduate, skipped } = splitGraduation(input.studentIds, students);
+    if (toGraduate.length === 0) return { graduated: 0, skipped };
+
+    const changedByUserId = RequestContext.getUserOrThrow().id;
+    const graduatedAt = new Date();
+    const graduated = await this.repository.graduate(toGraduate, graduatedAt, async (tx, count) => {
+      // Lanzar aquí deshace la transacción: así el historial nunca dice que se
+      // graduó alguien que no se actualizó. El admin solo tiene que reintentar.
+      if (count !== toGraduate.length) {
+        throw new ConflictException({
+          code: ErrorCode.CONFLICT,
+          message: 'Algunos estudiantes cambiaron mientras se graduaban. Intenta de nuevo.',
+        });
+      }
+      // En orden y no con Promise.all: la transacción usa una sola conexión.
+      for (const studentId of toGraduate) {
+        await this.history.recordChanges(tx, {
+          studentId,
+          // Todos estaban ACTIVE: las reglas y el update no dejan pasar otro estado.
+          before: { status: 'ACTIVE', graduatedAt: null },
+          after: { status: 'ALUMNI', graduatedAt },
+          fields: GRADUATION_FIELDS,
+          source: 'ADMIN_EDIT',
+          changedByUserId,
+        });
+      }
+    });
+    // Solo conteos: quiénes se graduaron ya queda en el historial de cada uno.
+    await this.audit.log({
+      action: 'STUDENTS_GRADUATED',
+      entityType: 'student',
+      metadata: { graduated, skipped: skipped.length },
+    });
+    return { graduated, skipped };
   }
 }
