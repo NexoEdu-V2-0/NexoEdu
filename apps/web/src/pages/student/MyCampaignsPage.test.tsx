@@ -40,7 +40,8 @@ function card(overrides: Partial<MyCampaignCard> = {}): MyCampaignCard {
 }
 
 function renderPage(campaigns: MyCampaignCard[]) {
-  useMyCampaigns.mockReturnValue({ data: campaigns, isPending: false, isError: false });
+  const data = { items: campaigns, total: campaigns.length, page: 1, pageSize: 20 };
+  useMyCampaigns.mockReturnValue({ data, isPending: false, isError: false });
   render(
     <MemoryRouter>
       <MyCampaignsPage />

@@ -1,8 +1,6 @@
 import { TenantStatus, type UserStatus } from '@nexoedu/shared';
+import { DEFAULT_PAGE_SIZE, parsePageSize } from '@/components/ui/data-table.rules';
 import type { TenantListParams } from './types';
-
-/** Colegios por página en la lista del superadmin. */
-export const TENANTS_PAGE_SIZE = 20;
 
 /** Cada cuánto refrescamos el detalle mientras el colegio se está preparando. */
 export const PROVISIONING_REFETCH_MS = 3000;
@@ -41,7 +39,7 @@ export function provisioningRefetchInterval(status: TenantStatus | undefined): n
 export function parseTenantListParams(search: URLSearchParams): TenantListParams {
   const params: TenantListParams = {
     page: toPositiveInt(search.get('page')) ?? 1,
-    pageSize: TENANTS_PAGE_SIZE,
+    pageSize: parsePageSize(search),
   };
 
   const text = search.get('search')?.trim();
@@ -75,6 +73,31 @@ export function updateListSearch(
     else next.delete(key);
   }
   return next;
+}
+
+/**
+ * Cambia la página en la URL y deja los filtros como están.
+ *
+ * @param current Parámetros de la URL actual (no se modifican).
+ * @param page Página nueva.
+ */
+export function updateListPage(current: URLSearchParams, page: number): URLSearchParams {
+  const next = new URLSearchParams(current);
+  next.set('page', String(page));
+  return next;
+}
+
+/**
+ * Cambia cuántos elementos se ven y vuelve a la página 1. El tamaño de siempre
+ * no se escribe en la URL.
+ *
+ * @param current Parámetros de la URL actual (no se modifican).
+ * @param pageSize Cantidad nueva por página.
+ */
+export function updateListPageSize(current: URLSearchParams, pageSize: number): URLSearchParams {
+  return updateListSearch(current, {
+    pageSize: pageSize === DEFAULT_PAGE_SIZE ? null : String(pageSize),
+  });
 }
 
 /**

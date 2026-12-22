@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   PROVISIONING_REFETCH_MS,
-  TENANTS_PAGE_SIZE,
   parseTenantListParams,
   toTenantListQuery,
   provisioningRefetchInterval,
   tenantAdminActions,
   totalPages,
+  updateListPage,
+  updateListPageSize,
   updateListSearch,
 } from './tenants.rules';
 
@@ -25,7 +26,7 @@ describe('parseTenantListParams', () => {
   it('sin parámetros pide la primera página', () => {
     expect(parseTenantListParams(new URLSearchParams())).toEqual({
       page: 1,
-      pageSize: TENANTS_PAGE_SIZE,
+      pageSize: 20,
     });
   });
 
@@ -33,7 +34,7 @@ describe('parseTenantListParams', () => {
     const search = new URLSearchParams('page=3&search=%20prado%20&status=ERROR&localityId=5');
     expect(parseTenantListParams(search)).toEqual({
       page: 3,
-      pageSize: TENANTS_PAGE_SIZE,
+      pageSize: 20,
       search: 'prado',
       status: 'ERROR',
       localityId: 5,
@@ -42,7 +43,7 @@ describe('parseTenantListParams', () => {
 
   it('ignora valores que no tienen sentido', () => {
     const search = new URLSearchParams('page=-2&search=%20&status=BORRADO&localityId=abc');
-    expect(parseTenantListParams(search)).toEqual({ page: 1, pageSize: TENANTS_PAGE_SIZE });
+    expect(parseTenantListParams(search)).toEqual({ page: 1, pageSize: 20 });
   });
 });
 
@@ -59,6 +60,19 @@ describe('updateListSearch', () => {
       search: '',
     });
     expect(next.toString()).toBe('status=ACTIVE');
+  });
+});
+
+describe('página y cantidad en la URL', () => {
+  it('cambiar de página conserva los filtros', () => {
+    const current = new URLSearchParams('status=ERROR&pageSize=50');
+    expect(updateListPage(current, 3).toString()).toBe('status=ERROR&pageSize=50&page=3');
+  });
+
+  it('cambiar la cantidad vuelve a la página 1 y no escribe la de siempre', () => {
+    const current = new URLSearchParams('status=ERROR&page=3');
+    expect(updateListPageSize(current, 50).toString()).toBe('status=ERROR&pageSize=50');
+    expect(updateListPageSize(current, 20).toString()).toBe('status=ERROR');
   });
 });
 

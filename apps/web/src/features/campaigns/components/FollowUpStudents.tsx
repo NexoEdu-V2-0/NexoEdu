@@ -78,7 +78,7 @@ export function FollowUpStudents({
               variant="ghost"
               className="h-8 flex-1 rounded-md px-2 text-sm text-text-secondary aria-pressed:bg-white aria-pressed:text-baq-blue-600 aria-pressed:shadow-card sm:px-3"
               aria-pressed={filters.state === value}
-              onClick={() => onChange({ state: value, page: 1 })}
+              onClick={() => onChange({ ...filters, state: value, page: 1 })}
             >
               {label}
             </Button>
@@ -139,6 +139,7 @@ export function FollowUpStudents({
             pageSize={students.pageSize}
             total={students.total}
             onPageChange={(page) => onChange({ ...filters, page })}
+            onPageSizeChange={(pageSize) => onChange({ ...filters, page: 1, pageSize })}
           />
         </>
       )}

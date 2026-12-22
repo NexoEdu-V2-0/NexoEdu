@@ -87,6 +87,7 @@ describe('CampaignDetailPage', () => {
     expect(useCampaignFollowUp).toHaveBeenLastCalledWith('INSTITUTIONAL', 'c1', {
       state: 'missing',
       page: 1,
+      pageSize: 20,
     });
     fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
     await waitFor(() =>

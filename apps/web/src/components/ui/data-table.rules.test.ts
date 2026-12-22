@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextSort, paginationLabel } from './data-table.rules';
+import { nextSort, pageItems, parsePageSize } from './data-table.rules';
 
 describe('nextSort', () => {
   it('ordena ascendente al pulsar una columna nueva', () => {
@@ -13,23 +13,23 @@ describe('nextSort', () => {
   });
 });
 
-describe('paginationLabel', () => {
-  it('sin total solo dice la página', () => {
-    expect(paginationLabel({ page: 1, totalPages: 3 })).toBe('Página 1 de 3');
+describe('pageItems', () => {
+  it('con pocas páginas las muestra todas', () => {
+    expect(pageItems(1, 1)).toEqual([1]);
+    expect(pageItems(3, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it('con total dice qué filas se ven, sin pasarse del total en la última página', () => {
-    expect(paginationLabel({ page: 1, totalPages: 12, pageSize: 10, total: 118 })).toBe(
-      'Mostrando 1–10 de 118 · Página 1 de 12',
-    );
-    expect(paginationLabel({ page: 12, totalPages: 12, pageSize: 10, total: 118 })).toBe(
-      'Mostrando 111–118 de 118 · Página 12 de 12',
-    );
+  it('con muchas deja la primera, la última y las cercanas', () => {
+    expect(pageItems(1, 12)).toEqual([1, 2, 3, 4, 5, 'gap-end', 12]);
+    expect(pageItems(6, 12)).toEqual([1, 'gap-start', 5, 6, 7, 'gap-end', 12]);
+    expect(pageItems(10, 12)).toEqual([1, 'gap-start', 8, 9, 10, 11, 12]);
   });
+});
 
-  it('un resumen propio reemplaza al "Mostrando…"', () => {
-    expect(paginationLabel({ page: 1, totalPages: 1, summary: '4 errores' })).toBe(
-      'Página 1 de 1 · 4 errores',
-    );
+describe('parsePageSize', () => {
+  it('solo acepta las cantidades del selector', () => {
+    expect(parsePageSize(new URLSearchParams('pageSize=50'))).toBe(50);
+    expect(parsePageSize(new URLSearchParams('pageSize=5000'))).toBe(20);
+    expect(parsePageSize(new URLSearchParams())).toBe(20);
   });
 });

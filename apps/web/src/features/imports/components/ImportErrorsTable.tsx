@@ -1,10 +1,9 @@
 import type { ImportRowError } from '@nexoedu/shared';
 import { useState } from 'react';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
+import { DEFAULT_PAGE_SIZE } from '@/components/ui/data-table.rules';
+import { totalPages } from '@/features/tenants/tenants.rules';
 import { pluralize } from '../imports.rules';
-
-// Los errores llegan completos en el detalle del lote, así que se paginan aquí.
-const ERRORS_PAGE_SIZE = 10;
 
 type NumberedError = ImportRowError & { key: string };
 
@@ -21,10 +20,11 @@ const columns: DataTableColumn<NumberedError>[] = [
  * @param errors Errores del lote, ya ordenados por fila.
  */
 export function ImportErrorsTable({ errors }: { errors: ImportRowError[] }) {
+  // Los errores llegan completos en el detalle del lote, así que se paginan aquí.
   const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(errors.length / ERRORS_PAGE_SIZE));
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const rows: NumberedError[] = errors
-    .slice((page - 1) * ERRORS_PAGE_SIZE, page * ERRORS_PAGE_SIZE)
+    .slice((page - 1) * pageSize, page * pageSize)
     .map((error, index) => ({ ...error, key: `${page}-${index}` }));
 
   return (
@@ -50,7 +50,13 @@ export function ImportErrorsTable({ errors }: { errors: ImportRowError[] }) {
       </ul>
       <DataTablePagination
         page={page}
-        totalPages={totalPages}
+        totalPages={totalPages(errors.length, pageSize)}
+        total={errors.length}
+        pageSize={pageSize}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
         onPageChange={setPage}
         summary={pluralize(errors.length, 'error', 'errores')}
       />

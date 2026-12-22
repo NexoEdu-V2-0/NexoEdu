@@ -13,8 +13,14 @@ import type {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchTenants } from '@/features/tenants/api';
 import { apiDownload, apiFetch } from '@/lib/api/client';
-import { campaignsEndpoint } from './campaigns.rules';
-import { FOLLOW_UP_PAGE_SIZE, type FollowUpFilters } from './follow-up.rules';
+import {
+  campaignsEndpoint,
+  toCampaignListQuery,
+  toCampaignPage,
+  type CampaignListFilters,
+  type CampaignPage,
+} from './campaigns.rules';
+import type { FollowUpFilters } from './follow-up.rules';
 
 // El máximo que acepta la API por página.
 const MAX_PAGE_SIZE = 100;
@@ -32,21 +38,19 @@ async function fetchAllPages<T>(fetchPage: (page: number) => Promise<PageResult<
 }
 
 /**
- * Trae todas las campañas del origen (`GET /campaigns` o `/district-campaigns`).
- *
- * La API no filtra por estado ni entrega el conteo de abiertas, y la pantalla
- * necesita las dos cosas. Como un colegio tiene pocas campañas (tope de 20
- * abiertas), casi siempre es una sola petición y se filtra aquí.
+ * Trae una página de campañas del origen (`GET /campaigns` o `/district-campaigns`).
+ * Mientras llega otra página deja ver la anterior.
  */
-export function useCampaigns(origin: CampaignOrigin) {
+export function useCampaigns(origin: CampaignOrigin, filters: CampaignListFilters) {
   return useQuery({
-    queryKey: ['campaigns', origin, 'list'],
-    queryFn: () =>
-      fetchAllPages((page) =>
-        apiFetch<PageResult<CampaignDetail>>(
-          `${campaignsEndpoint(origin)}?page=${page}&pageSize=${MAX_PAGE_SIZE}`,
+    queryKey: ['campaigns', origin, 'list', filters],
+    queryFn: async () =>
+      toCampaignPage(
+        await apiFetch<CampaignPage>(
+          `${campaignsEndpoint(origin)}?${toCampaignListQuery(filters)}`,
         ),
       ),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -88,14 +92,14 @@ const followUpPath = (origin: CampaignOrigin, id: string) =>
 export function useCampaignFollowUp(
   origin: CampaignOrigin,
   id: string,
-  { state, page }: FollowUpFilters,
+  { state, page, pageSize }: FollowUpFilters,
 ) {
   return useQuery({
-    queryKey: ['campaigns', origin, 'follow-up', id, state, page],
+    queryKey: ['campaigns', origin, 'follow-up', id, state, page, pageSize],
     queryFn: () => {
       const query = new URLSearchParams({
         page: String(page),
-        pageSize: String(FOLLOW_UP_PAGE_SIZE),
+        pageSize: String(pageSize),
         ...(state ? { state } : {}),
       });
       return apiFetch<CampaignFollowUp>(`${followUpPath(origin, id)}?${query}`);

@@ -1,7 +1,6 @@
 import { ImportStatus } from '@nexoedu/shared';
 import { describe, expect, it } from 'vitest';
 import {
-  IMPORTS_PAGE_SIZE,
   countRowsWithErrors,
   formatBogotaDateTime,
   formatBogotaTime,
@@ -93,8 +92,8 @@ describe('importRefetchInterval', () => {
 describe('parseImportListParams y toImportListQuery', () => {
   it('sin filtros manda solo page y pageSize (lo único que acepta la API hoy)', () => {
     const params = parseImportListParams(new URLSearchParams());
-    expect(params).toEqual({ page: 1, pageSize: IMPORTS_PAGE_SIZE });
-    expect(toImportListQuery(params)).toBe(`page=1&pageSize=${IMPORTS_PAGE_SIZE}`);
+    expect(params).toEqual({ page: 1, pageSize: 20 });
+    expect(toImportListQuery(params)).toBe('page=1&pageSize=20');
   });
 
   it('lee filtros válidos de la URL', () => {
@@ -103,7 +102,7 @@ describe('parseImportListParams y toImportListQuery', () => {
     );
     expect(params).toEqual({
       page: 3,
-      pageSize: IMPORTS_PAGE_SIZE,
+      pageSize: 20,
       search: 'grado',
       status: 'INVALID',
       sort: '-errorCount',
@@ -114,7 +113,7 @@ describe('parseImportListParams y toImportListQuery', () => {
     const params = parseImportListParams(
       new URLSearchParams('page=-2&status=BORRADO&sort=-password'),
     );
-    expect(params).toEqual({ page: 1, pageSize: IMPORTS_PAGE_SIZE });
+    expect(params).toEqual({ page: 1, pageSize: 20 });
   });
 });
 

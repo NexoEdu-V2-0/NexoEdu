@@ -22,6 +22,7 @@ import { campaignDates, campaignsPath } from '../campaigns.rules';
 import { CampaignOriginBadge, CampaignStatusBadge, SystemCampaignBadge } from './CampaignBadges';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
 import { FollowUpSection } from './FollowUpSection';
+import { INITIAL_FOLLOW_UP } from '../follow-up.rules';
 import { ReminderDialog } from './ReminderDialog';
 
 /** Detalle y seguimiento de una campaña, igual para el admin y el superadmin. */
@@ -151,7 +152,7 @@ function CampaignDetailContent({
 /** Botón del recordatorio de Graduados. Se apaga si ya nadie falta. */
 function ReminderButton({ campaign }: { campaign: CampaignDetail }) {
   const [open, setOpen] = useState(false);
-  const { data } = useCampaignFollowUp(campaign.origin, campaign.id, { state: '', page: 1 });
+  const { data } = useCampaignFollowUp(campaign.origin, campaign.id, INITIAL_FOLLOW_UP);
   return (
     <>
       <Button variant="accent" size="lg" disabled={!data?.missing} onClick={() => setOpen(true)}>

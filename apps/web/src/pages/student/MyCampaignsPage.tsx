@@ -1,15 +1,19 @@
 import { EnrollmentStatus, type MyCampaignCard } from '@nexoedu/shared';
 import { Check, Pencil, Megaphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CampaignCard, CampaignCardGrid } from '@/components/ui/campaign-card';
+import { DataTablePagination } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CampaignOriginBadge } from '@/features/campaigns/components/CampaignBadges';
 import { useEnroll, useMyCampaigns } from '@/features/my-campaigns/api';
 import { CampaignDataDialog } from '@/features/my-campaigns/components/CampaignDataDialog';
+import { parseMyCampaignsParams } from '@/features/my-campaigns/my-campaigns.rules';
+import { totalPages, updateListPage, updateListPageSize } from '@/features/tenants/tenants.rules';
 import { toastApiError } from '@/lib/api/errors';
 import { formatBogotaDate } from '@/lib/dates';
 
@@ -21,7 +25,9 @@ const ENROLLMENT_VIEW = {
 
 /** Mis campañas (`/student/campaigns`): inscribirse y actualizar los datos que piden. */
 export function MyCampaignsPage() {
-  const campaigns = useMyCampaigns();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = parseMyCampaignsParams(searchParams);
+  const campaigns = useMyCampaigns(params);
   const enroll = useEnroll();
   const [editing, setEditing] = useState<MyCampaignCard | null>(null);
 
@@ -67,25 +73,37 @@ export function MyCampaignsPage() {
             </Button>
           }
         />
-      ) : campaigns.data.length === 0 ? (
+      ) : campaigns.data.total === 0 ? (
         <EmptyState
           icon={<Megaphone aria-hidden="true" />}
           title="Por ahora no tienes campañas"
           description="Cuando tu colegio o la Secretaría de Educación abran una campaña para ti, la verás aquí y te avisaremos con una notificación."
         />
       ) : (
-        <CampaignCardGrid>
-          {campaigns.data.map((campaign) => (
-            <li key={`${campaign.origin}-${campaign.id}`} className="min-w-0">
-              <MyCampaignItem
-                campaign={campaign}
-                enrolling={enroll.isPending}
-                onEnroll={() => enrollIn(campaign)}
-                onEdit={() => setEditing(campaign)}
-              />
-            </li>
-          ))}
-        </CampaignCardGrid>
+        <>
+          <CampaignCardGrid>
+            {campaigns.data.items.map((campaign) => (
+              <li key={`${campaign.origin}-${campaign.id}`} className="min-w-0">
+                <MyCampaignItem
+                  campaign={campaign}
+                  enrolling={enroll.isPending}
+                  onEnroll={() => enrollIn(campaign)}
+                  onEdit={() => setEditing(campaign)}
+                />
+              </li>
+            ))}
+          </CampaignCardGrid>
+          <DataTablePagination
+            page={params.page}
+            totalPages={totalPages(campaigns.data.total, params.pageSize)}
+            total={campaigns.data.total}
+            pageSize={params.pageSize}
+            onPageChange={(page) => setSearchParams((current) => updateListPage(current, page))}
+            onPageSizeChange={(pageSize) =>
+              setSearchParams((current) => updateListPageSize(current, pageSize))
+            }
+          />
+        </>
       )}
       {editing ? <CampaignDataDialog campaign={editing} onClose={() => setEditing(null)} /> : null}
     </div>

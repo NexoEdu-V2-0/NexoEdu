@@ -26,13 +26,15 @@ describe('updatedOnLabel', () => {
 
 describe('parseFollowUpFilters', () => {
   it('ignora lo que no es válido', () => {
-    expect(parseFollowUpFilters(new URLSearchParams('state=missing&page=3'))).toEqual({
+    expect(parseFollowUpFilters(new URLSearchParams('state=missing&page=3&pageSize=50'))).toEqual({
       state: 'missing',
       page: 3,
+      pageSize: 50,
     });
     expect(parseFollowUpFilters(new URLSearchParams('state=x&page=0'))).toEqual({
       state: '',
       page: 1,
+      pageSize: 20,
     });
   });
 });

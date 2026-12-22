@@ -364,7 +364,14 @@ export function DesignSystemPage() {
             </div>
           </div>
           <DataTable columns={columns} rows={demoRows} rowKey={(row) => row.id} />
-          <DataTablePagination page={page} totalPages={3} onPageChange={setPage} />
+          <DataTablePagination
+            page={page}
+            totalPages={12}
+            total={238}
+            pageSize={20}
+            onPageChange={setPage}
+            onPageSizeChange={() => setPage(1)}
+          />
         </Card>
 
         <section className="space-y-4">

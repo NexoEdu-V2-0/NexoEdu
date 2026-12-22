@@ -36,6 +36,40 @@
 - **Rebotes de correo (HU-39).** Una invitación `SENT` en `import_invitations` quiere decir que el proveedor (Brevo o el SMTP) la aceptó, no que llegó al buzón. Un correo que rebota (buzón lleno o que no existe) se ve igual que uno entregado. Seguir los rebotes pide un webhook del proveedor (en Brevo, los eventos `hard_bounce`/`soft_bounce`) y guardar el resultado; queda fuera de S3 (decidido por Habith, 21 dic). Mientras tanto, el admin reenvía desde el estudiante si alguien dice que no le llegó.
 - **Ritmo de correos por minuto (HU-39).** Solo hay límite diario (`MAIL_DAILY_LIMIT`). Los SMTP institucionales (Microsoft 365, Google Workspace) también limitan por minuto; si en la Alcaldía se pasa de ese límite, la salida es un `MAIL_RATE_PER_MINUTE` con el `limiter` del Worker de BullMQ. Fuera de S3 (Habith, 21 dic).
 - **Nombre en la tarjeta de la cuenta (HU-30F).** Resuelto el 16 dic: `SessionUser.displayName` llega en login, refresh, activate y `GET /me`. Para el estudiante es su primer nombre y su primer apellido (`toDisplayName`, sin cortar partículas como "De la"), leídos del schema de su colegio con la membresía. **Queda como deuda:** el admin y el superadmin reciben `null` porque `public.users` no guarda nombre. Mostrar el suyo pide una columna `full_name` en `public.users` (migración Core) y pedirlo al crear el admin (HU-22/HU-24); queda para cuando Habith lo priorice.
+- **Pendiente back: paginación de campañas (HU-43 y HU-44).** El front ya pagina, busca y filtra las campañas en el servidor, contra el contrato de abajo; hoy solo lo cumple `scripts/mock-api.mjs`. Las demás listas (colegios, estudiantes, cargas y seguimiento) no necesitan nada: ya aceptan `page` y `pageSize` de 1 a 100. Falta que Habith lo apruebe para pasarlo a `contratos.md §6.2`.
+
+  | Endpoint | Qué se pide |
+  |---|---|
+  | `GET /campaigns` y `GET /district-campaigns` | Filtro opcional `status=DRAFT\|UPCOMING\|ACTIVE\|CLOSED`, aplicado antes de paginar. Es el estado que ve la persona: `UPCOMING` es una `ACTIVE` cuyo `startsAt` no ha llegado, `ACTIVE` ya empezó y `CLOSED` incluye las que pasaron su `endsAt` |
+  | `GET /campaigns` | Además del `PageResult`, `openCount` (campañas que gastan cupo del tope de 20, §3.4) y `systemCampaign` (Graduados). Graduados deja de venir en `items` y no suma en `total` |
+  | `GET /me/campaigns` | Acepta `page` y `pageSize` y devuelve `PageResult<MyCampaignCard>` en vez de `MyCampaignCard[]`, con Graduados primero |
+
+  Ejemplo de `GET /campaigns?page=2&pageSize=20&status=CLOSED`:
+
+  ```json
+  {
+    "items": [{ "id": "…", "title": "Barrio y localidad 2025", "status": "CLOSED" }],
+    "total": 61,
+    "page": 2,
+    "pageSize": 20,
+    "openCount": 4,
+    "systemCampaign": { "id": "…", "title": "Graduados", "isSystemCampaign": true }
+  }
+  ```
+
+  - **Criterios de aceptación:** (1) `total` cuenta solo lo que pasa los filtros; (2) `openCount` y `systemCampaign` no cambian con `page`, `search` ni `status`; (3) un `status` desconocido responde 400 `VALIDATION_FAILED`; (4) el orden es estable entre páginas; (5) los tipos (`CampaignListQuery`, `CampaignPage` y el estado visible, o el nombre que se acuerde) quedan en `@nexoedu/shared`; (6) hay e2e y caso de aislamiento.
+  - **Mientras tanto, con la API de hoy:** filtrar por estado responde 400, no sale la tarjeta "Campañas abiertas" y Graduados solo se ve en la página donde la API la mande. "Mis campañas" funciona, porque el front corta el arreglo.
+  - **Qué se quita del front cuando back y shared lo implementen.** Todo está marcado con `TODO(campaign-pagination)`; `grep -rn "campaign-pagination" apps/web/src` los lista:
+
+    | Archivo (`apps/web/src/features/…`) | Qué se borra | Qué lo reemplaza |
+    |---|---|---|
+    | `campaigns/campaigns.rules.ts` | Tipos locales `CampaignPage` y `CampaignDisplayStatus` | Los de `@nexoedu/shared` |
+    | `campaigns/campaigns.rules.ts` y `campaigns/api.ts` | `toCampaignPage`, que saca a Graduados de `items` | `systemCampaign` de la respuesta, sin adaptador |
+    | `campaigns/components/CampaignListView.tsx` | La condición que esconde la tarjeta del tope si no llega `openCount` | Mostrarla siempre que el origen sea `INSTITUTIONAL` |
+    | `my-campaigns/my-campaigns.rules.ts` y `my-campaigns/api.ts` | `toMyCampaignsPage` y el tipo `MyCampaignCard[] \| PageResult<…>` | `apiFetch<PageResult<MyCampaignCard>>` directo |
+    | `campaigns/campaigns.rules.test.ts` y `my-campaigns/my-campaigns.rules.test.ts` | Las pruebas de esos dos adaptadores | Nada |
+
+    Se quedan el paginador, los filtros en la URL y las pruebas de la consulta. Al terminar, se borra también esta entrada.
 
 ## Overrides de dependencias (`pnpm-workspace.yaml`)
 
