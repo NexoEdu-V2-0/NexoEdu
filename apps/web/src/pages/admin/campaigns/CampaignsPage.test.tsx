@@ -3,18 +3,16 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CampaignListFilters, CampaignPage } from '@/features/campaigns/campaigns.rules';
 import { buildCampaign } from '@/features/campaigns/testing';
 import { ApiError } from '@/lib/api/client';
 import { DistrictCampaignsPage } from '@/pages/superadmin/campaigns/DistrictCampaignsPage';
 import { CampaignsPage } from './CampaignsPage';
 
-const useCampaigns = vi.fn<(origin: CampaignOrigin, filters: CampaignListFilters) => unknown>();
+const useCampaigns = vi.fn<(origin: CampaignOrigin) => unknown>();
 const mutateAsync = vi.fn();
 const remind = vi.fn();
 vi.mock('@/features/campaigns/api', () => ({
-  useCampaigns: (origin: CampaignOrigin, filters: CampaignListFilters) =>
-    useCampaigns(origin, filters),
+  useCampaigns: (origin: CampaignOrigin) => useCampaigns(origin),
   useUpdateCampaign: () => ({ mutateAsync, isPending: false }),
   useCampaignFollowUp: () => ({
     data: { eligible: 38, enrolled: 4, updated: 21, missing: 17, percentUpdated: 55.3 },
@@ -26,13 +24,8 @@ vi.mock('@/features/catalogs/api', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-function renderPage(
-  campaigns: CampaignDetail[],
-  page = <CampaignsPage />,
-  extra: Partial<CampaignPage> = {},
-) {
-  const data = { items: campaigns, total: campaigns.length, page: 1, pageSize: 20, ...extra };
-  useCampaigns.mockReturnValue({ data, isPending: false, isError: false });
+function renderPage(campaigns: CampaignDetail[], page = <CampaignsPage />) {
+  useCampaigns.mockReturnValue({ data: campaigns, isPending: false, isError: false });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>{page}</MemoryRouter>
@@ -40,7 +33,6 @@ function renderPage(
   );
 }
 
-const graduates = buildCampaign({ id: 'g', title: 'Graduados', isSystemCampaign: true });
 const closed = buildCampaign({ id: 'c2', title: 'Cerrada en 2025', status: 'CLOSED' });
 
 describe('CampaignsPage', () => {
@@ -50,7 +42,7 @@ describe('CampaignsPage', () => {
   });
 
   it('muestra el tope y las tarjetas con enlace al seguimiento', () => {
-    renderPage([buildCampaign(), closed], undefined, { openCount: 1 });
+    renderPage([buildCampaign(), closed]);
     expect(screen.getByText('1 de 20')).toBeDefined();
     expect(
       screen
@@ -59,24 +51,13 @@ describe('CampaignsPage', () => {
     ).toBe('/admin/campaigns/c1');
   });
 
-  it('busca en el servidor cuando la persona deja de escribir', async () => {
+  it('filtra por título sin volver a pedir datos', () => {
     renderPage([buildCampaign(), closed]);
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: ' cerrada ' } });
-    await waitFor(() =>
-      expect(useCampaigns).toHaveBeenLastCalledWith(
-        'INSTITUTIONAL',
-        expect.objectContaining({ search: 'cerrada', page: 1 }),
-      ),
-    );
-  });
-
-  it('pide la página elegida', () => {
-    renderPage([buildCampaign()], undefined, { total: 65 });
-    fireEvent.click(screen.getByRole('button', { name: 'Página 3' }));
-    expect(useCampaigns).toHaveBeenLastCalledWith(
-      'INSTITUTIONAL',
-      expect.objectContaining({ page: 3, pageSize: 20 }),
-    );
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cerrada' } });
+    expect(screen.queryByText('Actualiza tus datos')).toBeNull();
+    expect(screen.getByText('Cerrada en 2025')).toBeDefined();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
+    expect(screen.getByText('No hay campañas con esos filtros')).toBeDefined();
   });
 
   it('reabre una cerrada con el cierre al final del día de Bogotá', async () => {
@@ -98,7 +79,7 @@ describe('CampaignsPage', () => {
 
   it('Graduados va fija arriba, fuera del tope, y envía el recordatorio', async () => {
     remind.mockResolvedValue({ notified: 15, emailsQueued: 15, skippedPendingActivation: 2 });
-    renderPage([], undefined, { openCount: 0, systemCampaign: graduates });
+    renderPage([buildCampaign({ id: 'g', title: 'Graduados', isSystemCampaign: true })]);
     expect(screen.getByText('0 de 20')).toBeDefined();
     expect(screen.getByText('21 de 38 actualizaron sus datos')).toBeDefined();
 
@@ -119,7 +100,7 @@ describe('CampaignsPage', () => {
         details: { nextAllowedAt: '2026-12-22T20:30:00.000Z' },
       }),
     );
-    renderPage([], undefined, { systemCampaign: graduates });
+    renderPage([buildCampaign({ id: 'g', title: 'Graduados', isSystemCampaign: true })]);
     fireEvent.click(screen.getByRole('button', { name: 'Enviar recordatorio' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Enviar recordatorio' }));
     expect(await screen.findByText(/Podrás enviar otro desde el/)).toBeDefined();
@@ -133,7 +114,7 @@ describe('CampaignsPage', () => {
       scopeTenantIds: [],
     } as CampaignDetail;
     renderPage([district], <DistrictCampaignsPage />);
-    expect(useCampaigns).toHaveBeenCalledWith('DISTRICT', expect.anything());
+    expect(useCampaigns).toHaveBeenCalledWith('DISTRICT');
     expect(screen.getByText('Riomar')).toBeDefined();
     expect(screen.queryByText('Campañas abiertas')).toBeNull();
   });

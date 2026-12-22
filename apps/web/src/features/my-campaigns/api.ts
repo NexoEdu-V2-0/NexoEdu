@@ -1,28 +1,17 @@
-import type { CampaignDataUpdate, MyCampaignCard, PageResult } from '@nexoedu/shared';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CampaignDataUpdate, MyCampaignCard } from '@nexoedu/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
-import { toMyCampaignsPage, type MyCampaignsParams } from './my-campaigns.rules';
 
 const LIST_KEY = ['me', 'campaigns'];
 
 const campaignPath = ({ origin, id }: Pick<MyCampaignCard, 'origin' | 'id'>) =>
   `/me/campaigns/${origin}/${encodeURIComponent(id)}`;
 
-/**
- * Una página de las campañas abiertas que ve el estudiante (`GET /me/campaigns`).
- * Mientras llega otra página deja ver la anterior.
- */
-export function useMyCampaigns(params: MyCampaignsParams) {
+/** Campañas abiertas que el estudiante de la sesión puede ver (`GET /me/campaigns`). */
+export function useMyCampaigns() {
   return useQuery({
-    queryKey: [...LIST_KEY, params],
-    queryFn: async () => {
-      // TODO(campaign-pagination): dejar solo `PageResult<MyCampaignCard>`.
-      const response = await apiFetch<MyCampaignCard[] | PageResult<MyCampaignCard>>(
-        `/me/campaigns?page=${params.page}&pageSize=${params.pageSize}`,
-      );
-      return toMyCampaignsPage(response, params);
-    },
-    placeholderData: keepPreviousData,
+    queryKey: LIST_KEY,
+    queryFn: () => apiFetch<MyCampaignCard[]>('/me/campaigns'),
   });
 }
 

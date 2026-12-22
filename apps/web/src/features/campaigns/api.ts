@@ -13,13 +13,7 @@ import type {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchTenants } from '@/features/tenants/api';
 import { apiDownload, apiFetch } from '@/lib/api/client';
-import {
-  campaignsEndpoint,
-  toCampaignListQuery,
-  toCampaignPage,
-  type CampaignListFilters,
-  type CampaignPage,
-} from './campaigns.rules';
+import { campaignsEndpoint } from './campaigns.rules';
 import type { FollowUpFilters } from './follow-up.rules';
 
 // El máximo que acepta la API por página.
@@ -38,19 +32,21 @@ async function fetchAllPages<T>(fetchPage: (page: number) => Promise<PageResult<
 }
 
 /**
- * Trae una página de campañas del origen (`GET /campaigns` o `/district-campaigns`).
- * Mientras llega otra página deja ver la anterior.
+ * Trae todas las campañas del origen (`GET /campaigns` o `/district-campaigns`).
+ *
+ * La API no filtra por estado ni entrega el conteo de abiertas, y la pantalla
+ * necesita las dos cosas. Como un colegio tiene pocas campañas (tope de 20
+ * abiertas), casi siempre es una sola petición y se filtra aquí.
  */
-export function useCampaigns(origin: CampaignOrigin, filters: CampaignListFilters) {
+export function useCampaigns(origin: CampaignOrigin) {
   return useQuery({
-    queryKey: ['campaigns', origin, 'list', filters],
-    queryFn: async () =>
-      toCampaignPage(
-        await apiFetch<CampaignPage>(
-          `${campaignsEndpoint(origin)}?${toCampaignListQuery(filters)}`,
+    queryKey: ['campaigns', origin, 'list'],
+    queryFn: () =>
+      fetchAllPages((page) =>
+        apiFetch<PageResult<CampaignDetail>>(
+          `${campaignsEndpoint(origin)}?page=${page}&pageSize=${MAX_PAGE_SIZE}`,
         ),
       ),
-    placeholderData: keepPreviousData,
   });
 }
 

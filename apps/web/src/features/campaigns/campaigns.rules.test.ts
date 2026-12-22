@@ -3,10 +3,10 @@ import {
   ageRangeLabel,
   campaignDates,
   campaignDisplayStatus,
+  countOpenCampaigns,
   endOfBogotaDay,
+  filterCampaigns,
   parseCampaignFilters,
-  toCampaignListQuery,
-  toCampaignPage,
   scopeLabel,
   toBogotaDay,
   toggleFieldGroup,
@@ -42,23 +42,23 @@ describe('fechas', () => {
 });
 
 describe('lista', () => {
-  it('manda a la API solo los filtros con valor', () => {
-    const filters = parseCampaignFilters(new URLSearchParams('page=2&pageSize=50'));
-    expect(toCampaignListQuery(filters)).toBe('page=2&pageSize=50');
-    expect(toCampaignListQuery({ ...filters, search: 'censo', status: 'UPCOMING' })).toBe(
-      'page=2&pageSize=50&search=censo&status=UPCOMING',
-    );
+  const campaigns = [
+    buildCampaign({ id: 'a' }),
+    buildCampaign({ id: 'b', status: 'DRAFT', title: 'Egresados' }),
+    buildCampaign({ id: 'c', status: 'CLOSED' }),
+    buildCampaign({ id: 'g', isSystemCampaign: true, endsAt: null, title: 'Graduados' }),
+  ];
+
+  it('el tope cuenta borradores y activas, sin cerradas ni Graduados', () => {
+    expect(countOpenCampaigns(campaigns)).toBe(2);
   });
 
-  // TODO(campaign-pagination): borrar junto con `toCampaignPage`.
-  it('si la API manda a Graduados entre las demás, la saca de la lista', () => {
-    const system = buildCampaign({ id: 'g', isSystemCampaign: true, title: 'Graduados' });
-    const page = { items: [buildCampaign(), system], total: 2, page: 1, pageSize: 20 };
-    expect(toCampaignPage(page)).toMatchObject({
-      items: [{ id: 'c1' }],
-      total: 1,
-      systemCampaign: { id: 'g' },
-    });
+  it('filtra por título y estado, y deja a Graduados por fuera', () => {
+    const ids = (search: string, status: 'DRAFT' | 'CLOSED' | '') =>
+      filterCampaigns(campaigns, { search, status }, NOW).map(({ id }) => id);
+    expect(ids('', '')).toEqual(['a', 'b', 'c']);
+    expect(ids('EGRES', '')).toEqual(['b']);
+    expect(ids('', 'CLOSED')).toEqual(['c']);
   });
 
   it('ignora filtros inválidos de la URL', () => {
@@ -66,7 +66,6 @@ describe('lista', () => {
       search: '',
       status: '',
       page: 1,
-      pageSize: 20,
     });
   });
 });

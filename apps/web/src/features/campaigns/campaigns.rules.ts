@@ -6,16 +6,15 @@ import {
   type CampaignFieldToUpdate,
   type EligibilityCriteria,
   type Locality,
-  type PageResult,
 } from '@nexoedu/shared';
-import { parsePageSize } from '@/components/ui/data-table.rules';
 import { formatBogotaDate } from '@/lib/dates';
+
+/** Campañas por página: dos filas de dos, como el diseño. */
+export const CAMPAIGNS_PAGE_SIZE = 4;
 
 /**
  * Estado que ve la persona. "Programada" no existe en la base: es una campaña
  * ACTIVE cuya fecha de inicio todavía no llega.
- *
- * TODO(campaign-pagination): usar el tipo de `@nexoedu/shared` cuando el back acepte `status`.
  */
 export type CampaignDisplayStatus = 'DRAFT' | 'UPCOMING' | 'ACTIVE' | 'CLOSED';
 
@@ -70,12 +69,22 @@ export function campaignDates(startsAt: string, endsAt: string | null): string {
   return `${formatBogotaDate(startsAt)} – ${formatBogotaDate(endsAt)}`;
 }
 
+/**
+ * Cuenta las campañas que gastan cupo del tope del colegio: borradores,
+ * programadas y activas. Graduados no cuenta. La API ya entrega como CLOSED las
+ * que pasaron su cierre.
+ */
+export function countOpenCampaigns(campaigns: CampaignDetail[]): number {
+  return campaigns.filter(
+    (campaign) => !campaign.isSystemCampaign && campaign.status !== CampaignStatus.CLOSED,
+  ).length;
+}
+
 /** Filtros de la lista, que viven en la URL. */
 export interface CampaignListFilters {
   search: string;
   status: CampaignDisplayStatus | '';
   page: number;
-  pageSize: number;
 }
 
 /** Lee los filtros de la URL; lo que no sea válido se ignora. */
@@ -86,50 +95,22 @@ export function parseCampaignFilters(params: URLSearchParams): CampaignListFilte
     search: params.get('search')?.trim() ?? '',
     status: status in CAMPAIGN_STATUS_VIEW ? (status as CampaignDisplayStatus) : '',
     page: Number.isInteger(page) && page > 0 ? page : 1,
-    pageSize: parsePageSize(params),
   };
 }
 
-/** Query string de la lista de campañas, solo con los filtros que tienen valor. */
-export function toCampaignListQuery({
-  page,
-  pageSize,
-  search,
-  status,
-}: CampaignListFilters): string {
-  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
-  if (search) query.set('search', search);
-  if (status) query.set('status', status);
-  return query.toString();
-}
-
-/**
- * Página de campañas con lo que la pantalla muestra aparte de la lista.
- *
- * TODO(campaign-pagination): usar el tipo de `@nexoedu/shared` cuando exista
- * (petición al back en `docs/context/DEBT.md`).
- */
-export interface CampaignPage extends PageResult<CampaignDetail> {
-  /** Campañas que gastan cupo del tope del colegio. La API de hoy no lo manda. */
-  openCount?: number;
-  /** Graduados, que no se pagina con las demás. */
-  systemCampaign?: CampaignDetail | null;
-}
-
-/**
- * Separa a Graduados de la lista, porque la API de hoy la manda entre las demás.
- *
- * TODO(campaign-pagination): borrar cuando el back mande `systemCampaign`.
- */
-export function toCampaignPage(page: CampaignPage): CampaignPage {
-  const inList = page.items.find((campaign) => campaign.isSystemCampaign);
-  if (!inList) return page;
-  return {
-    ...page,
-    items: page.items.filter((campaign) => campaign !== inList),
-    total: page.total - 1,
-    systemCampaign: inList,
-  };
+/** Filtra por título y estado. Graduados va aparte, fija arriba. */
+export function filterCampaigns(
+  campaigns: CampaignDetail[],
+  { search, status }: Pick<CampaignListFilters, 'search' | 'status'>,
+  now: Date,
+): CampaignDetail[] {
+  const text = search.toLowerCase();
+  return campaigns.filter(
+    (campaign) =>
+      !campaign.isSystemCampaign &&
+      campaign.title.toLowerCase().includes(text) &&
+      (!status || campaignDisplayStatus(campaign, now) === status),
+  );
 }
 
 /** Carpeta de rutas de campañas según el origen. */

@@ -81,8 +81,8 @@ Resumen corto, para José y su IA, de las decisiones de backend que afectan al f
 - **Por qué:** un colegio puede tener miles de estudiantes; traerlos todos al navegador es lento y expone datos de menores que nadie está mirando. `sort` solo se manda donde el endpoint lo acepta (la lista de estudiantes **no**, punto 5.2).
 
 **4.2.1 Paginador común.**
-- **Front:** todas las listas usan `DataTablePagination` (`components/ui/data-table.tsx`): total, cantidad por página (20, 50 o 100) y salto directo a una página. `page` y `pageSize` viven en la URL; se leen con `parsePageSize` y se cambian con `updateListPage` y `updateListPageSize` (`features/tenants/tenants.rules.ts`). Cambiar la cantidad vuelve a la página 1.
-- **Por qué:** la lista se puede compartir y el botón atrás funciona. 100 es el máximo que acepta la API. Lo que falta del back para campañas está en `docs/context/DEBT.md` ("Pendiente back: paginación de campañas").
+- **Front:** las listas usan `DataTablePagination` (`components/ui/data-table.tsx`): total, cantidad por página (20, 50 o 100) y salto directo a una página. `page` y `pageSize` viven en la URL; se leen con `parsePageSize` y se cambian con `updateListPage` y `updateListPageSize` (`features/tenants/tenants.rules.ts`). Cambiar la cantidad vuelve a la página 1.
+- **Por qué:** la lista se puede compartir y el botón atrás funciona. 100 es el máximo que acepta la API. Las listas de campañas filtran en el navegador porque la API no filtra por estado; hay pocas (tope de 20 abiertas por colegio).
 
 **4.3 Catálogos.**
 - **Front:** `useCatalogs()` (`GET /catalogs`, una vez por hora). Selector localidad → barrio filtrando `neighborhoods` por `localityId`. El front muestra el `name` y manda el `code` o el `id`.

@@ -26,30 +26,23 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
-import {
-  totalPages,
-  updateListPage,
-  updateListPageSize,
-  updateListSearch,
-} from '@/features/tenants/tenants.rules';
+import { totalPages, updateListSearch } from '@/features/tenants/tenants.rules';
 import { toastApiError } from '@/lib/api/errors';
 import { useCampaigns } from '../api';
 import {
   CAMPAIGN_STATUS_VIEW,
   campaignDates,
+  CAMPAIGNS_PAGE_SIZE,
   campaignsPath,
+  countOpenCampaigns,
+  filterCampaigns,
   parseCampaignFilters,
   scopeLabel,
   type CampaignDisplayStatus,
-  type CampaignListFilters,
-  type CampaignPage,
 } from '../campaigns.rules';
 import { CampaignOriginBadge, CampaignStatusBadge } from './CampaignBadges';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
 import { GraduatesCard } from './GraduatesCard';
-
-// Esperamos a que la persona deje de escribir antes de buscar.
-const SEARCH_DEBOUNCE_MS = 300;
 
 /** Textos que cambian entre el colegio y la Alcaldía. */
 const TEXTS = {
@@ -70,10 +63,8 @@ const TEXTS = {
 /** Lista de campañas del admin o del superadmin. Los filtros viven en la URL. */
 export function CampaignListView({ origin }: { origin: CampaignOrigin }) {
   const texts = TEXTS[origin];
-  const [searchParams, setSearchParams] = useSearchParams();
-  const filters = parseCampaignFilters(searchParams);
-  const campaigns = useCampaigns(origin, filters);
-  const { openCount, systemCampaign } = campaigns.data ?? {};
+  const campaigns = useCampaigns(origin);
+  const graduates = campaigns.data?.find((campaign) => campaign.isSystemCampaign);
 
   useEffect(() => {
     if (campaigns.error) toastApiError(campaigns.error);
@@ -104,29 +95,18 @@ export function CampaignListView({ origin }: { origin: CampaignOrigin }) {
           title="No pudimos cargar las campañas"
           description="Revisa tu conexión e intenta de nuevo."
           action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button variant="outline" size="lg" onClick={() => campaigns.refetch()}>
-                Reintentar
-              </Button>
-              {filters.search || filters.status ? (
-                <Button variant="outline" size="lg" onClick={() => setSearchParams({})}>
-                  Limpiar filtros
-                </Button>
-              ) : null}
-            </div>
+            <Button variant="outline" size="lg" onClick={() => campaigns.refetch()}>
+              Reintentar
+            </Button>
           }
         />
       ) : (
         <>
-          {/* TODO(campaign-pagination): el colegio siempre trae `openCount` cuando el back lo mande. */}
-          {openCount !== undefined ? <OpenCampaigns count={openCount} /> : null}
-          {systemCampaign ? <GraduatesCard campaign={systemCampaign} /> : null}
-          <CampaignGrid
-            title={texts.list}
-            origin={origin}
-            filters={filters}
-            campaigns={campaigns.data}
-          />
+          {origin === CampaignOrigin.INSTITUTIONAL ? (
+            <OpenCampaigns count={countOpenCampaigns(campaigns.data)} />
+          ) : null}
+          {graduates ? <GraduatesCard campaign={graduates} /> : null}
+          <CampaignGrid title={texts.list} origin={origin} campaigns={campaigns.data} />
         </>
       )}
     </div>
@@ -159,29 +139,39 @@ function OpenCampaigns({ count }: { count: number }) {
 function CampaignGrid({
   title,
   origin,
-  filters,
   campaigns,
 }: {
   title: string;
   origin: CampaignOrigin;
-  filters: CampaignListFilters;
-  campaigns: CampaignPage;
+  campaigns: CampaignDetail[];
 }) {
-  const [, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = parseCampaignFilters(searchParams);
   const [searchText, setSearchText] = useState(filters.search);
   const [extending, setExtending] = useState<CampaignDetail | null>(null);
   const catalogs = useCatalogs();
+
+  const filtered = filterCampaigns(campaigns, filters, new Date());
+  const pages = totalPages(filtered.length, CAMPAIGNS_PAGE_SIZE);
+  const page = Math.min(filters.page, pages);
+  const visible = filtered.slice((page - 1) * CAMPAIGNS_PAGE_SIZE, page * CAMPAIGNS_PAGE_SIZE);
   const hasFilters = Boolean(filters.search || filters.status);
 
-  const urlSearch = filters.search;
-  useEffect(() => {
-    const text = searchText.trim();
-    if (text === urlSearch) return;
-    const timer = setTimeout(() => {
-      setSearchParams((current) => updateListSearch(current, { search: text }), { replace: true });
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [searchText, urlSearch, setSearchParams]);
+  // La lista ya está en memoria, así que se filtra mientras escribe, sin espera.
+  function changeSearch(text: string) {
+    setSearchText(text);
+    setSearchParams((current) => updateListSearch(current, { search: text.trim() }), {
+      replace: true,
+    });
+  }
+
+  function changePage(next: number) {
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      params.set('page', String(next));
+      return params;
+    });
+  }
 
   return (
     <section aria-labelledby="campaigns-title" className="flex flex-col gap-4 text-[15px]">
@@ -199,7 +189,7 @@ function CampaignGrid({
             aria-label="Buscar por título"
             placeholder="Buscar por título"
             value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
+            onChange={(event) => changeSearch(event.target.value)}
             className="pl-10"
           />
         </div>
@@ -225,7 +215,7 @@ function CampaignGrid({
         </Select>
       </div>
 
-      {campaigns.total === 0 ? (
+      {visible.length === 0 ? (
         <EmptyState
           icon={hasFilters ? <SearchX /> : <Megaphone />}
           title={hasFilters ? 'No hay campañas con esos filtros' : 'Aún no hay campañas'}
@@ -252,7 +242,7 @@ function CampaignGrid({
       ) : (
         <>
           <CampaignCardGrid>
-            {campaigns.items.map((campaign) => (
+            {visible.map((campaign) => (
               <li key={campaign.id} className="min-w-0">
                 <CampaignItem
                   campaign={campaign}
@@ -264,14 +254,11 @@ function CampaignGrid({
             ))}
           </CampaignCardGrid>
           <DataTablePagination
-            page={filters.page}
-            totalPages={totalPages(campaigns.total, filters.pageSize)}
-            total={campaigns.total}
-            pageSize={filters.pageSize}
-            onPageChange={(page) => setSearchParams((current) => updateListPage(current, page))}
-            onPageSizeChange={(pageSize) =>
-              setSearchParams((current) => updateListPageSize(current, pageSize))
-            }
+            page={page}
+            totalPages={pages}
+            pageSize={CAMPAIGNS_PAGE_SIZE}
+            total={filtered.length}
+            onPageChange={changePage}
           />
         </>
       )}
