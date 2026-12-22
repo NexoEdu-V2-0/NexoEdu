@@ -66,6 +66,7 @@ const BATCH_SELECT = {
   newCount: true,
   updateCount: true,
   importedCount: true,
+  unchangedCount: true,
   uploadedByUserId: true,
   createdAt: true,
   finishedAt: true,
@@ -216,16 +217,17 @@ export class ImportsRepository {
     });
   }
 
-  /** Deja el lote IMPORTED con su conteo y borra sus filas (ya no hacen falta). */
+  /** Deja el lote IMPORTED con sus conteos y borra sus filas (ya no hacen falta). */
   async completeBatch(
     tx: ImportTransaction,
     id: string,
     importedCount: number,
+    unchangedCount: number,
     finishedAt: Date,
   ): Promise<void> {
     await tx.importBatch.update({
       where: { id },
-      data: { status: 'IMPORTED', importedCount, finishedAt },
+      data: { status: 'IMPORTED', importedCount, unchangedCount, finishedAt },
     });
     await tx.importRow.deleteMany({ where: { batchId: id } });
   }
