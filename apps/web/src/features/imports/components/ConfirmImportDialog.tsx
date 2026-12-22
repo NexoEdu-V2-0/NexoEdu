@@ -19,7 +19,7 @@ export interface ConfirmImportDialogProps {
   fileName: string;
   /** Estudiantes que se van a guardar (nuevos + actualizados). */
   studentCount: number;
-  /** Pronóstico de invitaciones; si no llega (pendiente back), no se muestra ese párrafo. */
+  /** Pronóstico de invitaciones; si no llega, no se muestra ese párrafo. */
   forecast?: ImportInvitationsForecast | null;
   /** La confirmación está en curso. */
   pending: boolean;
