@@ -34,6 +34,23 @@ export class TenantDetailDto extends TenantSummaryDto implements TenantDetail {
   @ApiProperty({ type: TenantNeighborhoodDto })
   neighborhood!: TenantNeighborhoodDto;
 
+  @ApiProperty({ type: String, nullable: true })
+  address!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  phone!: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'email',
+    nullable: true,
+    description: 'Correo de contacto del colegio, no de un usuario.',
+  })
+  email!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  website!: string | null;
+
   @ApiProperty({ type: [TenantAdminDto] })
   admins!: TenantAdminDto[];
 

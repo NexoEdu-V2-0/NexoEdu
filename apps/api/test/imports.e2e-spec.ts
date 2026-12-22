@@ -544,6 +544,7 @@ describe('POST /imports/:id/confirm', () => {
       totalRows: 3,
       newCount: 3,
       importedCount: 3,
+      unchangedCount: 0,
       invitationsPending: 0,
       invitationsSent: 3,
     });
@@ -658,8 +659,21 @@ describe('POST /imports/:id/confirm', () => {
     const batch = await uploadValid([sameRow]);
     expect(batch.updateCount).toBe(1);
 
+    // Antes de confirmar todavía no se sabe cuántas filas cambian algo.
+    expect(batch.unchangedCount).toBeNull();
+
     const response = await confirm(batch.id).expect(200);
-    expect(response.body).toMatchObject({ status: 'IMPORTED', importedCount: 1 });
+    expect(response.body).toMatchObject({
+      status: 'IMPORTED',
+      importedCount: 1,
+      unchangedCount: 1,
+    });
+    const detail = await ctx
+      .api()
+      .get(`/imports/${batch.id}`)
+      .set('Authorization', adminAuth)
+      .expect(200);
+    expect(detail.body.unchangedCount).toBe(1);
 
     const after = await tenantDb().student.findUniqueOrThrow({ where: { id: student.id } });
     expect(after.updatedAt).toEqual(student.updatedAt);
