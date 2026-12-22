@@ -1,0 +1,104 @@
+import type {
+  CampaignDetail,
+  CampaignInput,
+  CampaignOrigin,
+  CampaignPatch,
+  DistrictCampaignInput,
+  DistrictCampaignPatch,
+  PageResult,
+  TenantSummary,
+} from '@nexoedu/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchTenants } from '@/features/tenants/api';
+import { apiFetch } from '@/lib/api/client';
+import { campaignsEndpoint } from './campaigns.rules';
+
+// El máximo que acepta la API por página.
+const MAX_PAGE_SIZE = 100;
+
+/** Junta todas las páginas de una lista de la API. */
+async function fetchAllPages<T>(fetchPage: (page: number) => Promise<PageResult<T>>): Promise<T[]> {
+  const first = await fetchPage(1);
+  const items = [...first.items];
+  for (let page = 2; items.length < first.total; page += 1) {
+    const next = await fetchPage(page);
+    if (next.items.length === 0) break;
+    items.push(...next.items);
+  }
+  return items;
+}
+
+/**
+ * Trae todas las campañas del origen (`GET /campaigns` o `/district-campaigns`).
+ *
+ * La API no filtra por estado ni entrega el conteo de abiertas, y la pantalla
+ * necesita las dos cosas. Como un colegio tiene pocas campañas (tope de 20
+ * abiertas), casi siempre es una sola petición y se filtra aquí.
+ */
+export function useCampaigns(origin: CampaignOrigin) {
+  return useQuery({
+    queryKey: ['campaigns', origin, 'list'],
+    queryFn: () =>
+      fetchAllPages((page) =>
+        apiFetch<PageResult<CampaignDetail>>(
+          `${campaignsEndpoint(origin)}?page=${page}&pageSize=${MAX_PAGE_SIZE}`,
+        ),
+      ),
+  });
+}
+
+/** Trae una campaña. No hace la petición si no hay id. */
+export function useCampaign(origin: CampaignOrigin, id: string) {
+  return useQuery({
+    queryKey: ['campaigns', origin, 'detail', id],
+    queryFn: () =>
+      apiFetch<CampaignDetail>(`${campaignsEndpoint(origin)}/${encodeURIComponent(id)}`),
+    enabled: id.length > 0,
+  });
+}
+
+/** Colegios para el alcance "Colegios específicos" de una campaña distrital. */
+export function useScopeTenants(enabled: boolean) {
+  return useQuery({
+    queryKey: ['tenants', 'all'],
+    queryFn: () =>
+      fetchAllPages<TenantSummary>((page) => fetchTenants({ page, pageSize: MAX_PAGE_SIZE })),
+    enabled,
+  });
+}
+
+/**
+ * Crea una campaña y refresca lo que dependa de las campañas.
+ *
+ * @throws {ApiError} 409 `CAMPAIGN_LIMIT_REACHED` si el colegio ya tiene 20 abiertas.
+ */
+export function useCreateCampaign(origin: CampaignOrigin) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CampaignInput | DistrictCampaignInput) =>
+      apiFetch<CampaignDetail>(campaignsEndpoint(origin), { method: 'POST', json: input }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+  });
+}
+
+/**
+ * Edita, extiende o reabre una campaña. Recibe una lista de cambios porque la
+ * API no acepta mover el cierre junto con los criterios; se mandan en orden.
+ *
+ * @throws {ApiError} 409 si ya empezó, si es Graduados o si se llegó al tope al reabrir.
+ */
+export function useUpdateCampaign(origin: CampaignOrigin, id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (patches: (CampaignPatch | DistrictCampaignPatch)[]) => {
+      for (const patch of patches) {
+        await apiFetch<CampaignDetail>(`${campaignsEndpoint(origin)}/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          json: patch,
+        });
+      }
+    },
+    // También si falla: el primer cambio pudo quedar guardado.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+  });
+}
