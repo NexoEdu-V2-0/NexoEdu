@@ -65,6 +65,17 @@ export const UPDATE_FIELDS = [
 export const CREATE_BLOCK_SIZE = 500;
 
 /**
+ * Porcentaje de avance, sin pasar de `max`: el 100 solo se pone cuando el lote queda
+ * guardado.
+ * @param done Filas procesadas.
+ * @param total Filas del lote (mayor que 0).
+ * @param max Valor que corresponde cuando `done` llega a `total`.
+ */
+export function progressOf(done: number, total: number, max: number): number {
+  return Math.floor((Math.min(done, total) / total) * max);
+}
+
+/**
  * Parte una lista en bloques del tamaño indicado, conservando el orden.
  * @param items Elementos a repartir.
  * @param size Tamaño máximo de cada bloque (mayor que 0).
