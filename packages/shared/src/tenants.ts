@@ -128,3 +128,35 @@ export interface TenantDetail extends TenantSummary {
   email: string | null;
   website: string | null;
 }
+
+/**
+ * Cabecera que manda el front mientras dura el modo soporte (HU-21). La API solo
+ * la acepta de un superadmin con una sesión vigente, y solo en peticiones GET.
+ */
+export const CONTEXTUAL_ACCESS_HEADER = 'x-tenant-id' as const;
+
+/** Largo mínimo del motivo de acceso, contado sin los espacios de los extremos. */
+export const CONTEXTUAL_ACCESS_REASON_MIN_LENGTH = 10;
+
+/** Largo máximo del motivo de acceso, contado sin los espacios de los extremos. */
+export const CONTEXTUAL_ACCESS_REASON_MAX_LENGTH = 300;
+
+/** Minutos que dura una sesión de acceso contextual antes de vencer. */
+export const CONTEXTUAL_ACCESS_DURATION_MINUTES = 30;
+
+/** Cuerpo de `POST /tenants/:id/contextual-access` (HU-21, solo superadmin). */
+export interface OpenContextualAccessRequest {
+  /** Por qué se necesita entrar al colegio; queda guardado con la sesión. */
+  reason: string;
+}
+
+/** Respuesta 201 al abrir el acceso contextual a un colegio. */
+export interface ContextualAccessSession {
+  /** Colegio al que se entra; es el valor que va en la cabecera. */
+  tenantId: string;
+  /**
+   * Cuándo vence, en ISO 8601 (UTC). El front lo usa para el banner y la
+   * cuenta regresiva.
+   */
+  expiresAt: string;
+}
