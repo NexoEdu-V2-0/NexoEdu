@@ -30,6 +30,10 @@ function school(overrides: Partial<TenantDetail> = {}): TenantDetail {
     status: 'ACTIVE',
     locality: { id: 5, name: 'Riomar' },
     neighborhood: { id: 51, name: 'El Prado' },
+    address: null,
+    phone: null,
+    email: null,
+    website: null,
     createdAt: '2026-12-01T15:00:00.000Z',
     admins: [
       { id: 'a-1', email: 'rectoria@colegio-demo.edu.co', status: 'ACTIVE' },
