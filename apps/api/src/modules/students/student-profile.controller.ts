@@ -1,6 +1,8 @@
-import { Controller, Get, Header } from '@nestjs/common';
+import { Body, Controller, Get, Header, Put } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -13,10 +15,11 @@ import {
 } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
+import { OccupationDto } from './dto/occupation.dto';
 import { StudentDetailDto } from './dto/student-detail.dto';
 import { StudentProfileService } from './student-profile.service';
 
-/** Consulta del perfil propio de estudiantes y egresados. */
+/** Perfil propio de estudiantes y egresados. */
 @ApiTags('Estudiantes')
 @ApiBearerAuth()
 @Roles(Role.STUDENT)
@@ -33,5 +36,22 @@ export class StudentProfileController {
   @ApiNotFoundResponse({ description: 'El estudiante no tiene un perfil en su colegio.' })
   getProfile(@CurrentUser() user: AuthenticatedUser): Promise<StudentDetail> {
     return this.profile.findOwnProfile(user.id);
+  }
+
+  /** Reemplaza la ocupación del egresado autenticado. */
+  @Put('occupation')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Actualizar mi ocupación (solo egresados)' })
+  @ApiOkResponse({ type: StudentDetailDto })
+  @ApiBadRequestResponse({
+    description: 'Datos inválidos, fecha futura, o lugar o fecha con NEITHER.',
+  })
+  @ApiForbiddenResponse({ description: 'El estudiante no es egresado.' })
+  @ApiNotFoundResponse({ description: 'El estudiante no tiene un perfil en su colegio.' })
+  updateOccupation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: OccupationDto,
+  ): Promise<StudentDetail> {
+    return this.profile.updateOwnOccupation(user.id, body);
   }
 }

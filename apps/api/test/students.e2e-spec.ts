@@ -408,3 +408,138 @@ describe('POST /students/graduate (HU-34)', () => {
     expect(student.status).toBe('ACTIVE');
   });
 });
+
+describe('PUT /me/student/occupation (HU-35)', () => {
+  const working = { status: 'WORKING', place: '  Puerto de Barranquilla ', since: '2026-02-01' };
+
+  const tenantDb = () => ctx.tenants.forSchema(school.schemaName);
+
+  /** Estudiante con cuenta activa y consentimiento dado, con su sesión. */
+  async function studentAccount(status: 'ACTIVE' | 'ALUMNI') {
+    const password = `Prueba-${randomUUID()}`;
+    const email = `ocupacion-${randomUUID()}@example.test`;
+    const account = await ctx.db.user.create({
+      data: {
+        email,
+        status: 'ACTIVE',
+        passwordHash: await new PasswordHasher().hash(password),
+        memberships: { create: { tenantId: school.id, role: 'STUDENT' } },
+      },
+    });
+    const id = await createStudent(ctx, school, { firstNames: 'Ocupacion', lastNames: 'Prueba' });
+    await tenantDb().student.update({ where: { id }, data: { userId: account.id, status } });
+    const authorization = await loginAs(ctx, { userId: account.id, email, password });
+    // createStudent crea un menor: el acudiente acepta antes de usar la plataforma (HU-31).
+    await ctx
+      .api()
+      .post('/consents')
+      .set('Authorization', authorization)
+      .send({
+        givenBy: 'GUARDIAN',
+        guardian: {
+          fullName: 'Acudiente de prueba',
+          documentTypeCode: 'CC',
+          documentNumber: '123FAKE',
+          relationship: 'Madre',
+        },
+      })
+      .expect(201);
+    return { id, userId: account.id, authorization };
+  }
+
+  const put = (authorization: string, body: object) =>
+    ctx.api().put('/me/student/occupation').set('Authorization', authorization).send(body);
+
+  const historyOf = (studentId: string) =>
+    tenantDb().dataChangeHistory.findMany({ where: { studentId }, orderBy: { field: 'asc' } });
+
+  let alumni: Awaited<ReturnType<typeof studentAccount>>;
+
+  beforeAll(async () => {
+    alumni = await studentAccount('ALUMNI');
+  });
+
+  it('guarda la ocupación del egresado, deja historial y mueve data_updated_at', async () => {
+    const before = await tenantDb().student.findUniqueOrThrow({ where: { id: alumni.id } });
+
+    const response = await put(alumni.authorization, working).expect(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.body).toMatchObject({
+      id: alumni.id,
+      occupationStatus: 'WORKING',
+      occupationPlace: 'Puerto de Barranquilla',
+      occupationSince: '2026-02-01',
+    });
+
+    const row = await tenantDb().student.findUniqueOrThrow({ where: { id: alumni.id } });
+    expect(row).toMatchObject({
+      occupationStatus: 'WORKING',
+      occupationPlace: 'Puerto de Barranquilla',
+      occupationSince: new Date('2026-02-01'),
+    });
+    expect(row.dataUpdatedAt!.getTime()).toBeGreaterThan(before.dataUpdatedAt?.getTime() ?? 0);
+    expect(await historyOf(alumni.id)).toMatchObject(
+      ['occupationPlace', 'occupationSince', 'occupationStatus'].map((field) => ({
+        field,
+        oldValue: null,
+        source: 'STUDENT_PROFILE',
+        changedByUserId: alumni.userId,
+      })),
+    );
+    const log = await ctx.db.auditLog.findFirstOrThrow({
+      where: { action: 'STUDENT_UPDATED', entityId: alumni.id },
+    });
+    expect(log.metadata).toEqual({
+      fields: ['occupationStatus', 'occupationPlace', 'occupationSince'],
+    });
+  });
+
+  it('repetir lo mismo no escribe historial ni mueve la fecha', async () => {
+    await put(alumni.authorization, working).expect(200);
+    const before = await tenantDb().student.findUniqueOrThrow({ where: { id: alumni.id } });
+    const historyBefore = await historyOf(alumni.id);
+
+    await put(alumni.authorization, working).expect(200);
+
+    expect(await historyOf(alumni.id)).toHaveLength(historyBefore.length);
+    const after = await tenantDb().student.findUniqueOrThrow({ where: { id: alumni.id } });
+    expect(after.dataUpdatedAt).toEqual(before.dataUpdatedAt);
+  });
+
+  it('con NEITHER sin más datos borra el lugar y la fecha', async () => {
+    const response = await put(alumni.authorization, { status: 'NEITHER' }).expect(200);
+    expect(response.body).toMatchObject({
+      occupationStatus: 'NEITHER',
+      occupationPlace: null,
+      occupationSince: null,
+    });
+  });
+
+  it.each([
+    { body: { status: 'NEITHER', place: 'Empresa' }, field: 'place' },
+    { body: { status: 'WORKING', since: '2999-01-01' }, field: 'since' },
+    { body: { status: 'WORKING', since: '2026-02-30' }, field: 'since' },
+    { body: { status: 'WORKING', place: 'x'.repeat(151) }, field: 'place' },
+    { body: { status: 'WORKING', studentId: randomUUID() }, field: 'studentId' },
+    { body: {}, field: 'status' },
+  ])('responde 400 en $field', async ({ body, field }) => {
+    const response = await put(alumni.authorization, body).expect(400);
+    expect(response.body.code).toBe('VALIDATION_FAILED');
+    expect(response.body.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field })]),
+    );
+  });
+
+  it('un estudiante que no es egresado recibe 403 y no cambia', async () => {
+    const active = await studentAccount('ACTIVE');
+    const response = await put(active.authorization, working).expect(403);
+    expect(response.body.code).toBe('FORBIDDEN');
+    const row = await tenantDb().student.findUniqueOrThrow({ where: { id: active.id } });
+    expect(row.occupationStatus).toBeNull();
+    expect(await historyOf(active.id)).toEqual([]);
+  });
+
+  it('el admin del colegio no puede usarlo (403 por rol)', async () => {
+    await put(admin, working).expect(403);
+  });
+});
