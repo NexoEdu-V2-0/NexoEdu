@@ -156,3 +156,34 @@ jobs:
 
       - name: Run API e2e tests
         run: pnpm --filter api test:e2e
+
+  # Busca vulnerabilidades conocidas en las imágenes que se despliegan (HU-75, OWASP A03):
+  # el sistema base y las dependencias que quedan dentro. Falla si hay alguna crítica.
+  # Se arregla subiendo la imagen base del Dockerfile o la dependencia que diga la tabla.
+  images:
+    name: Scan docker image (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # Si falla una imagen, igual queremos ver el resultado de la otra.
+      fail-fast: false
+      matrix:
+        app: [api, web]
+    env:
+      # Trivy 0.77.0. Va por digest y no por tag porque en marzo de 2026 publicaron versiones
+      # con malware (GHSA-69fq-xp46-6x23) y un digest no se puede reemplazar. Dependabot no lo
+      # actualiza: se cambia a mano. La lista de vulnerabilidades sí se descarga en cada corrida.
+      TRIVY_IMAGE: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -f apps/${{ matrix.app }}/Dockerfile -t nexoedu-${{ matrix.app }}:ci .
+
+      # Trivy recibe solo un .tar con la imagen: ni el repo, ni el socket de Docker, ni tokens.
+      - name: Scan image with Trivy
+        run: |
+          docker save nexoedu-${{ matrix.app }}:ci -o image.tar
+          docker run --rm -v "$PWD/image.tar:/image.tar:ro" "$TRIVY_IMAGE" image \
+            --input /image.tar --scanners vuln --severity CRITICAL --exit-code 1 \
+            --table-mode detailed --no-progress
