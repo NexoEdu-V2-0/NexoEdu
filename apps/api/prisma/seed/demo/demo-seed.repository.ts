@@ -130,6 +130,13 @@ export async function insertSchoolData(
 ): Promise<void> {
   // La política vigente la crea la migración del colegio.
   const policy = await tenantDb.consentPolicy.findFirstOrThrow({ where: { isCurrent: true } });
+  // Graduados nace con el colegio; aquí solo se le pone un inicio anterior a sus
+  // inscripciones demo.
+  const graduates = await tenantDb.campaign.findFirstOrThrow({ where: { systemKey: 'GRADUATES' } });
+  await tenantDb.campaign.update({
+    where: { id: graduates.id },
+    data: { startsAt: school.graduatesStartsAt },
+  });
   await tenantDb.$transaction([
     tenantDb.student.createMany({ data: school.students.map(toStudentRow) }),
     tenantDb.consentRecord.createMany({
@@ -141,7 +148,16 @@ export async function insertSchoolData(
         createdByUserId: school.admin.userId,
       })),
     }),
-    tenantDb.campaignEnrollment.createMany({ data: school.enrollments }),
+    tenantDb.campaignEnrollment.createMany({
+      data: [
+        ...school.enrollments,
+        ...school.graduatesEnrollments.map((enrollment) => ({
+          ...enrollment,
+          campaignOrigin: 'INSTITUTIONAL' as const,
+          campaignId: graduates.id,
+        })),
+      ],
+    }),
   ]);
 }
 
