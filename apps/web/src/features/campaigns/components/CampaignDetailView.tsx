@@ -4,23 +4,25 @@ import {
   type CampaignDetail,
   type CampaignOrigin,
 } from '@nexoedu/shared';
-import { CalendarDays, Megaphone, Pencil, RotateCcw } from 'lucide-react';
+import { CalendarDays, Megaphone, Pencil, RotateCcw, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
+import { DismissibleCallout } from '@/components/ui/dismissible-callout';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
-import { useCampaign } from '../api';
+import { useCampaign, useCampaignFollowUp } from '../api';
 import { campaignDates, campaignsPath } from '../campaigns.rules';
 import { CampaignOriginBadge, CampaignStatusBadge, SystemCampaignBadge } from './CampaignBadges';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
 import { FollowUpSection } from './FollowUpSection';
+import { ReminderDialog } from './ReminderDialog';
 
 /** Detalle y seguimiento de una campaña, igual para el admin y el superadmin. */
 export function CampaignDetailView({ origin, id }: { origin: CampaignOrigin; id: string }) {
@@ -100,6 +102,7 @@ function CampaignDetailContent({
         }
         actions={
           <>
+            {campaign.isSystemCampaign ? <ReminderButton campaign={campaign} /> : null}
             {canExtend ? (
               <Button variant="outline" size="lg" onClick={() => setExtendOpen(true)}>
                 <RotateCcw aria-hidden="true" />
@@ -131,9 +134,33 @@ function CampaignDetailContent({
         </Callout>
       ) : null}
 
+      {campaign.isSystemCampaign ? (
+        <DismissibleCallout id="graduates-campaign" tone="info" title="Campaña del sistema.">
+          Solo se pueden editar el título, la descripción y el mensaje del correo. No se reabre ni
+          se extiende. El recordatorio se puede enviar una vez cada 24 horas.
+        </DismissibleCallout>
+      ) : null}
+
       <FollowUpSection campaign={campaign} catalogs={catalogs.data} />
 
       <ExtendCampaignDialog campaign={campaign} open={extendOpen} onOpenChange={setExtendOpen} />
     </div>
+  );
+}
+
+/** Botón del recordatorio de Graduados. Se apaga si ya nadie falta. */
+function ReminderButton({ campaign }: { campaign: CampaignDetail }) {
+  const [open, setOpen] = useState(false);
+  const { data } = useCampaignFollowUp(campaign.origin, campaign.id, { state: '', page: 1 });
+  return (
+    <>
+      <Button variant="accent" size="lg" disabled={!data?.missing} onClick={() => setOpen(true)}>
+        <Send aria-hidden="true" />
+        Enviar recordatorio
+      </Button>
+      {data ? (
+        <ReminderDialog campaign={campaign} followUp={data} open={open} onOpenChange={setOpen} />
+      ) : null}
+    </>
   );
 }

@@ -13,6 +13,7 @@ const useCampaignFollowUp =
   vi.fn<(origin: CampaignOrigin, id: string, filters: FollowUpFilters) => unknown>();
 const downloadFollowUpCsv = vi.fn();
 vi.mock('@/features/campaigns/api', () => ({
+  useRemindCampaign: () => ({ mutate: vi.fn(), isPending: false }),
   useCampaign: (origin: CampaignOrigin, id: string) => useCampaign(origin, id),
   useCampaignFollowUp: (origin: CampaignOrigin, id: string, filters: FollowUpFilters) =>
     useCampaignFollowUp(origin, id, filters),
@@ -91,6 +92,17 @@ describe('CampaignDetailPage', () => {
     await waitFor(() =>
       expect(downloadFollowUpCsv).toHaveBeenCalledWith('INSTITUTIONAL', 'c1', 'missing'),
     );
+  });
+
+  it('la nota de Graduados se oculta y no vuelve a salir', () => {
+    localStorage.clear();
+    const graduates = buildCampaign({ isSystemCampaign: true, endsAt: null });
+    renderPage(graduates);
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar aviso' }));
+    expect(screen.queryByText(/No se reabre ni se extiende/)).toBeNull();
+    cleanup();
+    renderPage(graduates);
+    expect(screen.queryByText(/No se reabre ni se extiende/)).toBeNull();
   });
 
   it('una cerrada explica qué pasa al reabrirla; un borrador no se puede extender', () => {
