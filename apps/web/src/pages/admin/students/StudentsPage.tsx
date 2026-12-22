@@ -5,7 +5,7 @@ import {
   type FreshnessLight,
 } from '@nexoedu/shared';
 import { Eye, Mail, Pencil, Plus, Search, SearchX, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -60,7 +60,8 @@ export function StudentsPage() {
   const resend = useResendInvitation();
   const [searchText, setSearchText] = useState(params.search ?? '');
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
-  const editingStudent = useStudent(editingStudentId ?? '');
+
+  const closeEdit = useCallback(() => setEditingStudentId(null), []);
 
   const urlSearch = params.search ?? '';
   useEffect(() => {
@@ -275,18 +276,40 @@ export function StudentsPage() {
           </>
         )}
 
-        {editingStudentId && editingStudent.data && catalogs.data ? (
-          <EditAcademicDialog
-            student={editingStudent.data}
-            grades={catalogs.data.grades}
-            open
-            onOpenChange={(open) => {
-              if (!open) setEditingStudentId(null);
-            }}
-          />
+        {editingStudentId ? (
+          <EditFromList studentId={editingStudentId} onClose={closeEdit} />
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * Diálogo de edición abierto desde la lista. La fila no trae todos los datos, así
+ * que primero pide el detalle. Si algo falla, avisa y se cierra: así al pulsar
+ * "Editar" otra vez se vuelve a intentar.
+ */
+function EditFromList({ studentId, onClose }: { studentId: string; onClose: () => void }) {
+  const student = useStudent(studentId);
+  const catalogs = useCatalogs();
+  const error = student.error ?? catalogs.error;
+
+  useEffect(() => {
+    if (!error) return;
+    toastApiError(error);
+    onClose();
+  }, [error, onClose]);
+
+  if (!student.data || !catalogs.data) return null;
+  return (
+    <EditAcademicDialog
+      student={student.data}
+      grades={catalogs.data.grades}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    />
   );
 }
 

@@ -80,6 +80,8 @@ describe('SchoolsPage', () => {
 
     const link = screen.getByRole('link', { name: 'Ver Colegio Demo 1' });
     expect(link.getAttribute('href')).toBe('/superadmin/schools/id-1');
+    const nameLink = screen.getByRole('link', { name: 'Colegio Demo 1' });
+    expect(nameLink.getAttribute('href')).toBe('/superadmin/schools/id-1');
     expect(screen.getByText('Con error', { selector: 'span' })).toBeDefined();
     expect(screen.getByText('Página 1 de 3')).toBeDefined();
     expect(screen.getAllByRole('button', { name: /Registrar colegio/ })).toHaveLength(1);
