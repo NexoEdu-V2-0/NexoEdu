@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  Outlet,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useOutletContext,
+} from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { breadcrumbsFor } from '@/components/layout/nav-items';
 import { useSession } from '@/lib/auth/session';
@@ -29,6 +35,17 @@ export function AppLayout() {
   const { user, logout } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  const lastPath = useRef(pathname);
+
+  // Al entrar a otra pantalla se empieza desde arriba. Con "atrás" no, porque el
+  // navegador vuelve solo a donde estaba, y los filtros no cambian la ruta.
+  useLayoutEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+
   const [entity, setEntity] = useState<{ path: string; label?: string }>({ path: pathname });
   const setEntityLabel = useCallback(
     (label: string | undefined) => setEntity({ path: pathname, label }),
