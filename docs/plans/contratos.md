@@ -581,7 +581,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `JWT_ACCESS_TTL_SECONDS` | api | S1 | `900` | |
 | `REFRESH_TOKEN_TTL_DAYS` | api | S1 | `7` | |
 | `COOKIE_SECURE` | api | S1 | `true` (solo `false` en local http) | |
-| `TRUST_PROXY` | api | S1 · HU-12 | `1` | Para leer la IP real detrás de Render, Vercel o Nginx |
+| `TRUST_PROXY` | api | S1 · HU-12 | `1` en Render, `2` en la Alcaldía | Cuántos proxies hay delante de la API, para leer la IP real. En la Alcaldía son dos nginx: el proxy y el de la web (ADR 0010) |
 | `THROTTLE_LOGIN_PER_MINUTE` | api | S1 · HU-12 | `5` | Intentos de login por minuto para una misma IP y correo |
 | `THROTTLE_SENSITIVE_PER_MINUTE` | api | S1 · HU-12 | `10` | Por IP, para recuperación, activación, inscripción, importación y exportación (`@SensitiveThrottle()`). Además hay un límite global fijo de 100/min por IP |
 | `TENANT_DB_POOL_MAX` | api | S1 · HU-19 | `2` | Conexiones por cliente de colegio. Ojo con el total: `TENANT_DB_POOL_MAX × TENANT_CLIENT_CACHE_SIZE` (40 con los valores por defecto) tiene que caber en el pooler de transacciones |
@@ -614,6 +614,9 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `STORAGE_SIGNED_URL_TTL_MINUTES` | api | S3 · HU-76 | `60` | Vigencia de las URLs firmadas |
 | `CAMPAIGN_IMAGE_MAX_MB` | api | S3 · HU-76 | `2` | |
 | `STORAGE_PUBLIC_ORIGIN` | web | S3 · HU-76 | vacío (local) · `https://<cuenta>.blob.core.windows.net` (Azure) | Solo en la imagen Docker de la web: nginx lo agrega a `img-src` de la CSP. En Vercel no existe: el dominio de la cuenta de pruebas va en `vercel.json` (no es secreto, ya viene en cada `imageUrl`) |
+| `NEXOEDU_VERSION` | compose de la Alcaldía | S4 · HU-75 | `v2.0.0` | Tag de git del que se construyen las imágenes. Esta fila y las dos siguientes solo las usa `deploy/alcaldia/docker-compose.prod.yml`; la API no las lee |
+| `POSTGRES_PASSWORD`, `MIGRATOR_DB_PASSWORD`, `RUNTIME_DB_PASSWORD` | compose de la Alcaldía | S4 · HU-75 | `openssl rand -hex 32` | Superusuario, `nexoedu_migrator` y `nexoedu_runtime` (ADR 0009). Con las dos últimas se arman `DIRECT_URL` y `DATABASE_URL`. Secretos |
+| `REDIS_PASSWORD` | compose de la Alcaldía | S4 · HU-75 | `openssl rand -hex 32` | Va dentro de `REDIS_URL`. Secreto |
 
 ---
 
@@ -646,7 +649,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0007 | Campañas distritales e institucionales | HU-41 | Habith | S2 (ya escrita) |
 | 0008 | Transacción de la carga masiva entre public y tenant | HU-38 | Daniel | S2 (aceptada el 14 dic) |
 | 0009 | Roles de base de datos con mínimo privilegio | HU-73 | Habith | S2 (ya escrita) |
-| 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 |
+| 0010 | Despliegue en los servidores de la Alcaldía | HU-66/75 | Daniel | S4 (ya escrita) |
 | 0011 | Frontend en React + Vite (SPA) en lugar de Next.js | — | Habith | S0 (ya escrita) |
 | 0012 | Almacenamiento de archivos (imágenes de campañas en Azure Blob Storage) | HU-76 | Habith | S3 (ya escrita) |
 | 0013 | Tipografía y paleta del sistema de diseño (MIV 2024) | HU-58 | Habith/José | S0 |
@@ -664,8 +667,8 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | Proxy inverso | Lo hace Vercel (`vercel.json`) | Nginx: TLS, HSTS, `/` y `/api/` → `web:3000` (el nginx de la web reenvía `/api` a la API) |
 | BD | Supabase (solo Postgres) | PostgreSQL 17 estándar, red interna de Docker |
 | Redis | Render Key Value (S2, aprobado el 9 dic) | Contenedor `redis` interno |
-| Correo | Brevo por HTTP | Brevo o el SMTP de la Alcaldía (solo cambia `MAIL_PROVIDER`) |
-| Migraciones | GitHub Actions: core → seed → tenants → Deploy Hook | Runbook: `docker compose run --rm migrate` (mismas etapas) |
+| Correo | Brevo por HTTP | Brevo. Para el SMTP de la Alcaldía primero hay que agregarle usuario y TLS a `SmtpMailAdapter` (ADR 0010) |
+| Migraciones | GitHub Actions: core → seed → tenants → `roles.sql` → Deploy Hook | Runbook: `docker compose run --rm migrate` (mismas etapas) y luego `docker compose run --rm roles` (`roles.sql`) |
 | Secretos | Render, Vercel y environment `pruebas` de GitHub | Archivo `.env` con permisos 600 o Docker secrets |
 
 Todo PR que agregue infraestructura (Redis, cron, colas, archivos) debe funcionar en `docker compose up` **y** describir en su PR cómo se configura en Render.
