@@ -4,6 +4,7 @@
  * Toda la configuración que cambia entre entornos (local, Render, Alcaldía)
  * entra por aquí. Si falta algo obligatorio, la API no arranca y lo dice claro.
  */
+import { validateCronExpression } from 'cron';
 
 /**
  * Trozos que delatan un valor copiado de un `.env.example` o de docker-compose.yml:
@@ -388,6 +389,16 @@ export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig
   };
 }
 
+/**
+ * Lee REMINDERS_CRON (HU-51). Sin valor no se programa nada: en pruebas los
+ * recordatorios se corren a mano porque Render Free se duerme.
+ */
+export function loadRemindersConfig(env: NodeJS.ProcessEnv = process.env): {
+  cron: string | undefined;
+} {
+  return { cron: env.REMINDERS_CRON?.trim() || undefined };
+}
+
 /** Configuración de las alertas de seguridad (HU-74). */
 export interface AlertsConfig {
   /** Correo del equipo que recibe las alertas. Sin él, las alertas quedan apagadas. */
@@ -418,6 +429,21 @@ export function loadAlertsConfig(env: NodeJS.ProcessEnv = process.env): AlertsCo
     serverErrorThreshold: readInteger(env, 'ALERT_SERVER_ERROR_THRESHOLD', 10, 1),
     mailFailedThreshold: readInteger(env, 'ALERT_MAIL_FAILED_THRESHOLD', 3, 1),
   };
+}
+
+/**
+ * Lee el horario del cálculo diario de métricas (HU-53), en UTC. Sin la variable
+ * corre a las 05:00, que es la medianoche de Bogotá.
+ * @returns la expresión cron, o `null` si la variable está vacía (cron apagado).
+ * @throws Error si no es una expresión cron válida.
+ */
+export function loadMetricsCron(env: NodeJS.ProcessEnv = process.env): string | null {
+  const expression = (env.METRICS_CRON ?? '0 5 * * *').trim();
+  if (!expression) return null;
+  if (!validateCronExpression(expression).valid) {
+    throw new Error(`METRICS_CRON no es una expresión cron válida: "${expression}"`);
+  }
+  return expression;
 }
 
 /**

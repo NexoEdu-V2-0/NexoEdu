@@ -63,6 +63,11 @@ export class MetricsRunner {
     private readonly eligibility: EligibilityService,
   ) {}
 
+  /** `true` mientras haya un cálculo corriendo en este proceso. */
+  isRunning(): boolean {
+    return this.running;
+  }
+
   /**
    * Calcula un día, colegio por colegio, y al final el distrito. Si un colegio
    * falla se anota y se sigue con los demás; sus filas y su marca no cambian.
@@ -81,10 +86,29 @@ export class MetricsRunner {
       const schools = selectSchools(await this.repository.listActiveSchools(), date, mode);
       const reports: MetricsSchoolReport[] = [];
       for (const school of schools) reports.push(await this.runSchool(school, date));
+      this.warnExcludedSchools(schools, reports, date);
       return { metricDate: date, schools: reports, districtOk: await this.runDistrict(date) };
     } finally {
       this.running = false;
     }
+  }
+
+  /**
+   * El distrito suma lo que haya de cada colegio y no avisa a quien mira el
+   * tablero, así que al menos queda escrito en el log quién faltó.
+   */
+  private warnExcludedSchools(
+    schools: MetricsSchool[],
+    reports: MetricsSchoolReport[],
+    date: string,
+  ): void {
+    // Si la marca ya era del día, conserva sus filas anteriores y sí entra en la suma.
+    const excluded = schools.filter(
+      (school, index) => !reports[index]?.ok && school.lastMetricDate !== date,
+    );
+    if (excluded.length === 0) return;
+    const names = excluded.map((school) => `${school.name} (${school.id})`).join(', ');
+    this.logger.warn(`El distrito del ${date} se calcula sin estos colegios: ${names}`);
   }
 
   private async runSchool(school: MetricsSchool, date: string): Promise<MetricsSchoolReport> {

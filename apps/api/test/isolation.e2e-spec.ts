@@ -241,6 +241,26 @@ describe('Aislamiento entre colegios', () => {
     await ctx.db.districtMetricDaily.deleteMany({ where: { metricDate } });
   });
 
+  it('el tablero de cada admin muestra solo su colegio (HU-53)', async () => {
+    await ctx.app.get(MetricsRunner).runForDate(bogotaToday(new Date()), 'all');
+    for (const [school, token, students] of [
+      [schoolA, adminA, studentsA],
+      [schoolB, adminB, studentsB],
+    ] as const) {
+      const response = await ctx.api().get('/indicators/school').set('Authorization', token);
+      expect(response.body).toMatchObject({
+        tenantId: school.id,
+        studentsTotal: { latest: students.length },
+      });
+    }
+    // El colegio no se puede pedir por parámetro.
+    await ctx
+      .api()
+      .get(`/indicators/school?tenantId=${schoolB.id}`)
+      .set('Authorization', adminA)
+      .expect(400);
+  });
+
   it('el admin de un colegio no puede leer la auditoría (HU-16)', async () => {
     for (const token of [adminA, adminB]) {
       const response = await ctx.api().get('/audit-logs').set('Authorization', token).expect(403);

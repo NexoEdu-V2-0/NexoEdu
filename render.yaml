@@ -81,6 +81,10 @@ services:
         sync: false
       - key: MAIL_DAILY_LIMIT
         value: '300'
+      # Recordatorio semanal (HU-51). Vacío a propósito: Render Free se duerme, así
+      # que en pruebas se corre a mano con `pnpm --filter api reminders:run`.
+      - key: REMINDERS_CRON
+        value: ''
       # Alertas de seguridad (HU-74): sin ALERT_EMAIL_TO quedan apagadas.
       - key: ALERT_EMAIL_TO
         sync: false
@@ -106,6 +110,10 @@ services:
         value: '60'
       - key: CAMPAIGN_IMAGE_MAX_MB
         value: '2'
+      # Cálculo diario de indicadores, en UTC (medianoche de Bogotá). En plan Free
+      # solo corre si la API está despierta.
+      - key: METRICS_CRON
+        value: '0 5 * * *'
       # URL del front para los enlaces de los correos.
       - key: WEB_BASE_URL
         value: https://nexoedu-ashen.vercel.app
