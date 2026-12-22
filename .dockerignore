@@ -7,3 +7,5 @@
 **/.env.*
 !**/.env.example
 .git
+# Aquí vive la clave privada del TLS en el servidor de la Alcaldía.
+deploy

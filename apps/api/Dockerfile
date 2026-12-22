@@ -29,6 +29,9 @@ RUN pnpm --filter api deploy --prod --legacy /out
 # Uso: docker build --target migrator ... y correrla con DIRECT_URL definida.
 # Orden: Core -> seed -> colegios (scripts/migrate-all.sh). La API nunca migra al arrancar.
 FROM build AS migrator
+# Aquí pnpm ya no se usa (migrate-all.sh llama a los binarios directo), así que borramos la
+# copia que descargó corepack: traía una dependencia con una vulnerabilidad crítica.
+RUN rm -rf /root/.cache/node/corepack
 WORKDIR /repo/apps/api
 CMD ["sh", "scripts/migrate-all.sh"]
 

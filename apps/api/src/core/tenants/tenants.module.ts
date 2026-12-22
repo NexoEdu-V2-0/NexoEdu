@@ -8,7 +8,7 @@ import { TenantsController } from './tenants.controller';
 import { TenantsRepository } from './tenants.repository';
 import { TenantsService } from './tenants.service';
 
-/** Colegios (superadmin): alta y provisioning (HU-22), lista y detalle (HU-23) y sus admins (HU-24). */
+/** Colegios (superadmin): alta y provisioning (HU-22), lista y detalle (HU-23), admins (HU-24) y edición y estado (HU-25). */
 @Module({
   imports: [CatalogsModule, ProvisioningModule, AuthModule],
   controllers: [TenantsController, TenantAdminsController],

@@ -254,6 +254,27 @@ export function loadSeedConfig(env: NodeJS.ProcessEnv = process.env) {
 }
 
 /**
+ * Lee la configuración del seed de datos demo (HU-09). Usa DIRECT_URL, como el seed
+ * de catálogos. La contraseña es opcional; su política la revisa el seed.
+ * @throws Error si es producción sin `ALLOW_DEMO_SEED=true`, falta DIRECT_URL o, en
+ * producción, alguna variable trae un valor de ejemplo.
+ */
+export function loadDemoSeedConfig(env: NodeJS.ProcessEnv = process.env) {
+  // Va primero: en producción sin permiso no importa nada más.
+  const allowInProduction = env.ALLOW_DEMO_SEED === 'true';
+  if (env.NODE_ENV === 'production' && !allowInProduction) {
+    throw new Error(
+      'El seed de datos demo no corre en producción. Si de verdad quieres, usa ALLOW_DEMO_SEED=true.',
+    );
+  }
+  const url = env.DIRECT_URL;
+  if (!url) throw new Error('Falta la variable de entorno DIRECT_URL');
+  rejectExampleValue(env, 'DIRECT_URL');
+  rejectExampleValue(env, 'DEMO_SEED_PASSWORD');
+  return { url, allowInProduction, password: env.DEMO_SEED_PASSWORD || null };
+}
+
+/**
  * Configuración de las migraciones de los colegios (HU-08): la usan el runner
  * `db:migrate:tenants` y TenantMigrator dentro de la API (provisioning).
  *
