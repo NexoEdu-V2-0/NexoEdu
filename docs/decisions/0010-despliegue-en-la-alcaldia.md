@@ -1,6 +1,6 @@
 # 0010 — Despliegue en los servidores de la Alcaldía
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-21
 - **Decide:** Habith (Scrum Master y DevOps). Lo prepara Daniel.
 - **¿Se aparta del PDF de arquitectura?:** No.
