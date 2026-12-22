@@ -12,6 +12,9 @@ import {
   loadConfig,
   loadAlertsConfig,
   loadMailConfig,
+  loadMigrationConfig,
+  loadRedisUrl,
+  loadSeedConfig,
   loadStorageConfig,
   loadTenantDbConfig,
   loadThrottleConfig,
@@ -331,5 +334,72 @@ describe('loadStorageConfig', () => {
     expect(loadStorageConfig({ ...production, STORAGE_SIGNING_SECRET: secret })).toMatchObject({
       localDir: '/data/uploads',
     });
+  });
+});
+
+describe('valores de ejemplo en producción (HU-75)', () => {
+  const localDb = 'postgresql://nexoedu:nexoedu@localhost:5432/nexoedu';
+  const placeholderDb = 'postgresql://nexoedu_runtime:CHANGE_ME_runtime@db:5432/nexoedu';
+  const ownDb = 'postgresql://nexoedu_runtime:clave-propia@db:5432/nexoedu';
+  const ownJwt = 'un-secreto-propio-solo-para-pruebas-unitarias';
+
+  // Cada fila: variable, valor de ejemplo, valor propio y quién la lee.
+  const cases: [string, string, string, (env: NodeJS.ProcessEnv) => unknown][] = [
+    ['DATABASE_URL', localDb, ownDb, (env) => loadConfig({ JWT_ACCESS_SECRET: ownJwt, ...env })],
+    ['DATABASE_URL', placeholderDb, ownDb, loadTenantDbConfig],
+    ['DIRECT_URL', localDb, ownDb, loadMigrationConfig],
+    ['DIRECT_URL', placeholderDb, ownDb, loadSeedConfig],
+    [
+      'SEED_SUPERADMIN_PASSWORD',
+      'CHANGE_ME_superadmin',
+      'clave-propia',
+      (env) =>
+        loadSeedConfig({ DIRECT_URL: ownDb, SEED_SUPERADMIN_EMAIL: 'admin@ejemplo.co', ...env }),
+    ],
+    ['JWT_ACCESS_SECRET', 'CHANGE_ME_'.repeat(4), ownJwt, loadAuthConfig],
+    [
+      'REDIS_URL',
+      'redis://:CHANGE_ME_redis@redis:6379',
+      'redis://:propia@redis:6379',
+      loadRedisUrl,
+    ],
+    [
+      'BREVO_API_KEY',
+      'CHANGE_ME_brevo',
+      'clave-propia',
+      (env) =>
+        loadMailConfig({
+          MAIL_PROVIDER: 'brevo',
+          MAIL_FROM: 'NexoEdu <no-reply@ejemplo.co>',
+          WEB_BASE_URL: 'https://ejemplo.co',
+          ...env,
+        }),
+    ],
+    [
+      'STORAGE_SIGNING_SECRET',
+      'local-only-nexoedu-storage-secret-change-before-deploy',
+      ownJwt,
+      (env) => loadStorageConfig({ STORAGE_PROVIDER: 'local', ...env }),
+    ],
+  ];
+
+  it.each(cases)('%s rechaza "%s" y acepta uno propio', (name, example, own, load) => {
+    expect(() => load({ NODE_ENV: 'production', [name]: example })).toThrow(
+      `${name} tiene un valor de ejemplo`,
+    );
+    expect(() => load({ NODE_ENV: 'production', [name]: own })).not.toThrow();
+  });
+
+  it.each(cases)('%s acepta "%s" fuera de producción', (name, example, _own, load) => {
+    expect(() => load({ NODE_ENV: 'development', [name]: example })).not.toThrow();
+  });
+
+  it('el error no muestra el valor de la variable', () => {
+    const load = () => loadMigrationConfig({ NODE_ENV: 'production', DIRECT_URL: placeholderDb });
+    expect(load).toThrow(/^(?!.*runtime).*$/);
+  });
+
+  it('Redis sigue siendo opcional en producción', () => {
+    expect(loadRedisUrl({ NODE_ENV: 'production' })).toBeUndefined();
   });
 });

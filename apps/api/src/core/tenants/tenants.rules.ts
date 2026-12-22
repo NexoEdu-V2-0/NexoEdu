@@ -88,6 +88,10 @@ export function parseTenantSort(sort?: string): TenantSort {
 /** Colegio con lo que pide el detalle, tal como lo trae el repositorio. */
 export interface TenantWithDetail extends TenantWithLocality {
   neighborhood: { id: number; name: string; locality: { id: number; name: string } };
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
   schemaName: string;
   schemaVersion: string | null;
   provisioningError: string | null;
@@ -145,6 +149,10 @@ export function toTenantDetail(tenant: TenantWithDetail, studentCount: number): 
   return {
     ...toTenantSummary(tenant),
     neighborhood: { id: tenant.neighborhood.id, name: tenant.neighborhood.name },
+    address: tenant.address,
+    phone: tenant.phone,
+    email: tenant.email,
+    website: tenant.website,
     admins: uniqueAdmins(tenant.memberships),
     studentCount,
     schemaVersion: tenant.schemaVersion,

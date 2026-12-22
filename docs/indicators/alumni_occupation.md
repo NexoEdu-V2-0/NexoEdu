@@ -30,8 +30,8 @@ Se cuentan los egresados según lo que respondieron en el formulario de ocupaci�
 |---|---|---|---|
 | `all` | `all` | Sí | Sí |
 | `graduation_year` | año de `graduated_at` en Bogotá (`2026`) o `unknown` | Sí | Sí |
-| `locality` | `locality_id` de residencia o `unknown` | Sí | Sí |
-| `neighborhood` | `neighborhood_id` de residencia o `unknown` | Sí | Sí |
+| `locality` | `locality_id` de residencia | Sí | Sí |
+| `neighborhood` | `neighborhood_id` de residencia | Sí | Sí |
 
 ## Pseudo-SQL (un colegio)
 
@@ -41,8 +41,8 @@ WITH base AS (
     COALESCE(occupation_status::text, 'UNKNOWN') AS category,
     COALESCE(EXTRACT(YEAR FROM graduated_at AT TIME ZONE 'America/Bogota')::int::text,
              'unknown')                          AS graduation_year,
-    COALESCE(locality_id::text, 'unknown')       AS locality,
-    COALESCE(neighborhood_id::text, 'unknown')   AS neighborhood
+    locality_id::text                            AS locality,
+    neighborhood_id::text                        AS neighborhood
   FROM students
   WHERE status = 'ALUMNI'
 )

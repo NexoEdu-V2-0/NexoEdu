@@ -3,6 +3,8 @@ import {
   IMPORT_COLUMNS,
   IMPORT_ERRORS_CSV_HEADERS,
   IMPORT_TEMPLATE_FORMATS,
+  ImportFailureReason,
+  ImportInvitationStatus,
   ImportRowErrorCode,
   ImportStatus,
 } from './imports';
@@ -51,6 +53,23 @@ describe('ImportStatus', () => {
     expect(Object.values(ImportStatus).sort()).toEqual(
       ['FAILED', 'IMPORTED', 'IMPORTING', 'INVALID', 'VALID', 'VALIDATING'].sort(),
     );
+  });
+});
+
+describe('ImportFailureReason', () => {
+  it('distingue el conflicto de datos del fallo del worker', () => {
+    expect(Object.values(ImportFailureReason).sort()).toEqual(['CONFLICT', 'WORKER_ERROR']);
+  });
+});
+
+describe('ImportInvitationStatus', () => {
+  it('tiene exactamente los 4 estados del contrato', () => {
+    expect(Object.values(ImportInvitationStatus).sort()).toEqual([
+      'FAILED',
+      'PENDING',
+      'SENT',
+      'SKIPPED',
+    ]);
   });
 });
 

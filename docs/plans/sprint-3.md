@@ -39,8 +39,8 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
   2. Portar el CTE de elegibilidad de la v1 a `EligibilityRepository.listEligibleCampaigns(studentId)`: **una sola consulta** que une las institucionales del schema del colegio y las distritales de `public` cuyo alcance incluye al colegio (`ALL`, localidad del colegio, o su id en `scope_tenant_ids`), activas por fechas, que cumplen los criterios, con el estado de inscripción del estudiante. `$queryRaw` con plantilla etiquetada; el nombre del schema entra solo por el helper `tenantSql(schemaName)` de `src/tenant-platform/` (valida la regex y lo cita con `Prisma.raw`; nunca `$queryRawUnsafe`).
   3. `countEligible(campaign)` y `listEligibleStudentIds(campaign)` para un colegio (los usan seguimiento y notificaciones).
   4. Pruebas e2e con datos fijos: estudiantes que cumplen y que no, por cada criterio, en dos colegios, con una distrital por localidad.
-  5. Medir el tiempo con los datos demo (T3.15): objetivo < 200 ms por estudiante. Anotarlo en el PR.
-- **Estado (17 dic): hecha, falta la medición.** Reglas, consulta única y e2e en el #184. Queda el paso 5 (medir con los datos demo de T3.15, NEXOEDU-224); por eso HU-42 sigue En curso en Jira.
+  5. Medir el tiempo con los datos demo (T3.15): objetivo < 200 ms por estudiante. Anotarlo en este plan (ver Estado).
+- **Estado (21 dic): hecha y medida.** Reglas, consulta única y e2e en el #184. Paso 5 (NEXOEDU-224): con 200 y 2.000 estudiantes por colegio, 20 campañas institucionales y 5 a 10 distritales, la consulta da p95 ≈ 1,9 ms y máximo 4,7 ms por estudiante (meta: 200 ms), en Postgres local y sin índices nuevos; el EXPLAIN muestra que busca al estudiante por su llave y la inscripción por su índice único. La medición se repite con los datos demo de T3.15 cuando lleguen a `develop`.
 
 ### T3.3 — HU-43 Crear y editar campaña (back) (Daniel) · NEXOEDU-55 · 3 pts
 
@@ -122,11 +122,13 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **Depende de:** HU-04 (S2) y T3.12 (`NotificationsService`, Oscar).
 - **Cómo:** columna `progress` (0–100) y `file_data bytea` (se borra al terminar la validación) en `import_batches`. `POST /imports` guarda el archivo y encola `imports:validate` → responde 202 con el lote en `VALIDATING`. `POST /imports/:id/confirm` encola `imports:confirm`. El worker reusa exactamente las funciones de S2 y actualiza `progress`. Si el worker cae, el lote queda `FAILED` y `POST /imports/:id/retry` lo reencola. Sin Redis, se procesa en línea como en S2 (mismo código). Al terminar, notificación al admin (T3.12).
+- **Ajustes acordados (Habith, 21 dic; detalle en `contratos.md` §3.3, §6.2 y §7):** la validación corre por bloques, cede el control entre uno y otro y mueve `progress` (el worker corre en el mismo proceso de la API: medir en Render). Con Redis, confirm responde 202 `IMPORTING`; sin Redis, 200 `IMPORTED`, y el front decide por `status`. Si el lote falla, `failure_reason` dice si se reintenta (`WORKER_ERROR`) o no (`CONFLICT`). Las invitaciones salen en segundo plano por la cola `mail` y el token se emite en el worker, después de revisar el cupo diario (hooks por plantilla de `MailService`); el reenvío individual va por el mismo camino (coordinado con Daniel). Tabla `import_invitations` (una fila por lote y usuario, solo ids) con el estado de cada invitación y `POST /imports/:id/invitations/retry`, que reencola solo las `FAILED` del lote sin duplicar correos. La notificación `IMPORT_FINISHED` sale al guardar los estudiantes, sin esperar los correos; los conteos de invitaciones van en el detalle del lote. Además, `unchanged_count` para mostrar los cambios reales. Fuera de alcance: `MAIL_RATE_PER_MINUTE` y el seguimiento de rebotes (`docs/context/DEBT.md`).
 
 ### T3.11F — HU-39F Barra de progreso de la carga masiva (José) · NEXOEDU-366 · 1 pt
 
 - **Depende de:** `ImportBatchSummary` de S2 con `progress`; antes de que entre el back, datos simulados con `// TODO(T3.11)`.
 - **Front (José):** barra de progreso en `/admin/imports` con consulta cada 2 s a `GET /imports/:id` mientras esté en proceso.
+- **Agregado (Habith, 21 dic), va en un PR aparte y no bloquea el back de T3.11:** en el detalle del lote, los conteos de invitaciones (enviadas, pendientes y con error) y un botón "Reenviar invitaciones fallidas" que llama `POST /imports/:id/invitations/retry` y muestra `requeued`. Se decide por `status` (no por el 200/202) y se sigue consultando mientras `invitationsPending > 0`.
 
 ### T3.12 — HU-50 Notificaciones in-app (back) (Oscar; era de Habith) · NEXOEDU-62 · 2 pts
 
@@ -178,7 +180,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 ### T3.18 — HU-25 Editar y desactivar colegio (back) (Oscar; era de Daniel) · NEXOEDU-37 · 1 pt
 
-- **Back (Oscar, en el módulo `tenants` donde dejó HU-24):** `PATCH /tenants/:id` (nombre y barrio; la localidad sale del barrio; el DANE no cambia), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría.
+- **Back (Oscar, en el módulo `tenants` donde dejó HU-24):** `PATCH /tenants/:id` (nombre, barrio, dirección, teléfono, correo y web; la localidad sale del barrio; el DANE no cambia; sin coordenadas), `POST /tenants/:id/deactivate` y `/activate`. Al desactivar: `status=INACTIVE`, revoca todas las sesiones de sus usuarios; los datos se conservan. Auditoría.
 
 ### T3.18F — HU-25F Pantalla de editar y desactivar colegio (José; era de Oscar) · NEXOEDU-362 · 1 pt
 

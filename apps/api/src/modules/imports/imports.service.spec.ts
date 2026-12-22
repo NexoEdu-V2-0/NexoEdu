@@ -27,6 +27,7 @@ const savedBatch = (status: 'VALID' | 'INVALID', extra: Partial<ImportBatchRow> 
     newCount: 0,
     updateCount: 0,
     importedCount: 0,
+    unchangedCount: null,
     uploadedByUserId: USER_ID,
     createdAt: new Date('2026-12-15T10:00:00Z'),
     finishedAt: new Date('2026-12-15T10:00:01Z'),
@@ -512,7 +513,9 @@ describe('ImportsService.confirm', () => {
         ? [{ field: 'firstNames', oldValue: 'Prueba', newValue: 'Editado' }]
         : [],
     );
-    repository.findById.mockResolvedValue(savedBatch('VALID', { status: 'IMPORTED' }));
+    repository.findById.mockResolvedValue(
+      savedBatch('VALID', { status: 'IMPORTED', unchangedCount: 1 }),
+    );
     mail.getPendingCount.mockResolvedValue(7);
 
     const summary = await inRequest(() => service.confirm(BATCH_ID));
@@ -534,7 +537,8 @@ describe('ImportsService.confirm', () => {
       TX,
       expect.objectContaining({ source: 'IMPORT', changedByUserId: USER_ID }),
     );
-    expect(repository.completeBatch).toHaveBeenCalledWith(TX, BATCH_ID, 4, expect.any(Date));
+    // 4 filas aplicadas, y de las 2 UPDATE una no cambió nada.
+    expect(repository.completeBatch).toHaveBeenCalledWith(TX, BATCH_ID, 4, 1, expect.any(Date));
     expect(activation.resendStudentInvitation.mock.calls).toEqual([['account-0'], ['account-1']]);
     expect(repository.recordInvitations).toHaveBeenCalledWith(BATCH_ID, 2, expect.any(Date));
     expect(audit.log).toHaveBeenCalledWith({
@@ -544,7 +548,12 @@ describe('ImportsService.confirm', () => {
       metadata: { createdCount: 2, updatedCount: 1, unchangedCount: 1 },
     });
     expect(repository.markFailed).not.toHaveBeenCalled();
-    expect(summary).toMatchObject({ id: BATCH_ID, status: 'IMPORTED', invitationsPending: 7 });
+    expect(summary).toMatchObject({
+      id: BATCH_ID,
+      status: 'IMPORTED',
+      unchangedCount: 1,
+      invitationsPending: 7,
+    });
   });
 
   it('inserta las filas nuevas en bloques de 500', async () => {
