@@ -5,7 +5,7 @@ import {
   type CampaignDetail,
   type Locality,
 } from '@nexoedu/shared';
-import { Megaphone, RotateCcw, Search, SearchX, Users } from 'lucide-react';
+import { Megaphone, Plus, RotateCcw, Search, SearchX, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -49,11 +49,13 @@ const TEXTS = {
     title: 'Campañas',
     meta: 'Las que publica tu colegio. Las distritales de la Secretaría llegan a tus estudiantes sin pasar por aquí.',
     list: 'Campañas del colegio',
+    create: 'Nueva campaña',
   },
   DISTRICT: {
     title: 'Campañas distritales',
     meta: 'Las publica la Secretaría de Educación y llegan a los estudiantes elegibles de los colegios del alcance.',
     list: 'Campañas de la Alcaldía',
+    create: 'Nueva campaña distrital',
   },
 } as const;
 
@@ -68,7 +70,16 @@ export function CampaignListView({ origin }: { origin: CampaignOrigin }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={texts.title} meta={<span>{texts.meta}</span>} />
+      <PageHeader
+        title={texts.title}
+        meta={<span>{texts.meta}</span>}
+        actions={
+          <Link to={`${campaignsPath(origin)}/new`} className={buttonVariants({ size: 'lg' })}>
+            <Plus aria-hidden="true" />
+            {texts.create}
+          </Link>
+        }
+      />
       {campaigns.isPending ? (
         <CampaignCardGrid aria-label="Cargando campañas">
           {[1, 2, 3].map((item) => (

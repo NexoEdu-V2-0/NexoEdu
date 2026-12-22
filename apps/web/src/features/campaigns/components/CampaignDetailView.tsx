@@ -4,14 +4,16 @@ import {
   type CampaignDetail,
   type CampaignOrigin,
 } from '@nexoedu/shared';
-import { CalendarDays, Megaphone, RotateCcw } from 'lucide-react';
+import { CalendarDays, Megaphone, Pencil, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
+import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 import { useCampaign } from '../api';
@@ -24,6 +26,7 @@ import { ExtendCampaignDialog } from './ExtendCampaignDialog';
 export function CampaignDetailView({ origin, id }: { origin: CampaignOrigin; id: string }) {
   const campaign = useCampaign(origin, id);
   const back = { to: campaignsPath(origin), label: 'Campañas' };
+  useBreadcrumbEntity(campaign.data?.title);
 
   useEffect(() => {
     if (campaign.error) toastApiError(campaign.error);
@@ -96,12 +99,25 @@ function CampaignDetailContent({
           </>
         }
         actions={
-          canExtend ? (
-            <Button variant="outline" size="lg" onClick={() => setExtendOpen(true)}>
-              <RotateCcw aria-hidden="true" />
-              Reabrir o extender
-            </Button>
-          ) : null
+          <>
+            {canExtend ? (
+              <Button variant="outline" size="lg" onClick={() => setExtendOpen(true)}>
+                <RotateCcw aria-hidden="true" />
+                Reabrir o extender
+              </Button>
+            ) : null}
+            <Link
+              to={`${campaignsPath(campaign.origin)}/${campaign.id}/edit`}
+              // En Graduados la acción principal es el recordatorio.
+              className={buttonVariants({
+                variant: campaign.isSystemCampaign ? 'outline' : 'default',
+                size: 'lg',
+              })}
+            >
+              <Pencil aria-hidden="true" />
+              {campaign.isSystemCampaign ? 'Editar texto' : 'Editar'}
+            </Link>
+          </>
         }
       />
 
