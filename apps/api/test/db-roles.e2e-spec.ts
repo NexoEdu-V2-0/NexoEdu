@@ -122,6 +122,15 @@ afterAll(async () => {
   await closeTestApp(ctx);
 });
 
+describe('rol nexoedu_backup', () => {
+  it('puede entrar y leer el schema de un colegio creado después de roles.sql', async () => {
+    const rows = await ctx.db.$queryRaw<{ usage: boolean; read: boolean }[]>`
+      SELECT has_schema_privilege('nexoedu_backup', ${school.schemaName}, 'USAGE') AS usage,
+             has_table_privilege('nexoedu_backup', ${`${school.schemaName}.students`}, 'SELECT') AS read`;
+    expect(rows[0]).toEqual({ usage: true, read: true });
+  });
+});
+
 describe('rol nexoedu_runtime', () => {
   it('lee public y lee y escribe en el schema del colegio', async () => {
     const tenants = await runtime.$queryRaw<{ id: string }[]>`

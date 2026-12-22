@@ -502,6 +502,11 @@ Las campañas se cierran con `PATCH` y `status: 'CLOSED'`. **No hay `DELETE`** p
 
 Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activación, inscripción, importación y exportación con límites propios en `THROTTLE_*`.
 
+**Pendientes de la carga masiva (HU-39).** No frenan el back.
+
+- **Pantalla (José, HU-39F):** `GET /imports/:id` trae `stalled`. Cuando es `true`, el lote sigue en `VALIDATING` o `IMPORTING` pero su trabajo se perdió de la cola: la pantalla deja de mostrar solo el avance y ofrece "Intentar de nuevo" (`POST /imports/:id/retry`), igual que en un lote `FAILED` con `failureReason = WORKER_ERROR`.
+- **Borrado de datos (Jorge):** un lote `FAILED` con `WORKER_ERROR` conserva `file_data` o sus `import_rows` para poder reintentarlo, y hoy nada los borra si nadie lo reintenta. Son datos de menores; el plazo está sin decidir (`docs/context/DEBT.md`).
+
 ---
 
 ## 7. Servicios internos (lo que un módulo le ofrece a otro)
@@ -682,3 +687,9 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | Secretos | Render, Vercel y environment `pruebas` de GitHub | Archivo `.env` con permisos 600 o Docker secrets |
 
 Todo PR que agregue infraestructura (Redis, cron, colas, archivos) debe funcionar en `docker compose up` **y** describir en su PR cómo se configura en Render.
+
+## 13. Pendientes por revisar
+
+| Tema | Qué falta decidir | Mientras tanto |
+|---|---|---|
+| Destino de los respaldos (HU-65, [`backup.md`](../backup.md)) | Con la Alcaldía: carpeta de red en otro equipo o almacenamiento en la nube (un bucket), y quién guarda la clave privada de `age`. Subir a un bucket necesita una herramienta que no está en el plan | Un respaldo de pruebas en una carpeta privada de Drive, sin datos reales (todavía sin subir) |
