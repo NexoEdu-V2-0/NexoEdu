@@ -27,6 +27,17 @@ const bogotaDate = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+/** Lo que necesita la carga masiva para encolar una invitación. */
+export interface StudentInvitationJob {
+  userId: string;
+  email: string;
+  tenantId: string;
+  /** Lote que creó al estudiante; con él se anota el resultado del envío. */
+  batchId: string;
+  /** Id del trabajo en la cola. */
+  jobId: string;
+}
+
 /** Consulta y activa cuentas a partir de una invitación vigente. */
 @Injectable()
 export class ActivationService implements OnModuleInit {
@@ -115,6 +126,20 @@ export class ActivationService implements OnModuleInit {
       data: { tenantId, userId: account.id },
     });
     await this.audit.log({ action: 'STUDENT_INVITED', entityType: 'user', entityId: account.id });
+  }
+
+  /**
+   * Encola la invitación de un estudiante creado por un lote. No revisa la cuenta
+   * ni usa el contexto de la petición: `prepare` la revisa al enviar. No audita
+   * cada una porque la carga ya deja `IMPORT_CONFIRMED` con sus conteos.
+   * @throws si la cola no la recibe o, sin Redis, si el envío falla.
+   */
+  async enqueueStudentInvitation(job: StudentInvitationJob): Promise<void> {
+    const { userId, email, tenantId, batchId, jobId } = job;
+    await this.mail.send(
+      { to: email, template: 'STUDENT_INVITATION', data: { tenantId, userId, batchId } },
+      { jobId },
+    );
   }
 
   /** Vuelve a revisar la cuenta y, si sigue pendiente en ese colegio, arma el enlace. */

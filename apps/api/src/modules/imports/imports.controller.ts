@@ -20,6 +20,7 @@ import {
   ApiConflictResponse,
   ApiConsumes,
   ApiCreatedResponse,
+  ApiAcceptedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -34,6 +35,7 @@ import {
   type ImportBatchDetail,
   type ImportBatchSummary,
   type PageResult,
+  type RetryImportInvitationsResponse,
 } from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
@@ -43,6 +45,7 @@ import {
   ImportBatchDetailDto,
   ImportBatchPageDto,
   ImportBatchSummaryDto,
+  RetryImportInvitationsDto,
   UploadImportDto,
 } from './dto/import-batch.dto';
 import { ListImportsQueryDto } from './dto/list-imports-query.dto';
@@ -140,6 +143,20 @@ export class ImportsController {
   })
   confirm(@Param('id', ParseUUIDPipe) id: string): Promise<ImportBatchSummary> {
     return this.imports.confirm(id);
+  }
+
+  /** Reenvía las invitaciones fallidas o perdidas de un lote. */
+  @Post(':id/invitations/retry')
+  @HttpCode(202)
+  @SensitiveThrottle()
+  @ApiOperation({ summary: 'Reintentar las invitaciones fallidas de una carga' })
+  @ApiAcceptedResponse({ type: RetryImportInvitationsDto })
+  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiConflictResponse({ description: 'IMPORT_NOT_RETRYABLE: el lote no está IMPORTED.' })
+  retryInvitations(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RetryImportInvitationsResponse> {
+    return this.imports.retryInvitations(id);
   }
 
   /** Reporte de errores del lote en CSV, para corregir el archivo en Excel. */

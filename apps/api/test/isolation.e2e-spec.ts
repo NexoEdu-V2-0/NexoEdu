@@ -1216,6 +1216,33 @@ describe('Cargas masivas por colegio', () => {
     expect(stored.status).toBe('VALID');
     expect(stored.rows).toHaveLength(1);
   });
+
+  it('el admin de A no puede reintentar las invitaciones de un lote de B: 404', async () => {
+    const db = ctx.tenants.forSchema(schoolB.schemaName);
+    const batchB = await db.importBatch.create({
+      data: {
+        fileName: 'reintentar-b.csv',
+        fileSha256: 'c'.repeat(64),
+        status: 'IMPORTED',
+        totalRows: 1,
+        uploadedByUserId: schoolB.admin.userId,
+        finishedAt: new Date(),
+        invitations: { create: { userId: schoolB.admin.userId, status: 'FAILED' } },
+      },
+      select: { id: true },
+    });
+
+    const response = await ctx
+      .api()
+      .post(`/imports/${batchB.id}/invitations/retry`)
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(404);
+    expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
+    expect(
+      await db.importInvitation.findFirstOrThrow({ where: { batchId: batchB.id } }),
+    ).toMatchObject({ status: 'FAILED', attempts: 1 });
+  });
 });
 
 it('HU-46: el admin de A no puede recordar la campaña Graduados de B', async () => {
