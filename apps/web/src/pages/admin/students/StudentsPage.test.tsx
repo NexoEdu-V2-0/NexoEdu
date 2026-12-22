@@ -6,6 +6,7 @@ import type {
 } from '@nexoedu/shared';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
+import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StudentsPage } from './StudentsPage';
 
@@ -93,6 +94,7 @@ describe('StudentsPage', () => {
     useStudent.mockReset();
     mutate.mockReset();
     mutateAsync.mockReset();
+    vi.mocked(toast.error).mockClear();
   });
 
   it('agrupa los egresados y solo reenvía a quien no ha activado', () => {
@@ -124,6 +126,23 @@ describe('StudentsPage', () => {
     useStudents.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
     expect(useStudents).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
+  });
+
+  it('avisa si no puede cargar el estudiante que se quiere editar', () => {
+    useStudents.mockReturnValue(page([student()]));
+    // Solo falla cuando ya hay un estudiante elegido, como la consulta real.
+    const error = new Error('sin conexión');
+    useStudent.mockImplementation((id) => ({ data: undefined, error: id ? error : null }));
+    renderPage();
+
+    const edit = screen.getAllByRole('button', { name: 'Editar a Daniela Ariza' })[0]!;
+    fireEvent.click(edit);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Editar datos académicos')).toBeNull();
+
+    // El intento quedó cerrado: pulsar de nuevo lo vuelve a intentar.
+    fireEvent.click(edit);
+    expect(toast.error).toHaveBeenCalledTimes(2);
   });
 
   it('abre la edición desde la lista sin navegar al detalle', async () => {

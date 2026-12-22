@@ -36,7 +36,16 @@ const columns: DataTableColumn<TenantSummary>[] = [
   {
     key: 'name',
     header: 'Colegio',
-    render: (tenant) => <span className="font-medium text-baq-blue-600">{tenant.name}</span>,
+    // El nombre también abre el detalle: en el celular la columna "Acciones"
+    // queda fuera de la vista y hay que deslizar la tabla para verla.
+    render: (tenant) => (
+      <Link
+        to={`/superadmin/schools/${tenant.id}`}
+        className="font-medium text-baq-blue-600 underline-offset-4 hover:underline"
+      >
+        {tenant.name}
+      </Link>
+    ),
   },
   { key: 'daneCode', header: 'Código DANE', render: (tenant) => tenant.daneCode },
   { key: 'locality', header: 'Localidad', render: (tenant) => tenant.locality.name },
