@@ -319,6 +319,37 @@ describe('Aislamiento entre colegios', () => {
     expect(own.body.total).toBeGreaterThan(0);
   });
 
+  it('graduar desde A a un estudiante de B lo salta como NOT_FOUND (HU-34)', async () => {
+    const db = ctx.tenants.forSchema(schoolB.schemaName);
+    const id = studentsB[0]!;
+    // Lo dejamos listo para graduarse: así lo único que lo salva es el colegio.
+    const original = await db.student.findUniqueOrThrow({ where: { id } });
+    await db.student.update({ where: { id }, data: { gradeCode: '11', readyToGraduate: true } });
+    try {
+      const response = await ctx
+        .api()
+        .post('/students/graduate')
+        .set('Authorization', adminA)
+        .send({ studentIds: [id] })
+        .expect(200);
+      expect(response.body).toEqual({
+        graduated: 0,
+        skipped: [{ studentId: id, reason: 'NOT_FOUND' }],
+      });
+      expect(await db.student.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        status: 'ACTIVE',
+        graduatedAt: null,
+      });
+      expect(await db.dataChangeHistory.count({ where: { studentId: id } })).toBe(0);
+    } finally {
+      // Otras pruebas de la suite esperan a B como estaba.
+      await db.student.update({
+        where: { id },
+        data: { gradeCode: original.gradeCode, readyToGraduate: original.readyToGraduate },
+      });
+    }
+  });
+
   it('mandar el colegio B por cabecera no cambia de colegio', async () => {
     const list = await ctx
       .api()
@@ -762,6 +793,50 @@ describe('Perfil propio del estudiante', () => {
     );
     await accept().send({ givenBy: 'GUARDIAN', guardian }).expect(201);
     await ctx.api().get('/me/student').set('Authorization', authorization).expect(200);
+  });
+
+  it('un egresado de A cambia su ocupación y la fila de B queda igual (HU-35)', async () => {
+    const email = `ocupacion-${randomUUID()}@example.test`;
+    const password = `Prueba-${randomUUID()}`;
+    const account = await ctx.db.user.create({
+      data: {
+        email,
+        status: 'ACTIVE',
+        passwordHash: await ctx.app.get(PasswordHasher).hash(password),
+        memberships: { create: { tenantId: schoolA.id, role: 'STUDENT' } },
+      },
+    });
+    const dbA = ctx.tenants.forSchema(schoolA.schemaName);
+    const dbB = ctx.tenants.forSchema(schoolB.schemaName);
+    const idA = await createStudent(ctx, schoolA);
+    const idB = await createStudent(ctx, schoolB);
+    const data = { userId: account.id, status: 'ALUMNI' } as const;
+    await dbA.student.update({ where: { id: idA }, data });
+    // Mismo usuario en el schema de B: solo la membresía decide cuál se toca.
+    await dbB.student.update({ where: { id: idB }, data });
+    const authorization = await loginAs(ctx, { userId: account.id, email, password });
+    const consent = vi
+      .spyOn(ctx.app.get(ConsentsService), 'mustConsent')
+      .mockResolvedValueOnce(false);
+    try {
+      await ctx
+        .api()
+        .put('/me/student/occupation')
+        .set('Authorization', authorization)
+        .set('X-Tenant-Id', schoolB.id)
+        .send({ status: 'STUDYING' })
+        .expect(200);
+    } finally {
+      consent.mockRestore();
+    }
+
+    expect(await dbA.student.findUniqueOrThrow({ where: { id: idA } })).toMatchObject({
+      occupationStatus: 'STUDYING',
+    });
+    expect(await dbB.student.findUniqueOrThrow({ where: { id: idB } })).toMatchObject({
+      occupationStatus: null,
+    });
+    expect(await dbB.dataChangeHistory.count({ where: { studentId: idB } })).toBe(0);
   });
 
   it('devuelve 404 para una cuenta de estudiante sin perfil en su colegio', async () => {

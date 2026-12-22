@@ -15,6 +15,7 @@
     "db:migrate:tenants": "tsx scripts/migrate-tenants.ts",
     "db:check:tenant-migrations": "tsx scripts/check-tenant-migrations.ts",
     "db:seed": "tsx prisma/seed/seed.ts",
+    "db:seed:demo": "tsx prisma/seed/demo/demo-seed.ts",
     "test": "vitest run",
     "test:e2e": "vitest run --config test/vitest.e2e.config.ts",
     "lint": "eslint src"
@@ -32,7 +33,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "argon2": "^0.45.3",
-    "bullmq": "^6.7.16",
+    "bullmq": "^6.9.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
@@ -41,7 +42,7 @@
     "exceljs": "^4.4.0",
     "helmet": "^9.0.0",
     "ioredis": "^6.2.0",
-    "nodemailer": "^10.6.7",
+    "nodemailer": "^10.6.8",
     "pg": "8.23.1",
     "prisma": "7.10.1",
     "reflect-metadata": "^0.2.2",
@@ -49,6 +50,7 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@nestjs/cli": "^12.0.15",
     "@nestjs/testing": "^12.7.3",
     "@swc/core": "^1.16.31",

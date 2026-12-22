@@ -26,6 +26,7 @@ import {
 import {
   Role,
   type ChangeHistoryItem,
+  type GraduateStudentsResponse,
   type PageResult,
   type StudentDetail,
   type StudentListItem,
@@ -34,6 +35,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { ChangeHistoryPageDto } from './dto/change-history-item.dto';
 import { CreateStudentDto } from './dto/create-student.dto';
+import { GraduateStudentsDto, GraduateStudentsResponseDto } from './dto/graduate-students.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { StudentDetailDto } from './dto/student-detail.dto';
 import { StudentHistoryQueryDto } from './dto/student-history-query.dto';
@@ -65,6 +67,21 @@ export class StudentsController {
   @ApiConflictResponse({ description: 'El documento o el correo ya están registrados.' })
   create(@Body() input: CreateStudentDto): Promise<StudentDetail> {
     return this.students.create(input);
+  }
+
+  /** Pasa a egresados a los estudiantes de grado 11 marcados por graduarse (HU-34). */
+  @Post('graduate')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Graduar estudiantes de grado 11',
+    description:
+      'Solo pasan los activos de grado 11 marcados por graduarse; los demás vuelven en skipped con el motivo.',
+  })
+  @ApiOkResponse({ type: GraduateStudentsResponseDto })
+  @ApiBadRequestResponse({ description: 'La lista de estudiantes no es válida.' })
+  @ApiConflictResponse({ description: 'Algún estudiante cambió mientras se graduaba.' })
+  graduate(@Body() input: GraduateStudentsDto): Promise<GraduateStudentsResponse> {
+    return this.students.graduate(input);
   }
 
   /** Reenvía la invitación de un estudiante pendiente del propio colegio. */
