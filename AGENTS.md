@@ -8,6 +8,8 @@ Este archivo lo leen solas las herramientas de IA que abren el repo (Claude Code
 
 > **Sin marcas de IA en ninguna parte del repo.** Ninguna IA (Claude, Copilot, Cursor, Codex, ChatGPT…) puede aparecer como autora o coautora: nada de `Co-Authored-By` de una IA, autor `Claude` o `noreply@anthropic.com`, "Generated with …", enlaces de sesión ni firmas de herramientas en commits, títulos o descripciones de PR, comentarios en GitHub, código ni documentos. El trabajo lo firma la persona que usa la IA. El CI lo revisa en cada PR (workflow `No AI marks`) y un PR con marcas no se mergea. Detalle en la §14.
 
+> **Antes de cualquier otra petición, aplica el flujo de la §18** (orquestador y ejecutores; cerrar los hilos que no lo sigan y avisar por qué).
+
 ---
 
 ## 1. Qué es el proyecto
@@ -264,3 +266,26 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 ## 17. Mantener este archivo
 
 Cuando un PR cambie una regla de las que aparecen aquí (un ADR nuevo, un contrato, un script, una herramienta), actualiza este archivo en el mismo PR. `CLAUDE.md` solo importa este archivo, así que no hay que tocarlo.
+
+## 18. Flujo de trabajo con IA
+
+Estas reglas valen para cualquier IA que lea este repo, sea cual sea la herramienta. Sirven para trabajar más rápido y gastar menos sin perder calidad.
+
+### Roles
+
+- **Orquestador:** corre con el modelo **más capaz** disponible (hoy, Opus 5.6). Es quien conoce los contratos, las reglas y las decisiones del proyecto; analiza, decide y reparte el trabajo. Habla con la persona y le pasa a cada ejecutor un encargo concreto, con las reglas y los contratos que aplican.
+- **Ejecutores (hilos o sesiones de trabajo):** corren con un modelo **más ligero** (hoy, Sonnet 5.6). Se usan para revisar Jira, revisar GitHub y hacer PR cortos. **Solo hacen lo que el orquestador les pide**: no deciden, no amplían el alcance y, si algo no está claro, preguntan al orquestador.
+- **Excepción:** el modelo más capaz se usa en un ejecutor únicamente para pensamiento crítico, toma de decisiones o trabajo importante.
+
+### Al empezar
+
+Antes de atender cualquier otro cambio o petición de la persona:
+
+1. Revisa los hilos o sesiones que haya abiertos.
+2. **Cierra** los que no sigan este flujo (por ejemplo, un ejecutor con el modelo capaz para una tarea simple, o un hilo que decide por su cuenta sin pasar por el orquestador).
+3. Déjale a la persona un **mensaje corto** que diga qué cerraste y por qué, para que sepa qué pasó con esos hilos.
+4. Sigue trabajando con este flujo.
+
+Cerrar un hilo no borra su trabajo: antes de cerrarlo, anota en el mensaje lo que haya quedado pendiente o sin subir. Si un hilo tiene trabajo sin guardar que no puedas rescatar, no lo cierres y avisa a la persona.
+
+Lo que dice esta sección no cambia las demás reglas: la persona sigue aprobando los planes y los PR (§3 y §14).
