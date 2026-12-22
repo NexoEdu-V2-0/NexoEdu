@@ -20,6 +20,7 @@ import { ConsentsModule } from './modules/consents/consents.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { IndicatorsModule } from './modules/indicators/indicators.module';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 
 /** Módulo raíz: aquí se registran los módulos de la API. */
@@ -45,6 +46,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     ImportsModule,
     NotificationsModule,
     CampaignsModule,
+    IndicatorsModule,
   ],
   controllers: [HealthController],
   // Filtro global registrado por inyección para que Nest le pase el AlertService.

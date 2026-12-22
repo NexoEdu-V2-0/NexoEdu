@@ -21,7 +21,9 @@ import { NotificationsService } from '../src/modules/notifications/notifications
 import { ConsoleMailAdapter } from '../src/infrastructure/mail/adapters/console-mail.adapter';
 import { MailService } from '../src/infrastructure/mail/mail.service';
 import { TokenService } from '../src/core/auth/token.service';
+import { bogotaToday } from '../src/modules/campaigns/eligibility.rules';
 import { EligibilityService } from '../src/modules/campaigns/eligibility.service';
+import { MetricsRunner } from '../src/modules/indicators/metrics-runner.service';
 import { MyCampaignsService } from '../src/modules/campaigns/my-campaigns.service';
 import { ConsentsService } from '../src/modules/consents/consents.service';
 import { PublicIdentityWriter } from '../src/modules/students/public-identity.writer';
@@ -216,6 +218,27 @@ describe('Aislamiento entre colegios', () => {
 
     const listB = await ctx.api().get('/students').set('Authorization', adminB).expect(200);
     expect(idsOf(listB.body)).toEqual([...studentsB].sort());
+  });
+
+  it('las métricas de cada colegio cuentan solo lo de su schema (HU-53)', async () => {
+    const today = bogotaToday(new Date());
+    const metricDate = new Date(`${today}T00:00:00Z`);
+    await ctx.app.get(MetricsRunner).runForDate(today, 'all');
+
+    const total = async (school: TestSchool) => {
+      const row = await ctx.db.schoolMetricDaily.findFirstOrThrow({
+        where: {
+          tenantId: school.id,
+          metricDate,
+          metricKey: 'students_total',
+          dimensionKey: 'all',
+        },
+      });
+      return row.value.toNumber();
+    };
+    expect(await total(schoolA)).toBe(studentsA.length);
+    expect(await total(schoolB)).toBe(studentsB.length);
+    await ctx.db.districtMetricDaily.deleteMany({ where: { metricDate } });
   });
 
   it('el admin de un colegio no puede leer la auditoría (HU-16)', async () => {
