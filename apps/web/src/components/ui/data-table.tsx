@@ -1,8 +1,17 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Button } from './button';
-import { nextSort, paginationLabel, type DataTableSort } from './data-table.rules';
+import { nextSort, PAGE_SIZES, pageItems, type DataTableSort } from './data-table.rules';
+import {
+  Pagination,
+  PaginationButton,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from './pagination';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table';
 
 /** Definición de una columna de la tabla. */
@@ -164,7 +173,7 @@ function ariaSort<T>(
   return undefined;
 }
 
-/** Propiedades del paginador de tabla. */
+/** Propiedades del paginador de listas. */
 export interface DataTablePaginationProps {
   /** Página actual (empieza en 1). */
   page: number;
@@ -172,35 +181,101 @@ export interface DataTablePaginationProps {
   totalPages: number;
   /** Cambia la página. */
   onPageChange: (page: number) => void;
-  /**
-   * Si se pasan, el texto dice qué filas se ven: "Mostrando 1–10 de 118 · Página 1 de 12".
-   * Sin ellos solo dice la página.
-   */
-  pageSize?: number;
-  /** Total de filas en todas las páginas (va junto con `pageSize`). */
+  /** Total de elementos en todas las páginas; se muestra como "118 resultados". */
   total?: number;
-  /** Texto propio para el resumen (por ejemplo "4 errores"); reemplaza al "Mostrando…". */
+  /** Texto propio que reemplaza al total (por ejemplo "4 errores"). */
   summary?: string;
+  /** Elementos por página (va junto con `onPageSizeChange`). */
+  pageSize?: number;
+  /** Cambia cuántos se ven. Sin esta función no sale el selector. */
+  onPageSizeChange?: (pageSize: number) => void;
 }
 
-/** Botones de página anterior y siguiente para una lista paginada. */
-export function DataTablePagination(props: DataTablePaginationProps) {
-  const { page, totalPages, onPageChange } = props;
+/**
+ * Paginador de tablas y tarjetas: total, cuántos ver por página y botones para
+ * ir a la anterior, a la siguiente o directo a una página.
+ */
+export function DataTablePagination({
+  page,
+  totalPages,
+  onPageChange,
+  total,
+  summary,
+  pageSize,
+  onPageSizeChange,
+}: DataTablePaginationProps) {
+  // La URL puede pedir una página que ya no existe; así siempre se puede volver.
+  const current = Math.min(page, totalPages);
+  const text = summary ?? (total === undefined ? undefined : pluralizeResults(total));
+  // Con pocos elementos, cualquier tamaño muestra lo mismo.
+  const showSizes =
+    onPageSizeChange !== undefined &&
+    pageSize !== undefined &&
+    (total === undefined || total > PAGE_SIZES[0]);
+
   return (
-    <div className="flex flex-col gap-3 text-[15px] sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-text-secondary">{paginationLabel(props)}</span>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => onPageChange(page - 1)} disabled={page <= 1}>
-          Anterior
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => onPageChange(page + 1)}
-          disabled={page >= totalPages}
-        >
-          Siguiente
-        </Button>
+    <div className="flex flex-col gap-3 text-[15px] md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-text-secondary">
+        {text ? <span>{text}</span> : null}
+        {showSizes ? (
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true">Por página</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(value) => onPageSizeChange(Number(value))}
+            >
+              <SelectTrigger aria-label="Cantidad por página" className="w-20">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZES.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
       </div>
+      {totalPages > 1 ? (
+        <Pagination>
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                disabled={current <= 1}
+                onClick={() => onPageChange(current - 1)}
+              />
+            </PaginationItem>
+            {pageItems(current, totalPages).map((item) => (
+              <PaginationItem key={item}>
+                {typeof item === 'number' ? (
+                  <PaginationButton
+                    aria-label={`Página ${item}`}
+                    isActive={item === page}
+                    onClick={() => onPageChange(item)}
+                  >
+                    {item}
+                  </PaginationButton>
+                ) : (
+                  <PaginationEllipsis />
+                )}
+              </PaginationItem>
+            ))}
+            <PaginationItem>
+              <PaginationNext
+                disabled={current >= totalPages}
+                onClick={() => onPageChange(current + 1)}
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      ) : null}
     </div>
   );
+}
+
+function pluralizeResults(total: number): string {
+  const count = new Intl.NumberFormat('es-CO').format(total);
+  return total === 1 ? '1 resultado' : `${count} resultados`;
 }

@@ -6,9 +6,7 @@ import {
   type ImportRowError,
   type ListImportsQuery,
 } from '@nexoedu/shared';
-
-/** Cargas por página en el historial (el diseño muestra "Mostrando 1–10 de …"). */
-export const IMPORTS_PAGE_SIZE = 10;
+import { parsePageSize } from '@/components/ui/data-table.rules';
 
 /**
  * Límites que la API aplica por defecto (`IMPORT_MAX_FILE_MB` e `IMPORT_MAX_ROWS`).
@@ -163,7 +161,7 @@ export function parseImportListParams(search: URLSearchParams): ListImportsQuery
   const page = Number(search.get('page'));
   const params: ListImportsQuery = {
     page: Number.isInteger(page) && page > 0 ? page : 1,
-    pageSize: IMPORTS_PAGE_SIZE,
+    pageSize: parsePageSize(search),
   };
 
   const text = search.get('search')?.trim();

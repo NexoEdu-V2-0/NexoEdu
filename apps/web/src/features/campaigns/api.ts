@@ -14,7 +14,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { fetchTenants } from '@/features/tenants/api';
 import { apiDownload, apiFetch } from '@/lib/api/client';
 import { campaignsEndpoint } from './campaigns.rules';
-import { FOLLOW_UP_PAGE_SIZE, type FollowUpFilters } from './follow-up.rules';
+import type { FollowUpFilters } from './follow-up.rules';
 
 // El máximo que acepta la API por página.
 const MAX_PAGE_SIZE = 100;
@@ -88,14 +88,14 @@ const followUpPath = (origin: CampaignOrigin, id: string) =>
 export function useCampaignFollowUp(
   origin: CampaignOrigin,
   id: string,
-  { state, page }: FollowUpFilters,
+  { state, page, pageSize }: FollowUpFilters,
 ) {
   return useQuery({
-    queryKey: ['campaigns', origin, 'follow-up', id, state, page],
+    queryKey: ['campaigns', origin, 'follow-up', id, state, page, pageSize],
     queryFn: () => {
       const query = new URLSearchParams({
         page: String(page),
-        pageSize: String(FOLLOW_UP_PAGE_SIZE),
+        pageSize: String(pageSize),
         ...(state ? { state } : {}),
       });
       return apiFetch<CampaignFollowUp>(`${followUpPath(origin, id)}?${query}`);

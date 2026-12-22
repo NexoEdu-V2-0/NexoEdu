@@ -4,10 +4,8 @@ import {
   type CampaignFollowUp,
   type CampaignFollowUpStudent,
 } from '@nexoedu/shared';
+import { DEFAULT_PAGE_SIZE, parsePageSize } from '@/components/ui/data-table.rules';
 import { formatBogotaDate } from '@/lib/dates';
-
-/** Estudiantes por página en la tabla de seguimiento. */
-export const FOLLOW_UP_PAGE_SIZE = 20;
 
 /** Botones del filtro. "Faltan" incluye a los inscritos que no han actualizado. */
 export const FOLLOW_UP_FILTERS: { value: FollowUpState | ''; label: string }[] = [
@@ -21,13 +19,25 @@ export const FOLLOW_UP_FILTERS: { value: FollowUpState | ''; label: string }[] =
 export interface FollowUpFilters {
   state: FollowUpState | '';
   page: number;
+  pageSize: number;
 }
+
+/** La primera página sin filtro: con la que abre el detalle. */
+export const INITIAL_FOLLOW_UP: FollowUpFilters = {
+  state: '',
+  page: 1,
+  pageSize: DEFAULT_PAGE_SIZE,
+};
 
 /** Lee el filtro y la página de la URL; lo que no sea válido se ignora. */
 export function parseFollowUpFilters(params: URLSearchParams): FollowUpFilters {
   const page = Number(params.get('page'));
   const state = FOLLOW_UP_FILTERS.find(({ value }) => value === params.get('state'));
-  return { state: state?.value ?? '', page: Number.isInteger(page) && page > 0 ? page : 1 };
+  return {
+    state: state?.value ?? '',
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+    pageSize: parsePageSize(params),
+  };
 }
 
 /** Texto y color del estado de cada estudiante en la campaña. */

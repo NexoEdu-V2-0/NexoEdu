@@ -24,6 +24,8 @@ import {
   formatTenantDate,
   parseTenantListParams,
   totalPages,
+  updateListPage,
+  updateListPageSize,
   updateListSearch,
 } from '@/features/tenants/tenants.rules';
 import { toastApiError } from '@/lib/api/errors';
@@ -108,11 +110,11 @@ export function SchoolsPage() {
   }
 
   function changePage(page: number) {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      next.set('page', String(page));
-      return next;
-    });
+    setSearchParams((current) => updateListPage(current, page));
+  }
+
+  function changePageSize(pageSize: number) {
+    setSearchParams((current) => updateListPageSize(current, pageSize));
   }
 
   const hasFilters = Boolean(params.search || params.status || params.localityId);
@@ -215,7 +217,10 @@ export function SchoolsPage() {
             <DataTablePagination
               page={tenants.data.page}
               totalPages={totalPages(tenants.data.total, tenants.data.pageSize)}
+              pageSize={tenants.data.pageSize}
+              total={tenants.data.total}
               onPageChange={changePage}
+              onPageSizeChange={changePageSize}
             />
           </>
         )}

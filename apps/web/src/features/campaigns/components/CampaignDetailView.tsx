@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Callout } from '@/components/ui/callout';
 import { DismissibleCallout } from '@/components/ui/dismissible-callout';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,6 +21,7 @@ import { campaignDates, campaignsPath } from '../campaigns.rules';
 import { CampaignOriginBadge, CampaignStatusBadge, SystemCampaignBadge } from './CampaignBadges';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
 import { FollowUpSection } from './FollowUpSection';
+import { INITIAL_FOLLOW_UP } from '../follow-up.rules';
 import { ReminderDialog } from './ReminderDialog';
 
 /** Detalle y seguimiento de una campaña, igual para el admin y el superadmin. */
@@ -125,13 +125,13 @@ function CampaignDetailContent({
       />
 
       {closed ? (
-        <Callout tone="info">
+        <DismissibleCallout id="closed-campaign" tone="info">
           Está <strong>cerrada</strong>. Al reabrirla vuelve a estar activa
           {campaign.origin === 'INSTITUTIONAL'
             ? ` y cuenta otra vez para el tope de ${MAX_OPEN_CAMPAIGNS_PER_SCHOOL} campañas abiertas`
             : ''}
           .
-        </Callout>
+        </DismissibleCallout>
       ) : null}
 
       {campaign.isSystemCampaign ? (
@@ -151,7 +151,7 @@ function CampaignDetailContent({
 /** Botón del recordatorio de Graduados. Se apaga si ya nadie falta. */
 function ReminderButton({ campaign }: { campaign: CampaignDetail }) {
   const [open, setOpen] = useState(false);
-  const { data } = useCampaignFollowUp(campaign.origin, campaign.id, { state: '', page: 1 });
+  const { data } = useCampaignFollowUp(campaign.origin, campaign.id, INITIAL_FOLLOW_UP);
   return (
     <>
       <Button variant="accent" size="lg" disabled={!data?.missing} onClick={() => setOpen(true)}>

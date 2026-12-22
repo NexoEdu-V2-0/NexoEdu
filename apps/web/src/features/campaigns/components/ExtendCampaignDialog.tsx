@@ -7,7 +7,7 @@ import { RotateCcw, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Callout } from '@/components/ui/callout';
+import { DismissibleCallout } from '@/components/ui/dismissible-callout';
 import {
   Dialog,
   DialogClose,
@@ -110,7 +110,7 @@ function ExtendForm({ campaign, onClose }: { campaign: CampaignDetail; onClose: 
             }}
           />
         </FormField>
-        <Callout tone="info">
+        <DismissibleCallout id={closed ? 'reopen-campaign' : 'extend-campaign'} tone="info">
           {closed ? (
             <>
               La campaña vuelve a estar <strong>activa</strong>
@@ -121,7 +121,7 @@ function ExtendForm({ campaign, onClose }: { campaign: CampaignDetail; onClose: 
             </>
           ) : null}
           Los criterios y la fecha de inicio no cambian.
-        </Callout>
+        </DismissibleCallout>
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" size="lg" onClick={onClose}>
             Cancelar

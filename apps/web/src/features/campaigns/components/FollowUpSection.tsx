@@ -11,7 +11,7 @@ import {
   PeopleIllustration,
 } from '@/components/ui/stat-illustrations';
 import { StatTile } from '@/components/ui/stat-tile';
-import { updateListSearch } from '@/features/tenants/tenants.rules';
+import { updateListPageSize, updateListSearch } from '@/features/tenants/tenants.rules';
 import { toastApiError } from '@/lib/api/errors';
 import { useCampaignFollowUp } from '../api';
 import { formatCount } from '../campaigns.rules';
@@ -36,9 +36,9 @@ export function FollowUpSection({
     if (followUp.error) toastApiError(followUp.error);
   }, [followUp.error]);
 
-  function changeFilters({ state, page }: FollowUpFilters) {
+  function changeFilters({ state, page, pageSize }: FollowUpFilters) {
     setSearchParams((current) => {
-      const next = updateListSearch(current, { state });
+      const next = updateListPageSize(updateListSearch(current, { state }), pageSize);
       if (page > 1) next.set('page', String(page));
       return next;
     });

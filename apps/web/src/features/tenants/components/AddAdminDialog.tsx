@@ -4,7 +4,7 @@ import { Send } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Callout } from '@/components/ui/callout';
+import { DismissibleCallout } from '@/components/ui/dismissible-callout';
 import {
   Dialog,
   DialogContent,
@@ -96,10 +96,10 @@ export function AddAdminDialog({ open, onOpenChange, tenantId, tenantName }: Add
               {...register('email')}
             />
           </FormField>
-          <Callout tone="info">
+          <DismissibleCallout id="new-admin-email" tone="info">
             Debe ser un correo <strong>sin cuenta</strong> en NexoEdu: cada persona pertenece a un
             solo colegio.
-          </Callout>
+          </DismissibleCallout>
           <DialogFooter className="m-0 gap-2 border-0 bg-transparent p-0">
             <Button type="button" variant="outline" size="lg" onClick={() => close(false)}>
               Cancelar
