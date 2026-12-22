@@ -5,7 +5,25 @@
  * entra por aquí. Si falta algo obligatorio, la API no arranca y lo dice claro.
  */
 
-const EXAMPLE_JWT_SECRET = 'local-only-nexoedu-example-change-before-deploy';
+/**
+ * Trozos que delatan un valor copiado de un `.env.example` o de docker-compose.yml:
+ * los secretos de ejemplo, los `CHANGE_ME` por llenar y la clave local de Postgres.
+ */
+const EXAMPLE_VALUE_MARKERS = ['change-before-deploy', 'change_me', ':nexoedu@'];
+
+/**
+ * En producción, rechaza una variable que todavía tenga un valor de ejemplo (HU-75).
+ * El mensaje solo lleva el nombre de la variable: su valor puede ser un secreto y
+ * este error termina en el log.
+ * @throws Error si `NODE_ENV=production` y el valor es de ejemplo.
+ */
+function rejectExampleValue(env: NodeJS.ProcessEnv, name: string): void {
+  if (env.NODE_ENV !== 'production') return;
+  const value = env[name]?.toLowerCase() ?? '';
+  if (EXAMPLE_VALUE_MARKERS.some((marker) => value.includes(marker))) {
+    throw new Error(`${name} tiene un valor de ejemplo: genera uno propio para producción`);
+  }
+}
 
 /** Configuración de JWT y de la cookie de renovación. */
 export interface AuthConfig {
@@ -108,6 +126,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (!databaseUrl) {
     throw new Error('Falta la variable de entorno DATABASE_URL');
   }
+  rejectExampleValue(env, 'DATABASE_URL');
 
   // Si no se define PORT usamos 3001 para no chocar con el front (3000).
   const port = Number(env.PORT ?? 3001);
@@ -189,11 +208,9 @@ function positiveInteger(value: string | undefined, fallback: number, name: stri
 
 /** Lee la configuración de autenticación. Lanza si el secreto o las opciones son inválidos. */
 export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig {
+  rejectExampleValue(env, 'JWT_ACCESS_SECRET');
   const jwtAccessSecret = env.JWT_ACCESS_SECRET ?? '';
-  if (
-    jwtAccessSecret.trim().length < 32 ||
-    (env.NODE_ENV === 'production' && jwtAccessSecret === EXAMPLE_JWT_SECRET)
-  ) {
+  if (jwtAccessSecret.trim().length < 32) {
     throw new Error('JWT_ACCESS_SECRET debe tener al menos 32 caracteres y ser propio del entorno');
   }
 
@@ -219,10 +236,15 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
   };
 }
 
-/** Lee la conexión del seed y las credenciales opcionales del superadmin. Lanza si falta un valor del par. */
+/**
+ * Lee la conexión del seed y las credenciales opcionales del superadmin.
+ * @throws Error si falta un valor del par o, en producción, si alguno es de ejemplo.
+ */
 export function loadSeedConfig(env: NodeJS.ProcessEnv = process.env) {
   const url = env.DIRECT_URL;
   if (!url) throw new Error('Falta la variable de entorno DIRECT_URL');
+  rejectExampleValue(env, 'DIRECT_URL');
+  rejectExampleValue(env, 'SEED_SUPERADMIN_PASSWORD');
   const email = env.SEED_SUPERADMIN_EMAIL?.trim();
   const password = env.SEED_SUPERADMIN_PASSWORD;
   if (Boolean(email) !== Boolean(password)) {
@@ -238,11 +260,12 @@ export function loadSeedConfig(env: NodeJS.ProcessEnv = process.env) {
  * Usa DIRECT_URL y no DATABASE_URL porque `prisma migrate` y el candado del
  * runner (`pg_advisory_lock`) necesitan una conexión de sesión que dure toda la
  * ejecución; el pooler de transacciones las corta entre consultas (ADR 0006).
- * @throws Error si falta DIRECT_URL.
+ * @throws Error si falta DIRECT_URL o, en producción, si es la de ejemplo.
  */
 export function loadMigrationConfig(env: NodeJS.ProcessEnv = process.env): { directUrl: string } {
   const directUrl = env.DIRECT_URL;
   if (!directUrl) throw new Error('Falta la variable de entorno DIRECT_URL');
+  rejectExampleValue(env, 'DIRECT_URL');
   return { directUrl };
 }
 
@@ -264,6 +287,7 @@ export interface TenantDbConfig {
 export function loadTenantDbConfig(env: NodeJS.ProcessEnv = process.env): TenantDbConfig {
   const databaseUrl = env.DATABASE_URL;
   if (!databaseUrl) throw new Error('Falta la variable de entorno DATABASE_URL');
+  rejectExampleValue(env, 'DATABASE_URL');
   return {
     databaseUrl,
     poolMax: readInteger(env, 'TENANT_DB_POOL_MAX', 2, 1),
@@ -326,6 +350,7 @@ export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig
       throw new Error('Falta la variable de entorno MAIL_FROM (MAIL_PROVIDER=brevo)');
     if (!brevoApiKey)
       throw new Error('Falta la variable de entorno BREVO_API_KEY (MAIL_PROVIDER=brevo)');
+    rejectExampleValue(env, 'BREVO_API_KEY');
   }
 
   return {
@@ -374,8 +399,13 @@ export function loadAlertsConfig(env: NodeJS.ProcessEnv = process.env): AlertsCo
   };
 }
 
-/** Lee la URL opcional de Redis. Una cadena vacía deja deshabilitadas las colas. */
+/**
+ * Lee la URL opcional de Redis. Una cadena vacía deja deshabilitadas las colas.
+ * @throws Error si en producción trae la contraseña de ejemplo. Es a propósito: arrancar
+ * sin colas escondería que falta configurar Redis.
+ */
 export function loadRedisUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  rejectExampleValue(env, 'REDIS_URL');
   return env.REDIS_URL?.trim() || undefined;
 }
 
@@ -423,10 +453,8 @@ export function loadStorageConfig(env: NodeJS.ProcessEnv = process.env): Storage
   // pruebas funcionen sin configurar nada; en producción tiene que ser propio.
   const signingSecret =
     env.STORAGE_SIGNING_SECRET?.trim() || (isProduction ? '' : EXAMPLE_STORAGE_SECRET);
-  if (
-    provider === 'local' &&
-    (signingSecret.length < 32 || (isProduction && signingSecret === EXAMPLE_STORAGE_SECRET))
-  ) {
+  if (provider === 'local') rejectExampleValue(env, 'STORAGE_SIGNING_SECRET');
+  if (provider === 'local' && signingSecret.length < 32) {
     throw new Error(
       'STORAGE_SIGNING_SECRET debe tener al menos 32 caracteres (STORAGE_PROVIDER=local)',
     );
