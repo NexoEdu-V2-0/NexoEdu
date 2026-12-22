@@ -36,6 +36,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   CAMPAIGN_ALREADY_STARTED: 'La campaña ya empezó.',
   SYSTEM_CAMPAIGN_LOCKED: 'Este campo de Graduados está protegido.',
   REMINDER_TOO_SOON: 'Espera 24 horas antes de volver a enviar un recordatorio.',
+  METRICS_RUN_IN_PROGRESS: 'Ya hay un cálculo de indicadores en curso. Intenta cuando termine.',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde.',
 };
 

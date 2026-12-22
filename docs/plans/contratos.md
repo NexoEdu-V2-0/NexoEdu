@@ -156,7 +156,7 @@ packages/shared/src/
 ├── audit.ts            # AuditAction, AccessMode, AuditLogItem, ListAuditLogsQuery [S3 · HU-16]
 ├── campaigns.ts        # Campaign*, EligibilityCriteria        [S3]
 ├── notifications.ts    # NotificationType, NotificationItem, UnreadCountResponse, NotificationListQuery, NOTIFICATION_*_MAX_LENGTH [S3 · HU-50]
-└── indicators.ts       # *Indicators, MetricPoint              [S3]
+└── indicators.ts       # MetricKey, SchoolIndicators, DistrictIndicators, MaskedCount, RecalculateIndicatorsResponse [S3 · HU-53]
 ```
 
 Regla: el DTO de la API **implementa** el tipo compartido (`class CreateStudentDto implements CreateStudentRequest`) y el esquema zod del front se tipa con él (`z.ZodType<CreateStudentRequest>`). Así, si el contrato cambia, ambos lados dejan de compilar.
@@ -228,7 +228,7 @@ Desde S2 · HU-24, `admins` lista a todos los admins del colegio, **incluidos lo
 - **Traslado de colegio:** en una transacción se cierra la membresía actual (`status=DISABLED`, `ended_at=now()`, `end_reason='TRANSFER'`) y se abre otra `ACTIVE` en el nuevo colegio. Para estudiantes también se actualiza `student_profiles` (`tenant_id`, `student_id`) y el registro del colegio anterior queda `INACTIVE` (sus datos se conservan). El flujo completo de traslado no está en el backlog (DEBT #4); el modelo ya lo soporta.
 - Las consultas de login y del `TenantGuard` buscan siempre la membresía con `status = 'ACTIVE'`.
 
-**[S3]** `district_campaigns` (con `image_key` null, HU-76, y `last_reminder_at` timestamptz null, HU-46), `notifications` (HU-50: `id`, `user_id`, `tenant_id` null, `type` `NotificationType`, `title`, `body`, `link` null, `read_at` null, `created_at`; índice `(user_id, read_at)`; `link` solo guarda rutas internas que empiezan por `/`), `district_metrics_daily`, `school_metrics_daily` · **[S4]** `tenant_access_sessions` (acceso contextual).
+**[S3]** `district_campaigns` (con `image_key` null, HU-76, y `last_reminder_at` timestamptz null, HU-46), `notifications` (HU-50: `id`, `user_id`, `tenant_id` null, `type` `NotificationType`, `title`, `body`, `link` null, `read_at` null, `created_at`; índice `(user_id, read_at)`; `link` solo guarda rutas internas que empiezan por `/`), `district_metrics_daily`, `school_metrics_daily`, `school_metrics_watermarks` (HU-53, ver §3.5) · **[S4]** `tenant_access_sessions` (acceso contextual).
 
 ### 3.3 Schema `tenant_<hex>` (uno por colegio, misma estructura)
 
@@ -301,6 +301,15 @@ Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
 | `alumni_occupation` | `STUDYING`, `WORKING`, `BOTH`, `NEITHER`, `UNKNOWN` | `all`, `graduation_year`, `locality`, `neighborhood` | `ALUMNI` |
 
 `locality` y `neighborhood` son los de **residencia** del estudiante (`students.locality_id`, `neighborhood_id`). Para comparar colegios, el endpoint del superadmin lee `school_metrics_daily` de todos los colegios y la une con `public.tenants` (localidad del colegio); el distrito no guarda un corte por colegio. El endpoint distrital responde los conteos de 1 a 4 como "menos de 5" (datos de menores, Ley 1581); las tablas guardan el número real.
+
+**Marca de agua (decidido por Habith el 22 dic):**
+
+- Tabla `school_metrics_watermarks(tenant_id uuid PK, FK a tenants ON DELETE RESTRICT, last_metric_date date NOT NULL, updated_at timestamptz NOT NULL)`.
+- La marca se mueve en cada cálculo exitoso del colegio, aunque los datos no cambien: `last_metric_date` es el día calculado y `updated_at` el momento en que terminó. Si el cálculo del colegio falla, no se mueve nada.
+- No se rellenan días pasados: si el colegio B falló el 20 y corre bien el 21, solo se guarda el 21 y su marca pasa del 19 al 21. La base solo tiene los datos actuales, así que es mejor un hueco que un dato falso.
+- El cron calcula solo los colegios `ACTIVE` que no tienen la marca de hoy. `metrics:run` y `POST /indicators/recalculate` calculan todos (sirven para refrescar antes de una demo). Al final siempre se recalcula el distrito.
+- Recalcular el mismo día: en una sola transacción se borran primero las filas de ese colegio y ese día, y luego se hace `upsert` de las nuevas y de la marca (ADR 0014). Sin el borrado quedarían filas viejas de cortes que ya están en 0. El distrito igual: borrar el día y luego `upsert`.
+- El seed demo (`deleteDemoData`) borra las marcas y las métricas de los colegios demo antes que los colegios.
 
 ---
 
@@ -408,7 +417,7 @@ export const RequestContext = {
 { "statusCode": 409, "code": "STUDENT_DOCUMENT_TAKEN", "message": "Ya existe un estudiante con ese documento.", "correlationId": "…", "details": [{ "field": "documentNumber", "message": "…" }] }
 ```
 
-`code` es un valor de `ErrorCode` en `@nexoedu/shared/errors.ts`. Códigos base [S0]: `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`. Cada historia agrega los suyos en el mismo PR (ej. `INVALID_CREDENTIALS`, `TOKEN_EXPIRED_OR_USED`, `STUDENT_DOCUMENT_TAKEN`, `EMAIL_TAKEN`, `CONSENT_REQUIRED`, `IMPORT_FILE_TOO_LARGE`, `IMPORT_NOT_CONFIRMABLE`, `IMPORT_NOT_RETRYABLE`, `CAMPAIGN_NOT_ELIGIBLE`, `CAMPAIGN_LIMIT_REACHED`, `CAMPAIGN_ALREADY_STARTED`, `SYSTEM_CAMPAIGN_LOCKED`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`). Un colegio inactivo no tiene código propio: el login responde el mensaje genérico de credenciales (§5) y el `TenantGuard` responde 403 `FORBIDDEN`. En los errores por campo (400 `VALIDATION_FAILED` y los 409 de duplicados), `details` es `[{ field, message }]` con el nombre del campo del DTO. Prisma `P2002` → 409 `CONFLICT` genérico; `P2025` → 404.
+`code` es un valor de `ErrorCode` en `@nexoedu/shared/errors.ts`. Códigos base [S0]: `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`. Cada historia agrega los suyos en el mismo PR (ej. `INVALID_CREDENTIALS`, `TOKEN_EXPIRED_OR_USED`, `STUDENT_DOCUMENT_TAKEN`, `EMAIL_TAKEN`, `CONSENT_REQUIRED`, `IMPORT_FILE_TOO_LARGE`, `IMPORT_NOT_CONFIRMABLE`, `IMPORT_NOT_RETRYABLE`, `CAMPAIGN_NOT_ELIGIBLE`, `CAMPAIGN_LIMIT_REACHED`, `CAMPAIGN_ALREADY_STARTED`, `SYSTEM_CAMPAIGN_LOCKED`, `FILE_TOO_LARGE`, `FILE_TYPE_NOT_ALLOWED`, `METRICS_RUN_IN_PROGRESS`). Un colegio inactivo no tiene código propio: el login responde el mensaje genérico de credenciales (§5) y el `TenantGuard` responde 403 `FORBIDDEN`. En los errores por campo (400 `VALIDATION_FAILED` y los 409 de duplicados), `details` es `[{ field, message }]` con el nombre del campo del DTO. Prisma `P2002` → 409 `CONFLICT` genérico; `P2025` → 404.
 - **Estudiante pidiendo datos ajenos** → **404** (no 403): los servicios filtran por dueño.
 - **Swagger**: cada endpoint con `@ApiTags`, `@ApiOperation` y tipos de respuesta. `/docs` protegido con usuario y contraseña (`SWAGGER_USER`/`SWAGGER_PASSWORD`) en pruebas y apagado en producción.
 
@@ -475,9 +484,9 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S3 · HU-15 | `POST /auth/forgot-password` | P | `ForgotPasswordRequest { email }` → 202 `ForgotPasswordResponse { message }`. Mismo cuerpo exista o no el correo, incluso si el envío falla. `@SensitiveThrottle()`, 429 `RATE_LIMITED` al exceder el límite. Correo inválido → 400 `VALIDATION_FAILED` |
 | S3 · HU-15 | `POST /auth/reset-password` | P | `ResetPasswordRequest { token, newPassword }` → 204, sin cuerpo. Token inválido, vencido, reemplazado o usado → 410 `TOKEN_EXPIRED_OR_USED`. Nueva contraseña inválida → 400 `VALIDATION_FAILED` en `newPassword`. `@SensitiveThrottle()` |
 | S3 · HU-15 | `POST /auth/change-password` | autenticado | `ChangePasswordRequest { currentPassword, newPassword }` → 204, sin cuerpo. Sesión inválida → 401 `UNAUTHORIZED`. Contraseña actual incorrecta o nueva contraseña inválida → 400 `VALIDATION_FAILED` con detalle en el campo correspondiente |
-| S3 · HU-53 | `GET /indicators/school?from&to` | IA, T | → `SchoolIndicators` |
-| S3 · HU-53 | `GET /indicators/district?from&to&localityId&campaignId` | SA | → `DistrictIndicators` |
-| S3 · HU-53 | `POST /indicators/recalculate` | SA | → 202 |
+| S3 · HU-53 | `GET /indicators/school` | IA, T | `IndicatorsQuery` (`from`, `to` `YYYY-MM-DD` de Bogotá, ambas incluidas; por defecto los últimos 90 días; máximo 366; `from > to` → 400 `VALIDATION_FAILED`) → `SchoolIndicators`. Lee solo `school_metrics_daily` del colegio de la membresía (nunca de un parámetro). `latest` y desgloses del último corte del rango; `series` con la fila total por fecha. Sin cortes en el rango → `lastMetricDate: null` y bloques en cero o vacíos. Conteos reales (sin "menos de 5") |
+| S3 · HU-53 | `GET /indicators/district` | SA | `DistrictIndicatorsQuery` (lo mismo, más `localityId` y `campaignId` de una campaña distrital; campaña inexistente → 404 `NOT_FOUND`) → `DistrictIndicators`. Lee `district_metrics_daily` y, para la tabla de colegios, `school_metrics_daily` unida a `public.tenants`. Conteos de 1 a 4 → `'LT5'` (`MaskedCount`), también en la tabla de colegios. Con `localityId`, los números son de la localidad de residencia y la tabla de colegios se filtra por la localidad del colegio |
+| S3 · HU-53 | `POST /indicators/recalculate` | SA | Sin cuerpo → 202 `RecalculateIndicatorsResponse { metricDate }`; el cálculo sigue en segundo plano (todos los colegios activos y luego el distrito). Si ya hay uno corriendo → 409 `METRICS_RUN_IN_PROGRESS`. `@SensitiveThrottle()` |
 | S4 · HU-57 | `GET /indicators/school.csv` · `GET /indicators/district.csv` | IA / SA | CSV con celdas escapadas |
 | S4 · HU-17 | `POST /auth/mfa/setup` · `POST /auth/mfa/verify` · `POST /auth/login/mfa` | SA | TOTP |
 | S4 · HU-21 | `POST /tenants/:id/contextual-access` · `DELETE /contextual-access` | SA | `{reason}` → `{expiresAt}` |
