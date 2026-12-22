@@ -22,7 +22,7 @@ RUN pnpm --filter web... build
 
 # ---------- runtime ----------
 # nginx oficial (estable) corriendo sin root: escucha en el puerto 3000 con el usuario nginx (uid 101).
-FROM nginx:1.30.9-alpine3.24 AS runtime
+FROM nginx:1.31-alpine3.24 AS runtime
 # La imagen oficial arranca como root. Para no serlo: quitamos la directiva "user" (solo
 # sirve cuando nginx arranca como root) y movemos el pid a /tmp, que sí puede escribir el
 # usuario nginx. Además le damos al usuario nginx la caché y conf.d, donde el script de
