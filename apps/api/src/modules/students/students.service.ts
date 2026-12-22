@@ -6,10 +6,12 @@ import {
 } from '@nestjs/common';
 import {
   ErrorCode,
+  type ChangeHistoryItem,
   type CreateStudentRequest,
   type ListStudentsQuery,
   type PageResult,
   type StudentDetail,
+  type StudentHistoryQuery,
   type StudentListItem,
   type UpdateStudentAcademicRequest,
 } from '@nexoedu/shared';
@@ -66,7 +68,7 @@ export class StudentsService {
     private readonly identities: StudentIdentityService,
     private readonly audit: AuditService,
     private readonly invitations: StudentInvitationsService,
-    private readonly history: StudentHistoryService,
+    private readonly changeHistory: StudentHistoryService,
   ) {}
 
   /**
@@ -145,6 +147,19 @@ export class StudentsService {
   }
 
   /**
+   * Historial de cambios de un estudiante del colegio del usuario (HU-32).
+   * @param id Estudiante del colegio.
+   * @param query Página y tamaño, ya validados por el DTO.
+   * @returns La página del historial, del cambio más reciente al más antiguo.
+   * @throws NotFoundException (404) si no existe o es de otro colegio.
+   */
+  async history(id: string, query: StudentHistoryQuery): Promise<PageResult<ChangeHistoryItem>> {
+    const student = await this.repository.findById(id);
+    if (!student) throw studentNotFound();
+    return this.changeHistory.list(id, query);
+  }
+
+  /**
    * Cambia los datos académicos de un estudiante del colegio (HU-29). El cambio
    * y su historial se guardan juntos; si nada cambió, no se escribe nada.
    * @param id Estudiante del colegio del usuario.
@@ -172,7 +187,7 @@ export class StudentsService {
 
     const changedByUserId = RequestContext.getUserOrThrow().id;
     const updated = await this.repository.updateAcademic(id, after, (tx) =>
-      this.history.recordChanges(tx, {
+      this.changeHistory.recordChanges(tx, {
         studentId: id,
         before,
         after,

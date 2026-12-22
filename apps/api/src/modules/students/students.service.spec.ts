@@ -67,7 +67,10 @@ function setup() {
   };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const invitations = { sendAfterCreation: vi.fn().mockResolvedValue(undefined) };
-  const history = { recordChanges: vi.fn().mockResolvedValue([]) };
+  const history = {
+    recordChanges: vi.fn().mockResolvedValue([]),
+    list: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 }),
+  };
   const service = new StudentsService(
     repository as unknown as StudentsRepository,
     catalogs as unknown as CatalogService,
@@ -354,5 +357,24 @@ describe('StudentsService.updateAcademic', () => {
       response: { code: ErrorCode.VALIDATION_FAILED, details: [{ field: 'status' }] },
     });
     expect(repository.updateAcademic).not.toHaveBeenCalled();
+  });
+});
+
+describe('StudentsService.history', () => {
+  it('responde 404 sin leer el historial si el estudiante no está en el colegio', async () => {
+    const { service, repository, history } = setup();
+    repository.findById.mockResolvedValue(null);
+    await expect(service.history('s-9', { page: 1, pageSize: 20 })).rejects.toMatchObject({
+      status: 404,
+      response: { code: ErrorCode.NOT_FOUND },
+    });
+    expect(history.list).not.toHaveBeenCalled();
+  });
+
+  it('delega la consulta y no deja auditoría', async () => {
+    const { service, history, audit } = setup();
+    await service.history('s-1', { page: 2, pageSize: 5 });
+    expect(history.list).toHaveBeenCalledWith('s-1', { page: 2, pageSize: 5 });
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });

@@ -282,3 +282,46 @@ describe('PATCH /students/:id (HU-29)', () => {
     expect(response.body.details).toEqual([expect.objectContaining({ field: 'status' })]);
   });
 });
+
+describe('GET /students/:id/history (HU-32)', () => {
+  const history = (id: string, query: Record<string, string | number> = {}) =>
+    ctx.api().get(`/students/${id}/history`).set('Authorization', admin).query(query);
+
+  it('devuelve los cambios del más reciente al más antiguo con el correo del admin', async () => {
+    const id = await createStudent(ctx, school, { firstNames: 'Marta', lastNames: 'Vargas' });
+    const patch = (body: object) =>
+      ctx.api().patch(`/students/${id}`).set('Authorization', admin).send(body).expect(200);
+    await patch({ groupName: '9A' });
+    await patch({ gradeCode: '10' });
+
+    const response = await history(id).expect(200);
+    expect(response.body).toMatchObject({ total: 2, page: 1, pageSize: 20 });
+    const changedBy = { id: school.admin.userId, displayName: null, email: school.admin.email };
+    expect(response.body.items).toEqual([
+      expect.objectContaining({
+        field: 'gradeCode',
+        oldValue: '9',
+        newValue: '10',
+        source: 'ADMIN_EDIT',
+        changedBy,
+      }),
+      expect.objectContaining({ field: 'groupName', oldValue: null, newValue: '9A', changedBy }),
+    ]);
+
+    const second = await history(id, { page: 2, pageSize: 1 }).expect(200);
+    expect(second.body.items).toEqual([expect.objectContaining({ field: 'groupName' })]);
+  });
+
+  it('responde 404 si el estudiante no existe', async () => {
+    const response = await history(randomUUID()).expect(404);
+    expect(response.body.code).toBe('NOT_FOUND');
+  });
+
+  it.each([{ sort: 'changedAt' }, { search: 'x' }, { pageSize: 101 }, { page: 0 }])(
+    'rechaza parámetros inválidos o que no existen (%o)',
+    async (query) => {
+      const response = await history(ids.Ana!, query).expect(400);
+      expect(response.body.code).toBe('VALIDATION_FAILED');
+    },
+  );
+});
