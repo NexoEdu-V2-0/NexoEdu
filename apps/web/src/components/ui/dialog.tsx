@@ -76,6 +76,22 @@ function DialogContent({
   );
 }
 
+/** Diálogo que ocupa toda la pantalla (no es de shadcn): para listas en el celular. */
+function DialogScreen({ className, ...props }: DialogPrimitive.Popup.Props) {
+  return (
+    <DialogPortal>
+      <DialogPrimitive.Popup
+        data-slot="dialog-screen"
+        className={cn(
+          'fixed inset-0 z-50 flex flex-col bg-bg-canvas text-foreground duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
+          className,
+        )}
+        {...props}
+      />
+    </DialogPortal>
+  );
+}
+
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div data-slot="dialog-header" className={cn('flex flex-col gap-2', className)} {...props} />
@@ -139,6 +155,7 @@ export {
   DialogHeader,
   DialogOverlay,
   DialogPortal,
+  DialogScreen,
   DialogTitle,
   DialogTrigger,
 };
