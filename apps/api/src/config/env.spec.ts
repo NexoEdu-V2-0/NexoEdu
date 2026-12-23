@@ -10,6 +10,7 @@ import {
   isOriginAllowed,
   loadAuthConfig,
   loadConfig,
+  loadMfaConfig,
   loadAlertsConfig,
   loadMailConfig,
   loadMigrationConfig,
@@ -53,6 +54,7 @@ describe('loadConfig (Swagger)', () => {
   const base = {
     DATABASE_URL: 'postgresql://localhost/test',
     JWT_ACCESS_SECRET: 'example-for-swagger-unit-tests-only',
+    MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
   };
 
   afterEach(() => vi.restoreAllMocks());
@@ -114,6 +116,32 @@ describe('loadAuthConfig', () => {
     expect(() =>
       loadAuthConfig({ JWT_ACCESS_SECRET: secret, REFRESH_TOKEN_TTL_DAYS: '1.5' }),
     ).toThrow('REFRESH_TOKEN_TTL_DAYS');
+  });
+});
+
+describe('loadMfaConfig', () => {
+  const key = Buffer.alloc(32, 7).toString('base64');
+
+  it('fuera de producción arranca sin configurar nada', () => {
+    const config = loadMfaConfig({});
+    expect(config.issuer).toBe('NexoEdu');
+    expect(config.encryptionKey).toHaveLength(32);
+  });
+
+  it('en producción exige una llave propia', () => {
+    expect(() => loadMfaConfig({ NODE_ENV: 'production' })).toThrow('MFA_ENCRYPTION_KEY');
+    expect(() =>
+      loadMfaConfig({ NODE_ENV: 'production', MFA_ENCRYPTION_KEY: 'CHANGE_ME_mfa' }),
+    ).toThrow('MFA_ENCRYPTION_KEY');
+    const config = loadMfaConfig({ NODE_ENV: 'production', MFA_ENCRYPTION_KEY: key });
+    expect(config.encryptionKey.toString('base64')).toBe(key);
+  });
+
+  it('rechaza llaves que no sean 32 bytes en base64 y un emisor vacío', () => {
+    for (const bad of [Buffer.alloc(16).toString('base64'), 'x'.repeat(44), `${key} extra`]) {
+      expect(() => loadMfaConfig({ MFA_ENCRYPTION_KEY: bad })).toThrow('MFA_ENCRYPTION_KEY');
+    }
+    expect(() => loadMfaConfig({ MFA_ISSUER: '  ' })).toThrow('MFA_ISSUER');
   });
 });
 
@@ -342,10 +370,14 @@ describe('valores de ejemplo en producción (HU-75)', () => {
   const placeholderDb = 'postgresql://nexoedu_runtime:CHANGE_ME_runtime@db:5432/nexoedu';
   const ownDb = 'postgresql://nexoedu_runtime:clave-propia@db:5432/nexoedu';
   const ownJwt = 'un-secreto-propio-solo-para-pruebas-unitarias';
+  const ownSecrets = {
+    JWT_ACCESS_SECRET: ownJwt,
+    MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+  };
 
   // Cada fila: variable, valor de ejemplo, valor propio y quién la lee.
   const cases: [string, string, string, (env: NodeJS.ProcessEnv) => unknown][] = [
-    ['DATABASE_URL', localDb, ownDb, (env) => loadConfig({ JWT_ACCESS_SECRET: ownJwt, ...env })],
+    ['DATABASE_URL', localDb, ownDb, (env) => loadConfig({ ...ownSecrets, ...env })],
     ['DATABASE_URL', placeholderDb, ownDb, loadTenantDbConfig],
     ['DIRECT_URL', localDb, ownDb, loadMigrationConfig],
     ['DIRECT_URL', placeholderDb, ownDb, loadSeedConfig],

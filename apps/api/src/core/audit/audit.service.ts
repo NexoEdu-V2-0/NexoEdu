@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AuditLogItem, ListAuditLogsQuery, PageResult } from '@nexoedu/shared';
+import type { AuditAction, AuditLogItem, ListAuditLogsQuery, PageResult } from '@nexoedu/shared';
 import type { Prisma } from '../../generated/core/client';
 import { RequestContext, type RequestContextData } from '../../common/context/request-context';
 import type { AuditEntry } from './audit-action';
@@ -42,6 +42,18 @@ export class AuditService {
     };
     if (tx) await this.repository.create(data, tx);
     else await this.repository.create(data);
+  }
+
+  /**
+   * Cuántas veces una cuenta hizo una acción hace poco. Sirve para frenar intentos
+   * repetidos por cuenta sin guardar un contador aparte.
+   * @param action acción auditada.
+   * @param actorUserId cuenta que la hizo.
+   * @param since inicio de la ventana.
+   * @returns el número de registros desde esa fecha.
+   */
+  countRecent(action: AuditAction, actorUserId: string, since: Date): Promise<number> {
+    return this.repository.countRecent(action, actorUserId, since);
   }
 
   /**

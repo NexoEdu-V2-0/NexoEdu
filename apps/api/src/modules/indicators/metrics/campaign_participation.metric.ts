@@ -33,9 +33,13 @@ export async function campaignParticipation(
     const eligible = await context.countEligible(readCriteria(campaign));
     const [counts] = await db.$queryRaw<{ enrolled: number; updated: number }[]>`
       SELECT COUNT(*)::int AS enrolled,
-             COUNT(*) FILTER (WHERE status::text = 'UPDATED')::int AS updated
-      FROM ${tenantSql(schemaName)}.campaign_enrollments
-      WHERE campaign_origin::text = ${origin} AND campaign_id = ${campaign.id}::uuid
+             COUNT(*) FILTER (WHERE e.status::text = 'UPDATED')::int AS updated
+      FROM ${tenantSql(schemaName)}.campaign_enrollments e
+      JOIN ${tenantSql(schemaName)}.students s ON s.id = e.student_id
+      WHERE e.campaign_origin::text = ${origin} AND e.campaign_id = ${campaign.id}::uuid
+        -- Quien se inscribió y luego se retiró sale de las tres cifras; si no,
+        -- "actualizaron" taparía a alguien que sí falta.
+        AND s.status::text <> 'INACTIVE'
     `;
     const values = { eligible, enrolled: counts!.enrolled, updated: counts!.updated };
     for (const category of Object.values(ParticipationStage)) {
