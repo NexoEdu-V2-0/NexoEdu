@@ -1,6 +1,7 @@
 import { Role } from '@nexoedu/shared';
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from '@/layouts/AppLayout';
+import { AuthLayout } from '@/layouts/AuthLayout';
 import { CampaignDetailPage } from '@/pages/admin/campaigns/CampaignDetailPage';
 import { CampaignFormPage } from '@/pages/admin/campaigns/CampaignFormPage';
 import { CampaignsPage } from '@/pages/admin/campaigns/CampaignsPage';
@@ -31,13 +32,19 @@ import { RootRedirect } from '@/routes/RootRedirect';
 
 /**
  * Rutas de la aplicación. Cada página nueva se registra aquí.
+ * Las públicas de cuenta comparten AuthLayout (fotos de fondo).
  * Las privadas van dentro de RequireAuth → AppLayout → RequireRole (una sección
  * por rol); su menú está en nav-items.ts.
  */
 export const router = createBrowserRouter([
   { path: '/', element: <RootRedirect /> },
-  { path: '/login', element: <LoginPage /> },
-  { path: '/activate/:token', element: <ActivatePage /> },
+  {
+    element: <AuthLayout />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/activate/:token', element: <ActivatePage /> },
+    ],
+  },
   { path: '/design-system', element: <DesignSystemPage /> },
   {
     element: <RequireAuth />,

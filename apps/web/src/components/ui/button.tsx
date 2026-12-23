@@ -28,6 +28,12 @@ const buttonClasses = cva(
         link: 'text-primary underline-offset-4 hover:underline',
         // Rojo sólido: solo para quitar acceso, y siempre dentro de un diálogo de confirmación.
         danger: 'bg-danger-700 text-white hover:bg-danger-700/90',
+        // Los dos de las pantallas de cuenta, que van sobre fotos: verde para la acción
+        // principal (al enviar se queda verde, no blanco) y vidrio para la secundaria.
+        brand:
+          'bg-baq-green-600 font-bold text-white shadow-[0_12px_28px_rgb(8_40_24/0.35)] hover:bg-baq-green-700 focus-visible:ring-white/55 disabled:border-transparent disabled:bg-baq-green-600 disabled:text-white disabled:opacity-85',
+        glass:
+          'bg-white/15 text-white backdrop-blur-[14px] hover:bg-white/25 focus-visible:ring-white/55',
         // Acciones de texto dentro de una fila de tabla (Desactivar, Reenviar invitación, Activar).
         text: 'text-baq-blue-600 underline-offset-4 hover:underline',
         'text-danger': 'text-danger-700 underline-offset-4 hover:underline',
@@ -41,8 +47,8 @@ const buttonClasses = cva(
         sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         // 44 px: el que usan las pantallas con acciones principales (carga masiva).
         lg: 'h-11 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4',
-        // 54 px y radio de 16 px: botón principal de las pantallas públicas de cuenta.
-        xl: 'h-[54px] gap-2 rounded-2xl px-6 text-base',
+        // 56 px y radio de 18 px: botones de las pantallas de cuenta, iguales a sus campos.
+        xl: 'h-14 gap-2.5 rounded-[18px] px-6 text-[17px] short:h-12 shorter:h-11',
         // Sin relleno a los lados: para las variantes de texto dentro de una fila.
         inline: 'h-8 gap-1.5 px-0',
         icon: 'size-8',

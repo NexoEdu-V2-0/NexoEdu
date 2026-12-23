@@ -1,34 +1,36 @@
-import { CircleAlert, CircleCheck, type LucideIcon } from 'lucide-react';
+import { Check, Send, Unlink, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /** Propiedades de {@link StatusIcon}. */
 export interface StatusIconProps {
-  /** `success` (verde, con check) o `warning` (amarillo, con alerta). */
-  tone: 'success' | 'warning';
+  /** `success` (listo), `warning` (el enlace ya no sirve) o `sent` (correo enviado). */
+  tone: 'success' | 'warning' | 'sent';
   className?: string;
 }
 
-const TONES: Record<StatusIconProps['tone'], { box: string; Icon: LucideIcon }> = {
-  success: { box: 'bg-baq-green-100 text-baq-green-700', Icon: CircleCheck },
-  warning: { box: 'bg-baq-yellow-200 text-baq-yellow-800', Icon: CircleAlert },
+const TONES: Record<StatusIconProps['tone'], { color: string; Icon: LucideIcon }> = {
+  success: { color: 'text-baq-green-300', Icon: Check },
+  warning: { color: 'text-baq-yellow-300', Icon: Unlink },
+  sent: { color: 'text-white', Icon: Send },
 };
 
 /**
- * Círculo grande con ícono que encabeza las pantallas de resultado (cuenta
- * activada, enlace no válido). Es decorativo: el título dice lo mismo.
+ * Círculo grande con ícono que encabeza las pantallas de resultado de la cuenta
+ * (activada, enlace vencido, correo enviado). Va sobre las fotos y es decorativo:
+ * el título dice lo mismo.
  */
 export function StatusIcon({ tone, className }: StatusIconProps) {
-  const { box, Icon } = TONES[tone];
+  const { color, Icon } = TONES[tone];
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex size-14 items-center justify-center self-center rounded-full',
-        box,
+        'auth-pop inline-flex size-21 items-center justify-center self-center rounded-full border border-white/30 bg-white/15 backdrop-blur-[14px] short:size-16',
+        color,
         className,
       )}
     >
-      <Icon className="size-7" />
+      <Icon className="size-9 short:size-7" />
     </span>
   );
 }

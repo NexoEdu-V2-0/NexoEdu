@@ -10,6 +10,8 @@ export interface CalloutProps {
   tone: CalloutTone;
   /** Frase en negrita al inicio (por ejemplo "No fue posible activar la cuenta."). */
   title?: string;
+  /** Colores de vidrio, para ir sobre las fotos de las pantallas de cuenta. */
+  glass?: boolean;
   children?: ReactNode;
   className?: string;
 }
@@ -37,6 +39,14 @@ const TONES: Record<CalloutTone, { box: string; icon: string; Icon: LucideIcon }
   },
 };
 
+// Sobre las fotos el fondo es translúcido, el texto blanco y solo el ícono lleva el tono.
+const GLASS_TONES: Record<CalloutTone, { box: string; icon: string }> = {
+  info: { box: 'border-white/30 bg-white/13', icon: 'text-white' },
+  success: { box: 'border-baq-green-300/60 bg-baq-green-500/25', icon: 'text-baq-green-300' },
+  warning: { box: 'border-baq-yellow-400/55 bg-baq-yellow-400/16', icon: 'text-baq-yellow-300' },
+  danger: { box: 'border-danger-200/60 bg-status-danger/30', icon: 'text-danger-200' },
+};
+
 /**
  * Aviso con ícono de las pantallas de cuenta y consentimiento (callout azul,
  * verde, amarillo o rojo del diseño). Los errores se anuncian con
@@ -45,14 +55,16 @@ const TONES: Record<CalloutTone, { box: string; icon: string; Icon: LucideIcon }
  *
  * @param props Tono, título opcional y contenido.
  */
-export function Callout({ tone, title, children, className }: CalloutProps) {
-  const { box, icon, Icon } = TONES[tone];
+export function Callout({ tone, title, glass = false, children, className }: CalloutProps) {
+  const { Icon } = TONES[tone];
+  const { box, icon } = glass ? GLASS_TONES[tone] : TONES[tone];
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'note'}
       className={cn(
         'flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm leading-normal',
         box,
+        glass && 'rounded-2xl text-white backdrop-blur-[14px] short:py-2.5 short:text-[13px]',
         className,
       )}
     >
