@@ -27,6 +27,8 @@ pnpm --filter api mfa:disable <correo>
 node dist/scripts/disable-mfa.js <correo>
 ```
 
+En local, `mfa:disable` compila la API (`nest build`) y reemplaza la carpeta `dist`. Si `pnpm --filter api dev` está corriendo, se cae con `MODULE_NOT_FOUND`: vuelve a levantarlo después del script. En el contenedor no pasa, porque ahí no se compila.
+
 El script quita el secreto, cierra todas las sesiones de esa cuenta (un token de acceso ya emitido puede durar hasta `JWT_ACCESS_TTL_SECONDS`) y deja `AUTH_MFA_DISABLED` en la auditoría. Después el superadmin entra con su contraseña y lo configura de nuevo. Si además sospecha que le robaron la contraseña, que la cambie.
 
 ## Variables de entorno
