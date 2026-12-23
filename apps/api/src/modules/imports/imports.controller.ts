@@ -40,6 +40,7 @@ import {
   type PageResult,
   type RetryImportInvitationsResponse,
 } from '@nexoedu/shared';
+import { NoContextualAccess } from '../../common/decorators/no-contextual-access.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
@@ -200,6 +201,7 @@ export class ImportsController {
 
   /** Reporte de errores del lote en CSV, para corregir el archivo en Excel. */
   @Get(':id/errors.csv')
+  @NoContextualAccess()
   @ApiOperation({ summary: 'Descargar los errores de una carga en CSV' })
   @ApiProduces('text/csv; charset=utf-8')
   @ApiOkResponse({ description: 'CSV con fila, columna, código y mensaje.' })

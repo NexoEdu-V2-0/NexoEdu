@@ -37,8 +37,7 @@ import { toastApiError } from '@/lib/api/errors';
 // mandar una petición por cada letra.
 const SEARCH_DEBOUNCE_MS = 300;
 
-// Orden que usa la API cuando no se manda `sort`. No se manda explícito porque
-// `sort` todavía es pendiente back (HU-40) y la API respondería 400.
+// Orden que usa la API cuando no se manda `sort`; por eso no se escribe en la URL.
 const DEFAULT_SORT = '-createdAt';
 
 const detailLinkClass =
@@ -86,9 +85,7 @@ const columns: DataTableColumn<ImportBatchSummary>[] = [
  * Historial de cargas masivas del colegio (`/admin/imports`), con búsqueda,
  * filtro de estado, orden y paginación del servidor.
  *
- * Los filtros viven en la URL, como en la lista de colegios. Ojo: `search`,
- * `status` y `sort` son pendiente back (HU-40); hasta que la API los acepte,
- * usarlos muestra el error de la API.
+ * Los filtros viven en la URL, como en la lista de colegios.
  */
 export function ImportsPage() {
   const [searchParams, setSearchParams] = useSearchParams();

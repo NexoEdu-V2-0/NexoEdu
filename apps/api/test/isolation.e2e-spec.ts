@@ -50,6 +50,8 @@ import {
 
 let ctx: TestApp;
 let superAdmin: TestAccount;
+/** Cabecera del superadmin; se reutiliza para no gastar el límite de 5 logins por minuto. */
+let superAdminAuth: string;
 let schoolA: TestSchool;
 let schoolB: TestSchool;
 let adminA: string;
@@ -60,10 +62,10 @@ const studentsB: string[] = [];
 beforeAll(async () => {
   ctx = await createTestApp();
   superAdmin = await createSuperAdmin(ctx);
-  const sa = await loginAs(ctx, superAdmin);
+  superAdminAuth = await loginAs(ctx, superAdmin);
   [schoolA, schoolB] = await Promise.all([
-    createSchoolWithAdmin(ctx, sa, 'A'),
-    createSchoolWithAdmin(ctx, sa, 'B'),
+    createSchoolWithAdmin(ctx, superAdminAuth, 'A'),
+    createSchoolWithAdmin(ctx, superAdminAuth, 'B'),
   ]);
   for (let i = 0; i < 3; i++)
     studentsA.push(await createStudent(ctx, schoolA, { firstNames: `A${i}` }));
@@ -510,6 +512,147 @@ describe('Aislamiento entre colegios', () => {
   it('sin sesión no hay datos de ningún colegio (401)', async () => {
     await ctx.api().get('/students').expect(401);
     await ctx.api().get(`/students/${studentsA[0]}`).expect(401);
+  });
+});
+
+describe('Acceso contextual del superadmin (HU-21)', () => {
+  const read = (path: string, schoolId: string) =>
+    ctx.api().get(path).set('Authorization', superAdminAuth).set('X-Tenant-Id', schoolId);
+  const openAccess = (schoolId: string) =>
+    ctx
+      .api()
+      .post(`/tenants/${schoolId}/contextual-access`)
+      .set('Authorization', superAdminAuth)
+      .send({ reason: 'Prueba de aislamiento entre colegios' })
+      .expect(201);
+
+  it('cada consulta queda auditada con el patrón de la ruta, sin ids ni búsqueda', async () => {
+    await openAccess(schoolA.id);
+    const correlationId = randomUUID();
+    await read('/students?search=A1', schoolA.id)
+      .set('x-correlation-id', correlationId)
+      .expect(200);
+    const detailId = randomUUID();
+    await read(`/students/${studentsA[0]}`, schoolA.id)
+      .set('x-correlation-id', detailId)
+      .expect(200);
+
+    const requestLog = (id: string) =>
+      ctx.db.auditLog.findMany({
+        where: { correlationId: id, action: 'CONTEXTUAL_ACCESS_REQUEST' },
+      });
+    const [list, ...rest] = await requestLog(correlationId);
+    expect(rest).toEqual([]);
+    expect(list).toMatchObject({
+      actorUserId: superAdmin.userId,
+      tenantId: schoolA.id,
+      accessMode: 'CONTEXTUAL_ACCESS',
+    });
+    expect(list?.metadata).toEqual({ method: 'GET', route: '/students' });
+    const [detail] = await requestLog(detailId);
+    expect(detail?.metadata).toEqual({ method: 'GET', route: '/students/:id' });
+    await ctx.api().delete('/contextual-access').set('Authorization', superAdminAuth).expect(204);
+  });
+
+  it('los CSV con datos personales quedan fuera del modo soporte (403)', async () => {
+    await openAccess(schoolA.id);
+    // Con un id cualquiera: se niega antes de buscar el lote o la campaña.
+    for (const path of [
+      `/imports/${randomUUID()}/errors.csv`,
+      `/campaigns/INSTITUTIONAL/${randomUUID()}/follow-up.csv`,
+    ]) {
+      const response = await read(path, schoolA.id).expect(403);
+      expect(response.body.code).toBe('FORBIDDEN');
+      // La misma ruta sí existe para el administrador del colegio.
+      await ctx.api().get(path).set('Authorization', adminA).expect(404);
+    }
+    await ctx.api().delete('/contextual-access').set('Authorization', superAdminAuth).expect(204);
+  });
+
+  it('si el colegio se desactiva con la sesión vigente, deja de leer (403)', async () => {
+    await openAccess(schoolA.id);
+    await read('/students', schoolA.id).expect(200);
+    await ctx.db.tenant.update({ where: { id: schoolA.id }, data: { status: 'INACTIVE' } });
+    try {
+      await read('/students', schoolA.id).expect(403);
+    } finally {
+      await ctx.db.tenant.update({ where: { id: schoolA.id }, data: { status: 'ACTIVE' } });
+      await ctx.api().delete('/contextual-access').set('Authorization', superAdminAuth).expect(204);
+    }
+  });
+
+  it('sin sesión, la cabecera no da acceso (403)', async () => {
+    const response = await read('/students', schoolA.id).expect(403);
+    expect(response.body.code).toBe('FORBIDDEN');
+  });
+
+  it('con sesión vigente lee solo ese colegio, y queda auditado como contextual', async () => {
+    await openAccess(schoolA.id);
+    const { body } = await read('/students', schoolA.id).expect(200);
+    expect(idsOf(body)).toEqual([...studentsA].sort());
+    await read(`/students/${studentsB[0]}`, schoolA.id).expect(404);
+    await read('/students', schoolB.id).expect(403);
+    await ctx
+      .api()
+      .head('/students')
+      .set('Authorization', superAdminAuth)
+      .set('X-Tenant-Id', schoolA.id)
+      .expect(403);
+    await ctx
+      .api()
+      .head('/students')
+      .set('Authorization', superAdminAuth)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(403);
+
+    await read(`/students/${studentsA[0]}`, schoolA.id).expect(200);
+    const entry = await ctx.db.auditLog.findFirstOrThrow({
+      where: { actorUserId: superAdmin.userId, action: 'STUDENT_VIEWED' },
+    });
+    expect(entry).toMatchObject({ tenantId: schoolA.id, accessMode: 'CONTEXTUAL_ACCESS' });
+  });
+
+  it('es de solo lectura: no deja crear ni editar (403)', async () => {
+    await ctx
+      .api()
+      .post('/students')
+      .set('Authorization', superAdminAuth)
+      .set('X-Tenant-Id', schoolA.id)
+      .send({})
+      .expect(403);
+    await ctx
+      .api()
+      .patch(`/students/${studentsA[0]}`)
+      .set('Authorization', superAdminAuth)
+      .set('X-Tenant-Id', schoolA.id)
+      .send({ gradeCode: '10' })
+      .expect(403);
+  });
+
+  it('una sesión vencida ya no sirve (403)', async () => {
+    await openAccess(schoolA.id);
+    await ctx.db.tenantAccessSession.updateMany({
+      where: { superAdminId: superAdmin.userId, closedAt: null },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+    await read('/students', schoolA.id).expect(403);
+  });
+
+  it('una sesión cerrada ya no sirve (403)', async () => {
+    await openAccess(schoolA.id);
+    await read('/students', schoolA.id).expect(200);
+    await ctx.api().delete('/contextual-access').set('Authorization', superAdminAuth).expect(204);
+    await read('/students', schoolA.id).expect(403);
+  });
+
+  it('la cabecera de un administrador de colegio se ignora', async () => {
+    const { body } = await ctx
+      .api()
+      .get('/students')
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .expect(200);
+    expect(idsOf(body)).toEqual([...studentsA].sort());
   });
 });
 

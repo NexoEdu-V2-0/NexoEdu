@@ -17,8 +17,8 @@ import { importRefetchInterval, toImportListQuery } from './imports.rules';
 /**
  * Trae una página del historial de cargas (`GET /imports`).
  *
- * @param params Página y filtros. `search`, `status` y `sort` son pendiente back (HU-40).
- * @throws {ApiError} Si la API responde con un error (hoy, 400 si llegan filtros que aún no acepta).
+ * @param params Página, búsqueda, estado y orden.
+ * @throws {ApiError} Si la API responde con un error.
  */
 export async function fetchImports(
   params: ListImportsQuery,
@@ -41,7 +41,7 @@ export async function fetchImport(id: string): Promise<ImportBatchDetail> {
  * malas **no** es error HTTP: llega 201 con el lote en `INVALID` y sus errores.
  *
  * @param file Archivo .xlsx o .csv.
- * @returns El lote revisado (en S3, todavía en `VALIDATING`).
+ * @returns El lote revisado, o todavía en `VALIDATING` si la API lo revisa en segundo plano.
  * @throws {ApiError} 400/413 si el archivo ni se puede leer (plantilla distinta, muy grande…).
  */
 export async function uploadImport(file: File): Promise<ImportBatchDetail> {
@@ -53,10 +53,8 @@ export async function uploadImport(file: File): Promise<ImportBatchDetail> {
 /**
  * Confirma un lote `VALID` y guarda los estudiantes (`POST /imports/:id/confirm`).
  *
- * TODO(T2.14): el endpoint llega con el PR de confirmación de la carga; hasta que
- * se mergee, la API responde 404 y la pantalla muestra el error.
- *
  * @param id Id del lote.
+ * @returns El lote ya `IMPORTED`, o en `IMPORTING` si se guarda en segundo plano.
  * @throws {ApiError} 409 `IMPORT_NOT_CONFIRMABLE` si el lote ya no está `VALID`.
  */
 export async function confirmImport(id: string): Promise<ImportBatchSummary> {
@@ -66,12 +64,10 @@ export async function confirmImport(id: string): Promise<ImportBatchSummary> {
 }
 
 /**
- * Vuelve a intentar un lote `FAILED` (`POST /imports/:id/retry`).
- *
- * TODO(HU-39): el endpoint llega en S3; hasta entonces la API responde 404.
+ * Vuelve a intentar un lote `FAILED` o atascado (`POST /imports/:id/retry`).
  *
  * @param id Id del lote.
- * @throws {ApiError} Si la API rechaza el reintento.
+ * @throws {ApiError} 409 `IMPORT_NOT_RETRYABLE` si falló por un choque de datos o sigue en proceso.
  */
 export async function retryImport(id: string): Promise<ImportBatchSummary> {
   return apiFetch<ImportBatchSummary>(`/imports/${encodeURIComponent(id)}/retry`, {

@@ -3,19 +3,24 @@ import { CircleCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { pluralize } from '../imports.rules';
+import { importedBreakdown, pluralize, updatedStudents } from '../imports.rules';
 import { ImportStepCard } from './ImportStepCard';
 
 /**
  * Resultado de una carga importada, visto desde el historial: cuántos
- * estudiantes se guardaron, nuevos contra actualizados y, si la API lo manda
- * (pendiente back de HU-40), cuántas invitaciones salieron.
+ * estudiantes se guardaron, cuántos eran nuevos, cuántos cambiaron y cuántas
+ * invitaciones salieron.
  *
  * @param batch Lote en `IMPORTED`.
  */
 export function ImportResultCard({ batch }: { batch: ImportBatchSummary }) {
-  const sent = batch.invitationsSent;
-  const sentPercent = batch.newCount > 0 && sent != null ? (sent / batch.newCount) * 100 : 0;
+  const updated = updatedStudents(batch);
+  const unchanged = batch.unchangedCount ?? 0;
+  const sent = batch.invitationsSent ?? 0;
+  // No es lo mismo que `newCount`: las que ya no hacían falta no cuentan.
+  const total = batch.invitationsTotal ?? 0;
+  const pending = batch.invitationsPending ?? 0;
+  const failed = batch.invitationsFailed ?? 0;
 
   return (
     <ImportStepCard title="Resultado">
@@ -31,36 +36,49 @@ export function ImportResultCard({ batch }: { batch: ImportBatchSummary }) {
 
       <div
         role="img"
-        aria-label={`${pluralize(batch.newCount, 'nuevo', 'nuevos')} y ${pluralize(batch.updateCount, 'actualizado', 'actualizados')}`}
+        aria-label={importedBreakdown(batch)}
         className="flex h-3.5 overflow-hidden rounded-full bg-border-subtle"
       >
         <span className="bg-baq-green-500" style={{ flexGrow: batch.newCount }} />
-        <span className="bg-baq-blue-400" style={{ flexGrow: batch.updateCount }} />
+        <span className="bg-baq-blue-400" style={{ flexGrow: updated }} />
+        <span className="bg-text-muted" style={{ flexGrow: unchanged }} />
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-2">
         <Legend dotClassName="bg-baq-green-500" value={batch.newCount} label="nuevos" />
-        <Legend dotClassName="bg-baq-blue-400" value={batch.updateCount} label="actualizados" />
+        <Legend dotClassName="bg-baq-blue-400" value={updated} label="actualizados" />
+        {unchanged > 0 ? (
+          <Legend dotClassName="bg-text-muted" value={unchanged} label="sin cambios" />
+        ) : null}
         <Legend dotClassName="bg-danger-700" value={batch.errorCount} label="con errores" />
       </ul>
 
-      {sent != null ? (
+      {total > 0 ? (
         <div className="flex flex-col gap-2">
           <div className="flex justify-between gap-3 font-semibold">
             <span>Invitaciones</span>
             <span className="text-baq-green-700">
-              {sent} de {batch.newCount} enviadas
+              {sent} de {total} enviadas
             </span>
           </div>
           <div
             role="progressbar"
             aria-label="Invitaciones enviadas"
             aria-valuemin={0}
-            aria-valuemax={batch.newCount}
+            aria-valuemax={total}
             aria-valuenow={sent}
             className="h-2.5 overflow-hidden rounded-full bg-border-subtle"
           >
-            <div className="h-full bg-baq-green-500" style={{ width: `${sentPercent}%` }} />
+            <div
+              className="h-full bg-baq-green-500"
+              style={{ width: `${(sent / total) * 100}%` }}
+            />
           </div>
+          {pending > 0 ? <p className="text-sm text-text-muted">{pending} en espera</p> : null}
+          {failed > 0 ? (
+            <p className="text-sm text-danger-700">
+              {failed} sin poder enviarse. Reenvíalas desde la lista de estudiantes.
+            </p>
+          ) : null}
         </div>
       ) : null}
 

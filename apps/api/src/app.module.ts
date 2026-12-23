@@ -15,6 +15,7 @@ import { MailModule } from './infrastructure/mail/mail.module';
 import { QueueModule } from './infrastructure/queue/queue.module';
 import { StorageModule } from './infrastructure/storage/storage.module';
 import { TenantsModule } from './core/tenants/tenants.module';
+import { ContextualAccessModule } from './core/contextual-access/contextual-access.module';
 import { StudentsModule } from './modules/students/students.module';
 import { ConsentsModule } from './modules/consents/consents.module';
 import { ImportsModule } from './modules/imports/imports.module';
@@ -41,6 +42,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
     MailModule,
     StorageModule,
     TenantsModule,
+    ContextualAccessModule,
     StudentsModule,
     ConsentsModule,
     ImportsModule,

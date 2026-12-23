@@ -103,7 +103,6 @@ export function useUpdateStudent(id: string) {
  * Gradúa estudiantes (`POST /students/graduate`). Los que no cumplen no fallan:
  * vuelven en `skipped` con el motivo.
  */
-// TODO(T3.7): el endpoint llega con HU-34; mientras tanto responde el mock.
 export function useGraduateStudents() {
   const queryClient = useQueryClient();
   return useMutation({
