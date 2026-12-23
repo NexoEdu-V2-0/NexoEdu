@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { CatalogsModule } from '../../core/catalogs/catalogs.module';
 import { CampaignsModule } from '../campaigns/campaigns.module';
+import { IndicatorsExportService } from './indicators-export.service';
 import { IndicatorsController } from './indicators.controller';
 import { IndicatorsRepository } from './indicators.repository';
 import { IndicatorsService } from './indicators.service';
@@ -13,11 +15,12 @@ import { MetricsScheduler } from './metrics.scheduler';
  * recálculo a mano) y los endpoints que leen lo ya calculado.
  */
 @Module({
-  imports: [CampaignsModule, ScheduleModule.forRoot()],
+  imports: [CampaignsModule, CatalogsModule, ScheduleModule.forRoot()],
   controllers: [IndicatorsController],
   providers: [
     IndicatorsRepository,
     IndicatorsService,
+    IndicatorsExportService,
     MetricsRepository,
     MetricsRunner,
     MetricsScheduler,
