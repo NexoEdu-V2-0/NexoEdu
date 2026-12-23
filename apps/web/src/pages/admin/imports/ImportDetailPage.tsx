@@ -17,12 +17,14 @@ import { ConfirmImportDialog } from '@/features/imports/components/ConfirmImport
 import { ImportCounts } from '@/features/imports/components/ImportCounts';
 import { ImportErrorsTable } from '@/features/imports/components/ImportErrorsTable';
 import { ImportNotice } from '@/features/imports/components/ImportNotice';
+import { ImportProgressBar } from '@/features/imports/components/ImportProgressBar';
 import { ImportResultCard } from '@/features/imports/components/ImportResultCard';
 import { ImportReviewing } from '@/features/imports/components/ImportReviewing';
 import { ImportStatusBadge } from '@/features/imports/components/ImportStatusBadge';
 import { ImportStepCard } from '@/features/imports/components/ImportStepCard';
 import { ImportStepper } from '@/features/imports/components/ImportStepper';
 import { ImportTimeline } from '@/features/imports/components/ImportTimeline';
+import { RetryInvitationsButton } from '@/features/imports/components/RetryInvitationsButton';
 import {
   canRetryImport,
   countRowsWithErrors,
@@ -210,7 +212,11 @@ function StepsView({
     return (
       <>
         <ImportStepper current={3} />
-        <ImportReviewing fileName={batch.fileName} totalRows={batch.totalRows} />
+        <ImportReviewing
+          fileName={batch.fileName}
+          totalRows={batch.totalRows}
+          progress={batch.progress}
+        />
       </>
     );
   }
@@ -247,7 +253,10 @@ function StepsView({
       <>
         <ImportStepper current={4} />
         <ImportStepCard step={4} title="Confirma">
-          <SavingProgress progress={batch.progress} />
+          {/* Al confirmar, el lote aún trae el 100 % de la revisión: esperamos al de la importación. */}
+          <SavingProgress
+            progress={batch.status === ImportStatus.IMPORTING ? batch.progress : undefined}
+          />
         </ImportStepCard>
       </>
     );
@@ -324,6 +333,7 @@ function StepsView({
           </ImportNotice>
           {invitations ? <p className="leading-normal text-text-secondary">{invitations}</p> : null}
           <div className="flex flex-wrap gap-2.5">
+            <RetryInvitationsButton batch={batch} />
             <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
               Hacer otra carga
             </Link>
@@ -457,19 +467,7 @@ function SavingProgress({ progress }: { progress?: number }) {
         </div>
       </div>
       {progress !== undefined ? (
-        <>
-          <div
-            role="progressbar"
-            aria-label="Avance de la importación"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-            className="h-2.5 overflow-hidden rounded-full bg-border-subtle"
-          >
-            <div className="h-full bg-baq-green-600" style={{ width: `${progress}%` }} />
-          </div>
-          <p className="text-sm text-text-muted">{progress} %</p>
-        </>
+        <ImportProgressBar label="Avance de la importación" progress={progress} />
       ) : null}
     </div>
   );

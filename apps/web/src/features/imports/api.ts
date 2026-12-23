@@ -3,6 +3,7 @@ import type {
   ImportBatchSummary,
   ListImportsQuery,
   PageResult,
+  RetryImportInvitationsResponse,
 } from '@nexoedu/shared';
 import {
   keepPreviousData,
@@ -110,7 +111,8 @@ export function useImports(params: ListImportsQuery) {
 }
 
 /**
- * Hook de un lote. Se refresca solo mientras la API lo revisa o lo guarda.
+ * Hook de un lote. Se refresca solo mientras la API lo revisa, lo guarda o
+ * envía sus invitaciones.
  *
  * @param id Id del lote.
  */
@@ -118,7 +120,7 @@ export function useImport(id: string) {
   return useQuery({
     queryKey: ['imports', 'detail', id],
     queryFn: () => fetchImport(id),
-    refetchInterval: (query) => importRefetchInterval(query.state.data?.status),
+    refetchInterval: (query) => importRefetchInterval(query.state.data),
   });
 }
 
@@ -164,6 +166,26 @@ export function useRetryImport() {
   return useMutation({
     mutationFn: retryImport,
     onSuccess: (summary) => mergeIntoDetail(queryClient, summary),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['imports'] }),
+  });
+}
+
+/**
+ * Hook para reenviar las invitaciones fallidas de un lote
+ * (`POST /imports/:id/invitations/retry`). Al terminar refresca los conteos.
+ *
+ * @param id Id del lote.
+ * @returns La mutación; responde cuántas se volvieron a encolar (0 si no había).
+ * @throws {ApiError} 409 `IMPORT_NOT_RETRYABLE` si el lote no está `IMPORTED`.
+ */
+export function useRetryInvitations(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<RetryImportInvitationsResponse>(
+        `/imports/${encodeURIComponent(id)}/invitations/retry`,
+        { method: 'POST' },
+      ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['imports'] }),
   });
 }
