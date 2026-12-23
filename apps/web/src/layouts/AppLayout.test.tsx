@@ -301,8 +301,9 @@ describe('navItemsByRole', () => {
     }
   });
 
-  it('el admin del colegio ve sus cinco secciones y el estudiante, sus campañas', () => {
+  it('el admin del colegio ve su inicio y sus cinco secciones y el estudiante, sus campañas', () => {
     expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
+      'Inicio',
       'Estudiantes',
       'Carga masiva',
       'Política de datos',

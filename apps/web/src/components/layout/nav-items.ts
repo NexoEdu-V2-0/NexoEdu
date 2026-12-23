@@ -2,6 +2,7 @@ import { Role } from '@nexoedu/shared';
 import {
   FileUp,
   GraduationCap,
+  House,
   Megaphone,
   School,
   ScrollText,
@@ -40,6 +41,7 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
     { label: 'Auditoría', href: '/superadmin/audit', icon: ScrollText },
   ],
   [Role.INSTITUTION_ADMIN]: [
+    { label: 'Inicio', href: '/admin/dashboard', icon: House },
     { label: 'Estudiantes', href: '/admin/students', icon: GraduationCap },
     { label: 'Carga masiva', href: '/admin/imports', icon: FileUp },
     { label: 'Política de datos', href: '/admin/consent-policy', icon: ShieldCheck },
@@ -93,6 +95,7 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
     pattern: /^\/superadmin\/schools\/?$/,
     build: () => [{ label: 'Colegios' }],
   },
+  { pattern: /^\/admin\/dashboard\/?$/, build: () => [{ label: 'Inicio' }] },
   { pattern: /^\/superadmin\/audit\/?$/, build: () => [{ label: 'Auditoría' }] },
   {
     pattern: /^\/admin\/students\/new\/?$/,

@@ -5,6 +5,7 @@ import { AuthLayout } from '@/layouts/AuthLayout';
 import { CampaignDetailPage } from '@/pages/admin/campaigns/CampaignDetailPage';
 import { CampaignFormPage } from '@/pages/admin/campaigns/CampaignFormPage';
 import { CampaignsPage } from '@/pages/admin/campaigns/CampaignsPage';
+import { DashboardPage } from '@/pages/admin/DashboardPage';
 import { ConsentPolicyPage } from '@/pages/admin/ConsentPolicyPage';
 import { SchoolLogoPage } from '@/pages/admin/SchoolLogoPage';
 import { ImportDetailPage } from '@/pages/admin/imports/ImportDetailPage';
@@ -76,6 +77,7 @@ export const router = createBrowserRouter([
           {
             element: <RequireRole role={Role.INSTITUTION_ADMIN} />,
             children: [
+              { path: '/admin/dashboard', element: <DashboardPage /> },
               { path: '/admin/students', element: <StudentsPage /> },
               { path: '/admin/students/new', element: <StudentNewPage /> },
               { path: '/admin/students/:id', element: <StudentDetailPage /> },

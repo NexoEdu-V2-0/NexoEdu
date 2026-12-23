@@ -17,7 +17,7 @@ describe('pathAfterLogin', () => {
   it.each(['https://sitio-falso.test', '//sitio-falso.test', '/\\sitio-falso.test', 'admin'])(
     'ignora "%s" porque no es una ruta interna',
     (redirectTo) => {
-      expect(pathAfterLogin(redirectTo, Role.INSTITUTION_ADMIN)).toBe('/admin/students');
+      expect(pathAfterLogin(redirectTo, Role.INSTITUTION_ADMIN)).toBe('/admin/dashboard');
     },
   );
 
@@ -33,7 +33,7 @@ describe('pathAfterActivation', () => {
 
   it('manda al inicio del rol si no falta', () => {
     expect(pathAfterActivation({ role: Role.INSTITUTION_ADMIN, mustConsent: false })).toBe(
-      '/admin/students',
+      '/admin/dashboard',
     );
   });
 });
