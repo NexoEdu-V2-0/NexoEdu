@@ -263,6 +263,22 @@ describe('Aislamiento entre colegios', () => {
       .expect(400);
   });
 
+  it('el CSV de indicadores trae solo el colegio de la sesión (HU-57)', async () => {
+    for (const [token, students] of [
+      [adminA, studentsA],
+      [adminB, studentsB],
+    ] as const) {
+      const response = await ctx.api().get('/indicators/school.csv').set('Authorization', token);
+      expect(response.text).toContain(`,Estudiantes,Total,,,${students.length}\r\n`);
+    }
+    // El colegio tampoco se puede pedir por parámetro.
+    await ctx
+      .api()
+      .get(`/indicators/school.csv?tenantId=${schoolB.id}`)
+      .set('Authorization', adminA)
+      .expect(400);
+  });
+
   it('el admin de un colegio no puede leer la auditoría (HU-16)', async () => {
     for (const token of [adminA, adminB]) {
       const response = await ctx.api().get('/audit-logs').set('Authorization', token).expect(403);
