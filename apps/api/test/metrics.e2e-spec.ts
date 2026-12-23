@@ -85,7 +85,10 @@ beforeAll(async () => {
   await addStudent(schoolA, { dataUpdatedAt: daysAgo(120) });
   neverUpdated = await addStudent(schoolA, { dataUpdatedAt: null });
   await addStudent(schoolA, { status: StudentStatus.ALUMNI, dataUpdatedAt: daysAgo(400) });
-  await addStudent(schoolA, { status: StudentStatus.INACTIVE, dataUpdatedAt: null });
+  const retired = await addStudent(schoolA, {
+    status: StudentStatus.INACTIVE,
+    dataUpdatedAt: null,
+  });
   const senior = await addStudent(schoolB, { dataUpdatedAt: daysAgo(1) });
   await addStudent(schoolB, { status: StudentStatus.ALUMNI, dataUpdatedAt: null });
 
@@ -107,6 +110,15 @@ beforeAll(async () => {
       data: { ...campaign, scope: 'TENANTS', scopeTenantIds: [schoolA.id, schoolB.id] },
     })
   ).id;
+  // Se inscribió antes de retirarse: no debe contar en la participación.
+  await db.campaignEnrollment.create({
+    data: {
+      studentId: retired,
+      campaignOrigin: 'INSTITUTIONAL',
+      campaignId: institutionalId,
+      status: 'UPDATED',
+    },
+  });
   // El de B pasa a la promoción del año y ya cumplió Graduados y la distrital.
   const dbB = ctx.tenants.forSchema(schoolB.schemaName);
   await dbB.student.update({
@@ -168,6 +180,17 @@ describe('Métricas diarias', () => {
       eligible: 1,
       enrolled: 1,
       updated: 1,
+    });
+  });
+
+  it('quien se retiró no cuenta en la participación, aunque se hubiera inscrito', async () => {
+    const rows = await ctx.db.schoolMetricDaily.findMany({
+      where: { tenantId: schoolA.id, metricDate, dimensionValue: institutionalId },
+    });
+    expect(Object.fromEntries(rows.map((row) => [row.category, row.value.toNumber()]))).toEqual({
+      eligible: 3,
+      enrolled: 0,
+      updated: 0,
     });
   });
 
