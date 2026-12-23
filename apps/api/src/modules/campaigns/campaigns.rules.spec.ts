@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CampaignStatus, type CampaignInput } from '@nexoedu/shared';
-import { campaignChanges, isCampaignLimitReached, newCampaign } from './campaigns.rules';
+import {
+  campaignChanges,
+  isCampaignLimitReached,
+  newCampaign,
+  isAnnounceable,
+  newCampaignNoticeTitle,
+} from './campaigns.rules';
 
 describe('Tope de campañas abiertas', () => {
   it.each([
@@ -39,5 +45,28 @@ describe('Fechas de campaña', () => {
   it('reabre desde el día siguiente en Bogotá, aunque el día UTC ya haya cambiado', () => {
     expect(() => campaignChanges(row, { endsAt: '2026-12-30T04:59:59.999Z' }, now)).toThrow();
     expect(campaignChanges(row, { endsAt: '2026-12-30T05:00:00.000Z' }, now).status).toBe('ACTIVE');
+  });
+});
+
+describe('aviso de campaña nueva', () => {
+  // 8 p. m. en Bogotá del 22 de diciembre (ya es 23 en UTC).
+  const now = new Date('2026-12-23T01:00:00Z');
+  const row = { status: 'ACTIVE' as const, startsAt: now, endsAt: new Date('2027-01-30Z') };
+
+  it('avisa si empieza hoy en Bogotá, aunque sea más tarde', () => {
+    expect(isAnnounceable({ ...row, startsAt: new Date('2026-12-23T04:59:00Z') }, now)).toBe(true);
+    expect(isAnnounceable({ ...row, startsAt: new Date('2026-12-23T05:00:00Z') }, now)).toBe(false);
+  });
+
+  it('no avisa de borradores ni de campañas vencidas', () => {
+    expect(isAnnounceable({ ...row, status: 'DRAFT' }, now)).toBe(false);
+    expect(isAnnounceable({ ...row, endsAt: new Date('2026-12-01Z') }, now)).toBe(false);
+  });
+
+  it('recorta un título que no cabe en la notificación', () => {
+    expect(newCampaignNoticeTitle('Censo')).toBe('Nueva campaña: Censo');
+    const long = newCampaignNoticeTitle('a'.repeat(200));
+    expect(long).toHaveLength(120);
+    expect(long.endsWith('…')).toBe(true);
   });
 });
