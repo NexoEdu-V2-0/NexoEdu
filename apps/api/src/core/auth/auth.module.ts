@@ -9,6 +9,8 @@ import { ActivationStudentRepository } from './activation-student.repository';
 import { ActivationService } from './activation.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { MfaRepository } from './mfa.repository';
+import { MfaService } from './mfa.service';
 import { OneTimeTokenRepository } from './one-time-token.repository';
 import { OneTimeTokenService } from './one-time-token.service';
 import { PasswordHasher } from './password-hasher';
@@ -57,6 +59,8 @@ import { TokenService } from './token.service';
     UsersRepository,
     OneTimeTokenService,
     OneTimeTokenRepository,
+    MfaService,
+    MfaRepository,
   ],
   exports: [AuthService, ActivationService, PasswordHasher, TokenService, OneTimeTokenService],
 })

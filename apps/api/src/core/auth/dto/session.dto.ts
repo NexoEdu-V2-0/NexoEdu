@@ -1,5 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Role, type LoginResponse, type SessionUser } from '@nexoedu/shared';
+import {
+  Role,
+  type LoginResponse,
+  type MfaChallengeResponse,
+  type SessionUser,
+} from '@nexoedu/shared';
 
 /** Identidad de sesión publicada en Swagger. */
 export class SessionUserDto implements SessionUser {
@@ -29,6 +34,9 @@ export class SessionUserDto implements SessionUser {
     example: 'Valentina Rojas',
   })
   displayName?: string | null;
+
+  @ApiPropertyOptional({ description: 'Solo para el superadmin: si tiene el MFA activo.' })
+  mfaEnabled?: boolean;
 }
 
 /** Respuesta Swagger de inicio y renovación de sesión. */
@@ -41,4 +49,16 @@ export class LoginResponseDto implements LoginResponse {
 
   @ApiProperty({ type: SessionUserDto })
   user!: SessionUserDto;
+}
+
+/** Respuesta Swagger del login cuando falta el código del MFA. */
+export class MfaChallengeResponseDto implements MfaChallengeResponse {
+  @ApiProperty({ enum: [true] })
+  mfaRequired!: true;
+
+  @ApiProperty({ description: 'Solo sirve para POST /auth/login/mfa.' })
+  mfaToken!: string;
+
+  @ApiProperty({ description: 'Duración del mfaToken en segundos.' })
+  expiresIn!: number;
 }
