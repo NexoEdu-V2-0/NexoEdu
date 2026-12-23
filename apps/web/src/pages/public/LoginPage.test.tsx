@@ -15,7 +15,7 @@ function renderAt(path: string) {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<p>Recuperar</p>} />
-        <Route path="/admin/students" element={<p>Inicio admin</p>} />
+        <Route path="/admin/dashboard" element={<p>Inicio admin</p>} />
         <Route path="/admin/students/123" element={<p>Ficha</p>} />
       </Routes>
     </MemoryRouter>,

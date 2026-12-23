@@ -38,7 +38,7 @@ export function AppHeader({
   return (
     <header
       className={cn(
-        'sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-3 bg-baq-blue-600 px-4 text-white',
+        'relative flex h-16 shrink-0 items-center justify-between gap-3 bg-baq-blue-600 px-4 text-white',
         !mobilePreview && 'sm:px-8 lg:h-14 lg:bg-white/95 lg:text-baq-blue-600 lg:backdrop-blur-xs',
       )}
     >

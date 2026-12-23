@@ -24,6 +24,7 @@ import {
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
+import { useReadOnly } from '@/lib/support/use-support-mode';
 
 const back = { to: '/admin/students', label: 'Estudiantes' };
 const DATA_TAB = 'datos';
@@ -89,7 +90,8 @@ function StudentView({
   catalogs: CatalogsResponse;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const editing = searchParams.get('edit') === '1';
+  const readOnly = useReadOnly();
+  const editing = !readOnly && searchParams.get('edit') === '1';
   const tab = searchParams.get('tab') === HISTORY_TAB ? HISTORY_TAB : DATA_TAB;
   const grade = catalogName(catalogs.grades, student.gradeCode);
   const fullName = `${student.firstNames} ${student.lastNames}`;
@@ -127,10 +129,12 @@ function StudentView({
           </>
         }
         actions={
-          <Button size="lg" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden="true" />
-            Editar datos académicos
-          </Button>
+          readOnly ? null : (
+            <Button size="lg" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden="true" />
+              Editar datos académicos
+            </Button>
+          )
         }
       />
 

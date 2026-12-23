@@ -27,6 +27,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { totalPages, updateListSearch } from '@/features/tenants/tenants.rules';
+import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { toastApiError } from '@/lib/api/errors';
 import { useCampaigns } from '../api';
 import {
@@ -76,10 +77,12 @@ export function CampaignListView({ origin }: { origin: CampaignOrigin }) {
         title={texts.title}
         meta={<span>{texts.meta}</span>}
         actions={
-          <Link to={`${campaignsPath(origin)}/new`} className={buttonVariants({ size: 'lg' })}>
-            <Plus aria-hidden="true" />
-            {texts.create}
-          </Link>
+          <HideInSupport>
+            <Link to={`${campaignsPath(origin)}/new`} className={buttonVariants({ size: 'lg' })}>
+              <Plus aria-hidden="true" />
+              {texts.create}
+            </Link>
+          </HideInSupport>
         }
       />
       {campaigns.isPending ? (
@@ -315,16 +318,18 @@ function CampaignItem({
           Ver seguimiento
         </Link>
         {campaign.status === CampaignStatus.CLOSED ? (
-          <Button
-            variant="text"
-            size="inline"
-            className="h-11"
-            aria-label={`Reabrir o extender ${campaign.title}`}
-            onClick={onExtend}
-          >
-            <RotateCcw aria-hidden="true" />
-            Reabrir o extender
-          </Button>
+          <HideInSupport>
+            <Button
+              variant="text"
+              size="inline"
+              className="h-11"
+              aria-label={`Reabrir o extender ${campaign.title}`}
+              onClick={onExtend}
+            >
+              <RotateCcw aria-hidden="true" />
+              Reabrir o extender
+            </Button>
+          </HideInSupport>
         ) : null}
       </div>
     </CampaignCard>

@@ -13,6 +13,7 @@ import { DismissibleCallout } from '@/components/ui/dismissible-callout';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
+import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
@@ -101,7 +102,7 @@ function CampaignDetailContent({
           </>
         }
         actions={
-          <>
+          <HideInSupport>
             {campaign.isSystemCampaign ? <ReminderButton campaign={campaign} /> : null}
             {canExtend ? (
               <Button variant="outline" size="lg" onClick={() => setExtendOpen(true)}>
@@ -120,7 +121,7 @@ function CampaignDetailContent({
               <Pencil aria-hidden="true" />
               {campaign.isSystemCampaign ? 'Editar texto' : 'Editar'}
             </Link>
-          </>
+          </HideInSupport>
         }
       />
 

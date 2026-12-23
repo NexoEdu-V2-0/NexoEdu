@@ -5,6 +5,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { importedBreakdown, pluralize, updatedStudents } from '../imports.rules';
 import { ImportStepCard } from './ImportStepCard';
+import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { RetryInvitationsButton } from './RetryInvitationsButton';
 
 /**
@@ -82,7 +83,9 @@ export function ImportResultCard({ batch }: { batch: ImportBatchSummary }) {
       ) : null}
 
       <div className="flex flex-wrap gap-2.5">
-        <RetryInvitationsButton batch={batch} />
+        <HideInSupport>
+          <RetryInvitationsButton batch={batch} />
+        </HideInSupport>
         <Link to="/admin/students" className={cn(buttonVariants({ size: 'lg' }))}>
           Ver estudiantes
         </Link>

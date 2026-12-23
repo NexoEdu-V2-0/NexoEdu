@@ -6,6 +6,7 @@ import type { FollowUpFilters } from '@/features/campaigns/follow-up.rules';
 import { buildCampaign } from '@/features/campaigns/testing';
 import { ApiError } from '@/lib/api/client';
 import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
+import { setSupportAccess } from '@/lib/support/support-store';
 import { CampaignDetailPage } from './CampaignDetailPage';
 
 const useCampaign = vi.fn<(origin: CampaignOrigin, id: string) => unknown>();
@@ -148,5 +149,25 @@ describe('CampaignDetailPage', () => {
     );
     expect(screen.getByText('No encontramos esta campaña')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
+  it('en modo soporte no exporta ni edita', () => {
+    setSupportAccess({
+      tenantId: 't1',
+      tenantName: 'Colegio',
+      expiresAt: '2027-01-05T15:30:00.000Z',
+    });
+    useCampaign.mockReturnValue({ data: buildCampaign(), isPending: false, isError: false });
+    useCampaignFollowUp.mockReturnValue({ data: followUp, isError: false, error: null });
+    render(
+      <MemoryRouter initialEntries={['/admin/campaigns/c1']}>
+        <CampaignDetailPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText(/Ariza/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Exportar CSV' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Editar' })).toBeNull();
+    expect(screen.getByText(/no está disponible en modo soporte/)).toBeDefined();
+    setSupportAccess(null);
   });
 });

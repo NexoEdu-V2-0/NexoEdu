@@ -21,6 +21,7 @@ import { CharacterCount, Textarea } from '@/components/ui/textarea';
 import { useCurrentPolicy, usePublishPolicy } from '@/features/consents/api';
 import { PublishPolicyDialog } from '@/features/consents/components/PublishPolicyDialog';
 import { policySchema } from '@/features/consents/consents.schema';
+import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { toastApiError } from '@/lib/api/errors';
 import { formatBogotaDate } from '@/lib/dates';
 import { useSession } from '@/lib/auth/session';
@@ -64,7 +65,9 @@ export function ConsentPolicyPage() {
           <>
             <CurrentPolicyCard policy={policy.data} />
             {/* key: al publicar, el formulario arranca otra vez desde el texto nuevo. */}
-            <PublishPolicyForm key={policy.data.version} current={policy.data.content} />
+            <HideInSupport>
+              <PublishPolicyForm key={policy.data.version} current={policy.data.content} />
+            </HideInSupport>
           </>
         )}
       </div>

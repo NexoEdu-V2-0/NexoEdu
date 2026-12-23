@@ -21,6 +21,8 @@ type AppShellProps = {
   breadcrumbs: BreadcrumbItem[];
   /** Botones de la pantalla, a la derecha de la cabecera. */
   actions?: ReactNode;
+  /** Aviso fijo encima de la cabecera (modo soporte). */
+  banner?: ReactNode;
   /** Modo vitrina: lo dibuja dentro de un marco, como escritorio o como celular. */
   preview?: 'desktop' | 'mobile';
   /** Clases del marco en la vitrina. */
@@ -41,6 +43,7 @@ export function AppShell({
   organizationSubtitle,
   breadcrumbs,
   actions,
+  banner,
   preview,
   className,
   children,
@@ -109,13 +112,17 @@ export function AppShell({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader
-          mobilePreview={isMobilePreview}
-          breadcrumbs={breadcrumbs}
-          menuOpen={mobileOpen}
-          onOpenMobileMenu={() => setMobileOpen(true)}
-          actions={actions}
-        />
+        {/* Se quedan juntos arriba: el aviso y su tiempo siempre a la vista. */}
+        <div className="sticky top-0 z-10">
+          {banner}
+          <AppHeader
+            mobilePreview={isMobilePreview}
+            breadcrumbs={breadcrumbs}
+            menuOpen={mobileOpen}
+            onOpenMobileMenu={() => setMobileOpen(true)}
+            actions={actions}
+          />
+        </div>
         <Content
           id={preview ? undefined : 'contenido'}
           tabIndex={preview ? undefined : -1}
