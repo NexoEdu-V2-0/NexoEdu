@@ -19,6 +19,7 @@ import { LoginPage } from '@/pages/public/LoginPage';
 import { ConsentPage } from '@/pages/student/ConsentPage';
 import { MyCampaignsPage } from '@/pages/student/MyCampaignsPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
+import { AuditPage } from '@/pages/superadmin/audit/AuditPage';
 import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
 import { DistrictCampaignFormPage } from '@/pages/superadmin/campaigns/DistrictCampaignFormPage';
 import { DistrictCampaignsPage } from '@/pages/superadmin/campaigns/DistrictCampaignsPage';
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
               { path: '/superadmin/campaigns/new', element: <DistrictCampaignFormPage /> },
               { path: '/superadmin/campaigns/:id/edit', element: <DistrictCampaignFormPage /> },
               { path: '/superadmin/campaigns/:id', element: <DistrictCampaignDetailPage /> },
+              { path: '/superadmin/audit', element: <AuditPage /> },
             ],
           },
           {

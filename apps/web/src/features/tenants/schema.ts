@@ -1,5 +1,6 @@
 import type { CreateTenantAdminRequest, CreateTenantRequest } from '@nexoedu/shared';
 import { z } from 'zod';
+import type { SchoolFormValues } from './tenants.rules';
 
 /**
  * Validación del formulario de alta de colegio. Se tipa con el contrato
@@ -37,4 +38,45 @@ export const createTenantAdminSchema: z.ZodType<
   CreateTenantAdminRequest
 > = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email('Escribe un correo válido.')),
+});
+
+const WEBSITE = z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(200);
+
+/** Dato de contacto que puede quedar vacío; si se escribe algo, tiene que ser válido. */
+function optionalText(isValid: (value: string) => boolean, message: string) {
+  return z
+    .string()
+    .trim()
+    .refine((value) => value === '' || isValid(value), message);
+}
+
+/**
+ * Validación de "Editar datos del colegio" (HU-25F). Repite los límites de
+ * `PATCH /tenants/:id` para avisar antes de enviar.
+ */
+export const schoolFormSchema: z.ZodType<SchoolFormValues, SchoolFormValues> = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(3, 'Escribe entre 3 y 150 caracteres.')
+    .max(150, 'Escribe entre 3 y 150 caracteres.'),
+  neighborhoodId: z.number({ message: 'Elige el barrio del colegio.' }).int().positive({
+    message: 'Elige el barrio del colegio.',
+  }),
+  address: optionalText(
+    (value) => value.length >= 3 && value.length <= 200,
+    'Escribe entre 3 y 200 caracteres.',
+  ),
+  phone: optionalText(
+    (value) => /^[0-9 ()+-]{7,20}$/.test(value),
+    'Escribe entre 7 y 20 caracteres: números, espacios, +, - o paréntesis.',
+  ),
+  email: optionalText(
+    (value) => z.email().max(254).safeParse(value).success,
+    'Escribe un correo válido.',
+  ).toLowerCase(),
+  website: optionalText(
+    (value) => WEBSITE.safeParse(value).success,
+    'Escribe la dirección completa, empezando por https://',
+  ),
 });

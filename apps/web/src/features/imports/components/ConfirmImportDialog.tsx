@@ -42,10 +42,7 @@ export function ConfirmImportDialog({
 }: ConfirmImportDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="gap-4 rounded-2xl p-6 text-[15px] sm:max-w-[480px]"
-      >
+      <DialogContent showCloseButton={false} className="rounded-2xl text-[15px] sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle className="font-brand text-[22px] font-semibold text-baq-blue-600">
             ¿Confirmar la importación?

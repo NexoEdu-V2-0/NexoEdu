@@ -8,10 +8,12 @@ import { ImportDetailPage } from './ImportDetailPage';
 const useImport = vi.fn<(id: string) => unknown>();
 const confirmMutate = vi.fn();
 const retryMutate = vi.fn();
+const retryInvitations = vi.fn();
 vi.mock('@/features/imports/api', () => ({
   useImport: (id: string) => useImport(id),
   useConfirmImport: () => ({ mutate: confirmMutate, isPending: false }),
   useRetryImport: () => ({ mutate: retryMutate, isPending: false }),
+  useRetryInvitations: () => ({ mutate: retryInvitations, isPending: false }),
   downloadImportErrors: vi.fn(),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -54,6 +56,7 @@ describe('ImportDetailPage', () => {
     useImport.mockReset();
     confirmMutate.mockReset();
     retryMutate.mockReset();
+    retryInvitations.mockReset();
   });
 
   afterEach(() => {
@@ -184,6 +187,37 @@ describe('ImportDetailPage', () => {
     expect(screen.getByText('La carga se detuvo')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }));
     expect(retryMutate).toHaveBeenCalledWith('b1', expect.anything());
+  });
+
+  it('mientras se revisa muestra el avance', () => {
+    useImport.mockReturnValue(loaded(batch({ status: 'VALIDATING', progress: 45 })));
+    renderPage();
+
+    const bar = screen.getByRole('progressbar', { name: 'Avance de la revisión' });
+    expect(bar.getAttribute('aria-valuenow')).toBe('45');
+    expect(screen.getByText('45 %')).toBeTruthy();
+  });
+
+  it.each([undefined, { fromWizard: true }])(
+    'reenvía las invitaciones fallidas del lote (estado %o)',
+    (state) => {
+      useImport.mockReturnValue(
+        loaded(batch({ status: 'IMPORTED', invitationsTotal: 100, invitationsFailed: 2 })),
+      );
+      renderPage(state);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reenviar invitaciones fallidas' }));
+      expect(retryInvitations).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('sin invitaciones fallidas no ofrece reenviar', () => {
+    useImport.mockReturnValue(
+      loaded(batch({ status: 'IMPORTED', invitationsTotal: 100, invitationsFailed: 0 })),
+    );
+    renderPage();
+
+    expect(screen.queryByRole('button', { name: 'Reenviar invitaciones fallidas' })).toBeNull();
   });
 
   it('el resultado usa los conteos reales de cambios e invitaciones', () => {
