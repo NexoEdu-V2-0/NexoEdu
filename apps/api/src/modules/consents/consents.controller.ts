@@ -1,5 +1,11 @@
 import { Body, Controller, Get, Header, Headers, Post, Put } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Role } from '@nexoedu/shared';
 import { AllowWithoutConsent } from '../../common/decorators/allow-without-consent.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -14,6 +20,7 @@ import {
 
 /** Expone el consentimiento y las políticas del colegio autenticado. */
 @ApiTags('Consentimiento')
+@ApiBearerAuth()
 @TenantScoped()
 @AllowWithoutConsent()
 @Controller('consents')

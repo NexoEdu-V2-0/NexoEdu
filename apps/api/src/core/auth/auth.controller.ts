@@ -17,7 +17,6 @@ import {
   ApiConflictResponse,
   ApiCookieAuth,
   ApiExtraModels,
-  ApiHeader,
   ApiGoneResponse,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -225,7 +224,7 @@ export class AuthController {
   @Post('auth/change-password')
   @HttpCode(204)
   @ApiOperation({ summary: 'Cambiar la contraseña de la cuenta autenticada' })
-  @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
+  @ApiBearerAuth()
   @ApiNoContentResponse()
   @ApiBadRequestResponse({
     description: 'La contraseña actual es incorrecta o la nueva no cumple la política.',
@@ -262,7 +261,7 @@ export class AuthController {
   @Post('auth/logout')
   @HttpCode(204)
   @ApiOperation({ summary: 'Cerrar sesión' })
-  @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
+  @ApiBearerAuth()
   @ApiNoContentResponse({ headers: cookieHeader })
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
   async logout(
@@ -277,7 +276,6 @@ export class AuthController {
   @Get('me')
   @ApiOperation({ summary: 'Consultar la sesión actual' })
   @ApiBearerAuth()
-  @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
   @ApiOkResponse({ type: SessionUserDto })
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
   me(@CurrentUser() user: AuthenticatedUser): Promise<SessionUser> {
