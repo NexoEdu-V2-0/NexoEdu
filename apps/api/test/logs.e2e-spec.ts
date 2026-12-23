@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -124,6 +124,20 @@ describe('Logs (HU-67)', () => {
     expect(raw.match(/"correlationId"/g)).toHaveLength(1);
     expect(lines.join('')).not.toContain(documentNumber);
     expect(lines.join('')).not.toContain(token.slice('Bearer '.length));
+  });
+
+  it('consultar una invitación no deja el token de activación en el log', async () => {
+    // Misma forma que un token real; como no existe, la API responde 410.
+    const token = randomBytes(32).toString('base64url');
+    lines.length = 0;
+
+    const response = await ctx.api().get(`/auth/activation/${token}`).expect(410);
+
+    const completed = (await linesOf(response.headers['x-correlation-id'])).at(-1);
+    expect(completed).toMatchObject({
+      req: { method: 'GET', url: '/auth/activation/[REDACTED]' },
+    });
+    expect(lines.join('')).not.toContain(token);
   });
 
   it('los mensajes de los servicios también salen con el correlationId', async () => {

@@ -47,6 +47,28 @@ describe('serializadores', () => {
     expect(serializeRequest(request)).toStrictEqual({ method: 'GET', url: '/students' });
   });
 
+  it.each([
+    '/auth/activation/abc123',
+    '/auth/activation/abc123?utm=correo',
+    '/auth/activation/abc123/',
+    '/auth/activation/abc123/otra',
+    '/auth/activation//abc123',
+  ])('tapa el token de activación en %s', (url) => {
+    expect(serializeRequest({ method: 'GET', url }).url).toBe('/auth/activation/[REDACTED]');
+  });
+
+  it('tapa el token aunque la ruta venga en mayúsculas', () => {
+    const request = { method: 'GET', url: '/Auth/Activation/abc123' };
+    expect(serializeRequest(request).url).toBe('/Auth/Activation/[REDACTED]');
+  });
+
+  it.each(['/auth/activate', '/auth/activation/', '/students/abc123'])(
+    'deja igual la ruta %s',
+    (url) => {
+      expect(serializeRequest({ method: 'GET', url }).url).toBe(url);
+    },
+  );
+
   it('de la respuesta solo deja el código', () => {
     const response = { statusCode: 200, headers: { 'set-cookie': ['nx_refresh=abc'] } };
     expect(serializeResponse(response)).toStrictEqual({ statusCode: 200 });

@@ -67,12 +67,25 @@ export function logContextFields(context: RequestContextData | undefined): LogCo
 }
 
 /**
+ * Rutas que llevan un secreto en la dirección: con el token de la invitación,
+ * cualquiera que lea los logs podría activar la cuenta. No distingue mayúsculas
+ * porque Express tampoco lo hace al buscar la ruta.
+ */
+const SECRET_PATHS = [/(\/auth\/activation\/).+/i];
+
+/** Tapa todo lo que sigue al prefijo, para que no se escape con una `/` de más. */
+function redactSecretPath(path: string): string {
+  return SECRET_PATHS.reduce((result, secret) => result.replace(secret, '$1[REDACTED]'), path);
+}
+
+/**
  * Deja solo el método y la ruta de una petición. Se descarta lo que va después de
  * `?` porque las búsquedas (`?search=`) pueden traer un documento o un nombre, y
- * las cabeceras porque traen la sesión.
+ * las cabeceras porque traen la sesión. Los tokens que van en la ruta se tapan.
  */
 export function serializeRequest(request: { method?: string; url?: string }) {
-  return { method: request.method, url: request.url?.split('?', 1)[0] };
+  const path = request.url?.split('?', 1)[0];
+  return { method: request.method, url: path && redactSecretPath(path) };
 }
 
 /** De la respuesta solo interesa el código HTTP: las cabeceras pueden traer cookies. */
