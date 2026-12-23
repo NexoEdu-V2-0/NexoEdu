@@ -1,4 +1,9 @@
-import type { CatalogsResponse, SessionUser, StudentDetail } from '@nexoedu/shared';
+import {
+  StudentStatus,
+  type CatalogsResponse,
+  type SessionUser,
+  type StudentDetail,
+} from '@nexoedu/shared';
 import { UserRound } from 'lucide-react';
 import { useEffect } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -10,6 +15,7 @@ import { useCatalogs } from '@/features/catalogs/api';
 import { useMyStudent } from '@/features/students/api';
 import { DataCard } from '@/features/students/components/DataCard';
 import { FreshnessCard } from '@/features/students/components/FreshnessCard';
+import { OccupationCard } from '@/features/students/components/OccupationCard';
 import {
   catalogName,
   daysSince,
@@ -20,7 +26,10 @@ import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 import { useSession } from '@/lib/auth/session';
 
-/** Inicio del estudiante (`/student/profile`): los datos que su colegio tiene de él. */
+/**
+ * Inicio del estudiante (`/student/profile`): los datos que su colegio tiene de él.
+ * El egresado además reporta aquí su ocupación (HU-35F).
+ */
 export function ProfilePage() {
   const { user } = useSession();
   const student = useMyStudent();
@@ -79,6 +88,8 @@ function ProfileView({
   catalogs: CatalogsResponse;
 }) {
   const firstName = student.firstNames.split(' ')[0];
+  const isAlumni = student.status === StudentStatus.ALUMNI;
+  const grade = catalogName(catalogs.grades, student.gradeCode);
 
   return (
     <div className="flex flex-col gap-5">
@@ -94,9 +105,13 @@ function ProfileView({
 
       <div className="flex w-full flex-col gap-5">
         <FreshnessCard title="Vigencia de tus datos" status={student.freshness}>
-          <UpdatedText dataUpdatedAt={student.dataUpdatedAt} /> Cuando tu colegio abra una campaña
-          podrás revisarlos y ponerlos al día.
+          <UpdatedText dataUpdatedAt={student.dataUpdatedAt} />
+          {isAlumni
+            ? null
+            : ' Cuando tu colegio abra una campaña podrás revisarlos y ponerlos al día.'}
         </FreshnessCard>
+
+        {isAlumni ? <OccupationCard student={student} /> : null}
 
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <DataCard
@@ -117,9 +132,22 @@ function ProfileView({
             title="Datos académicos"
             items={[
               { label: 'Colegio', value: user?.tenantName },
-              { label: 'Grado', value: catalogName(catalogs.grades, student.gradeCode) },
-              { label: 'Grupo', value: student.groupName },
               { label: 'Estado', value: STUDENT_STATUS_VIEW[student.status].label },
+              ...(isAlumni
+                ? [
+                    {
+                      label: 'Último grado',
+                      value: student.groupName ? `${grade} · Grupo ${student.groupName}` : grade,
+                    },
+                    {
+                      label: 'Graduado el',
+                      value: student.graduatedAt ? formatDate(student.graduatedAt) : null,
+                    },
+                  ]
+                : [
+                    { label: 'Grado', value: grade },
+                    { label: 'Grupo', value: student.groupName },
+                  ]),
             ]}
           />
           <DataCard

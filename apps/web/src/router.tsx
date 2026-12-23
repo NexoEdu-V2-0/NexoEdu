@@ -1,6 +1,7 @@
 import { Role } from '@nexoedu/shared';
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from '@/layouts/AppLayout';
+import { AuthLayout } from '@/layouts/AuthLayout';
 import { CampaignDetailPage } from '@/pages/admin/campaigns/CampaignDetailPage';
 import { CampaignFormPage } from '@/pages/admin/campaigns/CampaignFormPage';
 import { CampaignsPage } from '@/pages/admin/campaigns/CampaignsPage';
@@ -13,11 +14,15 @@ import { StudentNewPage } from '@/pages/admin/students/StudentNewPage';
 import { StudentsPage } from '@/pages/admin/students/StudentsPage';
 import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { ChangePasswordPage } from '@/pages/account/ChangePasswordPage';
 import { ActivatePage } from '@/pages/public/ActivatePage';
+import { ForgotPasswordPage } from '@/pages/public/ForgotPasswordPage';
 import { LoginPage } from '@/pages/public/LoginPage';
+import { ResetPasswordPage } from '@/pages/public/ResetPasswordPage';
 import { ConsentPage } from '@/pages/student/ConsentPage';
 import { MyCampaignsPage } from '@/pages/student/MyCampaignsPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
+import { AuditPage } from '@/pages/superadmin/audit/AuditPage';
 import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
 import { DistrictCampaignFormPage } from '@/pages/superadmin/campaigns/DistrictCampaignFormPage';
 import { DistrictCampaignsPage } from '@/pages/superadmin/campaigns/DistrictCampaignsPage';
@@ -30,13 +35,21 @@ import { RootRedirect } from '@/routes/RootRedirect';
 
 /**
  * Rutas de la aplicación. Cada página nueva se registra aquí.
+ * Las públicas de cuenta comparten AuthLayout (fotos de fondo).
  * Las privadas van dentro de RequireAuth → AppLayout → RequireRole (una sección
  * por rol); su menú está en nav-items.ts.
  */
 export const router = createBrowserRouter([
   { path: '/', element: <RootRedirect /> },
-  { path: '/login', element: <LoginPage /> },
-  { path: '/activate/:token', element: <ActivatePage /> },
+  {
+    element: <AuthLayout />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password/:token', element: <ResetPasswordPage /> },
+      { path: '/activate/:token', element: <ActivatePage /> },
+    ],
+  },
   { path: '/design-system', element: <DesignSystemPage /> },
   {
     element: <RequireAuth />,
@@ -44,6 +57,8 @@ export const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
+          // Sin RequireRole: cualquier persona con sesión puede cambiar su contraseña.
+          { path: '/account/password', element: <ChangePasswordPage /> },
           {
             element: <RequireRole role={Role.SUPER_ADMIN} />,
             children: [
@@ -54,6 +69,7 @@ export const router = createBrowserRouter([
               { path: '/superadmin/campaigns/new', element: <DistrictCampaignFormPage /> },
               { path: '/superadmin/campaigns/:id/edit', element: <DistrictCampaignFormPage /> },
               { path: '/superadmin/campaigns/:id', element: <DistrictCampaignDetailPage /> },
+              { path: '/superadmin/audit', element: <AuditPage /> },
             ],
           },
           {

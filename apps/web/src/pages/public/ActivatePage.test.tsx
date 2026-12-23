@@ -67,7 +67,7 @@ function renderPage() {
 
 function fillPasswords(password: string, confirmPassword: string) {
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: password } });
-  fireEvent.change(screen.getByLabelText('Confirmar contraseña'), {
+  fireEvent.change(screen.getByLabelText('Confirma la contraseña'), {
     target: { value: confirmPassword },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Activar cuenta' }));
@@ -118,14 +118,24 @@ describe('ActivatePage', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('muestra la seguridad de la contraseña mientras se escribe', async () => {
+  it('muestra los requisitos al enfocar la contraseña y avisa cuando coinciden', async () => {
     mockApi(() => json(200, { email: 'ana@colegio.edu.co', requiresGuardianConsent: false }));
     renderPage();
     await screen.findByLabelText('Correo');
 
-    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Abcdefg12!' } });
+    const password = screen.getByLabelText('Contraseña');
+    expect(screen.queryByText('Tu contraseña necesita')).toBeNull();
+    fireEvent.focus(password);
+    expect(screen.queryAllByText('(cumplido)')).toHaveLength(0);
+    fireEvent.change(password, { target: { value: 'Abcdefg12!' } });
+    expect(screen.getAllByText('(cumplido)')).toHaveLength(2);
 
-    expect(screen.getByText('Fuerte')).toBeDefined();
+    fireEvent.blur(password);
+    expect(screen.queryByText('Tu contraseña necesita')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Confirma la contraseña'), {
+      target: { value: 'Abcdefg12!' },
+    });
+    expect(screen.getByText('Las contraseñas coinciden.')).toBeDefined();
   });
 
   it('activa, abre la sesión y sigue al consentimiento', async () => {
@@ -135,7 +145,7 @@ describe('ActivatePage', () => {
 
     fillPasswords('clave-larga-2026', 'clave-larga-2026');
 
-    expect(await screen.findByText('Tu cuenta ha sido activada')).toBeDefined();
+    expect(await screen.findByText('Tu cuenta quedó activada')).toBeDefined();
     expect(startSession).toHaveBeenCalledWith(loginResponse);
     expect(
       await screen.findByText('Pantalla de consentimiento', {}, { timeout: 3000 }),
@@ -146,7 +156,7 @@ describe('ActivatePage', () => {
     mockApi(expired);
     renderPage();
 
-    expect(await screen.findByText('El enlace de activación no es válido')).toBeDefined();
+    expect(await screen.findByText('Este enlace ya no sirve')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Ir a iniciar sesión' })).toBeDefined();
   });
 
@@ -160,7 +170,7 @@ describe('ActivatePage', () => {
 
     fillPasswords('clave-larga-2026', 'clave-larga-2026');
 
-    expect(await screen.findByText('El enlace de activación no es válido')).toBeDefined();
+    expect(await screen.findByText('Este enlace ya no sirve')).toBeDefined();
     expect(startSession).not.toHaveBeenCalled();
   });
 
