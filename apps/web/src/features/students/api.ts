@@ -1,10 +1,12 @@
 import type {
+  ChangeHistoryItem,
   GraduateStudentsRequest,
   GraduateStudentsResponse,
   CreateStudentRequest,
   ListStudentsQuery,
   PageResult,
   StudentDetail,
+  StudentHistoryQuery,
   StudentListItem,
   UpdateStudentAcademicRequest,
 } from '@nexoedu/shared';
@@ -83,6 +85,21 @@ export function useStudent(id: string) {
   });
 }
 
+/**
+ * Hook del historial de cambios (`GET /students/:id/history`), del más reciente al
+ * más antiguo. Mientras llega la página nueva deja ver la anterior.
+ */
+export function useStudentHistory(id: string, { page, pageSize }: StudentHistoryQuery) {
+  return useQuery({
+    queryKey: ['students', 'history', id, page, pageSize],
+    queryFn: () =>
+      apiFetch<PageResult<ChangeHistoryItem>>(
+        `/students/${encodeURIComponent(id)}/history?page=${page}&pageSize=${pageSize}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** Hook para cambiar los datos académicos (`PATCH /students/:id`). */
 export function useUpdateStudent(id: string) {
   const queryClient = useQueryClient();
@@ -94,7 +111,10 @@ export function useUpdateStudent(id: string) {
       }),
     onSuccess: async (student) => {
       queryClient.setQueryData(['students', 'detail', id], student);
-      await queryClient.invalidateQueries({ queryKey: ['students', 'list'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['students', 'list'] }),
+        queryClient.invalidateQueries({ queryKey: ['students', 'history', id] }),
+      ]);
     },
   });
 }
