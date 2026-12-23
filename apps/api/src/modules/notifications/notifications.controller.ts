@@ -8,7 +8,13 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { NotificationItem, PageResult, UnreadCountResponse } from '@nexoedu/shared';
 import {
   CurrentUser,
@@ -23,6 +29,7 @@ import { NotificationsService } from './notifications.service';
  * `@TenantScoped()`: viven en `public` y el superadmin también las tiene.
  */
 @ApiTags('Notificaciones')
+@ApiBearerAuth()
 @Controller('notifications')
 export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
