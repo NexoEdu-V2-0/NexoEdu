@@ -14,8 +14,11 @@ import { StudentNewPage } from '@/pages/admin/students/StudentNewPage';
 import { StudentsPage } from '@/pages/admin/students/StudentsPage';
 import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { ChangePasswordPage } from '@/pages/account/ChangePasswordPage';
 import { ActivatePage } from '@/pages/public/ActivatePage';
+import { ForgotPasswordPage } from '@/pages/public/ForgotPasswordPage';
 import { LoginPage } from '@/pages/public/LoginPage';
+import { ResetPasswordPage } from '@/pages/public/ResetPasswordPage';
 import { ConsentPage } from '@/pages/student/ConsentPage';
 import { MyCampaignsPage } from '@/pages/student/MyCampaignsPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
@@ -41,6 +44,8 @@ export const router = createBrowserRouter([
     element: <AuthLayout />,
     children: [
       { path: '/login', element: <LoginPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password/:token', element: <ResetPasswordPage /> },
       { path: '/activate/:token', element: <ActivatePage /> },
     ],
   },
@@ -51,6 +56,8 @@ export const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
+          // Sin RequireRole: cualquier persona con sesión puede cambiar su contraseña.
+          { path: '/account/password', element: <ChangePasswordPage /> },
           {
             element: <RequireRole role={Role.SUPER_ADMIN} />,
             children: [

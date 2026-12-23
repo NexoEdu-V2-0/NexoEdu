@@ -1,5 +1,5 @@
 import { Role, type SessionUser } from '@nexoedu/shared';
-import { ChevronDown, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
 import { Link } from 'react-router';
 import {
   DropdownMenu,
@@ -19,7 +19,7 @@ export interface AccountMenuProps {
   user: SessionUser;
   /** Cierra sesión. */
   onLogout: () => void;
-  /** Se llama al elegir "Mi perfil" (el menú del celular lo usa para cerrarse). */
+  /** Se llama al elegir "Mi perfil" o "Cambiar contraseña" (el menú del celular lo usa para cerrarse). */
   onNavigate?: () => void;
 }
 
@@ -29,28 +29,32 @@ export interface AccountMenuProps {
  * separador y "Cerrar sesión".
  */
 function AccountMenuItems({ user, onLogout, onNavigate }: AccountMenuProps) {
-  const isStudent = user.role === Role.STUDENT;
   return (
     <>
-      {/* TODO(T3.14F): "Cambiar contraseña" va en esta sección cuando exista su pantalla. */}
-      {isStudent ? (
-        <>
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="px-2 pt-1.5 pb-0.5 font-brand text-[11px] font-bold tracking-[0.06em] text-baq-blue-200 uppercase">
-              Cuenta
-            </DropdownMenuLabel>
-            <DropdownMenuItem
-              className={menuItemClass}
-              render={<Link to="/student/profile" />}
-              onClick={onNavigate}
-            >
-              <UserRound aria-hidden="true" />
-              Mi perfil
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator className="mx-0 my-1 bg-white/10" />
-        </>
-      ) : null}
+      <DropdownMenuGroup>
+        <DropdownMenuLabel className="px-2 pt-1.5 pb-0.5 font-brand text-[11px] font-bold tracking-[0.06em] text-baq-blue-200 uppercase">
+          Cuenta
+        </DropdownMenuLabel>
+        {user.role === Role.STUDENT ? (
+          <DropdownMenuItem
+            className={menuItemClass}
+            render={<Link to="/student/profile" />}
+            onClick={onNavigate}
+          >
+            <UserRound aria-hidden="true" />
+            Mi perfil
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem
+          className={menuItemClass}
+          render={<Link to="/account/password" />}
+          onClick={onNavigate}
+        >
+          <KeyRound aria-hidden="true" />
+          Cambiar contraseña
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator className="mx-0 my-1 bg-white/10" />
       <DropdownMenuItem onClick={onLogout} className={menuItemClass}>
         <LogOut aria-hidden="true" />
         Cerrar sesión
@@ -132,7 +136,7 @@ export function AccountIsland(props: AccountMenuProps) {
   const { user } = props;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="group/island flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-baq-blue-700/45 px-3 py-2.5 text-left text-white outline-none aria-expanded:rounded-b-none aria-expanded:border-b-transparent aria-expanded:bg-baq-blue-500">
+      <DropdownMenuTrigger className="group/island flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-baq-blue-700/45 px-3 py-2.5 text-left text-white outline-none aria-expanded:rounded-b-none aria-expanded:border-b-transparent aria-expanded:bg-baq-blue-500 data-popup-open:bg-baq-blue-500 data-popup-open:text-white">
         <Avatar user={user} size="md" />
         <AccountLines user={user} />
         <ChevronDown

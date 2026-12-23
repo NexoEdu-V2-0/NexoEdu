@@ -4,6 +4,7 @@ import { LoaderCircle, Lock, Mail } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { AuthField } from '@/components/auth/AuthField';
+import { AuthLink } from '@/components/auth/AuthLink';
 import { AuthScreen } from '@/components/auth/AuthScreen';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
@@ -90,6 +91,9 @@ export function LoginPage() {
             {...register('password')}
           />
         </AuthField>
+        <AuthLink to="/forgot-password" className="-mt-2 self-end">
+          ¿Olvidaste tu contraseña?
+        </AuthLink>
         <Button
           type="submit"
           variant="brand"
