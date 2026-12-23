@@ -5,11 +5,12 @@
  * decoradores de NestJS. Pasaron por Jest y hoy corren con Vitest, el mismo
  * runner de la web (ver vitest.config.ts). Se corren con: pnpm --filter api test
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   isOriginAllowed,
   loadAuthConfig,
   loadConfig,
+  loadLogConfig,
   loadMfaConfig,
   loadAlertsConfig,
   loadMailConfig,
@@ -57,14 +58,11 @@ describe('loadConfig (Swagger)', () => {
     MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
   };
 
-  afterEach(() => vi.restoreAllMocks());
-
   it('en producción, Swagger sin credenciales queda apagado', () => {
-    // loadConfig avisa por consola en este caso; lo callamos para no ensuciar la salida.
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const config = loadConfig({ ...base, NODE_ENV: 'production', SWAGGER_ENABLED: 'true' });
     expect(config.swaggerEnabled).toBe(false);
-    expect(console.warn).toHaveBeenCalled();
+    // El aviso no sale aquí: main.ts lo escribe con el logger.
+    expect(config.warnings).toEqual([expect.stringContaining('Swagger queda apagado')]);
   });
 
   it('en producción, Swagger con credenciales queda encendido y protegido', () => {
@@ -433,5 +431,22 @@ describe('valores de ejemplo en producción (HU-75)', () => {
 
   it('Redis sigue siendo opcional en producción', () => {
     expect(loadRedisUrl({ NODE_ENV: 'production' })).toBeUndefined();
+  });
+});
+
+describe('loadLogConfig', () => {
+  it('usa info y salida legible por defecto', () => {
+    expect(loadLogConfig({})).toEqual({ level: 'info', pretty: true });
+  });
+
+  it('en producción respeta LOG_LEVEL y escribe JSON', () => {
+    expect(loadLogConfig({ NODE_ENV: 'production', LOG_LEVEL: 'warn' })).toEqual({
+      level: 'warn',
+      pretty: false,
+    });
+  });
+
+  it('rechaza un nivel que no existe', () => {
+    expect(() => loadLogConfig({ LOG_LEVEL: 'verbose' })).toThrow('LOG_LEVEL');
   });
 });
