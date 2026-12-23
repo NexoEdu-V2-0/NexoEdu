@@ -4,6 +4,7 @@ import {
   GraduationCap,
   Megaphone,
   School,
+  ScrollText,
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
@@ -35,6 +36,7 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
   [Role.SUPER_ADMIN]: [
     { label: 'Colegios', href: '/superadmin/schools', icon: School },
     { label: 'Campañas', href: '/superadmin/campaigns', icon: Megaphone },
+    { label: 'Auditoría', href: '/superadmin/audit', icon: ScrollText },
   ],
   [Role.INSTITUTION_ADMIN]: [
     { label: 'Estudiantes', href: '/admin/students', icon: GraduationCap },
@@ -89,6 +91,7 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
     pattern: /^\/superadmin\/schools\/?$/,
     build: () => [{ label: 'Colegios' }],
   },
+  { pattern: /^\/superadmin\/audit\/?$/, build: () => [{ label: 'Auditoría' }] },
   {
     pattern: /^\/admin\/students\/new\/?$/,
     build: () => [{ label: 'Estudiantes', to: '/admin/students' }, { label: 'Nuevo estudiante' }],

@@ -1,5 +1,6 @@
 import { TenantStatus, type TenantDetail } from '@nexoedu/shared';
-import { useEffect } from 'react';
+import { Pencil } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -9,7 +10,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SectionCard } from '@/components/ui/section-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRetryProvisioning, useTenant } from '@/features/tenants/api';
+import { EditSchoolDialog } from '@/features/tenants/components/EditSchoolDialog';
 import { SchoolAdminsSection } from '@/features/tenants/components/SchoolAdminsSection';
+import { SchoolStatusSection } from '@/features/tenants/components/SchoolStatusSection';
 import { TenantStatusBadge } from '@/features/tenants/TenantStatusBadge';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
@@ -18,7 +21,8 @@ import { formatBogotaDate } from '@/lib/dates';
 
 /**
  * Detalle de un colegio para el superadmin (`/superadmin/schools/:id`), según
- * la vista ColAdmins: datos del colegio y sus administradores (HU-24F).
+ * la vista ColAdmins: datos del colegio, sus administradores (HU-24F) y edición y
+ * estado del colegio (HU-25F).
  *
  * Mientras el colegio se prepara la página se refresca sola; si la preparación
  * falló muestra el motivo y el botón "Reintentar".
@@ -27,6 +31,7 @@ export function SchoolDetailPage() {
   const { id = '' } = useParams();
   const tenant = useTenant(id);
   const retry = useRetryProvisioning();
+  const [editing, setEditing] = useState(false);
 
   useBreadcrumbEntity(tenant.data?.name);
 
@@ -81,6 +86,12 @@ export function SchoolDetailPage() {
             </span>
           </>
         }
+        actions={
+          <Button size="lg" onClick={() => setEditing(true)}>
+            <Pencil aria-hidden="true" />
+            Editar datos
+          </Button>
+        }
       />
 
       <div className="flex w-full flex-col gap-5">
@@ -118,19 +129,46 @@ export function SchoolDetailPage() {
           admins={school.admins}
           tenantActive={school.status === TenantStatus.ACTIVE}
         />
+
+        <SchoolStatusSection school={school} />
       </div>
+
+      <EditSchoolDialog school={school} open={editing} onOpenChange={setEditing} />
     </div>
   );
 }
 
 /** Filas de "Datos del colegio". */
-function schoolDetails(school: TenantDetail): { label: string; value: string }[] {
+function schoolDetails(school: TenantDetail): { label: string; value: ReactNode }[] {
   return [
     { label: 'Código DANE', value: school.daneCode },
     { label: 'Localidad', value: school.locality.name },
     { label: 'Barrio', value: school.neighborhood.name },
-    { label: 'Estudiantes', value: school.studentCount.toLocaleString('es-CO') },
+    { label: 'Dirección', value: school.address ?? '—' },
+    { label: 'Teléfono', value: school.phone ?? '—' },
+    { label: 'Correo de contacto', value: school.email ?? '—' },
+    { label: 'Sitio web', value: school.website ? <WebsiteLink url={school.website} /> : '—' },
+    {
+      label: 'Estudiantes',
+      // Inactivo, la API no los cuenta y manda 0: mostrarlo haría creer que se borraron.
+      value:
+        school.status === TenantStatus.INACTIVE ? '—' : school.studentCount.toLocaleString('es-CO'),
+    },
     { label: 'Versión del schema', value: school.schemaVersion ?? 'Sin migraciones todavía' },
     { label: 'Registrado', value: formatBogotaDate(school.createdAt) },
   ];
+}
+
+/** Enlace al sitio del colegio. La API solo guarda direcciones http o https. */
+function WebsiteLink({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-baq-blue-600 underline underline-offset-4"
+    >
+      {url}
+    </a>
+  );
 }
