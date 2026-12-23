@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { LoginRequest } from '@nexoedu/shared';
 import { LoaderCircle, Lock, Mail } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthLink } from '@/components/auth/AuthLink';
 import { AuthScreen } from '@/components/auth/AuthScreen';
@@ -12,18 +12,24 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { ApiError } from '@/lib/api/client';
 import { loginSchema } from '@/lib/auth/login.schema';
-import { pathAfterLogin } from '@/lib/auth/redirect.rules';
+import { getPendingMfaSetup, setMfaChallenge, setPendingMfaSetup } from '@/lib/auth/mfa-memory';
+import { MFA_SETUP_PATH, pathAfterLogin, shouldOfferMfa } from '@/lib/auth/redirect.rules';
 import { useSession } from '@/lib/auth/session';
 
 /**
  * Pantalla de inicio de sesión (`/login`). Al entrar lleva a `redirectTo` si es
- * una ruta interna, o al inicio del rol.
+ * una ruta interna, o al inicio del rol. Con verificación en dos pasos primero pide
+ * el código en `/login/mfa`; al superadmin que no la tiene se le
+ * ofrece antes de entrar.
  */
 export function LoginPage() {
   const { status, user, login } = useSession();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTo = searchParams.get('redirectTo');
+  const location = useLocation();
+  // Por qué lo devolvió `/login/mfa`: se acabó el tiempo o falló demasiadas veces.
+  const notice = (location.state as { notice?: string } | null)?.notice;
 
   const {
     register,
@@ -33,14 +39,28 @@ export function LoginPage() {
   } = useForm<LoginRequest>({ resolver: zodResolver(loginSchema) });
 
   // Si ya hay sesión (por ejemplo abrió /login en otra pestaña), no tiene que entrar de nuevo.
-  if (status === 'authenticated' && user) {
+  // Mientras se envía, quien decide a dónde ir es onSubmit.
+  if (status === 'authenticated' && user && !isSubmitting) {
+    if (getPendingMfaSetup()) {
+      return <Navigate to={{ pathname: MFA_SETUP_PATH, search: location.search }} replace />;
+    }
     return <Navigate to={pathAfterLogin(redirectTo, user.role)} replace />;
   }
 
   async function onSubmit(values: LoginRequest) {
     try {
-      const loggedUser = await login(values);
-      navigate(pathAfterLogin(redirectTo, loggedUser.role), { replace: true });
+      const result = await login(values);
+      if ('mfaRequired' in result) {
+        setMfaChallenge(result.mfaToken);
+        navigate({ pathname: '/login/mfa', search: location.search });
+        return;
+      }
+      if (shouldOfferMfa(result)) {
+        setPendingMfaSetup({ from: 'login', currentPassword: values.password });
+        navigate({ pathname: MFA_SETUP_PATH, search: location.search }, { replace: true });
+        return;
+      }
+      navigate(pathAfterLogin(redirectTo, result.role), { replace: true });
     } catch (error) {
       // La API manda el mismo mensaje para correo o clave malos, para no
       // revelar qué correos existen. Lo mostramos tal cual.
@@ -61,6 +81,10 @@ export function LoginPage() {
         // La llave cambia en cada intento para que el aviso vuelva a sacudirse.
         <Callout key={submitCount} tone="danger" glass className="auth-shake">
           {errors.root.message}
+        </Callout>
+      ) : notice ? (
+        <Callout tone="warning" glass>
+          {notice}
         </Callout>
       ) : null}
       <form

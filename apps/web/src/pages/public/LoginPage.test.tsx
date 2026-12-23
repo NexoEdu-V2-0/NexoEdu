@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/client';
+import { getMfaChallenge, getPendingMfaSetup, setPendingMfaSetup } from '@/lib/auth/mfa-memory';
 import { LoginPage } from './LoginPage';
 
 const login = vi.fn();
@@ -15,6 +16,9 @@ function renderAt(path: string) {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<p>Recuperar</p>} />
+        <Route path="/login/mfa" element={<p>Pide el código</p>} />
+        <Route path="/account/mfa/setup" element={<p>Ofrece la verificación</p>} />
+        <Route path="/superadmin/schools" element={<p>Colegios</p>} />
         <Route path="/admin/students" element={<p>Inicio admin</p>} />
         <Route path="/admin/students/123" element={<p>Ficha</p>} />
       </Routes>
@@ -83,5 +87,32 @@ describe('LoginPage', () => {
     fill('ana@demo.edu.co', 'mala');
 
     expect((await screen.findByRole('alert')).textContent).toBe('Correo o contraseña incorrectos.');
+  });
+
+  it('con verificación activa pide el código', async () => {
+    login.mockResolvedValue({ mfaRequired: true, mfaToken: 'reto-1', expiresIn: 300 });
+    renderAt('/login');
+    fill('super@demo.test', 'secreta-123');
+
+    expect(await screen.findByText('Pide el código')).toBeDefined();
+    expect(getMfaChallenge()).toBe('reto-1');
+  });
+
+  it('al superadmin sin verificación se la ofrece antes de entrar', async () => {
+    login.mockResolvedValue({ role: 'SUPER_ADMIN', mfaEnabled: false });
+    renderAt('/login');
+    fill('super@demo.test', 'secreta-123');
+
+    expect(await screen.findByText('Ofrece la verificación')).toBeDefined();
+    expect(getPendingMfaSetup()).toEqual({ from: 'login', currentPassword: 'secreta-123' });
+    setPendingMfaSetup(null);
+  });
+
+  it.each([{ mfaEnabled: true }, {}])('no la ofrece si no hace falta: %o', async (mfa) => {
+    login.mockResolvedValue({ role: 'SUPER_ADMIN', ...mfa });
+    renderAt('/login');
+    fill('super@demo.test', 'secreta-123');
+
+    expect(await screen.findByText('Colegios')).toBeDefined();
   });
 });

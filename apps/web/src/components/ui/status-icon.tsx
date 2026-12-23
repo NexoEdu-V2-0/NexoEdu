@@ -1,10 +1,10 @@
-import { Check, Send, Unlink, type LucideIcon } from 'lucide-react';
+import { Check, Send, ShieldCheck, Smartphone, Unlink, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /** Propiedades de {@link StatusIcon}. */
 export interface StatusIconProps {
-  /** `success` (listo), `warning` (el enlace ya no sirve) o `sent` (correo enviado). */
-  tone: 'success' | 'warning' | 'sent';
+  /** `success` (listo), `warning` (el enlace ya no sirve), `sent` (correo enviado), `secure` (verificación en dos pasos) o `phone` (el celular). */
+  tone: 'success' | 'warning' | 'sent' | 'secure' | 'phone';
   className?: string;
 }
 
@@ -12,11 +12,13 @@ const TONES: Record<StatusIconProps['tone'], { color: string; Icon: LucideIcon }
   success: { color: 'text-baq-green-300', Icon: Check },
   warning: { color: 'text-baq-yellow-300', Icon: Unlink },
   sent: { color: 'text-white', Icon: Send },
+  secure: { color: 'text-white', Icon: ShieldCheck },
+  phone: { color: 'text-white', Icon: Smartphone },
 };
 
 /**
  * Círculo grande con ícono que encabeza las pantallas de resultado de la cuenta
- * (activada, enlace vencido, correo enviado). Va sobre las fotos y es decorativo:
+ * (activada, enlace vencido, correo enviado) y las de la verificación en dos pasos. Va sobre las fotos y es decorativo:
  * el título dice lo mismo.
  */
 export function StatusIcon({ tone, className }: StatusIconProps) {

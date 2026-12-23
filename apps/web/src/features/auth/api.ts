@@ -4,7 +4,11 @@ import type {
   ChangePasswordRequest,
   ForgotPasswordRequest,
   ForgotPasswordResponse,
+  LoginMfaRequest,
   LoginResponse,
+  MfaSetupRequest,
+  MfaSetupResponse,
+  MfaVerifyRequest,
   ResetPasswordRequest,
 } from '@nexoedu/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -79,18 +83,65 @@ export function useResetPassword() {
  * @throws {ApiError} 400 con el campo si la actual está mal o la nueva no cumple.
  */
 export function useChangePassword() {
-  return useMutation({ mutationFn: changePassword });
+  return useMutation({
+    mutationFn: (request: ChangePasswordRequest) =>
+      postWithSession<void>('/auth/change-password', request),
+  });
 }
 
-async function changePassword(request: ChangePasswordRequest): Promise<void> {
-  const send = () => apiFetch<void>('/auth/change-password', { method: 'POST', json: request });
+/**
+ * Termina el login de una cuenta con verificación en dos pasos (`POST /auth/login/mfa`).
+ *
+ * @returns La mutación; `mutateAsync` devuelve el `LoginResponse` para abrir la sesión.
+ * @throws {ApiError} 401 `MFA_CODE_INVALID` si el código no sirve, 401 `UNAUTHORIZED` si
+ * pasaron los 5 minutos del reto y 429 si hubo demasiados intentos.
+ */
+export function useLoginMfa() {
+  return useMutation({
+    mutationFn: (request: LoginMfaRequest) =>
+      apiFetch<LoginResponse>('/auth/login/mfa', { method: 'POST', json: request }),
+    gcTime: 0,
+  });
+}
+
+/**
+ * Empieza a configurar la verificación en dos pasos (`POST /auth/mfa/setup`).
+ *
+ * @returns La mutación; `mutateAsync` devuelve la dirección `otpauth://` del QR.
+ * @throws {ApiError} 400 en `currentPassword` si está mal, 409 si ya estaba activa.
+ */
+export function useSetupMfa() {
+  return useMutation({
+    mutationFn: (request: MfaSetupRequest) =>
+      postWithSession<MfaSetupResponse>('/auth/mfa/setup', request),
+    // La respuesta trae el secreto: que no quede en la caché al salir de la pantalla.
+    gcTime: 0,
+  });
+}
+
+/**
+ * Activa la verificación en dos pasos con el primer código (`POST /auth/mfa/verify`).
+ *
+ * @throws {ApiError} 400 en `code` si no coincide, 409 si falta configurarla o ya estaba activa.
+ */
+export function useVerifyMfa() {
+  return useMutation({
+    mutationFn: (request: MfaVerifyRequest) => postWithSession<void>('/auth/mfa/verify', request),
+  });
+}
+
+/**
+ * Envía una petición de `/auth/*` que necesita la sesión abierta. `apiFetch` no
+ * renueva en esas rutas, y aquí un 401 no es un dato malo (eso es un 400): es que el
+ * access token venció, así que renovamos y repetimos una vez.
+ */
+async function postWithSession<T>(path: string, json: unknown): Promise<T> {
+  const send = () => apiFetch<T>(path, { method: 'POST', json });
   try {
-    await send();
+    return await send();
   } catch (error) {
-    // `apiFetch` no renueva en las rutas /auth/*. Aquí un 401 no es una clave mala
-    // (eso es un 400): es que el access token venció, así que renovamos una vez.
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
     if (!(await renewSession())) throw error;
-    await send();
+    return send();
   }
 }

@@ -1,4 +1,10 @@
-import type { LoginRequest, LoginResponse, SessionUser } from '@nexoedu/shared';
+import type {
+  LoginRequest,
+  LoginResponse,
+  LoginResult,
+  MfaChallengeResponse,
+  SessionUser,
+} from '@nexoedu/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
@@ -21,15 +27,16 @@ export interface SessionValue {
   user: SessionUser | null;
   status: SessionStatus;
   /**
-   * Inicia sesión con correo y contraseña.
+   * Inicia sesión con correo y contraseña. Si es un superadmin con verificación en
+   * dos pasos no abre la sesión: devuelve el reto para pedirle el código.
    * @throws {ApiError} Si la API rechaza las credenciales.
    */
-  login: (request: LoginRequest) => Promise<SessionUser>;
+  login: (request: LoginRequest) => Promise<SessionUser | MfaChallengeResponse>;
   /** Cierra la sesión en la API y limpia todo lo que hay en memoria. */
   logout: () => Promise<void>;
   /**
-   * Abre la sesión con una respuesta que llegó sin pasar por el login: la de
-   * `POST /auth/activate` o la de `renewSession()` después de aceptar el
+   * Abre la sesión con una respuesta que llegó sin pasar por `login`: la de
+   * `POST /auth/activate`, la de `POST /auth/login/mfa` o la de `renewSession()` después de aceptar el
    * consentimiento (contratos §8).
    */
   startSession: (response: LoginResponse) => void;
@@ -141,10 +148,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (request: LoginRequest) => {
-      const response = await apiFetch<LoginResponse>('/auth/login', {
+      const response = await apiFetch<LoginResult>('/auth/login', {
         method: 'POST',
         json: request,
       });
+      if ('mfaRequired' in response) return response;
       startSession(response);
       return response.user;
     },

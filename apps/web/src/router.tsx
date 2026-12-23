@@ -16,9 +16,12 @@ import { StudentsPage } from '@/pages/admin/students/StudentsPage';
 import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ChangePasswordPage } from '@/pages/account/ChangePasswordPage';
+import { MfaPage } from '@/pages/account/MfaPage';
+import { MfaSetupPage } from '@/pages/account/MfaSetupPage';
 import { ActivatePage } from '@/pages/public/ActivatePage';
 import { ForgotPasswordPage } from '@/pages/public/ForgotPasswordPage';
 import { LoginPage } from '@/pages/public/LoginPage';
+import { MfaLoginPage } from '@/pages/public/MfaLoginPage';
 import { ResetPasswordPage } from '@/pages/public/ResetPasswordPage';
 import { ConsentPage } from '@/pages/student/ConsentPage';
 import { MyCampaignsPage } from '@/pages/student/MyCampaignsPage';
@@ -46,9 +49,20 @@ export const router = createBrowserRouter([
     element: <AuthLayout />,
     children: [
       { path: '/login', element: <LoginPage /> },
+      { path: '/login/mfa', element: <MfaLoginPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/reset-password/:token', element: <ResetPasswordPage /> },
       { path: '/activate/:token', element: <ActivatePage /> },
+      {
+        // Pide sesión, pero va sobre las fotos: es la continuación del login.
+        element: <RequireAuth />,
+        children: [
+          {
+            element: <RequireRole role={Role.SUPER_ADMIN} />,
+            children: [{ path: '/account/mfa/setup', element: <MfaSetupPage /> }],
+          },
+        ],
+      },
     ],
   },
   { path: '/design-system', element: <DesignSystemPage /> },
@@ -71,6 +85,7 @@ export const router = createBrowserRouter([
               { path: '/superadmin/campaigns/:id/edit', element: <DistrictCampaignFormPage /> },
               { path: '/superadmin/campaigns/:id', element: <DistrictCampaignDetailPage /> },
               { path: '/superadmin/audit', element: <AuditPage /> },
+              { path: '/account/mfa', element: <MfaPage /> },
             ],
           },
           {
