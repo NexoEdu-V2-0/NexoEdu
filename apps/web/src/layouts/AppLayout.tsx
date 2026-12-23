@@ -8,6 +8,7 @@ import {
 } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { breadcrumbsFor } from '@/components/layout/nav-items';
+import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 import { useSchoolLogo } from '@/features/school/api';
 import { useSession } from '@/lib/auth/session';
 
@@ -82,6 +83,8 @@ export function AppLayout() {
       organizationIsotipo={school ? (logo.data?.logoUrl ?? null) : undefined}
       organizationSubtitle={school ? 'Institución educativa' : undefined}
       breadcrumbs={breadcrumbs}
+      // Sin aceptar la política, la API responde 403 a todo lo demás.
+      actions={user.mustConsent ? null : <NotificationBell />}
     >
       <Outlet context={outletContext} />
     </AppShell>
