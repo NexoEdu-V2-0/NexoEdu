@@ -44,6 +44,31 @@ export interface MfaConfig {
   encryptionKey: Buffer;
 }
 
+/** Niveles de log que entiende pino; `silent` apaga todo. */
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+
+/** Configuración de los logs de la API (HU-67). */
+export interface LogConfig {
+  /** Nivel mínimo que se escribe. */
+  level: (typeof LOG_LEVELS)[number];
+  /** Fuera de producción el log sale legible; en producción, una línea JSON por evento. */
+  pretty: boolean;
+}
+
+/**
+ * Lee LOG_LEVEL (por defecto `info`). Va aparte de loadConfig porque el módulo de
+ * logs no necesita (ni debe exigir) el resto de la configuración.
+ * @throws Error si el nivel no existe.
+ */
+export function loadLogConfig(env: NodeJS.ProcessEnv = process.env): LogConfig {
+  const raw = env.LOG_LEVEL?.trim() || 'info';
+  const level = LOG_LEVELS.find((name) => name === raw);
+  if (!level) {
+    throw new Error(`LOG_LEVEL "${raw}" no existe: usa ${LOG_LEVELS.join(', ')}`);
+  }
+  return { level, pretty: env.NODE_ENV !== 'production' };
+}
+
 /** Configuración ya validada que usa el resto de la aplicación. */
 export interface AppConfig {
   /** Puerto HTTP donde escucha la API. */
@@ -70,6 +95,13 @@ export interface AppConfig {
   throttle: ThrottleConfig;
   /** Límites de la carga masiva de estudiantes (HU-37). */
   imports: ImportsConfig;
+  /** Nivel y formato de los logs (HU-67). */
+  log: LogConfig;
+  /**
+   * Avisos sobre la configuración. main.ts los escribe cuando el logger ya está
+   * listo, para que salgan con el mismo formato que el resto.
+   */
+  warnings: string[];
 }
 
 /** Límites de la carga masiva de estudiantes. */
@@ -163,10 +195,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const swaggerAuth =
     swaggerUser && swaggerPassword ? { user: swaggerUser, password: swaggerPassword } : null;
 
+  const warnings: string[] = [];
+
   // Seguridad (OWASP A02): en producción Swagger nunca queda abierto a cualquiera.
   // Si está encendido pero sin usuario y contraseña, lo apagamos en vez de exponerlo.
   if (swaggerEnabled && !swaggerAuth && env.NODE_ENV === 'production') {
-    console.warn(
+    warnings.push(
       'SWAGGER_ENABLED=true sin SWAGGER_USER y SWAGGER_PASSWORD: Swagger queda apagado en producción.',
     );
     swaggerEnabled = false;
@@ -187,6 +221,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     imports: loadImportsConfig(env),
     auth: loadAuthConfig(env),
     mfa: loadMfaConfig(env),
+    log: loadLogConfig(env),
+    warnings,
   };
 }
 

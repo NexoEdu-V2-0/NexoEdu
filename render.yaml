@@ -30,6 +30,9 @@ services:
       # Render pone un proxy delante de la API: con 1 se lee la IP real del usuario.
       - key: TRUST_PROXY
         value: '1'
+      # Nivel de los logs (HU-67). Salen en JSON, una línea por evento.
+      - key: LOG_LEVEL
+        value: info
       # Límites de peticiones por minuto (HU-12).
       - key: THROTTLE_LOGIN_PER_MINUTE
         value: '5'

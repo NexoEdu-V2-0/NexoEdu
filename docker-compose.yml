@@ -72,6 +72,7 @@ services:
       DIRECT_URL: postgresql://nexoedu:nexoedu@db:5432/nexoedu
       CORS_ORIGINS: http://localhost:3000
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       MAIL_PROVIDER: smtp
       SMTP_HOST: mailpit
       SMTP_PORT: 1025

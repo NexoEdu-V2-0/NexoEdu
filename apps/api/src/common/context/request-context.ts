@@ -17,6 +17,14 @@ const storage = new AsyncLocalStorage<RequestContextData>();
 
 /** Acceso al contexto aislado de la petición actual. */
 export const RequestContext = {
+  /**
+   * Devuelve el contexto actual o `undefined` si no hay petición. Es para el log, que
+   * también escribe fuera de una petición (arranque, cron, colas) y no puede fallar.
+   */
+  find(): RequestContextData | undefined {
+    return storage.getStore();
+  },
+
   /** Devuelve el contexto de la petición actual o lanza si no existe. */
   get(): RequestContextData {
     const context = storage.getStore();
