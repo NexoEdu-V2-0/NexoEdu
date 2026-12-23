@@ -13,7 +13,9 @@ import {
 import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCookieAuth,
+  ApiExtraModels,
   ApiHeader,
   ApiGoneResponse,
   ApiNoContentResponse,
@@ -22,12 +24,16 @@ import {
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
-import type {
-  ActivationInfoResponse,
-  ForgotPasswordResponse,
-  LoginResponse,
-  SessionUser,
+import {
+  Role,
+  type ActivationInfoResponse,
+  type ForgotPasswordResponse,
+  type LoginResponse,
+  type LoginResult,
+  type MfaSetupResponse,
+  type SessionUser,
 } from '@nexoedu/shared';
 import type { Request, Response } from 'express';
 import {
@@ -36,12 +42,14 @@ import {
 } from '../../common/decorators/current-user.decorator';
 import { AllowWithoutConsent } from '../../common/decorators/allow-without-consent.decorator';
 import { Public } from '../../common/decorators/public.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { LoginThrottle, SensitiveThrottle } from '../../common/throttle/throttle.decorators';
 import { refreshCookieName, refreshCookieOptions } from '../../config/cookie';
 import { ActivationService } from './activation.service';
 import { ActivateAccountDto, ActivationInfoDto } from './dto/activation.dto';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { LoginMfaDto, MfaSetupDto, MfaSetupResponseDto, MfaVerifyDto } from './dto/mfa.dto';
 import {
   ChangePasswordDto,
   ForgotPasswordDto,
@@ -49,7 +57,8 @@ import {
   ResetPasswordDto,
 } from './dto/password.dto';
 import { PasswordService } from './password.service';
-import { LoginResponseDto, SessionUserDto } from './dto/session.dto';
+import { LoginResponseDto, MfaChallengeResponseDto, SessionUserDto } from './dto/session.dto';
+import { MfaService } from './mfa.service';
 import { TokenService } from './token.service';
 
 const cookieHeader = {
@@ -69,6 +78,7 @@ export class AuthController {
     private readonly tokens: TokenService,
     private readonly activation: ActivationService,
     private readonly passwords: PasswordService,
+    private readonly mfa: MfaService,
   ) {}
 
   /** Devuelve la identidad y pone la cookie de renovación. Lanza 401 para credenciales inválidas. */
@@ -77,16 +87,83 @@ export class AuthController {
   @HttpCode(200)
   @LoginThrottle()
   @ApiOperation({ summary: 'Iniciar sesión' })
-  @ApiOkResponse({ type: LoginResponseDto, headers: cookieHeader })
+  @ApiExtraModels(LoginResponseDto, MfaChallengeResponseDto)
+  @ApiOkResponse({
+    description:
+      'La sesión con su cookie, o el reto de MFA (sin cookie) si es un superadmin con MFA activo.',
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(LoginResponseDto) },
+        { $ref: getSchemaPath(MfaChallengeResponseDto) },
+      ],
+    },
+    headers: cookieHeader,
+  })
   @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos.' })
   @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de inicio de sesión.' })
   async login(
     @Body() input: LoginDto,
     @Headers('user-agent') userAgent: string | undefined,
     @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginResult> {
+    const result = await this.auth.login(input, userAgent);
+    if ('mfaRequired' in result) return result;
+    return this.sendSession(res, result);
+  }
+
+  /** Completa el login con el código del celular. */
+  @Public()
+  @SensitiveThrottle()
+  @Post('auth/login/mfa')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Completar el inicio de sesión con el código de verificación' })
+  @ApiOkResponse({ type: LoginResponseDto, headers: cookieHeader })
+  @ApiUnauthorizedResponse({
+    description:
+      'El mfaToken no es válido o venció (UNAUTHORIZED), o el código no sirve (MFA_CODE_INVALID).',
+  })
+  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos.' })
+  async loginMfa(
+    @Body() input: LoginMfaDto,
+    @Headers('user-agent') userAgent: string | undefined,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<LoginResponse> {
-    const session = await this.auth.login(input, userAgent);
-    return this.sendSession(res, session);
+    return this.sendSession(res, await this.auth.loginWithMfa(input, userAgent));
+  }
+
+  /** Genera el secreto del superadmin; el MFA no queda activo hasta verificarlo. */
+  @Roles(Role.SUPER_ADMIN)
+  @SensitiveThrottle()
+  @Post('auth/mfa/setup')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Configurar la verificación en dos pasos' })
+  @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
+  @ApiOkResponse({ type: MfaSetupResponseDto })
+  @ApiBadRequestResponse({ description: 'La contraseña actual es incorrecta.' })
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiConflictResponse({ description: 'La verificación en dos pasos ya está activa.' })
+  setupMfa(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() input: MfaSetupDto,
+  ): Promise<MfaSetupResponse> {
+    return this.mfa.setup(user, input.currentPassword);
+  }
+
+  /** Activa el MFA con el primer código de la app de autenticación. */
+  @Roles(Role.SUPER_ADMIN)
+  @SensitiveThrottle()
+  @Post('auth/mfa/verify')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Activar la verificación en dos pasos' })
+  @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ description: 'El código no es válido.' })
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiConflictResponse({ description: 'No hay configuración pendiente o el MFA ya está activo.' })
+  verifyMfa(@CurrentUser() user: AuthenticatedUser, @Body() input: MfaVerifyDto): Promise<void> {
+    return this.mfa.verify(user, input.code);
   }
 
   /** Consulta una invitación sin consumirla. Lanza 410 si dejó de ser válida. */

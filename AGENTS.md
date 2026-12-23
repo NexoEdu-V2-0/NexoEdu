@@ -169,6 +169,7 @@ Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supab
 | `pnpm --filter api test:e2e` | Pruebas e2e con Postgres real, incluida la suite de aislamiento (S1). Desde HU-73 necesita el cliente `psql`. |
 | `pnpm --filter api metrics:run` | Calcula las métricas a mano, igual que el cron de la API (S3). |
 | `pnpm --filter api reminders:run` | Manda a mano el recordatorio semanal, igual que el cron `REMINDERS_CRON` (S4). |
+| `pnpm --filter api mfa:disable <correo>` | Soporte: quita el MFA de un superadmin que perdió el celular y le cierra las sesiones (S4). |
 
 Algunos scripts aún no existen: nacen en la tarea que indica `contratos.md §10`. Si un script no está en el `package.json`, no lo reemplaces con otro comando sin preguntar.
 
