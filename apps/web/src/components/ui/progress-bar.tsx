@@ -6,11 +6,13 @@ export interface ProgressBarProps {
   value: number;
   /** Qué mide la barra, para el lector de pantalla. */
   label: string;
+  /** Azul cuando el verde se podría leer como "va bien" (comparaciones de los tableros). */
+  tone?: 'green' | 'blue';
   className?: string;
 }
 
-/** Barra de avance verde (tope de campañas, avance de Graduados). */
-export function ProgressBar({ value, label, className }: ProgressBarProps) {
+/** Barra de avance (tope de campañas, avance de Graduados, participación). */
+export function ProgressBar({ value, label, tone = 'green', className }: ProgressBarProps) {
   const percent = Math.min(100, Math.max(0, value));
   return (
     <div
@@ -21,7 +23,13 @@ export function ProgressBar({ value, label, className }: ProgressBarProps) {
       aria-valuenow={Math.round(percent)}
       className={cn('h-2.5 w-full overflow-hidden rounded-full bg-baq-blue-100', className)}
     >
-      <div className="h-full rounded-full bg-baq-green-600" style={{ width: `${percent}%` }} />
+      <div
+        className={cn(
+          'h-full rounded-full',
+          tone === 'green' ? 'bg-baq-green-600' : 'bg-baq-blue-500',
+        )}
+        style={{ width: `${percent}%` }}
+      />
     </div>
   );
 }
