@@ -128,6 +128,7 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
   { pattern: /^\/student\/campaigns\/?$/, build: () => [{ label: 'Mis campañas' }] },
   { pattern: /^\/student\/profile\/?$/, build: () => [{ label: 'Mi perfil' }] },
   { pattern: /^\/consent\/?$/, build: () => [{ label: 'Autorización de datos' }] },
+  { pattern: /^\/account\/password\/?$/, build: () => [{ label: 'Cambiar contraseña' }] },
 ];
 
 /**
