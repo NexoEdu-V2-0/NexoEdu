@@ -101,7 +101,7 @@ curl -fsS "https://$domain/api/health"
 docker compose exec -T api node -e "fetch('http://127.0.0.1:3001/health').then(r => r.json()).then(console.log)"
 ```
 
-1. Espera redirección 301 a HTTPS, certificado válido y HSTS. Comprueba que solo el proxy publica puertos. Lee el JSON de las dos consultas de salud. En ambas, la API debe indicar que está operativa y que pudo consultar la base. Si falta alguno de los resultados o se informa un error, mantén el servicio fuera de tráfico aunque recibas HTTP 200 y Docker lo marque como saludable.
+1. Espera redirección 301 a HTTPS, certificado válido y HSTS. Comprueba que solo el proxy publica puertos. Lee el JSON de las dos consultas de salud. En ambas exige HTTP 200 y `{ "status": "ok", "db": "up" }` según [el contrato de salud](plans/contratos.md#62-catálogo-de-endpoints). Si falta alguno de los resultados o se informa un error, mantén el servicio fuera de tráfico aunque recibas HTTP 200 y Docker lo marque como saludable.
 2. Entra como superadmin, completa MFA si corresponde y verifica el acceso al panel. Vacía los dos valores `SEED_SUPERADMIN_*` y actualiza la copia protegida del entorno.
 3. En el ensayo usa un colegio ficticio, DANE único, barrio del catálogo y un buzón controlado. En producción usa únicamente un alta autorizada. Comprueba que el colegio pase de `PROVISIONING` a `ACTIVE`, que llegue la invitación y que el administrador pueda entrar. Si queda en `ERROR`, revisa el aprovisionamiento antes de reintentar sobre el mismo registro.
 4. Registra fecha, versión, tiempos, resultado y problemas. Excluye datos personales, enlaces de activación, tokens y credenciales de la evidencia.
