@@ -13,6 +13,7 @@ import {
 import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCookieAuth,
   ApiExtraModels,
@@ -139,7 +140,7 @@ export class AuthController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Configurar la verificación en dos pasos' })
-  @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
+  @ApiBearerAuth()
   @ApiOkResponse({ type: MfaSetupResponseDto })
   @ApiBadRequestResponse({ description: 'La contraseña actual es incorrecta.' })
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
@@ -157,7 +158,7 @@ export class AuthController {
   @Post('auth/mfa/verify')
   @HttpCode(204)
   @ApiOperation({ summary: 'Activar la verificación en dos pasos' })
-  @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
+  @ApiBearerAuth()
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ description: 'El código no es válido.' })
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
@@ -275,6 +276,7 @@ export class AuthController {
   /** Devuelve la identidad actual. Lanza 401 si la sesión ya no tiene acceso. */
   @Get('me')
   @ApiOperation({ summary: 'Consultar la sesión actual' })
+  @ApiBearerAuth()
   @ApiHeader({ name: 'Authorization', description: 'Bearer con el token de acceso.' })
   @ApiOkResponse({ type: SessionUserDto })
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
