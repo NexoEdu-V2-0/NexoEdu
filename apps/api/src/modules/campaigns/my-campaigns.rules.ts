@@ -30,9 +30,13 @@ export interface FieldError {
 /**
  * Pasa una campaña elegible a la tarjeta de Mis campañas.
  * @param row Fila de `EligibilityRepository.listEligibleCampaigns`.
+ * @param imageUrl URL firmada de la portada, o `null` si no tiene.
  * @returns la tarjeta, con los campos en el orden del contrato.
  */
-export function toMyCampaignCard(row: EligibleCampaignRow): MyCampaignCard {
+export function toMyCampaignCard(
+  row: EligibleCampaignRow,
+  imageUrl: string | null = null,
+): MyCampaignCard {
   return {
     origin: row.origin,
     id: row.id,
@@ -42,8 +46,7 @@ export function toMyCampaignCard(row: EligibleCampaignRow): MyCampaignCard {
     endsAt: row.endsAt ? row.endsAt.toISOString() : null,
     isSystemCampaign: row.isSystemCampaign,
     fieldsToUpdate: CAMPAIGN_FIELDS_TO_UPDATE.filter((field) => row.fieldsToUpdate.includes(field)),
-    // TODO(T3.19): URL firmada de la portada cuando entre HU-76.
-    imageUrl: null,
+    imageUrl,
     enrollmentStatus: row.enrollmentStatus,
   };
 }
