@@ -34,3 +34,14 @@ export function passwordStrength(password: string): PasswordStrength {
   if (points === 3) return 'good';
   return 'strong';
 }
+
+/**
+ * Indica si la contraseña mezcla al menos dos de: mayúsculas, números y
+ * símbolos. Es la sugerencia del globo de requisitos, no una regla de la API.
+ *
+ * @param password Lo que escribió la persona.
+ */
+export function hasMixedCharacters(password: string): boolean {
+  const kinds = [/[A-ZÁÉÍÓÚÑ]/, /\d/, /[^\p{L}\d]/u];
+  return kinds.filter((pattern) => pattern.test(password)).length >= 2;
+}

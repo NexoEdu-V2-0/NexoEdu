@@ -1,10 +1,13 @@
 import type {
+  ChangeHistoryItem,
   GraduateStudentsRequest,
   GraduateStudentsResponse,
   CreateStudentRequest,
   ListStudentsQuery,
+  OccupationRequest,
   PageResult,
   StudentDetail,
+  StudentHistoryQuery,
   StudentListItem,
   UpdateStudentAcademicRequest,
 } from '@nexoedu/shared';
@@ -83,6 +86,21 @@ export function useStudent(id: string) {
   });
 }
 
+/**
+ * Hook del historial de cambios (`GET /students/:id/history`), del más reciente al
+ * más antiguo. Mientras llega la página nueva deja ver la anterior.
+ */
+export function useStudentHistory(id: string, { page, pageSize }: StudentHistoryQuery) {
+  return useQuery({
+    queryKey: ['students', 'history', id, page, pageSize],
+    queryFn: () =>
+      apiFetch<PageResult<ChangeHistoryItem>>(
+        `/students/${encodeURIComponent(id)}/history?page=${page}&pageSize=${pageSize}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** Hook para cambiar los datos académicos (`PATCH /students/:id`). */
 export function useUpdateStudent(id: string) {
   const queryClient = useQueryClient();
@@ -94,7 +112,10 @@ export function useUpdateStudent(id: string) {
       }),
     onSuccess: async (student) => {
       queryClient.setQueryData(['students', 'detail', id], student);
-      await queryClient.invalidateQueries({ queryKey: ['students', 'list'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['students', 'list'] }),
+        queryClient.invalidateQueries({ queryKey: ['students', 'history', id] }),
+      ]);
     },
   });
 }
@@ -125,5 +146,20 @@ export function useMyStudent() {
   return useQuery({
     queryKey: ['students', 'me'],
     queryFn: () => apiFetch<StudentDetail>('/me/student'),
+  });
+}
+
+/**
+ * Guarda la ocupación del egresado (`PUT /me/student/occupation`). La respuesta es el
+ * perfil completo, así que queda en caché y la vigencia se actualiza sola.
+ *
+ * @throws {ApiError} 400 con el error de cada campo; 403 si ya no es egresado.
+ */
+export function useUpdateOccupation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (occupation: OccupationRequest) =>
+      apiFetch<StudentDetail>('/me/student/occupation', { method: 'PUT', json: occupation }),
+    onSuccess: (student) => queryClient.setQueryData(['students', 'me'], student),
   });
 }

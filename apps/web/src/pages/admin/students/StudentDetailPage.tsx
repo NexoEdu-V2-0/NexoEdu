@@ -1,5 +1,5 @@
 import type { CatalogsResponse, StudentDetail } from '@nexoedu/shared';
-import { Pencil, UserX } from 'lucide-react';
+import { History, Pencil, UserRound, UserX } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -7,11 +7,13 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FreshnessChip } from '@/components/ui/freshness-chip';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCatalogs } from '@/features/catalogs/api';
 import { useStudent } from '@/features/students/api';
 import { DataCard } from '@/features/students/components/DataCard';
 import { EditAcademicDialog } from '@/features/students/components/EditAcademicDialog';
 import { FreshnessCard } from '@/features/students/components/FreshnessCard';
+import { StudentHistory } from '@/features/students/components/StudentHistory';
 import { StudentStatusBadge } from '@/features/students/components/StudentStatusBadge';
 import {
   catalogName,
@@ -24,10 +26,13 @@ import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 
 const back = { to: '/admin/students', label: 'Estudiantes' };
+const DATA_TAB = 'datos';
+const HISTORY_TAB = 'historial';
 
 /**
  * Detalle de un estudiante (`/admin/students/:id`). El diálogo de datos
- * académicos se abre con `?edit=1`, así "Editar" de la lista llega directo.
+ * académicos se abre con `?edit=1`, así "Editar" de la lista llega directo, y la
+ * pestaña Historial con `?tab=historial`, para poder compartir el enlace.
  */
 export function StudentDetailPage() {
   const { id = '' } = useParams();
@@ -85,11 +90,25 @@ function StudentView({
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const editing = searchParams.get('edit') === '1';
+  const tab = searchParams.get('tab') === HISTORY_TAB ? HISTORY_TAB : DATA_TAB;
   const grade = catalogName(catalogs.grades, student.gradeCode);
   const fullName = `${student.firstNames} ${student.lastNames}`;
 
   function setEditing(open: boolean) {
-    setSearchParams(open ? { edit: '1' } : {}, { replace: true });
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (open) next.set('edit', '1');
+        else next.delete('edit');
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
+  // Cambiar de pestaña quita también la página del historial.
+  function changeTab(value: string) {
+    setSearchParams(value === HISTORY_TAB ? { tab: HISTORY_TAB } : {}, { replace: true });
   }
 
   return (
@@ -115,63 +134,80 @@ function StudentView({
         }
       />
 
-      <div className="flex w-full flex-col gap-5">
-        <FreshnessCard title="Vigencia de los datos" status={student.freshness}>
-          <UpdatedText dataUpdatedAt={student.dataUpdatedAt} />
-        </FreshnessCard>
+      <Tabs value={tab} onValueChange={(value) => changeTab(String(value))}>
+        <TabsList aria-label="Secciones del estudiante">
+          <TabsTrigger value={DATA_TAB}>
+            <UserRound aria-hidden="true" />
+            Datos
+          </TabsTrigger>
+          <TabsTrigger value={HISTORY_TAB}>
+            <History aria-hidden="true" />
+            Historial
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value={DATA_TAB}>
+          <div className="flex w-full flex-col gap-5">
+            <FreshnessCard title="Vigencia de los datos" status={student.freshness}>
+              <UpdatedText dataUpdatedAt={student.dataUpdatedAt} />
+            </FreshnessCard>
 
-        <div className="grid items-start gap-5 lg:grid-cols-2">
-          <DataCard
-            title="Datos académicos"
-            items={[
-              { label: 'Grado', value: grade },
-              { label: 'Grupo', value: student.groupName },
-              { label: 'Estado', value: STUDENT_STATUS_VIEW[student.status].label },
-              { label: 'Por graduarse', value: student.readyToGraduate ? 'Sí' : 'No' },
-              {
-                label: 'Graduado el',
-                value: student.graduatedAt ? formatDate(student.graduatedAt) : null,
-              },
-            ]}
-          />
-          <DataCard
-            title="Datos personales"
-            items={[
-              {
-                label: 'Tipo de documento',
-                value: catalogName(catalogs.documentTypes, student.documentTypeCode),
-              },
-              { label: 'Número', value: student.documentNumber },
-              { label: 'Nombres', value: student.firstNames },
-              { label: 'Apellidos', value: student.lastNames },
-              { label: 'Fecha de nacimiento', value: formatDate(student.birthDate) },
-              { label: 'Género', value: catalogName(catalogs.genders, student.genderCode) },
-            ]}
-          />
-          <DataCard
-            title="Contacto"
-            items={[
-              { label: 'Correo', value: student.email, wide: true },
-              { label: 'Teléfono', value: student.phone },
-              { label: 'Dirección', value: student.address },
-            ]}
-          />
-          <DataCard
-            title="Residencia"
-            items={[
-              {
-                label: 'Localidad',
-                value: catalogs.localities.find((item) => item.id === student.localityId)?.name,
-              },
-              {
-                label: 'Barrio',
-                value: catalogs.neighborhoods.find((item) => item.id === student.neighborhoodId)
-                  ?.name,
-              },
-            ]}
-          />
-        </div>
-      </div>
+            <div className="grid items-start gap-5 lg:grid-cols-2">
+              <DataCard
+                title="Datos académicos"
+                items={[
+                  { label: 'Grado', value: grade },
+                  { label: 'Grupo', value: student.groupName },
+                  { label: 'Estado', value: STUDENT_STATUS_VIEW[student.status].label },
+                  { label: 'Por graduarse', value: student.readyToGraduate ? 'Sí' : 'No' },
+                  {
+                    label: 'Graduado el',
+                    value: student.graduatedAt ? formatDate(student.graduatedAt) : null,
+                  },
+                ]}
+              />
+              <DataCard
+                title="Datos personales"
+                items={[
+                  {
+                    label: 'Tipo de documento',
+                    value: catalogName(catalogs.documentTypes, student.documentTypeCode),
+                  },
+                  { label: 'Número', value: student.documentNumber },
+                  { label: 'Nombres', value: student.firstNames },
+                  { label: 'Apellidos', value: student.lastNames },
+                  { label: 'Fecha de nacimiento', value: formatDate(student.birthDate) },
+                  { label: 'Género', value: catalogName(catalogs.genders, student.genderCode) },
+                ]}
+              />
+              <DataCard
+                title="Contacto"
+                items={[
+                  { label: 'Correo', value: student.email, wide: true },
+                  { label: 'Teléfono', value: student.phone },
+                  { label: 'Dirección', value: student.address },
+                ]}
+              />
+              <DataCard
+                title="Residencia"
+                items={[
+                  {
+                    label: 'Localidad',
+                    value: catalogs.localities.find((item) => item.id === student.localityId)?.name,
+                  },
+                  {
+                    label: 'Barrio',
+                    value: catalogs.neighborhoods.find((item) => item.id === student.neighborhoodId)
+                      ?.name,
+                  },
+                ]}
+              />
+            </div>
+          </div>
+        </TabsContent>
+        <TabsContent value={HISTORY_TAB}>
+          <StudentHistory studentId={student.id} catalogs={catalogs} />
+        </TabsContent>
+      </Tabs>
 
       <EditAcademicDialog
         student={student}
