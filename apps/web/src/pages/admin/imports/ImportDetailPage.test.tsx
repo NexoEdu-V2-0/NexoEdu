@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/client';
+import { setSupportAccess } from '@/lib/support/support-store';
 import { ImportDetailPage } from './ImportDetailPage';
 
 const useImport = vi.fn<(id: string) => unknown>();
@@ -259,5 +260,32 @@ describe('ImportDetailPage', () => {
     renderPage();
 
     expect(screen.getByText('No encontramos esta carga')).toBeTruthy();
+  });
+
+  it('en modo soporte no ofrece descargar los errores ni subir otro archivo', () => {
+    setSupportAccess({
+      tenantId: 't1',
+      tenantName: 'Colegio',
+      expiresAt: '2027-01-05T15:30:00.000Z',
+    });
+    useImport.mockReturnValue(loaded(batch({ status: 'INVALID', errorCount: 1 })));
+    renderPage();
+    expect(screen.queryByRole('button', { name: 'Descargar errores' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Subir otro archivo' })).toBeNull();
+    expect(screen.getByText(/no está disponible en modo soporte/)).toBeDefined();
+    setSupportAccess(null);
+  });
+
+  it('en modo soporte una carga válida se ve sin poder confirmarla', () => {
+    setSupportAccess({
+      tenantId: 't1',
+      tenantName: 'Colegio',
+      expiresAt: '2027-01-05T15:30:00.000Z',
+    });
+    useImport.mockReturnValue(loaded(batch()));
+    renderPage();
+    expect(screen.getByText(/Archivo válido/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull();
+    setSupportAccess(null);
   });
 });

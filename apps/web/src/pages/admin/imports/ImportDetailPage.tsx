@@ -36,7 +36,10 @@ import {
 } from '@/features/imports/imports.rules';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { ApiError } from '@/lib/api/client';
+import { DownloadLockedNote } from '@/features/support/components/DownloadLockedNote';
+import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { toastApiError } from '@/lib/api/errors';
+import { useReadOnly } from '@/lib/support/use-support-mode';
 import type { ImportWizardState } from './ImportNewPage';
 
 const NEW_IMPORT = '/admin/imports/new';
@@ -274,14 +277,16 @@ function StepsView({
             <p>No encontramos errores. Todavía no se guardó nada.</p>
           </ImportNotice>
           <ImportCounts items={counts} />
-          <div className="flex flex-wrap gap-2.5">
-            <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-              Subir otro archivo
-            </Link>
-            <Button size="lg" onClick={onContinue}>
-              Continuar
-            </Button>
-          </div>
+          <HideInSupport>
+            <div className="flex flex-wrap gap-2.5">
+              <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+                Subir otro archivo
+              </Link>
+              <Button size="lg" onClick={onContinue}>
+                Continuar
+              </Button>
+            </div>
+          </HideInSupport>
         </ImportStepCard>
       </>
     );
@@ -333,10 +338,12 @@ function StepsView({
           </ImportNotice>
           {invitations ? <p className="leading-normal text-text-secondary">{invitations}</p> : null}
           <div className="flex flex-wrap gap-2.5">
-            <RetryInvitationsButton batch={batch} />
-            <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-              Hacer otra carga
-            </Link>
+            <HideInSupport>
+              <RetryInvitationsButton batch={batch} />
+              <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+                Hacer otra carga
+              </Link>
+            </HideInSupport>
             <Link to="/admin/imports" className={buttonVariants({ size: 'lg' })}>
               Ver historial
             </Link>
@@ -426,6 +433,7 @@ function HistoryView({
 /** "Descargar errores" y "Subir otro archivo", para un lote con errores. */
 function ErrorsActions({ batchId }: { batchId: string }) {
   const [downloading, setDownloading] = useState(false);
+  const readOnly = useReadOnly();
 
   async function handleDownload() {
     setDownloading(true);
@@ -436,6 +444,16 @@ function ErrorsActions({ batchId }: { batchId: string }) {
     } finally {
       setDownloading(false);
     }
+  }
+
+  // La API responde 403 a este archivo en modo soporte.
+  if (readOnly) {
+    return (
+      <DownloadLockedNote>
+        La descarga de errores no está disponible en modo soporte porque trae datos personales de
+        estudiantes.
+      </DownloadLockedNote>
+    );
   }
 
   return (
@@ -495,17 +513,19 @@ function FailedActions({
   onRetry: () => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2.5">
-      <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-        <Upload aria-hidden="true" />
-        Subir otro archivo
-      </Link>
-      {canRetry ? (
-        <Button size="lg" disabled={retrying} onClick={onRetry}>
-          Intentar de nuevo
-        </Button>
-      ) : null}
-    </div>
+    <HideInSupport>
+      <div className="flex flex-wrap gap-2.5">
+        <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          <Upload aria-hidden="true" />
+          Subir otro archivo
+        </Link>
+        {canRetry ? (
+          <Button size="lg" disabled={retrying} onClick={onRetry}>
+            Intentar de nuevo
+          </Button>
+        ) : null}
+      </div>
+    </HideInSupport>
   );
 }
 

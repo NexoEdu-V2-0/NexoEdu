@@ -34,12 +34,12 @@ import {
   type Period,
 } from '@/features/indicators/indicators.rules';
 import { toastApiError } from '@/lib/api/errors';
-import { useSession } from '@/lib/auth/session';
+import { useViewedUser } from '@/lib/support/use-support-mode';
 import { cn } from '@/lib/utils';
 
 /** Tablero del colegio (`/admin/dashboard`), la página de inicio del admin. */
 export function DashboardPage() {
-  const { user } = useSession();
+  const user = useViewedUser();
   const [searchParams, setSearchParams] = useSearchParams();
   const period = parsePeriod(searchParams);
   const range = periodRange(period, new Date());

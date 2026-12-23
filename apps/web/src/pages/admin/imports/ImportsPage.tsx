@@ -31,7 +31,9 @@ import {
   updateListPageSize,
   updateListSearch,
 } from '@/features/tenants/tenants.rules';
+import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { toastApiError } from '@/lib/api/errors';
+import { useReadOnly } from '@/lib/support/use-support-mode';
 
 // Esperamos a que la persona deje de escribir antes de buscar, para no
 // mandar una petición por cada letra.
@@ -93,6 +95,7 @@ export function ImportsPage() {
   const imports = useImports(params);
   // La última carga sale de una consulta aparte, sin filtros: con un filtro puesto,
   // la primera fila de la tabla no sería la última carga del colegio.
+  const readOnly = useReadOnly();
   const latest = useImports({ page: 1, pageSize: 1 });
   const [searchText, setSearchText] = useState(params.search ?? '');
 
@@ -137,10 +140,12 @@ export function ImportsPage() {
   const lastBatch = latest.data?.items[0];
   const neverImported = latest.data?.total === 0;
   const newImportLink = (
-    <Link to="/admin/imports/new" className={buttonVariants({ size: 'lg' })}>
-      <Plus aria-hidden="true" />
-      Nueva carga
-    </Link>
+    <HideInSupport>
+      <Link to="/admin/imports/new" className={buttonVariants({ size: 'lg' })}>
+        <Plus aria-hidden="true" />
+        Nueva carga
+      </Link>
+    </HideInSupport>
   );
 
   return (
@@ -149,7 +154,11 @@ export function ImportsPage() {
         title="Carga masiva"
         meta={
           neverImported ? (
-            <span>Sube tu primer archivo para agregar estudiantes.</span>
+            <span>
+              {readOnly
+                ? 'El colegio todavía no ha subido archivos.'
+                : 'Sube tu primer archivo para agregar estudiantes.'}
+            </span>
           ) : lastBatch ? (
             <>
               <span className="wrap-anywhere">
@@ -171,8 +180,12 @@ export function ImportsPage() {
         {neverImported ? (
           <EmptyState
             icon={<FileUp aria-hidden="true" />}
-            title="Aún no has hecho cargas"
-            description="Cuando subas tu primer archivo, aquí verás su estado, las filas y los errores."
+            title={readOnly ? 'Aún no hay cargas' : 'Aún no has hecho cargas'}
+            description={
+              readOnly
+                ? 'Cuando el colegio suba su primer archivo, aquí se verá su estado.'
+                : 'Cuando subas tu primer archivo, aquí verás su estado, las filas y los errores.'
+            }
             action={newImportLink}
           />
         ) : (

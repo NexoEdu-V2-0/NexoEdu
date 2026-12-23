@@ -10,7 +10,9 @@ import { AppShell } from '@/components/layout/AppShell';
 import { breadcrumbsFor } from '@/components/layout/nav-items';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 import { useSchoolLogo } from '@/features/school/api';
+import { SupportBanner } from '@/features/support/components/SupportBanner';
 import { useSession } from '@/lib/auth/session';
+import { useSupportAccess, useViewedUser } from '@/lib/support/use-support-mode';
 
 /** Contexto para que una página detalle ponga su nombre en la miga de pan. */
 export interface BreadcrumbOutletContext {
@@ -34,7 +36,9 @@ export function useBreadcrumbEntity(label: string | undefined) {
  * ruta. Se mantiene dentro de `RequireAuth`, así que aquí siempre hay sesión.
  */
 export function AppLayout() {
-  const { user, logout } = useSession();
+  const { logout } = useSession();
+  const user = useViewedUser();
+  const support = useSupportAccess();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
@@ -84,7 +88,9 @@ export function AppLayout() {
       organizationSubtitle={school ? 'Institución educativa' : undefined}
       breadcrumbs={breadcrumbs}
       // Sin aceptar la política, la API responde 403 a todo lo demás.
-      actions={user.mustConsent ? null : <NotificationBell />}
+      // En modo soporte tampoco: serían las del superadmin en la pantalla de un colegio.
+      actions={user.mustConsent || support ? null : <NotificationBell />}
+      banner={support ? <SupportBanner key={support.expiresAt} access={support} /> : null}
     >
       <Outlet context={outletContext} />
     </AppShell>

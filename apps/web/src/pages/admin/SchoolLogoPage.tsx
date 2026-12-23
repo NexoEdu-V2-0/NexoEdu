@@ -9,14 +9,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { campaignImageError, IMAGE_ACCEPT } from '@/features/campaigns/campaign-image.rules';
 import { useSchoolLogo, useUploadSchoolLogo } from '@/features/school/api';
 import { toastApiError } from '@/lib/api/errors';
-import { useSession } from '@/lib/auth/session';
+import { HideInSupport } from '@/features/support/components/HideInSupport';
+import { useViewedUser } from '@/lib/support/use-support-mode';
 
 /**
  * Logo del colegio (`/admin/school-logo`, HU-26). Lo ven el admin y los
  * estudiantes del colegio en el menú.
  */
 export function SchoolLogoPage() {
-  const { user } = useSession();
+  const user = useViewedUser();
   const tenantId = user?.tenantId ?? null;
   const logo = useSchoolLogo(tenantId);
   const upload = useUploadSchoolLogo(tenantId);
@@ -73,28 +74,30 @@ export function SchoolLogoPage() {
                 <span className="text-[13px]">Sin logo</span>
               </span>
             )}
-            <input
-              ref={inputRef}
-              type="file"
-              accept={IMAGE_ACCEPT}
-              aria-label="Archivo del logo"
-              className="sr-only"
-              tabIndex={-1}
-              onChange={(event) => {
-                choose(event.target.files?.[0]);
-                // Se limpia para que elegir el mismo archivo otra vez vuelva a avisar.
-                event.target.value = '';
-              }}
-            />
-            <Button
-              type="button"
-              size="lg"
-              disabled={upload.isPending}
-              onClick={() => inputRef.current?.click()}
-            >
-              <Upload aria-hidden="true" />
-              {upload.isPending ? 'Subiendo…' : logo.data.logoUrl ? 'Cambiar logo' : 'Subir logo'}
-            </Button>
+            <HideInSupport>
+              <input
+                ref={inputRef}
+                type="file"
+                accept={IMAGE_ACCEPT}
+                aria-label="Archivo del logo"
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(event) => {
+                  choose(event.target.files?.[0]);
+                  // Se limpia para que elegir el mismo archivo otra vez vuelva a avisar.
+                  event.target.value = '';
+                }}
+              />
+              <Button
+                type="button"
+                size="lg"
+                disabled={upload.isPending}
+                onClick={() => inputRef.current?.click()}
+              >
+                <Upload aria-hidden="true" />
+                {upload.isPending ? 'Subiendo…' : logo.data.logoUrl ? 'Cambiar logo' : 'Subir logo'}
+              </Button>
+            </HideInSupport>
           </div>
           {error ? (
             <p role="alert" className="text-[13px] text-danger-700">
