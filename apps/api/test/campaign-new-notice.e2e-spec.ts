@@ -26,14 +26,18 @@ const users: string[] = [];
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Estudiante con cuenta activa; devuelve su id de usuario. */
-async function addStudent(school: TestSchool, gradeCode: string) {
+async function addStudent(
+  school: TestSchool,
+  gradeCode: string,
+  status: 'ACTIVE' | 'INACTIVE' = 'ACTIVE',
+) {
   const email = `aviso-${randomUUID()}@example.test`;
   const user = await ctx.db.user.create({ data: { email, status: 'ACTIVE' } });
   users.push(user.id);
   const id = await createStudent(ctx, school);
   await ctx.tenants
     .forSchema(school.schemaName)
-    .student.update({ where: { id }, data: { userId: user.id, gradeCode } });
+    .student.update({ where: { id }, data: { userId: user.id, gradeCode, status } });
   return user.id;
 }
 
@@ -77,6 +81,8 @@ beforeAll(async () => {
   adminA = await loginAs(ctx, a.admin);
   eligibleA = await addStudent(a, '11');
   ineligibleA = await addStudent(a, '10');
+  // Mismo grado que pide la campaña, pero inactivo: no debe recibir ningún aviso.
+  await addStudent(a, '11', 'INACTIVE');
   eligibleB = await addStudent(b, '11');
 }, 120_000);
 
