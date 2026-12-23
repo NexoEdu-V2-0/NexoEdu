@@ -50,7 +50,7 @@ Datos personales de estudiantes, la mayoría **menores de edad** (Ley 1581 de 20
 | S | Un JWT falsificado o con otro algoritmo. | HS256 fijo; se verifican `iss`, `aud` y `exp`; la API no arranca con un secreto de menos de 32 caracteres. | HU-10 |
 | S | Robo de los enlaces de activación o de recuperación. | Token de 32 bytes, guardado solo como hash SHA-256, de un solo uso y con vencimiento. | HU-14, HU-15 |
 | E | Una ruta nueva queda abierta por olvido. | Todo es privado por defecto (`@Public()` explícito) y los roles se revisan en el PR. | HU-11, HU-64 |
-| S | Se compromete la cuenta del superadmin. | MFA y alertas de eventos de seguridad. | HU-17, HU-74 |
+| S | Se compromete la cuenta del superadmin. | MFA ([`mfa.md`](mfa.md)) y alertas de eventos de seguridad. | HU-17, HU-74 |
 
 ## 5. Despliegue
 
