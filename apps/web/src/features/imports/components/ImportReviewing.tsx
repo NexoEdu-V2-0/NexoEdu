@@ -8,7 +8,7 @@ import { ImportStepCard } from './ImportStepCard';
  * líneas de carga.
  *
  * @param fileName Archivo que se está revisando.
- * @param totalRows Filas del archivo, si ya se saben (en S2 la API aún no las dice).
+ * @param totalRows Filas del archivo, si ya se saben.
  */
 export function ImportReviewing({ fileName, totalRows }: { fileName: string; totalRows?: number }) {
   return (

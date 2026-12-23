@@ -1,13 +1,15 @@
-import { ImportStatus } from '@nexoedu/shared';
+import { ImportStatus, type ImportBatchSummary } from '@nexoedu/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  canRetryImport,
   countRowsWithErrors,
   formatBogotaDateTime,
   formatBogotaTime,
   formatFileSize,
   importRefetchInterval,
   importTimeline,
-  invitationsSplit,
+  importedBreakdown,
+  invitationsStatusText,
   parseImportListParams,
   pluralize,
   toImportListQuery,
@@ -90,7 +92,7 @@ describe('importRefetchInterval', () => {
 });
 
 describe('parseImportListParams y toImportListQuery', () => {
-  it('sin filtros manda solo page y pageSize (lo único que acepta la API hoy)', () => {
+  it('sin filtros manda solo page y pageSize', () => {
     const params = parseImportListParams(new URLSearchParams());
     expect(params).toEqual({ page: 1, pageSize: 20 });
     expect(toImportListQuery(params)).toBe('page=1&pageSize=20');
@@ -133,14 +135,14 @@ describe('importTimeline', () => {
     finishedAt: '2026-12-11T21:03:00Z',
   };
 
-  it('con solo lo que la API manda hoy muestra subida y guardado', () => {
+  it('sin fechas de revisión ni de invitaciones muestra subida y guardado', () => {
     expect(importTimeline(batch)).toEqual([
       { title: 'Archivo subido', detail: '11/12/2026 · 16:02' },
       { title: 'Importación guardada', detail: '16:03 · 80 nuevos y 18 actualizados' },
     ]);
   });
 
-  it('con los campos pendientes de back muestra los cuatro eventos', () => {
+  it('con todas las fechas muestra los cuatro eventos', () => {
     const events = importTimeline({
       ...batch,
       uploadedByEmail: 'demo@ejemplo.edu.co',
@@ -157,18 +159,44 @@ describe('importTimeline', () => {
   });
 });
 
-describe('invitationsSplit', () => {
-  it('prefiere el pronóstico de la API', () => {
-    expect(invitationsSplit(120, { today: 100, later: 20 }, 5)).toEqual({ today: 100, later: 20 });
+describe('conteos de una carga importada', () => {
+  const batch: ImportBatchSummary = {
+    id: 'b1',
+    fileName: 'grado10.xlsx',
+    status: ImportStatus.IMPORTED,
+    totalRows: 98,
+    errorCount: 0,
+    newCount: 80,
+    updateCount: 18,
+    unchangedCount: 3,
+    importedCount: 98,
+    invitationsPending: 0,
+    uploadedByUserId: 'u1',
+    createdAt: '2026-12-11T21:02:00Z',
+    finishedAt: '2026-12-11T21:03:00Z',
+  };
+
+  it('no cuenta como actualizadas las filas sin cambios', () => {
+    expect(importedBreakdown(batch)).toBe('80 nuevos, 15 actualizados y 3 sin cambios');
+    expect(importedBreakdown({ ...batch, unchangedCount: 0 })).toBe('80 nuevos y 18 actualizados');
   });
 
-  it('sin pronóstico usa los correos en espera, sin pasar de los nuevos', () => {
-    expect(invitationsSplit(120, undefined, 20)).toEqual({ today: 100, later: 20 });
-    expect(invitationsSplit(10, null, 300)).toEqual({ today: 0, later: 10 });
-    expect(invitationsSplit(10, null, 0)).toEqual({ today: 10, later: 0 });
+  it('resume las invitaciones con los conteos del lote', () => {
+    expect(
+      invitationsStatusText({
+        ...batch,
+        invitationsTotal: 79,
+        invitationsSent: 50,
+        invitationsPending: 27,
+        invitationsFailed: 2,
+      }),
+    ).toBe('Invitaciones por correo: 50 de 79 enviadas, 27 en espera, 2 sin poder enviarse.');
+    expect(invitationsStatusText({ ...batch, invitationsTotal: null })).toBeNull();
+    expect(invitationsStatusText({ ...batch, invitationsTotal: 0 })).toBeNull();
   });
 
-  it('sin datos no inventa números', () => {
-    expect(invitationsSplit(120, undefined, null)).toBeNull();
+  it('solo un choque de datos impide reintentar', () => {
+    expect(canRetryImport({ ...batch, failureReason: 'CONFLICT' })).toBe(false);
+    expect(canRetryImport({ ...batch, failureReason: 'WORKER_ERROR' })).toBe(true);
   });
 });

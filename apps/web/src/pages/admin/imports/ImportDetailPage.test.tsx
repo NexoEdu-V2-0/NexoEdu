@@ -83,7 +83,7 @@ describe('ImportDetailPage', () => {
     expect(confirmMutate).toHaveBeenCalledWith('b1', expect.anything());
   });
 
-  it('sin pronóstico de invitaciones (pendiente back) no inventa números', () => {
+  it('sin pronóstico de invitaciones no inventa números', () => {
     useImport.mockReturnValue(loaded(batch()));
     renderPage({ fromWizard: true });
 
@@ -156,7 +156,7 @@ describe('ImportDetailPage', () => {
     expect(screen.getByText('98 estudiantes')).toBeTruthy();
     expect(screen.getByText('Línea de tiempo')).toBeTruthy();
     expect(screen.getByText('Importación guardada')).toBeTruthy();
-    // Sin `invitationsSent` (pendiente back) no se muestra la barra de invitaciones.
+    // Sin invitaciones en el lote no se muestra la barra.
     expect(screen.queryByText('Invitaciones')).toBeNull();
   });
 
@@ -167,6 +167,47 @@ describe('ImportDetailPage', () => {
     expect(screen.getByText('No se pudo guardar la importación')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }));
     expect(retryMutate).toHaveBeenCalledWith('b1', expect.anything());
+  });
+
+  it('una carga que chocó con datos nuevos no ofrece reintentar', () => {
+    useImport.mockReturnValue(loaded(batch({ status: 'FAILED', failureReason: 'CONFLICT' })));
+    renderPage();
+
+    expect(screen.queryByRole('button', { name: 'Intentar de nuevo' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Subir otro archivo' })).toBeTruthy();
+  });
+
+  it.each(['VALIDATING', 'IMPORTING'] as const)('un lote atascado en %s se reintenta', (status) => {
+    useImport.mockReturnValue(loaded(batch({ status, stalled: true })));
+    renderPage();
+
+    expect(screen.getByText('La carga se detuvo')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+    expect(retryMutate).toHaveBeenCalledWith('b1', expect.anything());
+  });
+
+  it('el resultado usa los conteos reales de cambios e invitaciones', () => {
+    useImport.mockReturnValue(
+      loaded(
+        batch({
+          status: 'IMPORTED',
+          importedCount: 120,
+          unchangedCount: 8,
+          invitationsTotal: 100,
+          invitationsSent: 60,
+          invitationsPending: 38,
+          invitationsFailed: 2,
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(
+      screen.getByRole('img', { name: '102 nuevos, 10 actualizados y 8 sin cambios' }),
+    ).toBeTruthy();
+    expect(screen.getByText('60 de 100 enviadas')).toBeTruthy();
+    expect(screen.getByText('38 en espera')).toBeTruthy();
+    expect(screen.getByText(/2 sin poder enviarse/)).toBeTruthy();
   });
 
   it('un lote que no es del colegio muestra "No encontramos esta carga"', () => {
