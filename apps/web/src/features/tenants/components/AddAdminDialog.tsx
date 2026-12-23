@@ -71,7 +71,7 @@ export function AddAdminDialog({ open, onOpenChange, tenantId, tenantName }: Add
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="gap-4 rounded-2xl p-6 text-[15px] sm:max-w-[480px]">
+      <DialogContent className="rounded-2xl text-[15px] sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle className="font-brand text-[22px] font-semibold text-baq-blue-600">
             Agregar administrador

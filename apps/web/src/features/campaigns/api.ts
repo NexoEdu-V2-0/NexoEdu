@@ -128,7 +128,7 @@ export function useRemindCampaign(origin: CampaignOrigin, id: string) {
   });
 }
 
-/** Colegios para el alcance "Colegios específicos" de una campaña distrital. */
+/** Todos los colegios: para el alcance de una campaña distrital y el filtro de la auditoría. */
 export function useScopeTenants(enabled: boolean) {
   return useQuery({
     queryKey: ['tenants', 'all'],

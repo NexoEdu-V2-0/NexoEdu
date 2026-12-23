@@ -1,5 +1,10 @@
-import type { CatalogsResponse, StudentDetail } from '@nexoedu/shared';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type {
+  CatalogsResponse,
+  ChangeHistoryItem,
+  PageResult,
+  StudentDetail,
+} from '@nexoedu/shared';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StudentDetailPage } from './StudentDetailPage';
@@ -41,14 +46,21 @@ const catalogs: CatalogsResponse = {
 };
 
 const mutateAsync = vi.fn();
+const useStudentHistory = vi.fn<(id: string, query: unknown) => unknown>();
 vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({ data: catalogs, isPending: false, isError: false, error: null }),
 }));
 vi.mock('@/features/students/api', () => ({
   useStudent: () => ({ data: student, isPending: false, isError: false, error: null }),
+  useStudentHistory: (id: string, query: unknown) => useStudentHistory(id, query),
   useUpdateStudent: () => ({ mutateAsync, isPending: false }),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+function historyPage(items: ChangeHistoryItem[], total = items.length) {
+  const data: PageResult<ChangeHistoryItem> = { items, total, page: 1, pageSize: 20 };
+  return { data, isPending: false, isError: false, error: null };
+}
 
 function renderPage(url = '/admin/students/s1') {
   render(
@@ -64,6 +76,7 @@ describe('StudentDetailPage', () => {
   afterEach(() => {
     cleanup();
     mutateAsync.mockReset();
+    useStudentHistory.mockReset();
   });
 
   it('muestra los códigos con su nombre del catálogo', () => {
@@ -88,5 +101,60 @@ describe('StudentDetailPage', () => {
     await waitFor(() =>
       expect(mutateAsync).toHaveBeenCalledWith({ gradeCode: '10', readyToGraduate: false }),
     );
+  });
+
+  it('la pestaña Historial muestra cada cambio con su autor y origen', () => {
+    useStudentHistory.mockReturnValue(
+      historyPage(
+        [
+          {
+            id: 'h1',
+            field: 'gradeCode',
+            oldValue: '10',
+            newValue: '11',
+            source: 'IMPORT',
+            changedAt: '2026-12-17T21:20:00.000Z',
+            changedBy: { id: 'u1', displayName: null, email: 'rectoria@ejemplo.edu.co' },
+          },
+          {
+            id: 'h2',
+            field: 'phone',
+            oldValue: null,
+            newValue: '300 555 0142',
+            source: 'STUDENT_CAMPAIGN',
+            changedAt: '2026-12-16T13:05:00.000Z',
+            changedBy: { id: 'u2', displayName: 'Daniela Ariza', email: 'daniela@ejemplo.edu.co' },
+          },
+        ],
+        27,
+      ),
+    );
+    renderPage();
+    expect(useStudentHistory).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Historial' }));
+
+    expect(useStudentHistory).toHaveBeenCalledWith('s1', { page: 1, pageSize: 20 });
+    const table = within(screen.getByRole('table'));
+    const grade = within(table.getByRole('row', { name: /Grado/ }));
+    expect(grade.getByText('10°')).toBeTruthy();
+    expect(grade.getByText('11°')).toBeTruthy();
+    expect(grade.getByText('rectoria@ejemplo.edu.co')).toBeTruthy();
+    expect(grade.getByText('Carga masiva')).toBeTruthy();
+    const phone = within(table.getByRole('row', { name: /Teléfono/ }));
+    expect(phone.getByText('—')).toBeTruthy();
+    expect(phone.getByText('Estudiante')).toBeTruthy();
+    expect(screen.getByText('27 cambios')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    expect(useStudentHistory).toHaveBeenLastCalledWith('s1', { page: 2, pageSize: 20 });
+  });
+
+  it('sin cambios muestra el estado vacío, también al abrir el enlace directo', () => {
+    useStudentHistory.mockReturnValue(historyPage([]));
+    renderPage('/admin/students/s1?tab=historial');
+
+    expect(screen.getByText('Aún no hay cambios')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });
