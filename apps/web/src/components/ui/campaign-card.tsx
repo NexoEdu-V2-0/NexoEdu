@@ -2,6 +2,7 @@ import { CalendarDays, Megaphone } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Card } from './card';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from './dialog';
 
 /**
  * Lista de tarjetas de campaña: una por fila en celular y dos en tablet. En
@@ -50,13 +51,7 @@ export function CampaignCard({
   return (
     <Card className="h-full gap-0 py-0 text-[15px]">
       {imageUrl ? (
-        // La portada adorna: el título ya dice qué campaña es, así que va sin texto alternativo.
-        <img
-          src={imageUrl}
-          alt=""
-          loading="lazy"
-          className="h-campaign-cover w-full shrink-0 object-cover"
-        />
+        <CampaignCover title={title} imageUrl={imageUrl} />
       ) : (
         <div
           data-slot="campaign-cover"
@@ -80,5 +75,32 @@ export function CampaignCard({
         {children ? <div className="mt-auto pt-1">{children}</div> : null}
       </div>
     </Card>
+  );
+}
+
+/** Portada recortada al ancho de la tarjeta; al pulsarla se abre la imagen completa. */
+function CampaignCover({ title, imageUrl }: { title: string; imageUrl: string }) {
+  return (
+    <Dialog>
+      {/* type="button": la vista previa va dentro del formulario y no debe enviarlo. */}
+      <DialogTrigger
+        type="button"
+        aria-label={`Ver la imagen completa de ${title || 'la campaña'}`}
+        className="h-campaign-cover w-full shrink-0 cursor-zoom-in outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+      >
+        <img src={imageUrl} alt="" loading="lazy" className="size-full object-cover" />
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-4xl">
+        <DialogTitle className="pr-8 font-brand text-lg leading-snug font-semibold wrap-anywhere text-baq-blue-600">
+          {title || 'Imagen de la campaña'}
+        </DialogTitle>
+        {/* object-contain: se ve entera, sin recortar, sea horizontal o vertical. */}
+        <img
+          src={imageUrl}
+          alt={`Imagen de la campaña ${title}`.trim()}
+          className="mx-auto max-h-[calc(100dvh-9rem)] max-w-full rounded-lg object-contain"
+        />
+      </DialogContent>
+    </Dialog>
   );
 }

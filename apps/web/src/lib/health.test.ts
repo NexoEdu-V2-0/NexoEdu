@@ -1,28 +1,31 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getHealth } from './health';
 
-// Armamos un fetch de mentira para no depender de que la API esté arriba.
-function fakeFetch(response: Response | Error): typeof fetch {
-  return async () => {
-    if (response instanceof Error) throw response;
-    return response;
-  };
-}
-
 describe('getHealth', () => {
-  it('devuelve lo que responde la API cuando todo está bien', async () => {
-    const body = { api: 'ok', database: 'ok' };
-    const result = await getHealth(fakeFetch(Response.json(body)));
-    expect(result).toEqual(body);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('consulta la ruta pública a través del proxy y devuelve el estado', async () => {
+    const body = { status: 'ok', db: 'up' };
+    const send = vi.fn().mockResolvedValue(Response.json(body));
+    vi.stubGlobal('fetch', send);
+    expect(await getHealth()).toEqual(body);
+    expect(send).toHaveBeenCalledWith('/api/health', expect.anything());
+  });
+
+  it('no da por disponible una base sin comprobar', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status: 'ok' })));
+    expect(await getHealth()).toEqual({ status: 'respuesta inválida', db: 'desconocido' });
   });
 
   it('muestra el código cuando la API responde con error', async () => {
-    const result = await getHealth(fakeFetch(new Response(null, { status: 503 })));
-    expect(result).toEqual({ api: 'error HTTP 503', database: 'desconocido' });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
+    expect(await getHealth()).toEqual({ status: 'error HTTP 503', db: 'desconocido' });
   });
 
   it('no rompe la página si la API no responde', async () => {
-    const result = await getHealth(fakeFetch(new TypeError('fetch failed')));
-    expect(result).toEqual({ api: 'no responde', database: 'desconocido' });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+    expect(await getHealth()).toEqual({ status: 'no responde', db: 'desconocido' });
   });
 });

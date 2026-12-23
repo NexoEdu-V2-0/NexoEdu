@@ -229,7 +229,7 @@ export interface MyCampaignCard {
   isSystemCampaign: boolean;
   /** Campos del formulario, en el orden de `CAMPAIGN_FIELDS_TO_UPDATE`. */
   fieldsToUpdate: CampaignFieldToUpdate[];
-  /** URL firmada desde HU-76; `null` mientras no haya portada. */
+  /** URL firmada de la portada, que vence; `null` si la campaña no tiene. */
   imageUrl: string | null;
   enrollmentStatus: EnrollmentStatus | null;
 }
