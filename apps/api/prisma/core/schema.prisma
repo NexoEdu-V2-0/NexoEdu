@@ -117,6 +117,8 @@ model Tenant {
   /// Nombre de la última migración tenant aplicada a este colegio.
   schemaVersion     String?      @map("schema_version")
   provisioningError String?      @map("provisioning_error")
+  /// Clave del logo en el almacenamiento (HU-26); nunca la URL.
+  logoKey           String?      @map("logo_key")
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 

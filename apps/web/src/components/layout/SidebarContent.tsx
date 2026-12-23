@@ -187,7 +187,21 @@ export function SidebarContent({
 
 /** Logo de la organización; sin logo, un ícono genérico (nunca el de otra entidad). */
 function OrganizationMark({ src, alt }: { src: string | null; alt: string }) {
-  if (src) return <img src={src} alt={alt} className="h-10 w-10 shrink-0" />;
+  if (src) {
+    // El de la Alcaldía ya viene en blanco; el de un colegio puede ser oscuro, así
+    // que va sobre fondo claro para que se vea en el menú azul.
+    const isStatic = src.startsWith('/branding/');
+    return (
+      <img
+        src={src}
+        alt={alt}
+        className={cn(
+          'h-10 w-10 shrink-0',
+          !isStatic && 'rounded-lg bg-white object-contain p-0.5',
+        )}
+      />
+    );
+  }
   return (
     <span
       role="img"

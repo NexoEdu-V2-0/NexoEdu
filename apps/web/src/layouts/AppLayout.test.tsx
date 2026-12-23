@@ -17,6 +17,10 @@ const session = vi.hoisted(() => ({
     mustConsent: false,
   },
 }));
+const logo = vi.hoisted(() => ({ url: null as string | null }));
+vi.mock('@/features/school/api', () => ({
+  useSchoolLogo: () => ({ data: { logoUrl: logo.url } }),
+}));
 vi.mock('@/lib/auth/session', () => ({
   useSession: () => ({ status: 'authenticated', user: session.user, login: vi.fn(), logout }),
 }));
@@ -214,6 +218,19 @@ describe('AppLayout · marca del colegio', () => {
     expect(screen.queryByText('Alcaldía de Barranquilla')).toBeNull();
   });
 
+  it('pinta el logo del colegio cuando tiene uno', () => {
+    session.user = { ...superadmin, role: 'STUDENT', tenantId: 't-1', tenantName: 'I.E.D. Prueba' };
+    logo.url = '/api/files/logos/a/b.webp';
+
+    renderAt('/superadmin/schools');
+
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral de navegación' });
+    expect(within(sidebar).getByRole('img', { name: 'I.E.D. Prueba' }).getAttribute('src')).toBe(
+      logo.url,
+    );
+    logo.url = null;
+  });
+
   it('al pulsar los datos del usuario abre su menú y no cierra la sesión', async () => {
     logout.mockClear();
     renderAt('/superadmin/schools');
@@ -261,12 +278,13 @@ describe('navItemsByRole', () => {
     }
   });
 
-  it('el admin del colegio ve sus cuatro secciones y el estudiante, sus campañas', () => {
+  it('el admin del colegio ve sus cinco secciones y el estudiante, sus campañas', () => {
     expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
       'Estudiantes',
       'Carga masiva',
       'Política de datos',
       'Campañas',
+      'Logo del colegio',
     ]);
     expect(navItemsByRole.STUDENT.map((item) => item.label)).toEqual(['Mis campañas']);
   });

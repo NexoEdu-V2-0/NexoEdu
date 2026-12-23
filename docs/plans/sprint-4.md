@@ -16,7 +16,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 |---|---|---|
 | Daniel | Runbook y hardening para la Alcaldía | HU-66, HU-75 |
 | Jorge | Acceso contextual (back), MFA del superadmin (back, desde el 14 dic), logs estructurados, revisión de seguridad | HU-21, HU-17, HU-67, HU-64 |
-| Habith | Backups, credenciales v1, demo y pitch, release `v2.0.0` | HU-65, HU-69, HU-68, release |
+| Habith | Backups, credenciales v1, demo y pitch, release `v2.0.0`, logo del colegio | HU-65, HU-69, HU-68, HU-26, release |
 | Oscar | Endpoints CSV de exportación y recordatorios (desde el 14 dic); validación de las cifras de los tableros con los datos demo | HU-57, HU-51 |
 | José | **Todo el frontend del sprint** (desde el 14 dic): tablero del colegio y tablero distrital (cada uno con su botón de exportar), mapa, banner del modo soporte, pantallas de MFA (QR y código), responsive y accesibilidad | HU-54, HU-55, HU-56, HU-21F, HU-17F, HU-61 |
 
@@ -111,6 +111,11 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 ### T4.17 — Release `v2.0.0` (Habith)
 
 - Sábado 9: PR `chore(release): v2.0.0` de `develop` a `main`, etiqueta `v2.0.0`, notas del release con lo entregado por sprint, `CHANGELOG.md`. Verificar que el despliegue de pruebas apunta a la versión final para la demo.
+
+### T4.18 — HU-26 Logo del colegio (Habith; era de Oscar) · NEXOEDU-38 · 3 pts · Could
+
+- **Pedida por Habith el 22 dic:** sale del backlog y entra al sprint, completa (back y pantalla) con un solo dueño.
+- **Cómo:** columna `tenants.logo_key`; `GET /school/logo` y `PUT /school/logo` (contratos §6.2) sobre el `StorageService` de HU-76; el admin lo sube en `/admin/school-logo` y se ve en el menú del colegio. Sin logo, el menú queda con el ícono genérico. No incluye quitar el logo, solo cambiarlo.
 
 ## Calendario
 

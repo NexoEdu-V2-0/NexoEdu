@@ -1657,6 +1657,24 @@ describe('Gestión de campañas (HU-43)', () => {
     expect(stored.imageKey).toBeNull();
   });
 
+  it('el logo que sube el admin de A no lo ve ni lo cambia B (HU-26)', async () => {
+    const image = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: '#33cc66' },
+    })
+      .png()
+      .toBuffer();
+    await ctx
+      .api()
+      .put('/school/logo')
+      .set('Authorization', adminA)
+      .attach('image', image, { filename: 'logo.png' })
+      .expect(200);
+    const ofB = await ctx.api().get('/school/logo').set('Authorization', adminB).expect(200);
+    expect(ofB.body.logoUrl).toBeNull();
+    const stored = await ctx.db.tenant.findUniqueOrThrow({ where: { id: schoolB.id } });
+    expect(stored.logoKey).toBeNull();
+  });
+
   it('restringe el CRUD distrital al superadmin y bloquea criterios y alcance al iniciar', async () => {
     const token = await loginAs(ctx, superAdmin);
     await ctx.api().get('/district-campaigns').set('Authorization', adminA).expect(403);

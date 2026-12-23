@@ -327,6 +327,24 @@ export class TenantsRepository {
     ]);
   }
 
+  /** Clave del logo del colegio; null si no tiene. */
+  async findLogoKey(tenantId: string): Promise<string | null> {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { logoKey: true },
+    });
+    return tenant?.logoKey ?? null;
+  }
+
+  /** Guarda la clave del logo nuevo. */
+  async updateLogoKey(tenantId: string, logoKey: string): Promise<void> {
+    await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: { logoKey },
+      select: { id: true },
+    });
+  }
+
   /** Cuenta los estudiantes en el schema del colegio. */
   countStudents(schemaName: string): Promise<number> {
     // forSchema y no forCurrentTenant: el superadmin no tiene colegio en la

@@ -130,6 +130,15 @@ export interface TenantDetail extends TenantSummary {
 }
 
 /**
+ * Respuesta de `GET /school/logo` y `PUT /school/logo` (HU-26): el logo del
+ * colegio de la sesión.
+ */
+export interface SchoolLogo {
+  /** URL firmada que vence; `null` si el colegio no tiene logo. */
+  logoUrl: string | null;
+}
+
+/**
  * Cabecera que manda el front mientras dura el modo soporte (HU-21). La API solo
  * la acepta de un superadmin con una sesión vigente, y solo en peticiones GET.
  */

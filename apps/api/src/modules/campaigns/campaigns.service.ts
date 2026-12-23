@@ -15,8 +15,8 @@ import { RequestContext } from '../../common/context/request-context';
 import { createValidationPipe } from '../../common/pipes/validation.pipe';
 import { AuditService } from '../../core/audit/audit.service';
 import { buildCampaignImageKey } from '../../infrastructure/storage/storage.rules';
+import { processImage } from '../../infrastructure/storage/process-image';
 import { StorageService } from '../../infrastructure/storage/storage.service';
-import { processCampaignImage } from './campaign-image';
 import { CampaignNotifier } from './campaign-notifier';
 import { CampaignsRepository } from './campaigns.repository';
 import {
@@ -197,7 +197,7 @@ export class CampaignsService {
   ): Promise<CampaignDetail> {
     const before = found(await this.repository.find(id, district));
     if (!file) invalidCampaign('image', 'Envía la imagen en el campo "image".');
-    const data = await processCampaignImage(file.buffer);
+    const data = await processImage(file.buffer);
     // La clave lleva el id del colegio de la sesión, nunca algo que mande el cliente.
     const owner = district ? 'district' : RequestContext.getTenantOrThrow().id;
     const key = buildCampaignImageKey(owner);
