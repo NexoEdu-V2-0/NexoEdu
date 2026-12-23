@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CampaignCard } from './campaign-card';
 
 const base = { title: 'Demo', description: 'Texto', dates: 'Hasta 31/01/2027' };
@@ -28,5 +28,18 @@ describe('CampaignCard', () => {
   it('pinta la portada cuando llega la URL', () => {
     const { container } = render(<CampaignCard {...base} imageUrl="/api/files/demo.webp" />);
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/files/demo.webp');
+  });
+
+  it('abre la imagen completa al pulsar la portada, sin enviar el formulario', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <form onSubmit={onSubmit}>
+        <CampaignCard {...base} imageUrl="/api/files/demo.webp" />
+      </form>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ver la imagen completa de Demo' }));
+    const full = await screen.findByRole('img', { name: 'Imagen de la campaña Demo' });
+    expect(full.getAttribute('src')).toBe('/api/files/demo.webp');
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuditService } from '../../core/audit/audit.service';
 import type { CatalogService } from '../../core/catalogs/catalog.service';
+import type { StorageService } from '../../infrastructure/storage/storage.service';
 import type { StudentHistoryService } from '../students/student-history.service';
 import type { CampaignNotifier } from './campaign-notifier';
 import type { EligibleCampaignRow } from './eligibility.repository';
@@ -51,6 +52,7 @@ function setup(rows: EligibleCampaignRow[] = [campaign]) {
   const catalogs = { assertValid: vi.fn().mockResolvedValue(undefined) };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const notifier = { onEnrollmentCompleted: vi.fn().mockResolvedValue(undefined) };
+  const storage = { getSignedUrl: vi.fn((key: string) => Promise.resolve(`/firmada/${key}`)) };
   const service = new MyCampaignsService(
     repository as unknown as MyCampaignsRepository,
     eligibility as unknown as EligibilityService,
@@ -58,6 +60,7 @@ function setup(rows: EligibleCampaignRow[] = [campaign]) {
     catalogs as unknown as CatalogService,
     audit as unknown as AuditService,
     notifier as unknown as CampaignNotifier,
+    storage as unknown as StorageService,
   );
   return { service, repository, history, catalogs, audit };
 }
@@ -67,6 +70,19 @@ describe('MyCampaignsService', () => {
     const { service, repository } = setup();
     repository.findStudentByUserId.mockResolvedValue(null);
     await expect(service.list('u1')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('firma la portada en la lista, al inscribirse y al actualizar; sin portada va null', async () => {
+    const { service } = setup([
+      { ...campaign, imageKey: 'portada.webp' },
+      { ...campaign, id: 'c2' },
+    ]);
+    const cards = await service.list('u1');
+    expect(cards.map((card) => card.imageUrl)).toEqual(['/firmada/portada.webp', null]);
+    const enrolled = await service.enroll('u1', 'INSTITUTIONAL', 'c1');
+    expect(enrolled.imageUrl).toBe('/firmada/portada.webp');
+    const updated = await service.updateData('u1', 'INSTITUTIONAL', 'c1', {});
+    expect(updated.imageUrl).toBe('/firmada/portada.webp');
   });
 
   it('404 si la campaña no está entre las que el estudiante puede ver', async () => {

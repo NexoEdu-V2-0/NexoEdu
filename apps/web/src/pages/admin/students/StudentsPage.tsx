@@ -48,7 +48,9 @@ import {
   updateListPageSize,
   updateListSearch,
 } from '@/features/tenants/tenants.rules';
+import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { toastApiError } from '@/lib/api/errors';
+import { useReadOnly } from '@/lib/support/use-support-mode';
 
 // Esperamos a que la persona deje de escribir antes de buscar.
 const SEARCH_DEBOUNCE_MS = 300;
@@ -71,6 +73,7 @@ export function StudentsPage() {
   const params = parseStudentListParams(searchParams);
   const students = useStudents(params);
   const catalogs = useCatalogs();
+  const readOnly = useReadOnly();
   const resend = useResendInvitation();
   const [searchText, setSearchText] = useState(params.search ?? '');
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
@@ -146,12 +149,15 @@ export function StudentsPage() {
     selectedIds: new Set(selected.map((student) => student.id)),
     graduatedIds: new Set(graduation?.graduated.map((student) => student.id)),
     onToggle: toggleSelected,
+    readOnly,
   };
   const newStudentLink = (
-    <Link to="/admin/students/new" className={buttonVariants({ size: 'lg' })}>
-      <Plus aria-hidden="true" />
-      Nuevo estudiante
-    </Link>
+    <HideInSupport>
+      <Link to="/admin/students/new" className={buttonVariants({ size: 'lg' })}>
+        <Plus aria-hidden="true" />
+        Nuevo estudiante
+      </Link>
+    </HideInSupport>
   );
 
   return (
@@ -313,7 +319,11 @@ export function StudentsPage() {
             <EmptyState
               icon={<Users aria-hidden="true" />}
               title="Aún no hay estudiantes"
-              description="Créalos uno por uno o súbelos con la carga masiva."
+              description={
+                readOnly
+                  ? 'El colegio todavía no ha creado ni cargado estudiantes.'
+                  : 'Créalos uno por uno o súbelos con la carga masiva.'
+              }
               action={newStudentLink}
             />
           )
@@ -409,13 +419,15 @@ interface RowProps {
   /** Los que se acaban de graduar, para señalarlos en la lista. */
   graduatedIds: Set<string>;
   onToggle: (students: StudentListItem[], checked: boolean) => void;
+  /** Modo soporte: solo queda "Ver". */
+  readOnly: boolean;
 }
 
 function studentColumns(
   students: StudentListItem[],
   props: RowProps,
 ): DataTableColumn<StudentListItem>[] {
-  const selectable = students.filter(canSelectToGraduate);
+  const selectable = props.readOnly ? [] : students.filter(canSelectToGraduate);
   const chosen = selectable.filter((student) => props.selectedIds.has(student.id)).length;
   const selectColumn: DataTableColumn<StudentListItem> = {
     key: 'select',
@@ -515,8 +527,9 @@ function SelectStudent({
   student,
   selectedIds,
   onToggle,
-}: Pick<RowProps, 'selectedIds' | 'onToggle'> & { student: StudentListItem }) {
-  if (!canSelectToGraduate(student)) return null;
+  readOnly,
+}: Pick<RowProps, 'selectedIds' | 'onToggle' | 'readOnly'> & { student: StudentListItem }) {
+  if (readOnly || !canSelectToGraduate(student)) return null;
   return (
     <Checkbox
       aria-label={`Seleccionar a ${student.firstNames} ${student.lastNames}`}
@@ -582,39 +595,41 @@ function RowActions({
         <Eye className="size-4" aria-hidden="true" />
         Ver
       </Link>
-      <button
-        type="button"
-        onClick={() => onEdit(student)}
-        aria-label={`Editar a ${name}`}
-        className={`${actionClass} text-baq-green-700 hover:text-baq-green-600`}
-      >
-        <Pencil className="size-4" aria-hidden="true" />
-        Editar
-      </button>
-      {student.pendingActivation ? (
+      <HideInSupport>
         <button
           type="button"
-          onClick={() => onResend(student)}
-          disabled={resendingId === student.id}
-          aria-label={`Reenviar invitación a ${name}`}
-          className={`${actionClass} text-baq-blue-600 hover:text-baq-blue-500`}
-        >
-          <Mail className="size-4" aria-hidden="true" />
-          Reenviar invitación
-        </button>
-      ) : null}
-      {/* Con la fila seleccionada se gradúa desde la barra, para no tener dos caminos. */}
-      {canSelectToGraduate(student) && !selectedIds.has(student.id) ? (
-        <button
-          type="button"
-          onClick={() => onGraduate(student)}
-          aria-label={`Graduar a ${name}`}
+          onClick={() => onEdit(student)}
+          aria-label={`Editar a ${name}`}
           className={`${actionClass} text-baq-green-700 hover:text-baq-green-600`}
         >
-          <GraduationCap className="size-4" aria-hidden="true" />
-          Graduar
+          <Pencil className="size-4" aria-hidden="true" />
+          Editar
         </button>
-      ) : null}
+        {student.pendingActivation ? (
+          <button
+            type="button"
+            onClick={() => onResend(student)}
+            disabled={resendingId === student.id}
+            aria-label={`Reenviar invitación a ${name}`}
+            className={`${actionClass} text-baq-blue-600 hover:text-baq-blue-500`}
+          >
+            <Mail className="size-4" aria-hidden="true" />
+            Reenviar invitación
+          </button>
+        ) : null}
+        {/* Con la fila seleccionada se gradúa desde la barra, para no tener dos caminos. */}
+        {canSelectToGraduate(student) && !selectedIds.has(student.id) ? (
+          <button
+            type="button"
+            onClick={() => onGraduate(student)}
+            aria-label={`Graduar a ${name}`}
+            className={`${actionClass} text-baq-green-700 hover:text-baq-green-600`}
+          >
+            <GraduationCap className="size-4" aria-hidden="true" />
+            Graduar
+          </button>
+        ) : null}
+      </HideInSupport>
     </div>
   );
 }

@@ -1,4 +1,10 @@
-import { ErrorCode, type ApiErrorBody, type LoginResponse } from '@nexoedu/shared';
+import {
+  CONTEXTUAL_ACCESS_HEADER,
+  ErrorCode,
+  type ApiErrorBody,
+  type LoginResponse,
+} from '@nexoedu/shared';
+import { getSupportAccess } from '@/lib/support/support-store';
 import { clear, getAccessToken, setAccessToken } from './token-store';
 
 /**
@@ -113,6 +119,7 @@ export function fileNameFromDisposition(header: string | null): string | null {
  * @throws {ApiError} Si la API responde con un error.
  */
 async function sendWithRenewal(path: string, init: ApiFetchInit): Promise<Response> {
+  const support = getSupportAccess();
   let response = await send(path, init);
 
   // Las rutas de /auth no se reintentan: un 401 en el login es una clave mala, y
@@ -135,6 +142,17 @@ async function sendWithRenewal(path: string, init: ApiFetchInit): Promise<Respon
     if (error.status === 403 && error.code === ErrorCode.CONSENT_REQUIRED) {
       consentRequiredListener?.();
     }
+    // El acceso venció o se cerró en otra pestaña. Solo si sigue siendo el mismo:
+    // una respuesta atrasada no debe sacar de un acceso recién abierto.
+    if (
+      support &&
+      isRead(init) &&
+      support === getSupportAccess() &&
+      error.status === 403 &&
+      error.code === ErrorCode.FORBIDDEN
+    ) {
+      supportRejectedListener?.();
+    }
     throw error;
   }
   return response;
@@ -154,6 +172,20 @@ export function setConsentRequiredListener(listener: (() => void) | null): void 
   consentRequiredListener = listener;
 }
 
+// Quien quiere enterarse de que la API ya no acepta el modo soporte. Solo hay
+// uno: el aviso del modo soporte, que saca a la persona del colegio.
+let supportRejectedListener: (() => void) | null = null;
+
+/**
+ * Registra la función que se llama cuando una consulta en modo soporte recibe
+ * 403 `FORBIDDEN`. La usa `SupportBanner`; pasa `null` para quitarla.
+ *
+ * @param listener Se llama sin argumentos, o `null` para dejar de escuchar.
+ */
+export function setSupportRejectedListener(listener: (() => void) | null): void {
+  supportRejectedListener = listener;
+}
+
 // Quien quiere enterarse de las renovaciones que hace apiFetch por un 401.
 // Solo hay uno: el SessionProvider, para reprogramar su temporizador.
 let sessionRenewedListener: ((response: LoginResponse) => void) | null = null;
@@ -170,6 +202,11 @@ export function setSessionRenewedListener(
   sessionRenewedListener = listener;
 }
 
+/** El modo soporte es de solo consulta: la API lo rechaza en todo lo que no sea GET. */
+function isRead(init: ApiFetchInit): boolean {
+  return (init.method ?? 'GET').toUpperCase() === 'GET';
+}
+
 /** Arma y manda la petición con el token que haya en ese momento. */
 function send(path: string, init: ApiFetchInit): Promise<Response> {
   const { json, headers: extraHeaders, ...rest } = init;
@@ -178,6 +215,11 @@ function send(path: string, init: ApiFetchInit): Promise<Response> {
   const token = getAccessToken();
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const support = getSupportAccess();
+  if (support && isRead(init)) {
+    headers.set(CONTEXTUAL_ACCESS_HEADER, support.tenantId);
   }
 
   let body = rest.body;

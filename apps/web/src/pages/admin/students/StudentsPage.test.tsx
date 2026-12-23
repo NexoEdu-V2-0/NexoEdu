@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, useLocation } from 'react-router';
 import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setSupportAccess } from '@/lib/support/support-store';
 import { StudentsPage } from './StudentsPage';
 
 const useStudents = vi.fn<(params: ListStudentsQuery) => unknown>();
@@ -193,5 +194,20 @@ describe('StudentsPage', () => {
     expect(useStudent).toHaveBeenCalledWith('s1');
     expect(await screen.findByText('Editar datos académicos')).toBeTruthy();
     expect(screen.getByTestId('ruta-actual').textContent).toBe('/admin/students');
+  });
+
+  it('en modo soporte solo deja ver', () => {
+    setSupportAccess({
+      tenantId: 't1',
+      tenantName: 'Colegio',
+      expiresAt: '2027-01-05T15:30:00.000Z',
+    });
+    useStudents.mockReturnValue(page([student({ pendingActivation: true })]));
+    renderPage();
+    expect(screen.getAllByRole('link', { name: 'Ver a Daniela Ariza' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'Nuevo estudiante' })).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Editar|Reenviar|Graduar/ })).toBeNull();
+    setSupportAccess(null);
   });
 });

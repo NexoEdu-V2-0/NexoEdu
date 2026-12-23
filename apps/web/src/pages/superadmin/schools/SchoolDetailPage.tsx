@@ -1,5 +1,5 @@
 import { TenantStatus, type TenantDetail } from '@nexoedu/shared';
-import { Pencil } from 'lucide-react';
+import { Eye, Pencil } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import { Callout } from '@/components/ui/callout';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SectionCard } from '@/components/ui/section-card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { OpenSupportDialog } from '@/features/support/components/OpenSupportDialog';
 import { useRetryProvisioning, useTenant } from '@/features/tenants/api';
 import { EditSchoolDialog } from '@/features/tenants/components/EditSchoolDialog';
 import { SchoolAdminsSection } from '@/features/tenants/components/SchoolAdminsSection';
@@ -32,6 +33,7 @@ export function SchoolDetailPage() {
   const tenant = useTenant(id);
   const retry = useRetryProvisioning();
   const [editing, setEditing] = useState(false);
+  const [openingSupport, setOpeningSupport] = useState(false);
 
   useBreadcrumbEntity(tenant.data?.name);
 
@@ -87,10 +89,19 @@ export function SchoolDetailPage() {
           </>
         }
         actions={
-          <Button size="lg" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden="true" />
-            Editar datos
-          </Button>
+          <>
+            {/* La API solo abre el acceso a un colegio activo. */}
+            {school.status === TenantStatus.ACTIVE ? (
+              <Button variant="outline" size="lg" onClick={() => setOpeningSupport(true)}>
+                <Eye aria-hidden="true" />
+                Ver como colegio
+              </Button>
+            ) : null}
+            <Button size="lg" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden="true" />
+              Editar datos
+            </Button>
+          </>
         }
       />
 
@@ -134,6 +145,7 @@ export function SchoolDetailPage() {
       </div>
 
       <EditSchoolDialog school={school} open={editing} onOpenChange={setEditing} />
+      <OpenSupportDialog school={school} open={openingSupport} onOpenChange={setOpeningSupport} />
     </div>
   );
 }

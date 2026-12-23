@@ -9,6 +9,7 @@ import {
 } from '@nexoedu/shared';
 import { AuditService } from '../../core/audit/audit.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
+import { StorageService } from '../../infrastructure/storage/storage.service';
 import { StudentHistoryService } from '../students/student-history.service';
 import { CampaignNotifier } from './campaign-notifier';
 import type { EligibleCampaignRow } from './eligibility.repository';
@@ -40,6 +41,7 @@ export class MyCampaignsService {
     private readonly catalogs: CatalogService,
     private readonly audit: AuditService,
     private readonly notifier: CampaignNotifier,
+    private readonly storage: StorageService,
   ) {}
 
   /**
@@ -51,7 +53,7 @@ export class MyCampaignsService {
   async list(userId: string): Promise<MyCampaignCard[]> {
     const student = await this.findStudent(userId);
     const rows = await this.eligibility.listEligibleCampaigns(student.id);
-    return rows.map(toMyCampaignCard);
+    return Promise.all(rows.map((row) => this.card(row)));
   }
 
   /**
@@ -65,7 +67,7 @@ export class MyCampaignsService {
       await this.repository.enroll(student.id, { origin, id });
       campaign.enrollmentStatus = EnrollmentStatus.ENROLLED;
     }
-    return toMyCampaignCard(campaign);
+    return this.card(campaign);
   }
 
   /**
@@ -130,7 +132,13 @@ export class MyCampaignsService {
       });
     }
     if (completed) await this.notifier.onEnrollmentCompleted({ userId, origin, campaignId: id });
-    return toMyCampaignCard({ ...campaign, enrollmentStatus: EnrollmentStatus.UPDATED });
+    return this.card({ ...campaign, enrollmentStatus: EnrollmentStatus.UPDATED });
+  }
+
+  /** Tarjeta con la URL firmada de su portada (o `null` si no tiene). */
+  private async card(row: EligibleCampaignRow): Promise<MyCampaignCard> {
+    const imageUrl = row.imageKey ? await this.storage.getSignedUrl(row.imageKey) : null;
+    return toMyCampaignCard(row, imageUrl);
   }
 
   private async findStudent(userId: string): Promise<CampaignStudentRow> {

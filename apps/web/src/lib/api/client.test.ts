@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setSupportAccess } from '@/lib/support/support-store';
 import {
   ApiError,
   apiDownload,
@@ -287,5 +288,18 @@ describe('fileNameFromDisposition', () => {
   it('devuelve null si no hay nombre', () => {
     expect(fileNameFromDisposition(null)).toBeNull();
     expect(fileNameFromDisposition('attachment')).toBeNull();
+  });
+
+  it('en modo soporte manda el colegio solo en las consultas', async () => {
+    setSupportAccess({ tenantId: 't1', tenantName: 'Colegio', expiresAt: '' });
+    const fetchMock = mockFetch(() => Response.json({}));
+    await apiFetch('/students');
+    await apiFetch('/tenants/t1/contextual-access', { method: 'POST', json: {} });
+    setSupportAccess(null);
+    await apiFetch('/students');
+    const sent = fetchMock.mock.calls.map(([, init]) =>
+      new Headers(init.headers).get('x-tenant-id'),
+    );
+    expect(sent).toEqual(['t1', null, null]);
   });
 });

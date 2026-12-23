@@ -18,8 +18,8 @@ function renderAt(path: string) {
         <Route path="/forgot-password" element={<p>Recuperar</p>} />
         <Route path="/login/mfa" element={<p>Pide el código</p>} />
         <Route path="/account/mfa/setup" element={<p>Ofrece la verificación</p>} />
-        <Route path="/superadmin/schools" element={<p>Colegios</p>} />
-        <Route path="/admin/students" element={<p>Inicio admin</p>} />
+        <Route path="/superadmin/dashboard" element={<p>Inicio superadmin</p>} />
+        <Route path="/admin/dashboard" element={<p>Inicio admin</p>} />
         <Route path="/admin/students/123" element={<p>Ficha</p>} />
       </Routes>
     </MemoryRouter>,
@@ -113,6 +113,6 @@ describe('LoginPage', () => {
     renderAt('/login');
     fill('super@demo.test', 'secreta-123');
 
-    expect(await screen.findByText('Colegios')).toBeDefined();
+    expect(await screen.findByText('Inicio superadmin')).toBeDefined();
   });
 });

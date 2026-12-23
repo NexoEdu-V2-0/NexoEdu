@@ -11,3 +11,5 @@ apps/api/src/generated/
 *.md
 # Reglas de ramas protegidas: no se tocan (AGENTS.md §15).
 .github/rulesets/
+# Límites de los barrios: datos en una sola línea, no se editan a mano.
+apps/web/public/geo/

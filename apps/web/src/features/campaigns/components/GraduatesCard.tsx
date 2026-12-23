@@ -6,6 +6,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { useCampaignFollowUp } from '../api';
 import { campaignsPath, formatCount } from '../campaigns.rules';
 import { INITIAL_FOLLOW_UP, percentLabel } from '../follow-up.rules';
@@ -56,15 +57,17 @@ export function GraduatesCard({ campaign }: { campaign: CampaignDetail }) {
           <Skeleton className="h-10 w-full" />
         )}
         <div className="mt-1.5 flex flex-wrap gap-2">
-          <Button
-            variant="accent"
-            size="lg"
-            disabled={!data?.missing}
-            onClick={() => setReminderOpen(true)}
-          >
-            <Send aria-hidden="true" />
-            Enviar recordatorio
-          </Button>
+          <HideInSupport>
+            <Button
+              variant="accent"
+              size="lg"
+              disabled={!data?.missing}
+              onClick={() => setReminderOpen(true)}
+            >
+              <Send aria-hidden="true" />
+              Enviar recordatorio
+            </Button>
+          </HideInSupport>
           <Link
             to={`${campaignsPath(campaign.origin)}/${campaign.id}`}
             className={buttonVariants({ variant: 'outline', size: 'lg' })}

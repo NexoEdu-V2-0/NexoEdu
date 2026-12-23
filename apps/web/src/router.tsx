@@ -5,6 +5,7 @@ import { AuthLayout } from '@/layouts/AuthLayout';
 import { CampaignDetailPage } from '@/pages/admin/campaigns/CampaignDetailPage';
 import { CampaignFormPage } from '@/pages/admin/campaigns/CampaignFormPage';
 import { CampaignsPage } from '@/pages/admin/campaigns/CampaignsPage';
+import { DashboardPage } from '@/pages/admin/DashboardPage';
 import { ConsentPolicyPage } from '@/pages/admin/ConsentPolicyPage';
 import { SchoolLogoPage } from '@/pages/admin/SchoolLogoPage';
 import { ImportDetailPage } from '@/pages/admin/imports/ImportDetailPage';
@@ -30,11 +31,13 @@ import { AuditPage } from '@/pages/superadmin/audit/AuditPage';
 import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
 import { DistrictCampaignFormPage } from '@/pages/superadmin/campaigns/DistrictCampaignFormPage';
 import { DistrictCampaignsPage } from '@/pages/superadmin/campaigns/DistrictCampaignsPage';
+import { DistrictDashboardPage } from '@/pages/superadmin/DistrictDashboardPage';
 import { SchoolDetailPage } from '@/pages/superadmin/schools/SchoolDetailPage';
 import { NewSchoolPage } from '@/pages/superadmin/schools/NewSchoolPage';
 import { SchoolsPage } from '@/pages/superadmin/schools/SchoolsPage';
 import { RequireAuth } from '@/routes/RequireAuth';
 import { RequireRole } from '@/routes/RequireRole';
+import { RequireWriteAccess } from '@/routes/RequireWriteAccess';
 import { RootRedirect } from '@/routes/RootRedirect';
 
 /**
@@ -77,6 +80,7 @@ export const router = createBrowserRouter([
           {
             element: <RequireRole role={Role.SUPER_ADMIN} />,
             children: [
+              { path: '/superadmin/dashboard', element: <DistrictDashboardPage /> },
               { path: '/superadmin/schools', element: <SchoolsPage /> },
               { path: '/superadmin/schools/new', element: <NewSchoolPage /> },
               { path: '/superadmin/schools/:id', element: <SchoolDetailPage /> },
@@ -91,16 +95,22 @@ export const router = createBrowserRouter([
           {
             element: <RequireRole role={Role.INSTITUTION_ADMIN} />,
             children: [
+              { path: '/admin/dashboard', element: <DashboardPage /> },
               { path: '/admin/students', element: <StudentsPage /> },
-              { path: '/admin/students/new', element: <StudentNewPage /> },
               { path: '/admin/students/:id', element: <StudentDetailPage /> },
               { path: '/admin/imports', element: <ImportsPage /> },
-              { path: '/admin/imports/new', element: <ImportNewPage /> },
               { path: '/admin/imports/:id', element: <ImportDetailPage /> },
               { path: '/admin/campaigns', element: <CampaignsPage /> },
-              { path: '/admin/campaigns/new', element: <CampaignFormPage /> },
-              { path: '/admin/campaigns/:id/edit', element: <CampaignFormPage /> },
               { path: '/admin/campaigns/:id', element: <CampaignDetailPage /> },
+              {
+                element: <RequireWriteAccess />,
+                children: [
+                  { path: '/admin/students/new', element: <StudentNewPage /> },
+                  { path: '/admin/imports/new', element: <ImportNewPage /> },
+                  { path: '/admin/campaigns/new', element: <CampaignFormPage /> },
+                  { path: '/admin/campaigns/:id/edit', element: <CampaignFormPage /> },
+                ],
+              },
               { path: '/admin/consent-policy', element: <ConsentPolicyPage /> },
               { path: '/admin/school-logo', element: <SchoolLogoPage /> },
             ],

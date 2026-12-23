@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { ApiError, apiFetch, renewSession, setSessionRenewedListener } from '@/lib/api/client';
 import { clear, setAccessToken } from '@/lib/api/token-store';
+import { setSupportAccess } from '@/lib/support/support-store';
 
 /** En qué punto está la sesión: cargando el refresh inicial, con sesión o sin ella. */
 export type SessionStatus = 'loading' | 'authenticated' | 'anonymous';
@@ -105,6 +106,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const endSession = useCallback(() => {
     clear();
+    setSupportAccess(null);
     // Borramos la caché para que la siguiente persona en este navegador no
     // vea datos de la anterior.
     queryClient.clear();

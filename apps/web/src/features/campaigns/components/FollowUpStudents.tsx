@@ -14,7 +14,9 @@ import { SectionCard } from '@/components/ui/section-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { catalogName } from '@/features/students/students.rules';
 import { totalPages } from '@/features/tenants/tenants.rules';
+import { DownloadLockedNote } from '@/features/support/components/DownloadLockedNote';
 import { toastApiError } from '@/lib/api/errors';
+import { useReadOnly } from '@/lib/support/use-support-mode';
 import { downloadFollowUpCsv } from '../api';
 import {
   enrollmentView,
@@ -44,6 +46,7 @@ export function FollowUpStudents({
   onChange,
 }: FollowUpStudentsProps) {
   const [exporting, setExporting] = useState(false);
+  const readOnly = useReadOnly();
   const district = origin === CampaignOrigin.DISTRICT;
 
   async function exportCsv() {
@@ -84,10 +87,18 @@ export function FollowUpStudents({
             </Button>
           ))}
         </div>
-        <Button variant="accent" size="lg" disabled={exporting} onClick={exportCsv}>
-          <Download aria-hidden="true" />
-          {exporting ? 'Exportando…' : 'Exportar CSV'}
-        </Button>
+        {readOnly ? (
+          // La API responde 403 a este archivo en modo soporte.
+          <DownloadLockedNote>
+            La descarga no está disponible en modo soporte porque trae datos personales de
+            estudiantes.
+          </DownloadLockedNote>
+        ) : (
+          <Button variant="accent" size="lg" disabled={exporting} onClick={exportCsv}>
+            <Download aria-hidden="true" />
+            {exporting ? 'Exportando…' : 'Exportar CSV'}
+          </Button>
+        )}
       </div>
 
       {!students ? (

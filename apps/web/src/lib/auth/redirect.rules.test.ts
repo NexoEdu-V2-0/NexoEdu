@@ -4,7 +4,7 @@ import { mustGoToConsent, pathAfterActivation, pathAfterLogin } from './redirect
 
 describe('pathAfterLogin', () => {
   it('sin redirectTo lleva al inicio del rol', () => {
-    expect(pathAfterLogin(null, Role.SUPER_ADMIN)).toBe('/superadmin/schools');
+    expect(pathAfterLogin(null, Role.SUPER_ADMIN)).toBe('/superadmin/dashboard');
     expect(pathAfterLogin('', Role.STUDENT)).toBe('/student/profile');
   });
 
@@ -17,12 +17,12 @@ describe('pathAfterLogin', () => {
   it.each(['https://sitio-falso.test', '//sitio-falso.test', '/\\sitio-falso.test', 'admin'])(
     'ignora "%s" porque no es una ruta interna',
     (redirectTo) => {
-      expect(pathAfterLogin(redirectTo, Role.INSTITUTION_ADMIN)).toBe('/admin/students');
+      expect(pathAfterLogin(redirectTo, Role.INSTITUTION_ADMIN)).toBe('/admin/dashboard');
     },
   );
 
   it('no vuelve al login', () => {
-    expect(pathAfterLogin('/login?redirectTo=/x', Role.SUPER_ADMIN)).toBe('/superadmin/schools');
+    expect(pathAfterLogin('/login?redirectTo=/x', Role.SUPER_ADMIN)).toBe('/superadmin/dashboard');
   });
 });
 
@@ -33,7 +33,7 @@ describe('pathAfterActivation', () => {
 
   it('manda al inicio del rol si no falta', () => {
     expect(pathAfterActivation({ role: Role.INSTITUTION_ADMIN, mustConsent: false })).toBe(
-      '/admin/students',
+      '/admin/dashboard',
     );
   });
 });

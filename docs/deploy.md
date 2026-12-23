@@ -156,6 +156,10 @@ Las imágenes de las tarjetas de campaña (HU-76, ADR 0012) se guardan en Azure 
 
 ## Alertas y reinicio automático (HU-74)
 
+`GET /health` devuelve HTTP 200 y `{ "status": "ok", "db": "up" }` cuando PostgreSQL responde.
+Si la consulta falla, la API devuelve HTTP 503 con `INTERNAL_ERROR` y el identificador de correlación.
+En ese caso, comprueba la conectividad de la base antes de reiniciar la aplicación.
+
 - **Render:** `healthCheckPath: /health` (en `render.yaml`). Si el health check falla,
   Render reinicia el servicio solo.
 - **Docker / Alcaldía:** el `HEALTHCHECK` del Dockerfile consulta `/health` y marca la API

@@ -1,8 +1,10 @@
 // Carga apps/api/.env si existe (desarrollo). En producción las variables vienen del servidor.
 import 'dotenv/config';
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Logger as PinoNestLogger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 import { loadConfig } from './config/env';
@@ -13,7 +15,13 @@ async function bootstrap(): Promise<void> {
   // Si falta una variable obligatoria, falla aquí con un mensaje claro.
   const config = loadConfig();
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // bufferLogs guarda los mensajes del arranque hasta que el logger esté puesto,
+  // para que también salgan en JSON en producción.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  // Desde aquí todos los `new Logger('X')` de la API escriben con pino (HU-67).
+  app.useLogger(app.get(PinoNestLogger));
+  const logger = new Logger('Bootstrap');
+  config.warnings.forEach((warning) => logger.warn(warning));
 
   // helmet, trust proxy, CORS, validación y formato de errores (HU-12).
   configureApp(app, config);
@@ -29,9 +37,9 @@ async function bootstrap(): Promise<void> {
 
   // 0.0.0.0 para que el contenedor sea accesible desde fuera.
   await app.listen(config.port, '0.0.0.0');
-  console.log(`API escuchando en el puerto ${config.port}`);
+  logger.log(`API escuchando en el puerto ${config.port}`);
   if (config.swaggerEnabled) {
-    console.log(`Documentación Swagger en /${SWAGGER_PATH}`);
+    logger.log(`Documentación Swagger en /${SWAGGER_PATH}`);
   }
 }
 

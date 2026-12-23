@@ -32,7 +32,7 @@ function renderPage({ phone = false, search = '' } = {}) {
         <Routes>
           <Route path="/account/mfa/setup" element={<MfaSetupPage />} />
           <Route path="/account/mfa" element={<p>Mi cuenta</p>} />
-          <Route path="/superadmin/schools" element={<p>Colegios</p>} />
+          <Route path="/superadmin/dashboard" element={<p>Inicio superadmin</p>} />
           <Route path="/superadmin/audit" element={<p>Auditoría</p>} />
         </Routes>
       </MemoryRouter>
@@ -80,7 +80,7 @@ describe('MfaSetupPage', () => {
     expect(apiFetch).toHaveBeenCalledTimes(2);
     expect(startSession).toHaveBeenCalledWith({ accessToken: 'nuevo' });
     press('Entrar a NexoEdu');
-    expect(await screen.findByText('Colegios')).toBeDefined();
+    expect(await screen.findByText('Inicio superadmin')).toBeDefined();
   });
 
   it('«Ahora no» entra a donde iba', async () => {
@@ -135,7 +135,7 @@ describe('MfaSetupPage', () => {
     renderPage();
     press('Configurar ahora');
 
-    expect(await screen.findByText('Colegios')).toBeDefined();
+    expect(await screen.findByText('Inicio superadmin')).toBeDefined();
     expect(startSession).toHaveBeenCalled();
   });
 
