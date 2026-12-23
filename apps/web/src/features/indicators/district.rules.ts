@@ -7,7 +7,15 @@ import type {
   OccupationCategory,
   SchoolComparisonRow,
 } from '@nexoedu/shared';
-import { missingOf, OCCUPATIONS, parsePeriod, periodRange, ratioOf } from './indicators.rules';
+import {
+  countText,
+  missingOf,
+  OCCUPATIONS,
+  parsePeriod,
+  periodRange,
+  ratioOf,
+  ratioText,
+} from './indicators.rules';
 
 /**
  * Lee de la URL los filtros del tablero distrital. Lo que no tenga sentido se
@@ -108,6 +116,8 @@ export interface NeighborhoodRow {
   /** De 0 a 1; `null` si no se puede mostrar. */
   updated: number | null;
   neither: number | null;
+  /** `neither` no se muestra porque alguno de sus conteos es menor que 5. */
+  neitherHidden: boolean;
 }
 
 /**
@@ -138,6 +148,7 @@ export function neighborhoodRows(
       const total = students.get(key) ?? 0;
       const lights = freshness.get(key) ?? null;
       const jobs = occupation.get(key);
+      const graduates = alumni.get(key) ?? 0;
       return {
         id,
         code,
@@ -146,7 +157,8 @@ export function neighborhoodRows(
         students: total,
         freshness: lights,
         updated: lights ? ratioOf(lights.GREEN, total) : null,
-        neither: jobs ? occupationRatio(jobs, 'NEITHER', alumni.get(key) ?? 0) : null,
+        neither: jobs ? occupationRatio(jobs, 'NEITHER', graduates) : null,
+        neitherHidden: [jobs?.NEITHER, jobs?.UNKNOWN, graduates].includes('LT5'),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -162,6 +174,35 @@ export function indicatorValue(row: NeighborhoodRow, indicator: MapIndicator): n
 /** Posición (0 a 4) de un valor dentro de su escala. */
 export function scaleStep(indicator: MapIndicator, value: number): number {
   return INDICATOR_SCALES[indicator].breaks.filter((limit) => value >= limit).length;
+}
+
+/** Cómo se pinta un barrio: la posición en la escala, oculto o sin datos. */
+export type MapShade = number | 'hidden' | 'empty';
+
+/**
+ * Tono de un barrio en el mapa. "Oculto" y "sin datos" se pintan distinto: en
+ * uno sí hay estudiantes, pero son tan pocos que no se dice cuántos.
+ */
+export function mapShade(row: NeighborhoodRow, indicator: MapIndicator): MapShade {
+  if (row.students === 0) return 'empty';
+  const value = indicatorValue(row, indicator);
+  if (value !== null) return scaleStep(indicator, value);
+  return indicator === 'neither' && !row.neitherHidden && row.students !== 'LT5'
+    ? 'empty'
+    : 'hidden';
+}
+
+/** Lo que dice el mapa al pasar por un barrio. */
+export function mapValueText(row: NeighborhoodRow, indicator: MapIndicator): string {
+  const shade = mapShade(row, indicator);
+  if (shade === 'empty') return 'Sin datos';
+  if (row.students === 'LT5') return 'Menos de 5 estudiantes';
+  if (shade === 'hidden') return 'No se muestra: son menos de 5';
+  if (indicator === 'students') return `${countText(row.students)} estudiantes`;
+  const text = ratioText(row[indicator]);
+  return indicator === 'updated'
+    ? `${text} con datos actualizados`
+    : `${text} ni estudia ni trabaja`;
 }
 
 /** Columnas por las que se ordena la comparación de colegios. */

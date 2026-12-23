@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   indicatorValue,
+  mapShade,
+  mapValueText,
   neighborhoodRows,
   occupationRatio,
   parseDistrictFilters,
@@ -65,6 +67,30 @@ describe('neighborhoodRows', () => {
 describe('scaleStep', () => {
   it('el corte pertenece a la clase de arriba', () => {
     expect([39, 40, 69, 70].map((value) => scaleStep('updated', value))).toEqual([0, 1, 3, 4]);
+  });
+});
+
+describe('mapShade', () => {
+  const [rebolo, villaCountry, empty] = neighborhoodRows(
+    buildDistrictIndicators(),
+    neighborhoods,
+    localities,
+  );
+
+  it('distingue la escala, lo oculto y lo que no tiene datos', () => {
+    expect(mapShade(rebolo!, 'updated')).toBe(1);
+    expect(mapShade(villaCountry!, 'updated')).toBe('hidden');
+    expect(mapShade(empty!, 'students')).toBe('empty');
+    // Tiene estudiantes, pero ningún egresado respondió: no hay nada que ocultar.
+    expect(mapShade({ ...rebolo!, neither: null }, 'neither')).toBe('empty');
+    expect(mapShade({ ...rebolo!, neither: null, neitherHidden: true }, 'neither')).toBe('hidden');
+  });
+
+  it('el texto nunca dice un conteo menor que 5', () => {
+    expect(mapValueText(rebolo!, 'updated')).toBe('41 % con datos actualizados');
+    expect(mapValueText(rebolo!, 'students')).toBe('1.500 estudiantes');
+    expect(mapValueText(villaCountry!, 'neither')).toBe('Menos de 5 estudiantes');
+    expect(mapValueText(empty!, 'updated')).toBe('Sin datos');
   });
 });
 

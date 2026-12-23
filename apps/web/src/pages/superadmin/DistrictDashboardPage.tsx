@@ -160,6 +160,7 @@ function DistrictContent({ data, loading }: { data: DistrictIndicators; loading:
       {catalogs.data ? (
         <NeighborhoodsCard
           rows={neighborhoodRows(data, catalogs.data.neighborhoods, catalogs.data.localities)}
+          localityId={data.localityId}
         />
       ) : null}
       {/* Con una localidad elegida la API manda estos desgloses vacíos. */}

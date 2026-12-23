@@ -40,6 +40,12 @@
 - Indicadores del distrito (HU-53): los conteos de 1 a 4 salen como `"LT5"`, pero a veces el número se puede deducir restando del total las categorías visibles (por ejemplo, total 120, verde 80, amarillo 37 → rojo 3). Para evitarlo haría falta ocultar también otra celda (supresión complementaria); el contrato no lo pide y Habith decidió dejarlo como deuda (22 dic).
 - Aviso de campaña con inicio en otro día (HU-43/HU-50): el aviso `CAMPAIGN_NEW` sale al publicar solo si la campaña empieza ese mismo día o antes (hora de Bogotá). Si se publica para un día posterior, el estudiante no recibe el aviso cuando empieza (la ve en Mis campañas y entra en los recordatorios). Avisarle pide una tarea programada.
 - **Fotos del login (HU-15F) · pendiente antes de producción.** El fondo del login usa fotos de `apps/web/public/branding/auth/` en las que aparecen estudiantes menores que se pueden identificar, en un repositorio y una página públicos. Falta la autorización de uso de imagen de sus acudientes, que la Alcaldía debe confirmar (Ley 1581); si no existe, hay que cambiarlas por fotos sin personas identificables y sacar las actuales del repositorio. Se dejan de momento para la presentación (decidido por Habith, 22 dic).
+- **Mapa del tablero distrital (HU-56).**
+  - Teselas: usa las públicas de OpenStreetMap, que no garantizan el servicio. Antes de producción se revisa con la Alcaldía si las sirve ella o un proveedor.
+  - Colegios: el diseño tiene un marcador por colegio y los colegios de cada barrio, pero `SchoolComparisonRow` no trae coordenadas, dirección ni barrio. Falta decidir con Jorge si la API los agrega.
+  - Barrios: 20 de los 187 del catálogo no tienen polígono en la fuente o no es claro cuál es (por ejemplo, El Edén y Universal I y II). Salen en la tabla y en el selector, no en el mapa. La correspondencia está en `apps/web/public/geo/README.md`; falta que la Alcaldía confirme los dudosos y que «Altos del Prado» sea «Alto Prado».
+- **Campaña distrital en el tablero (HU-55).** El bloque de participación no estaba en el diseño: se hizo siguiendo `docs/indicators/tableros.md`. Falta que Habith lo apruebe.
+- **Modo soporte (HU-21F).** El acceso vive solo en memoria: al recargar la página se sale y hay que abrir otro con su motivo. Conservarlo pide un endpoint para consultar el acceso vigente o guardarlo en `sessionStorage`; lo decide Habith. Mientras dura no se muestra la campana, porque sus avisos son del superadmin y no del colegio.
 
 ## Overrides de dependencias (`pnpm-workspace.yaml`)
 

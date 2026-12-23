@@ -28,6 +28,10 @@ vi.mock('@/features/catalogs/api', () => ({
     },
   }),
 }));
+// Sin mapa la tarjeta muestra la tabla; el mapa tiene sus propias pruebas.
+vi.mock('@/features/indicators/neighborhood-shapes', () => ({
+  useNeighborhoodShapes: () => ({ data: undefined, isError: true }),
+}));
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 function renderPage(data?: DistrictIndicators, url = '/superadmin/dashboard') {
