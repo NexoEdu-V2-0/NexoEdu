@@ -78,6 +78,19 @@
   --color-danger-700: #b91c1c;
   --color-status-info: #264363;
 
+  /* --- Escalas de datos (tablero distrital y mapa), de menor a mayor --- */
+  /* No usan los colores del semáforo, para no confundir un barrio con un estudiante. */
+  --color-data-blue-1: #dbe7f3;
+  --color-data-blue-2: #a9c6e3;
+  --color-data-blue-3: #6f9fcc;
+  --color-data-blue-4: #3d74ad;
+  --color-data-blue-5: #1d4b80;
+  --color-data-orange-1: #fde8d4;
+  --color-data-orange-2: #f9c597;
+  --color-data-orange-3: #f29d5c;
+  --color-data-orange-4: #d9722e;
+  --color-data-orange-5: #a8501a;
+
   /* --- Tipografía Oficial --- */
   /* Jost reemplaza a Volkswagen Serial manteniendo su ADN geométrico humanista */
   --font-display: 'Jost Variable', 'Jost', system-ui, sans-serif;
