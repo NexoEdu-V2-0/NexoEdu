@@ -121,8 +121,8 @@ export function AppHeader({
       </div>
 
       {/*
-        Espacio reservado para acciones rápidas. Hoy solo está en el backlog la
-        campana de notificaciones (HU-50F); en el celular son íconos de 40 px.
+        Acciones rápidas. Hoy solo está la campana de notificaciones, que pone
+        AppLayout; en el celular son íconos de 40 px.
       */}
       <div
         role="toolbar"
