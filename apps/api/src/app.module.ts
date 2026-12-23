@@ -3,6 +3,8 @@ import { APP_FILTER } from '@nestjs/core';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AuthGuardsModule } from './common/guards/auth-guards.module';
 import { HealthController } from './health/health.controller';
+import { HealthRepository } from './health/health.repository';
+import { HealthService } from './health/health.service';
 import { CatalogsModule } from './core/catalogs/catalogs.module';
 import { AuditModule } from './core/audit/audit.module';
 import { AppThrottleModule } from './common/throttle/throttle.module';
@@ -54,6 +56,10 @@ import { ObservabilityModule } from './infrastructure/observability/observabilit
   ],
   controllers: [HealthController],
   // Filtro global registrado por inyección para que Nest le pase el AlertService.
-  providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
+  providers: [
+    HealthRepository,
+    HealthService,
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+  ],
 })
 export class AppModule {}

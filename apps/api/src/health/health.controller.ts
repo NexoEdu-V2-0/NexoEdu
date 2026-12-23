@@ -1,41 +1,39 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiProperty,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Public } from '../common/decorators/public.decorator';
-import { CorePrismaService } from '../core/prisma/core-prisma.service';
+import { HealthService } from './health.service';
 
-/** Respuesta del endpoint de salud (es una clase para que Swagger la documente). */
+/** Respuesta de salud que documenta Swagger cuando ambas comprobaciones pasan. */
 export class HealthResponse {
-  @ApiProperty({ description: 'La API responde (si contesta, siempre es "ok")', enum: ['ok'] })
-  api!: 'ok';
+  @ApiProperty({ description: 'La API está disponible', enum: ['ok'] })
+  status!: 'ok';
 
-  @ApiProperty({ description: 'Resultado de consultar la base de datos', enum: ['ok', 'error'] })
-  database!: 'ok' | 'error';
+  @ApiProperty({ description: 'PostgreSQL responde', enum: ['up'] })
+  db!: 'up';
 }
 
-/**
- * Endpoint de salud: lo usan Render (health check), Docker (HEALTHCHECK)
- * y la página de inicio de la web para saber si todo está arriba.
- */
+/** Comprobación pública de disponibilidad para Docker y Render. */
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
-  constructor(private readonly prisma: CorePrismaService) {}
+  constructor(private readonly health: HealthService) {}
 
-  /**
-   * GET /health
-   * Siempre responde 200 si la API está viva, e informa aparte si la base
-   * responde. Así un problema de la base no reinicia la API en bucle.
-   */
+  /** Devuelve el estado de la API y PostgreSQL. El filtro global procesa los fallos. */
   @Public()
   @Get()
   @ApiOperation({ summary: 'Estado de la API y de la base de datos' })
   @ApiOkResponse({ type: HealthResponse })
-  async check(): Promise<HealthResponse> {
-    try {
-      await this.prisma.$queryRaw`SELECT 1`;
-      return { api: 'ok', database: 'ok' };
-    } catch {
-      return { api: 'ok', database: 'error' };
-    }
+  @ApiServiceUnavailableResponse({
+    description:
+      'PostgreSQL no está disponible. Error INTERNAL_ERROR con identificador de correlación.',
+  })
+  check(): Promise<HealthResponse> {
+    return this.health.check();
   }
 }
