@@ -83,11 +83,19 @@ describe('fechas en Bogotá', () => {
 });
 
 describe('importRefetchInterval', () => {
-  it('refresca solo mientras el lote se revisa o se guarda', () => {
-    expect(importRefetchInterval(ImportStatus.VALIDATING)).toBe(2000);
-    expect(importRefetchInterval(ImportStatus.IMPORTING)).toBe(2000);
-    expect(importRefetchInterval(ImportStatus.VALID)).toBe(false);
+  const interval = (status: ImportStatus, invitationsPending: number | null = null) =>
+    importRefetchInterval({ status, invitationsPending });
+
+  it('refresca mientras el lote se revisa o se guarda', () => {
+    expect(interval(ImportStatus.VALIDATING)).toBe(2000);
+    expect(interval(ImportStatus.IMPORTING)).toBe(2000);
+    expect(interval(ImportStatus.VALID)).toBe(false);
     expect(importRefetchInterval(undefined)).toBe(false);
+  });
+
+  it('ya importado, refresca más lento hasta que no queden invitaciones en espera', () => {
+    expect(interval(ImportStatus.IMPORTED, 3)).toBe(10_000);
+    expect(interval(ImportStatus.IMPORTED, 0)).toBe(false);
   });
 });
 

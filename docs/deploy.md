@@ -8,7 +8,7 @@ La decisión de fondo está en el ADR 0002 (entorno de pruebas portable).
 
 | Pieza | Dónde corre en pruebas | Qué se despliega | Cuándo |
 |---|---|---|---|
-| Web (`apps/web`) | Vercel | Build estático de React + Vite | Cada push a `develop`, y un preview por cada PR |
+| Web (`apps/web`) | Vercel | Build estático de React + Vite | Cada push a `develop` (sin previews por PR) |
 | API (`apps/api`) | Render (plan Free, Docker) | `apps/api/Dockerfile` | Lo dispara GitHub Actions después de migrar |
 | Base de datos | Supabase (solo como PostgreSQL) | Migraciones de Prisma | GitHub Actions, antes de desplegar la API |
 
@@ -73,8 +73,12 @@ La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
 
 ## Previews por PR
 
-- **Web:** Vercel crea una URL de preview en cada PR y la comenta en GitHub. El preview
-  usa la API de pruebas compartida.
+- **Web:** desde el 23 dic no hay previews. `apps/web/vercel.json` tiene
+  `git.deploymentEnabled` y solo despliega `develop`: el plan Hobby permite 100
+  despliegues al día y cada push a cualquier rama gastaba uno, aunque solo tocara la
+  API o los docs. El CI igual compila la web en cada PR; para ver un cambio antes de
+  mergear se usa `pnpm dev` en local. Ojo: el *Ignored Build Step* de Vercel no sirve
+  para esto, porque los builds que cancela también cuentan en el límite.
 - **API:** no tiene preview. Necesitaría su propia base de datos; si todos compartieran
   la de pruebas, las migraciones de un PR sin aprobar romperían la base del equipo.
 

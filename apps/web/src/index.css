@@ -13,6 +13,11 @@
      - Blanco / Superficies:  #FFFFFF / #F8F9FA
    ========================================================================== */
 
+/* La app no tiene tema oscuro. Los componentes de shadcn traen clases `dark:` y, sin
+   esto, se activan solas si el equipo está en modo oscuro: los campos salían grises,
+   como deshabilitados. Así solo aplican si algún día se agrega la clase `dark`. */
+@custom-variant dark (&:is(.dark *));
+
 @theme {
   /* --- Azul Institucional (Primario) — Base oficial #142334 --- */
   --color-baq-blue-50: #f0f3f7;

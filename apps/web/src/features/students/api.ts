@@ -4,6 +4,7 @@ import type {
   GraduateStudentsResponse,
   CreateStudentRequest,
   ListStudentsQuery,
+  OccupationRequest,
   PageResult,
   StudentDetail,
   StudentHistoryQuery,
@@ -145,5 +146,20 @@ export function useMyStudent() {
   return useQuery({
     queryKey: ['students', 'me'],
     queryFn: () => apiFetch<StudentDetail>('/me/student'),
+  });
+}
+
+/**
+ * Guarda la ocupación del egresado (`PUT /me/student/occupation`). La respuesta es el
+ * perfil completo, así que queda en caché y la vigencia se actualiza sola.
+ *
+ * @throws {ApiError} 400 con el error de cada campo; 403 si ya no es egresado.
+ */
+export function useUpdateOccupation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (occupation: OccupationRequest) =>
+      apiFetch<StudentDetail>('/me/student/occupation', { method: 'PUT', json: occupation }),
+    onSuccess: (student) => queryClient.setQueryData(['students', 'me'], student),
   });
 }

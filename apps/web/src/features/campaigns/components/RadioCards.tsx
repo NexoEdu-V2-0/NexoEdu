@@ -8,6 +8,8 @@ export interface RadioCardsProps<T extends string> {
   /** Oculta la etiqueta a la vista cuando el título de la sección ya lo dice. */
   hideLabel?: boolean;
   required?: boolean;
+  /** Pone las opciones en dos columnas (una en el celular); para textos cortos. */
+  twoColumns?: boolean;
   options: { value: T; label: string; hint?: string }[];
   value: T | '';
   onChange: (value: T) => void;
@@ -21,6 +23,7 @@ export function RadioCards<T extends string>({
   label,
   hideLabel,
   required,
+  twoColumns,
   options,
   value,
   onChange,
@@ -28,7 +31,10 @@ export function RadioCards<T extends string>({
   error,
 }: RadioCardsProps<T>) {
   return (
-    <fieldset disabled={disabled} className="flex flex-col gap-2">
+    <fieldset
+      disabled={disabled}
+      className={twoColumns ? 'grid gap-2 sm:grid-cols-2' : 'flex flex-col gap-2'}
+    >
       <legend className={hideLabel ? 'sr-only' : 'mb-1.5 font-medium'}>
         {label}
         {required ? (
@@ -65,7 +71,7 @@ export function RadioCards<T extends string>({
         </label>
       ))}
       {error ? (
-        <p role="alert" className="text-[13px] text-danger-700">
+        <p role="alert" className="col-span-full text-[13px] text-danger-700">
           {error}
         </p>
       ) : null}
