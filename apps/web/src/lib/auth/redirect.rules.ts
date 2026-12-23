@@ -1,4 +1,4 @@
-import { Role } from '@nexoedu/shared';
+import { Role, type SessionUser } from '@nexoedu/shared';
 import { homePathForRole } from '@/layouts/navigation.rules';
 
 /**
@@ -50,4 +50,20 @@ export function mustGoToConsent(
   pathname: string,
 ): boolean {
   return user.role === Role.STUDENT && user.mustConsent && pathname !== CONSENT_PATH;
+}
+
+/** Estado de la verificación en dos pasos, en el menú de la cuenta (HU-17F). */
+export const MFA_ACCOUNT_PATH = '/account/mfa';
+/** Recorrido para activarla. */
+export const MFA_SETUP_PATH = '/account/mfa/setup';
+
+/**
+ * Indica si al ingresar hay que ofrecerle la verificación en dos pasos: es un
+ * superadmin que no la tiene activa.
+ *
+ * @param user Rol y `mfaEnabled` del usuario. Sin `mfaEnabled` (una API que todavía
+ * no la trae) no se ofrece, porque no habría con qué configurarla.
+ */
+export function shouldOfferMfa(user: Pick<SessionUser, 'role' | 'mfaEnabled'>): boolean {
+  return user.role === Role.SUPER_ADMIN && user.mfaEnabled === false;
 }

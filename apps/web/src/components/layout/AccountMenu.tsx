@@ -1,5 +1,5 @@
 import { Role, type SessionUser } from '@nexoedu/shared';
-import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import { Link } from 'react-router';
 import {
   DropdownMenu,
@@ -19,14 +19,14 @@ export interface AccountMenuProps {
   user: SessionUser;
   /** Cierra sesión. */
   onLogout: () => void;
-  /** Se llama al elegir "Mi perfil" o "Cambiar contraseña" (el menú del celular lo usa para cerrarse). */
+  /** Se llama al elegir una opción que lleva a otra pantalla (el menú del celular lo usa para cerrarse). */
   onNavigate?: () => void;
 }
 
 /**
  * Opciones del menú de la cuenta. Sin cabecera, porque el nombre ya se ve en la
- * tarjeta o en la isla: sección "Cuenta" (solo el estudiante tiene "Mi perfil"),
- * separador y "Cerrar sesión".
+ * tarjeta o en la isla: sección "Cuenta" (solo el estudiante tiene "Mi perfil" y
+ * solo el superadmin "Verificación en dos pasos"), separador y "Cerrar sesión".
  */
 function AccountMenuItems({ user, onLogout, onNavigate }: AccountMenuProps) {
   return (
@@ -53,6 +53,17 @@ function AccountMenuItems({ user, onLogout, onNavigate }: AccountMenuProps) {
           <KeyRound aria-hidden="true" />
           Cambiar contraseña
         </DropdownMenuItem>
+        {/* `mfaEnabled` solo llega para el superadmin. */}
+        {user.mfaEnabled !== undefined ? (
+          <DropdownMenuItem
+            className={menuItemClass}
+            render={<Link to="/account/mfa" />}
+            onClick={onNavigate}
+          >
+            <ShieldCheck aria-hidden="true" />
+            Verificación en dos pasos
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuGroup>
       <DropdownMenuSeparator className="mx-0 my-1 bg-white/10" />
       <DropdownMenuItem onClick={onLogout} className={menuItemClass}>

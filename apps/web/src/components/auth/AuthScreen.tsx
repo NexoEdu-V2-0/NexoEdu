@@ -13,6 +13,8 @@ export interface AuthScreenProps {
   icon?: ReactNode;
   /** Muestra el botón redondo "Volver". */
   onBack?: () => void;
+  /** Hacia dónde se desliza al entrar. Sin valor, sale de la navegación entre rutas. */
+  direction?: 'forward' | 'back';
   children?: ReactNode;
 }
 
@@ -21,11 +23,19 @@ export interface AuthScreenProps {
  * que venga debajo, con la entrada escalonada del diseño. Si se llega desde otra
  * pantalla de cuenta, además se desliza hacia el lado que corresponde.
  */
-export function AuthScreen({ title, description, icon, onBack, children }: AuthScreenProps) {
+export function AuthScreen({
+  title,
+  description,
+  icon,
+  onBack,
+  direction,
+  children,
+}: AuthScreenProps) {
   const { state } = useLocation();
   const navigationType = useNavigationType();
-  const isBack = (state as typeof BACK_STATE | null)?.back === true;
-  const isForward = !isBack && navigationType === 'PUSH';
+  const cameBack = (state as typeof BACK_STATE | null)?.back === true;
+  const isBack = direction ? direction === 'back' : cameBack;
+  const isForward = direction ? direction === 'forward' : !cameBack && navigationType === 'PUSH';
 
   return (
     <>
