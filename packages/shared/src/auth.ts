@@ -36,6 +36,11 @@ export interface SessionUser {
    * superadmin, que no tienen nombre guardado: ahí la web muestra el correo.
    */
   displayName?: string | null;
+  /**
+   * Solo llega para el `SUPER_ADMIN`: dice si tiene el MFA activo, para que la web
+   * sepa si debe ofrecerle la pantalla de configuración. Los demás roles no lo traen.
+   */
+  mfaEnabled?: boolean;
 }
 
 /** Respuesta de inicio y renovación de sesión. `expiresIn` se expresa en segundos. */
@@ -43,6 +48,59 @@ export interface LoginResponse {
   accessToken: string;
   expiresIn: number;
   user: SessionUser;
+}
+
+/**
+ * Lo que responde `POST /auth/login` en vez de una sesión cuando el superadmin tiene
+ * el MFA activo. No pone cookie: todavía falta el código del celular.
+ */
+export interface MfaChallengeResponse {
+  mfaRequired: true;
+  /**
+   * JWT de 5 minutos con su propia audiencia, así no sirve como access token.
+   * Solo vale para terminar el login en `POST /auth/login/mfa`.
+   */
+  mfaToken: string;
+  /** Segundos de vida de `mfaToken` (300). */
+  expiresIn: number;
+}
+
+/**
+ * Respuesta de `POST /auth/login`: la sesión o el reto de MFA. La web los distingue
+ * con `'mfaRequired' in result`.
+ */
+export type LoginResult = LoginResponse | MfaChallengeResponse;
+
+/** Primer paso para configurar el MFA desde una sesión activa. */
+export interface MfaSetupRequest {
+  /**
+   * Se vuelve a pedir la contraseña para que alguien con una sesión robada no pueda
+   * enrolar su propio celular.
+   */
+  currentPassword: string;
+}
+
+/** Datos para registrar la cuenta en la app de autenticación. */
+export interface MfaSetupResponse {
+  /**
+   * URI `otpauth://` que la web dibuja como QR. Lleva el secreto adentro, así que
+   * la web no la guarda ni la escribe en logs.
+   */
+  otpauthUrl: string;
+}
+
+/** Confirma la configuración y deja el MFA activo. */
+export interface MfaVerifyRequest {
+  /** Los 6 dígitos que muestra la app de autenticación. */
+  code: string;
+}
+
+/** Segundo paso del login cuando hay MFA. */
+export interface LoginMfaRequest {
+  /** El que entregó `POST /auth/login` en {@link MfaChallengeResponse}. */
+  mfaToken: string;
+  /** Los 6 dígitos que muestra la app de autenticación. */
+  code: string;
 }
 
 /** Datos que muestra la pantalla después de validar el enlace de activación. */

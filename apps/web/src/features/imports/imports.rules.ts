@@ -21,6 +21,12 @@ export const IMPORT_ACCEPT = '.xlsx,.csv';
 /** Cada cuánto refrescamos el lote mientras la API lo revisa o lo guarda (S3 · HU-39). */
 export const IMPORT_REFETCH_MS = 2000;
 
+/**
+ * Cada cuánto se refrescan las invitaciones en espera. Más lento que el lote,
+ * porque pueden quedarse hasta otro día por el límite diario de correos.
+ */
+export const INVITATIONS_REFETCH_MS = 10_000;
+
 /** Etiqueta en español y color del badge de cada estado. */
 export const IMPORT_STATUS_VIEW: Record<
   ImportStatus,
@@ -138,16 +144,19 @@ export function formatBogotaTime(iso: string): string {
 }
 
 /**
- * Decide si el lote se debe refrescar solo. Mientras está revisándose o
- * guardándose el estado cambia sin que la persona haga nada.
+ * Decide si el lote se debe refrescar solo. Mientras está revisándose,
+ * guardándose o enviando invitaciones cambia sin que la persona haga nada.
  *
- * @param status Estado actual, o `undefined` si aún no cargó.
+ * @param batch Lote actual, o `undefined` si aún no cargó.
  * @returns Milisegundos entre refrescos, o `false` para no refrescar.
  */
-export function importRefetchInterval(status: ImportStatus | undefined): number | false {
-  return status === ImportStatus.VALIDATING || status === ImportStatus.IMPORTING
-    ? IMPORT_REFETCH_MS
-    : false;
+export function importRefetchInterval(
+  batch: Pick<ImportBatchSummary, 'status' | 'invitationsPending'> | undefined,
+): number | false {
+  if (batch?.status === ImportStatus.VALIDATING || batch?.status === ImportStatus.IMPORTING) {
+    return IMPORT_REFETCH_MS;
+  }
+  return batch?.invitationsPending ? INVITATIONS_REFETCH_MS : false;
 }
 
 /**

@@ -1,50 +1,29 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ErrorCode, type LoginResponse } from '@nexoedu/shared';
+import type { LoginResponse } from '@nexoedu/shared';
+import { Lock, Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router';
+import { AuthField } from '@/components/auth/AuthField';
+import { AuthScreen } from '@/components/auth/AuthScreen';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
-import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
-import { PasswordInput } from '@/components/ui/password-input';
-import { PasswordStrength } from '@/components/ui/password-strength';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusIcon } from '@/components/ui/status-icon';
-import { activateSchema, type ActivateFormValues } from '@/features/auth/activate.schema';
 import { useActivateAccount, useActivationInfo } from '@/features/auth/api';
-import { AuthLayout } from '@/layouts/AuthLayout';
+import { authErrorMessage, isInvalidLink } from '@/features/auth/auth-errors';
+import { NewPasswordFields } from '@/features/auth/components/NewPasswordFields';
+import { newPasswordSchema, type NewPasswordFormValues } from '@/features/auth/password.schema';
+import { fieldErrorsFrom } from '@/features/students/students.rules';
 import { ApiError } from '@/lib/api/client';
-import { PASSWORD_MIN_LENGTH } from '@/lib/auth/password.rules';
 import { pathAfterActivation } from '@/lib/auth/redirect.rules';
 import { useSession } from '@/lib/auth/session';
 
-// Cuánto se ve "Tu cuenta ha sido activada" antes de entrar a la app.
+const TITLE = 'Activa tu cuenta';
+
+// Cuánto se ve "Tu cuenta quedó activada" antes de entrar a la app.
 const SUCCESS_DELAY_MS = 1500;
-
-/** El enlace ya no sirve: venció, se usó o lo reemplazó una invitación nueva. */
-function isInvalidLink(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    (error.code === ErrorCode.TOKEN_EXPIRED_OR_USED || error.status === 404 || error.status === 410)
-  );
-}
-
-/**
- * Busca el mensaje que la API devolvió para la contraseña en `details`
- * (por ejemplo, cuando es de las contraseñas comunes que rechaza el back).
- */
-function passwordErrorFrom(error: unknown): string | null {
-  if (!(error instanceof ApiError) || !Array.isArray(error.details)) return null;
-  const detail: unknown = error.details.find(
-    (item: unknown) =>
-      typeof item === 'object' && item !== null && 'field' in item && item.field === 'password',
-  );
-  if (typeof detail === 'object' && detail !== null && 'message' in detail) {
-    return typeof detail.message === 'string' ? detail.message : null;
-  }
-  return null;
-}
 
 /**
  * Activación de cuenta (`/activate/:token`, HU-14F). El estudiante o el admin
@@ -81,7 +60,7 @@ interface ActivateFormProps {
   onLinkExpired: () => void;
 }
 
-/** Formulario de la vista ActValido / ActErrores. */
+/** Formulario de la vista MainActivar / MainActivarErrores. */
 function ActivateForm({
   token,
   email,
@@ -90,19 +69,12 @@ function ActivateForm({
   onLinkExpired,
 }: ActivateFormProps) {
   const activate = useActivateAccount();
-  const {
-    register,
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<ActivateFormValues>({ resolver: zodResolver(activateSchema) });
-  const password = useWatch({ control, name: 'password' }) ?? '';
+  const form = useForm<NewPasswordFormValues>({ resolver: zodResolver(newPasswordSchema) });
+  const { errors, isSubmitting, submitCount } = form.formState;
 
-  async function onSubmit(values: ActivateFormValues) {
+  async function onSubmit({ password }: NewPasswordFormValues) {
     try {
-      const response = await activate.mutateAsync({ token, password: values.password });
-      onActivated(response);
+      onActivated(await activate.mutateAsync({ token, password }));
     } catch (error) {
       // Si el enlace venció mientras escribía (o lo reemplazó una invitación
       // nueva), mostramos la misma pantalla que al abrirlo vencido.
@@ -111,87 +83,65 @@ function ActivateForm({
         return;
       }
       // Si el problema es la contraseña, el mensaje va debajo del campo y no arriba.
-      const passwordError = passwordErrorFrom(error);
-      if (passwordError) {
-        setError('password', { message: passwordError });
-        return;
-      }
-      const message = error instanceof ApiError ? error.message : 'Intenta de nuevo en un momento.';
-      setError('root', { message });
+      const details = error instanceof ApiError ? fieldErrorsFrom(error.details) : [];
+      const passwordError = details.find(({ field }) => field === 'password');
+      if (passwordError) form.setError('password', { message: passwordError.message });
+      else form.setError('root', { message: authErrorMessage(error) });
     }
   }
 
   return (
-    <AuthLayout>
-      <h1 className="text-xl leading-tight font-semibold lg:text-[40px] lg:leading-[1.1]">
-        Activa tu cuenta
-      </h1>
-      <p className="text-[15px] text-muted-foreground lg:text-base">
-        Crea una contraseña para ingresar a NexoEdu.
-      </p>
-
+    <AuthScreen title={TITLE} description="Crea una contraseña para ingresar a NexoEdu.">
       {errors.root ? (
-        <Callout tone="danger" title="No fue posible activar la cuenta.">
+        <Callout
+          key={submitCount}
+          tone="danger"
+          glass
+          title="No fue posible activar la cuenta."
+          className="auth-shake"
+        >
           {errors.root.message}
         </Callout>
       ) : null}
 
-      <form className="flex flex-col gap-4 lg:gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <FormField
+      <form
+        className="flex flex-col gap-[18px] short:gap-3 shorter:gap-2.5"
+        onSubmit={form.handleSubmit(onSubmit)}
+        noValidate
+      >
+        <AuthField
           label="Correo"
-          htmlFor="email"
-          hint="Este es el correo con el que tu institución te registró. No se puede modificar."
+          id="email"
+          icon={Mail}
+          trailingIcon={Lock}
+          hint="Lo registró tu colegio y no se puede cambiar."
         >
-          <Input id="email" type="email" value={email} readOnly inputSize="lg" />
-        </FormField>
-
-        <FormField
-          label="Contraseña"
-          htmlFor="password"
-          error={errors.password?.message}
-          hint={`Debe tener mínimo ${PASSWORD_MIN_LENGTH} caracteres.`}
-        >
-          <PasswordInput
-            id="password"
-            autoComplete="new-password"
-            inputSize="lg"
-            aria-invalid={!!errors.password}
-            {...register('password')}
+          <Input
+            id="email"
+            type="email"
+            value={email}
+            readOnly
+            tone="glass"
+            className="pr-11"
+            aria-describedby="email-message"
           />
-          <PasswordStrength password={password} />
-        </FormField>
-
-        <FormField
-          label="Confirmar contraseña"
-          htmlFor="confirmPassword"
-          error={errors.confirmPassword?.message}
-        >
-          <PasswordInput
-            id="confirmPassword"
-            autoComplete="new-password"
-            inputSize="lg"
-            aria-invalid={!!errors.confirmPassword}
-            {...register('confirmPassword')}
-          />
-        </FormField>
-
-        <Button type="submit" size="xl" className="w-full" disabled={isSubmitting}>
+        </AuthField>
+        <NewPasswordFields form={form} label="Contraseña" />
+        <Button type="submit" variant="brand" size="xl" disabled={isSubmitting}>
           {isSubmitting ? 'Activando…' : 'Activar cuenta'}
         </Button>
-
         {requiresGuardianConsent ? (
-          <Callout tone="warning">
-            Por ser menor de edad, tu acudiente deberá autorizar el tratamiento de tus datos
-            personales desde tu cuenta.
+          <Callout tone="warning" glass>
+            Eres menor de edad: tu acudiente deberá autorizar el uso de tus datos desde tu cuenta.
           </Callout>
         ) : null}
       </form>
-    </AuthLayout>
+    </AuthScreen>
   );
 }
 
 /**
- * Vista ActExito: abre la sesión y, después de un momento, entra a la app.
+ * Vista MainActivarExito: abre la sesión y, después de un momento, entra a la app.
  * La sesión se abre aquí y no en el formulario para que el aviso se vea antes
  * de cambiar de pantalla.
  */
@@ -208,73 +158,60 @@ function Activated({ response }: { response: LoginResponse }) {
   }, [response, startSession, navigate]);
 
   return (
-    <AuthLayout centered>
-      <StatusIcon tone="success" />
-      <h1 className="text-2xl leading-tight font-semibold lg:text-[32px]">
-        Tu cuenta ha sido activada
-      </h1>
-      <Callout tone="success">
-        Tu contraseña fue creada correctamente. Estamos iniciando tu sesión.
-      </Callout>
-      <Button size="xl" className="w-full" disabled>
+    <AuthScreen
+      icon={<StatusIcon tone="success" />}
+      title="Tu cuenta quedó activada"
+      description="Tu contraseña se creó correctamente. Estamos iniciando tu sesión."
+    >
+      <Button variant="brand" size="xl" disabled>
         Ingresando…
       </Button>
-    </AuthLayout>
+    </AuthScreen>
   );
 }
 
-/** Vista ActInvalido: el enlace venció, ya se usó o lo reemplazó otro. */
+/** Vista MainVencidoActivar: el enlace venció, ya se usó o lo reemplazó otro. */
 function InvalidLink() {
   return (
-    <AuthLayout centered>
-      <StatusIcon tone="warning" />
-      <h1 className="text-2xl leading-tight font-semibold lg:text-[32px]">
-        El enlace de activación no es válido
-      </h1>
-      <p className="text-muted-foreground lg:text-base">
-        El enlace venció o ya fue utilizado. Solicita a tu institución educativa que te envíe una
-        nueva invitación.
-      </p>
-      <Callout tone="info">
-        Si ya activaste tu cuenta, puedes ingresar con tu correo y tu contraseña.
+    <AuthScreen
+      icon={<StatusIcon tone="warning" />}
+      title="Este enlace ya no sirve"
+      description="Puede que haya vencido o que ya lo hayas usado para activar tu cuenta."
+    >
+      <Callout tone="info" glass>
+        Si ya activaste tu cuenta, inicia sesión. Si no, pídele a tu colegio que te envíe una
+        invitación nueva.
       </Callout>
-      <Link
-        to="/login"
-        className={buttonVariants({ variant: 'outline', size: 'xl', className: 'w-full' })}
-      >
+      <Link to="/login" className={buttonVariants({ variant: 'brand', size: 'xl' })}>
         Ir a iniciar sesión
       </Link>
-    </AuthLayout>
+    </AuthScreen>
   );
 }
 
 /** Mientras se revisa el enlace. */
 function ActivateLoading() {
   return (
-    <AuthLayout>
+    <AuthScreen title={TITLE}>
       <span className="sr-only">Revisando el enlace…</span>
-      <Skeleton className="h-10 w-2/3" />
-      <Skeleton className="h-5 w-full" />
-      <Skeleton className="h-[54px] w-full" />
-      <Skeleton className="h-[54px] w-full" />
-      <Skeleton className="h-[54px] w-full" />
-    </AuthLayout>
+      <Skeleton className="h-6 bg-white/17" />
+      <Skeleton className="h-14 rounded-[18px] bg-white/17" />
+      <Skeleton className="h-14 rounded-[18px] bg-white/17" />
+      <Skeleton className="h-14 rounded-[18px] bg-white/17" />
+    </AuthScreen>
   );
 }
 
 /** La API no respondió (caída o sin red): no es culpa del enlace. */
 function ActivateLoadError({ onRetry }: { onRetry: () => void }) {
   return (
-    <AuthLayout>
-      <h1 className="text-xl leading-tight font-semibold lg:text-[40px] lg:leading-[1.1]">
-        Activa tu cuenta
-      </h1>
-      <Callout tone="danger" title="No pudimos revisar tu enlace.">
+    <AuthScreen title={TITLE}>
+      <Callout tone="danger" glass title="No pudimos revisar tu enlace.">
         Intenta de nuevo en un momento.
       </Callout>
-      <Button size="xl" variant="outline" className="w-full" onClick={onRetry}>
+      <Button variant="glass" size="xl" onClick={onRetry}>
         Intentar de nuevo
       </Button>
-    </AuthLayout>
+    </AuthScreen>
   );
 }
