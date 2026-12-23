@@ -5,6 +5,7 @@ import {
   CampaignStatus,
   ErrorCode,
   MAX_OPEN_CAMPAIGNS_PER_SCHOOL,
+  NOTIFICATION_TITLE_MAX_LENGTH,
   type CampaignDetail,
   type CampaignInput,
   type CampaignPatch,
@@ -127,6 +128,30 @@ export function campaignStatus(
   now: Date,
 ): CampaignStatus {
   return row.endsAt && row.endsAt < now ? CampaignStatus.CLOSED : row.status;
+}
+
+/**
+ * Dice si ya se le puede contar a los estudiantes que la campaña existe: está
+ * publicada, sin vencer, y empieza hoy o antes (fecha de Bogotá).
+ *
+ * Se compara el día y no la hora porque el formulario guarda "hoy" con un
+ * minuto de margen: con la hora exacta, una campaña de hoy nunca avisaría.
+ */
+export function isAnnounceable(
+  row: Pick<CampaignRow, 'status' | 'startsAt' | 'endsAt'>,
+  now: Date,
+): boolean {
+  return (
+    campaignStatus(row, now) === CampaignStatus.ACTIVE &&
+    bogotaDate.format(row.startsAt) <= bogotaDate.format(now)
+  );
+}
+
+/** Título del aviso de campaña nueva, recortado si no cabe en una notificación. */
+export function newCampaignNoticeTitle(campaignTitle: string): string {
+  const title = `Nueva campaña: ${campaignTitle}`;
+  if (title.length <= NOTIFICATION_TITLE_MAX_LENGTH) return title;
+  return `${title.slice(0, NOTIFICATION_TITLE_MAX_LENGTH - 1).trimEnd()}…`;
 }
 
 /** Valida las fechas y devuelve los datos listos para guardar el alta. */

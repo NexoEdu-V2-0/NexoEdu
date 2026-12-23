@@ -17,6 +17,7 @@ import { AuditService } from '../../core/audit/audit.service';
 import { buildCampaignImageKey } from '../../infrastructure/storage/storage.rules';
 import { StorageService } from '../../infrastructure/storage/storage.service';
 import { processCampaignImage } from './campaign-image';
+import { CampaignNotifier } from './campaign-notifier';
 import { CampaignsRepository } from './campaigns.repository';
 import {
   assertCampaignCapacity,
@@ -24,6 +25,7 @@ import {
   campaignStatus,
   districtScope,
   invalidCampaign,
+  isAnnounceable,
   newCampaign,
   toCampaignDetail,
 } from './campaigns.rules';
@@ -70,6 +72,7 @@ export class CampaignsService {
     private readonly repository: CampaignsRepository,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    private readonly notifier: CampaignNotifier,
   ) {}
 
   /** Devuelve una página del origen habilitado por la ruta. */
@@ -132,8 +135,10 @@ export class CampaignsService {
 
   /** Protege los campos de Graduados y aplica el tope antes de reabrir. */
   async updateInstitutional(id: string, body: unknown): Promise<CampaignDetail> {
+    let wasAnnounceable = false;
     const row = await this.repository.updateInstitutional(id, async (current, now, countOpen) => {
       const before = found(current);
+      wasAnnounceable = isAnnounceable(before, now);
       const fields = patchFields(body);
       if (before.isSystemCampaign && fields.some((field) => !GRADUATES_EDITABLE.includes(field))) {
         await this.audit.log({
@@ -162,7 +167,7 @@ export class CampaignsService {
       }
       return changes;
     });
-    return this.record(AuditAction.CAMPAIGN_UPDATED, await this.detail(row));
+    return this.record(AuditAction.CAMPAIGN_UPDATED, await this.detail(row), wasAnnounceable);
   }
 
   /** Edita la campaña distrital y protege su alcance una vez iniciada. */
@@ -170,11 +175,13 @@ export class CampaignsService {
     patchFields(
       Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)),
     );
+    let wasAnnounceable = false;
     const row = await this.repository.updateDistrict(id, (current, now) => {
       const before = found(current);
+      wasAnnounceable = isAnnounceable(before, now);
       return { ...campaignChanges(before, input, now), ...districtScope(input, before, now) };
     });
-    return this.record(AuditAction.CAMPAIGN_UPDATED, await this.detail(row));
+    return this.record(AuditAction.CAMPAIGN_UPDATED, await this.detail(row), wasAnnounceable);
   }
 
   /**
@@ -235,6 +242,7 @@ export class CampaignsService {
   private async record(
     action: typeof AuditAction.CAMPAIGN_CREATED | typeof AuditAction.CAMPAIGN_UPDATED,
     campaign: CampaignDetail,
+    wasAnnounceable = false,
   ) {
     await this.audit.log({
       action,
@@ -242,8 +250,12 @@ export class CampaignsService {
       entityId: campaign.id,
       metadata: { origin: campaign.origin },
     });
-    // TODO(T3.2): al pasar a ACTIVE, resolver los userId elegibles y emitir CAMPAIGN_NEW
-    // con NotificationsService.notifyMany. El tenantId institucional sale de RequestContext.
+    // Solo avisamos cuando pasa a estar publicada; las demás ediciones no repiten el aviso.
+    const published = { ...campaign, startsAt: new Date(campaign.startsAt) };
+    const endsAt = campaign.endsAt ? new Date(campaign.endsAt) : null;
+    if (!wasAnnounceable && isAnnounceable({ ...published, endsAt }, new Date())) {
+      await this.notifier.onCampaignPublished(campaign);
+    }
     return campaign;
   }
 }
