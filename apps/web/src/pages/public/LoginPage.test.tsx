@@ -24,7 +24,7 @@ function renderAt(path: string) {
 function fill(email: string, password: string) {
   fireEvent.change(screen.getByLabelText('Correo'), { target: { value: email } });
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: password } });
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
 }
 
 describe('LoginPage', () => {
