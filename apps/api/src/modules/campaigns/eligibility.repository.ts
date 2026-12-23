@@ -65,6 +65,8 @@ export class EligibilityRepository {
                date_part('year', age(${today}::date, birth_date))::int AS age
         FROM ${schema}.students
         WHERE id = ${studentId}::uuid
+          -- Un inactivo no cumple ninguna campaña (ver eligibility.rules.ts).
+          AND status::text <> 'INACTIVE'
       ),
       school AS (
         SELECT t.id, n.locality_id
@@ -164,7 +166,7 @@ export class EligibilityRepository {
 export function studentWhere(filter: StudentCriteriaFilter): Prisma.StudentWhereInput {
   return {
     gradeCode: filter.gradeCodes && { in: filter.gradeCodes },
-    status: filter.statuses && { in: filter.statuses },
+    status: { in: filter.statuses },
     localityId: filter.localityIds && { in: filter.localityIds },
     neighborhoodId: filter.neighborhoodIds && { in: filter.neighborhoodIds },
     readyToGraduate: filter.readyToGraduate,

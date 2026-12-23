@@ -203,6 +203,56 @@ describe('Aislamiento entre colegios', () => {
       .campaign.update({ where: { id: campaignB.id }, data: { status: CampaignStatus.CLOSED } });
   });
 
+  it('el aviso de una campaña de A no le llega a nadie de B (HU-43, HU-50)', async () => {
+    // Un estudiante de cada colegio con cuenta activa: sin cuenta no hay a quién avisar.
+    const [userA, userB] = await Promise.all(
+      (
+        [
+          [schoolA, studentsA[0]!],
+          [schoolB, studentsB[0]!],
+        ] as const
+      ).map(async ([school, studentId]) => {
+        const email = `aviso-${randomUUID()}@example.test`;
+        const user = await ctx.db.user.create({ data: { email, status: 'ACTIVE' } });
+        const db = ctx.tenants.forSchema(school.schemaName);
+        const where = { id: studentId };
+        const { userId } = await db.student.findUniqueOrThrow({ where });
+        await db.student.update({ where, data: { userId: user.id } });
+        return { id: user.id, studentId, previousId: userId, db };
+      }),
+    );
+    try {
+      const { body } = await ctx
+        .api()
+        .post('/campaigns')
+        .set('Authorization', adminA)
+        .send({
+          title: 'Aviso solo para A',
+          description: 'Sin criterios',
+          emailMessage: 'Gracias',
+          fieldsToUpdate: ['phone'],
+          startsAt: new Date(Date.now() + 60_000).toISOString(),
+          endsAt: new Date(Date.now() + 86_400_000).toISOString(),
+          status: 'ACTIVE',
+        })
+        .expect(201);
+      const notices = await ctx.db.notification.findMany({
+        where: { title: 'Nueva campaña: Aviso solo para A' },
+      });
+      expect(notices.map((n) => n.userId)).toEqual([userA!.id]);
+      expect(notices[0]!.tenantId).toBe(schoolA.id);
+      // Se borra para no alterar las listas de campañas que revisan otros casos.
+      await ctx.tenants.forSchema(schoolA.schemaName).campaign.delete({ where: { id: body.id } });
+    } finally {
+      // Los demás casos esperan las cuentas originales.
+      for (const { id, studentId, previousId, db } of [userA!, userB!]) {
+        await db.student.update({ where: { id: studentId }, data: { userId: previousId } });
+        await ctx.db.notification.deleteMany({ where: { userId: id } });
+        await ctx.db.user.delete({ where: { id } });
+      }
+    }
+  });
+
   it('el seguimiento de una campaña de A pedido por el admin de B responde 404 (HU-47)', async () => {
     const graduatesA = await ctx.tenants
       .forSchema(schoolA.schemaName)

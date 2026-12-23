@@ -276,6 +276,8 @@ Columnas (todas opcionales; vacío = no filtra): `criteria_grades` text[], `crit
 
 Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
 
+**Inactivos (Habith, 22 dic):** un estudiante `INACTIVE` nunca es elegible, tampoco si la campaña no filtra por estado ni si `criteria_statuses` pide `INACTIVE`. No sale en Mis campañas, seguimiento, CSV, recordatorios ni participación. Los egresados (`ALUMNI`) sí cuentan.
+
 **Campaña del sistema (Graduados):** cada colegio recibe automáticamente una campaña institucional con `is_system_campaign = true` y `system_key = 'GRADUATES'`. El administrador del colegio no la crea ni la elimina. Los campos protegidos son `is_system_campaign`, `system_key`, `criteria_*`, `fields_to_update`, `starts_at`, `ends_at` y `status`; solo puede editar `title`, `description` y `email_message`. Un intento de modificar un campo protegido responde 409 `SYSTEM_CAMPAIGN_LOCKED` y genera auditoría.
 
 **Tope de campañas por colegio [S3 · HU-43, decidido por Habith el 12 dic]:** un colegio puede tener como máximo **20 campañas institucionales abiertas** (constante `MAX_OPEN_CAMPAIGNS_PER_SCHOOL = 20` en `@nexoedu/shared/campaigns.ts`).
@@ -492,7 +494,7 @@ Leyenda de acceso: **P** público · **SA** superadmin · **IA** admin de colegi
 | S4 · HU-57 | `GET /indicators/school.csv` · `GET /indicators/district.csv` | IA / SA | Mismos filtros que su tablero y mismos errores. CSV (UTF-8 con BOM, `text/csv`, celdas escapadas, `@SensitiveThrottle`) con las columnas Fecha, Indicador, Desglose, Valor, Categoría y Cantidad: una fila por número, con nombres de catálogo en vez de ids. El distrital agrega las filas por colegio y escribe los conteos de 1 a 4 como "menos de 5" |
 | S4 · HU-17 | `POST /auth/mfa/setup` | SA | `MfaSetupRequest { currentPassword }` → 200 `MfaSetupResponse { otpauthUrl }`. Genera un secreto nuevo y lo guarda cifrado con `mfa_enabled_at` en null; si ya había uno sin verificar, lo reemplaza. Contraseña incorrecta → 400 `VALIDATION_FAILED` en `currentPassword`. MFA ya activo → 409 `MFA_ALREADY_ENABLED`. `@SensitiveThrottle()` |
 | S4 · HU-17 | `POST /auth/mfa/verify` | SA | `MfaVerifyRequest { code }` → 204, sin cuerpo. Si el código es correcto con el secreto pendiente, pone `mfa_enabled_at` y `mfa_last_used_step` y audita `AUTH_MFA_ENABLED`. Código incorrecto → 400 `VALIDATION_FAILED` en `code` (no 401, para no confundirlo con una sesión vencida). Sin setup previo → 409 `MFA_NOT_SET_UP`; ya activo → 409 `MFA_ALREADY_ENABLED`. `@SensitiveThrottle()` |
-| S4 · HU-17 | `POST /auth/login/mfa` | P | `LoginMfaRequest { mfaToken, code }` → `LoginResponse` + cookie. `mfaToken` inválido o vencido → 401 `UNAUTHORIZED` (el front vuelve al login). Código incorrecto, vencido o ya usado → 401 `MFA_CODE_INVALID`, audita `AUTH_MFA_FAILED` y cuenta para las alertas de HU-74. `@SensitiveThrottle()` |
+| S4 · HU-17 | `POST /auth/login/mfa` | P | `LoginMfaRequest { mfaToken, code }` → `LoginResponse` + cookie. `mfaToken` inválido o vencido → 401 `UNAUTHORIZED` (el front vuelve al login). Código incorrecto, vencido o ya usado → 401 `MFA_CODE_INVALID`, audita `AUTH_MFA_FAILED` y cuenta para las alertas de HU-74. `@SensitiveThrottle()`. 5 códigos errados de la misma cuenta en 15 min → 429 `RATE_LIMITED` sin revisar el código. |
 | S4 · HU-21 | `POST /tenants/:id/contextual-access` | SA | `OpenContextualAccessRequest { reason }` (10 a 300 caracteres tras `trim`) → 201 `ContextualAccessSession { tenantId, expiresAt }`. Dura 30 min. Si el superadmin tenía otra sesión abierta (de cualquier colegio) se cierra y queda solo la nueva. 404 `NOT_FOUND` si el colegio no existe; 409 `CONFLICT` si el colegio no está `ACTIVE`; 400 `VALIDATION_FAILED` si el motivo no cumple. Audita `CONTEXTUAL_ACCESS_OPENED` (con el id del colegio, sin el motivo en `metadata`: el motivo queda en `tenant_access_sessions`). `@SensitiveThrottle()` |
 | S4 · HU-21 | `DELETE /contextual-access` | SA | Sin cuerpo → 204. Cierra la sesión abierta del superadmin (`closed_at`); si no tiene ninguna, igual responde 204 (idempotente) |
 
@@ -585,7 +587,7 @@ Cuando una HU arranca sobre lo que dejó otra persona, el punto de entrega es **
 
 Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, en `vite.config.ts`/plantilla de nginx (las del proxy) o `src/config/env.ts` (las `VITE_*`, que quedan públicas en el bundle), se documenta en el `.env.example` correspondiente, en `render.yaml` (si aplica) y en esta tabla, todo en el mismo PR.
 
-**Valores de ejemplo en producción (S4 · HU-75):** con `NODE_ENV=production`, la API, el seed y el runner de colegios no arrancan si `DATABASE_URL`, `DIRECT_URL`, `REDIS_URL`, `JWT_ACCESS_SECRET`, `STORAGE_SIGNING_SECRET`, `BREVO_API_KEY`, `SEED_SUPERADMIN_PASSWORD` o `DEMO_SEED_PASSWORD` traen un valor de ejemplo (`…change-before-deploy`, `CHANGE_ME…` o la clave local `nexoedu` de Postgres). El error dice qué variable es, nunca su valor.
+**Valores de ejemplo en producción (S4 · HU-75):** con `NODE_ENV=production`, la API, el seed y el runner de colegios no arrancan si `DATABASE_URL`, `DIRECT_URL`, `REDIS_URL`, `JWT_ACCESS_SECRET`, `MFA_ENCRYPTION_KEY`, `STORAGE_SIGNING_SECRET`, `BREVO_API_KEY`, `SEED_SUPERADMIN_PASSWORD` o `DEMO_SEED_PASSWORD` traen un valor de ejemplo (`…change-before-deploy`, `CHANGE_ME…` o la clave local `nexoedu` de Postgres). El error dice qué variable es, nunca su valor.
 
 | Variable | App | Desde | Ejemplo / valor por defecto | Nota |
 |---|---|---|---|---|
@@ -626,7 +628,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `REMINDERS_CRON` | api | S4 · HU-51 | `0 13 * * 1` | Opcional, en UTC (lunes 8:00 a. m. de Bogotá). Sin valor no se programa; en pruebas se corre `reminders:run` a mano |
 | `LOG_LEVEL` | api | S4 · HU-67 | `info` | |
 | `MFA_ISSUER` | api | S4 · HU-17 | `NexoEdu` | |
-| `MFA_ENCRYPTION_KEY` | api | S4 · HU-17 | 32 bytes en base64 | Cifra los secretos TOTP en la BD |
+| `MFA_ENCRYPTION_KEY` | api | S4 · HU-17 | 32 bytes en base64 | Cifra los secretos TOTP en la BD. Obligatoria en `production`; fuera de ella hay una llave de desarrollo |
 | `ALLOW_DEMO_SEED` | api (seed) | S3 · HU-09 | `false` | `db:seed:demo` se niega en `production` salvo `true` |
 | `DEMO_SEED_PASSWORD` | api (seed) | S3 · HU-09 | — | Contraseña de las cuentas demo. Debe cumplir la política de contraseñas y nunca sale en logs. Si falta, quedan en `PENDING_ACTIVATION` |
 | `STORAGE_PROVIDER` | api | S3 · HU-76 | `local` (por defecto fuera de `production`) · `azure` (pruebas) | ADR 0012. Con `NODE_ENV=production` es obligatoria: la API no arranca si falta, para que Render no caiga en `local` sin avisar y pierda las imágenes en cada despliegue |
@@ -661,6 +663,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `pnpm --filter api db:seed:demo` | api | S3 · HU-09 |
 | `pnpm --filter api metrics:run` | api | S3 · HU-53 |
 | `pnpm --filter api reminders:run` (compila y corre `src/scripts/run-reminders.ts`; en la imagen: `node dist/scripts/run-reminders.js`) | api | S4 · HU-51 |
+| `pnpm --filter api mfa:disable <correo>` (soporte: quita el MFA de un superadmin; en la imagen: `node dist/scripts/disable-mfa.js <correo>`) | api | S4 · HU-17 |
 
 ---
 

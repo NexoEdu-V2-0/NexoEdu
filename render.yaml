@@ -66,6 +66,13 @@ services:
         value: '7'
       - key: COOKIE_SECURE
         value: 'true'
+      # MFA del superadmin (HU-17). La llave son 32 bytes en base64 y la API no
+      # arranca sin ella. generateValue la crea una sola vez: no la cambies, o habrá
+      # que volver a configurar el MFA (docs/security/mfa.md).
+      - key: MFA_ISSUER
+        value: NexoEdu
+      - key: MFA_ENCRYPTION_KEY
+        generateValue: true
       # URL interna del Key Value en Virginia. Se puede omitir para arrancar sin colas.
       - key: REDIS_URL
         sync: false

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Role, type SessionUser } from '@nexoedu/shared';
+import { Role, type MfaChallengeResponse, type SessionUser } from '@nexoedu/shared';
 import { isUUID } from 'class-validator';
 import { loadAuthConfig } from '../../config/env';
 import { invalidSession } from './auth-errors';
@@ -13,6 +13,8 @@ export interface AccessClaims {
   role: Role;
   tid: string | null;
 }
+
+const MFA_TOKEN_TTL_SECONDS = 300;
 
 /** Emite y verifica JWT y prepara tokens opacos de renovación. */
 @Injectable()
@@ -46,6 +48,37 @@ export class TokenService {
     } catch {
       throw invalidSession();
     }
+  }
+
+  /**
+   * Arma el reto que recibe un superadmin con MFA en vez de la sesión. El token
+   * lleva su propia audiencia, así el guard de sesión lo rechaza.
+   */
+  createMfaChallenge(userId: string): MfaChallengeResponse {
+    const mfaToken = this.jwt.sign(
+      { sub: userId, purpose: 'mfa' },
+      { audience: this.mfaAudience(), expiresIn: MFA_TOKEN_TTL_SECONDS },
+    );
+    return { mfaRequired: true, mfaToken, expiresIn: MFA_TOKEN_TTL_SECONDS };
+  }
+
+  /** Devuelve el id de la cuenta de un `mfaToken` vigente. Lanza 401 si no lo es. */
+  verifyMfaToken(token: string): string {
+    try {
+      const claims = this.jwt.verify<{ sub: string; purpose: string; exp?: number }>(token, {
+        audience: this.mfaAudience(),
+      });
+      if (!Number.isFinite(claims.exp) || !isUUID(claims.sub) || claims.purpose !== 'mfa') {
+        throw invalidSession();
+      }
+      return claims.sub;
+    } catch {
+      throw invalidSession();
+    }
+  }
+
+  private mfaAudience(): string {
+    return `${this.config.jwtAudience}:mfa`;
   }
 
   /** Devuelve el token de renovación, su hash y la fecha de vencimiento. */

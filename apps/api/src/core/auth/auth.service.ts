@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { Role, type LoginRequest, type LoginResponse, type SessionUser } from '@nexoedu/shared';
+import {
+  Role,
+  type LoginMfaRequest,
+  type LoginRequest,
+  type LoginResponse,
+  type SessionUser,
+} from '@nexoedu/shared';
 import {
   RequestContext,
   runWithRequestContext,
@@ -11,7 +17,9 @@ import { ConsentsService } from '../../modules/consents/consents.service';
 import { normalizeEmail } from '../../common/utils/normalize-email';
 import { AuditService } from '../audit/audit.service';
 import { UsersRepository } from '../users/users.repository';
-import { invalidCredentials, invalidSession } from './auth-errors';
+import { invalidCredentials, invalidSession, mfaCodeInvalid, mfaLockedOut } from './auth-errors';
+import { isMfaLockedOut, MFA_FAILURE_WINDOW_MS, mfaState } from './mfa.rules';
+import { MfaService } from './mfa.service';
 import { PasswordHasher } from './password-hasher';
 import { RefreshTokenRepository } from './refresh-token.repository';
 import { SessionStudentRepository } from './session-student.repository';
@@ -30,9 +38,13 @@ export class AuthService {
     private readonly consents: ConsentsService,
     private readonly alerts: AlertService,
     private readonly sessionStudents: SessionStudentRepository,
+    private readonly mfa: MfaService,
   ) {}
 
-  /** Abre una sesión válida o rechaza todas las credenciales inválidas con el mismo 401. */
+  /**
+   * Abre una sesión válida o rechaza todas las credenciales inválidas con el mismo 401.
+   * A un superadmin con MFA activo no le abre sesión: le devuelve el reto del código.
+   */
   async login(input: LoginRequest, userAgent?: string) {
     const account = await this.users.findByEmail(normalizeEmail(input.email));
     const validPassword = await this.passwords.verify(input.password, account?.passwordHash);
@@ -45,6 +57,38 @@ export class AuthService {
       throw invalidCredentials();
     }
 
+    // mfaEnabled solo viene para el superadmin. La auditoría del login se escribe
+    // cuando pase el segundo paso, no aquí.
+    if (user.mfaEnabled) return this.tokens.createMfaChallenge(user.id);
+    return this.openSession(user, account.passwordHash, userAgent);
+  }
+
+  /**
+   * Segundo paso del login con MFA: cambia el reto y el código por una sesión.
+   * @throws 401 `UNAUTHORIZED` si el reto no vale o la cuenta ya no lo necesita,
+   *   401 `MFA_CODE_INVALID` si el código es errado, venció o ya se usó, y
+   *   429 `RATE_LIMITED` si la cuenta acumuló demasiados códigos errados.
+   */
+  async loginWithMfa(input: LoginMfaRequest, userAgent?: string) {
+    const account = await this.users.findById(this.tokens.verifyMfaToken(input.mfaToken));
+    const user = await this.resolveUser(account);
+    if (!account?.passwordHash || !user?.mfaEnabled) throw invalidSession();
+
+    const since = new Date(Date.now() - MFA_FAILURE_WINDOW_MS);
+    const failures = await this.audit.countRecent('AUTH_MFA_FAILED', account.id, since);
+    if (isMfaLockedOut(failures)) {
+      // No se audita otro AUTH_MFA_FAILED: cada intento alargaría el bloqueo y
+      // quien tenga la contraseña podría dejar por fuera al superadmin sin parar.
+      await this.alerts.recordSecurityEvent('LOGIN_FAILED');
+      throw mfaLockedOut();
+    }
+
+    if (!(await this.mfa.useLoginCode(account, input.code))) {
+      // Quien llega aquí ya acertó la contraseña: es la señal más fuerte de un ataque.
+      await this.audit.log({ action: 'AUTH_MFA_FAILED', actorUserId: account.id });
+      await this.alerts.recordSecurityEvent('LOGIN_FAILED');
+      throw mfaCodeInvalid();
+    }
     return this.openSession(user, account.passwordHash, userAgent);
   }
 
@@ -139,7 +183,13 @@ export class AuthService {
       displayName: null as string | null,
     };
     if (account.isSuperAdmin) {
-      return { ...identity, role: Role.SUPER_ADMIN, tenantId: null, tenantName: null };
+      return {
+        ...identity,
+        role: Role.SUPER_ADMIN,
+        tenantId: null,
+        tenantName: null,
+        mfaEnabled: mfaState(account) === 'ENABLED',
+      };
     }
 
     const membership = await this.users.findActiveMembershipWithTenant(account.id);

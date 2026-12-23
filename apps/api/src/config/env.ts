@@ -36,11 +36,20 @@ export interface AuthConfig {
   cookieSecure: boolean;
 }
 
+/** Configuración del MFA del superadmin (HU-17). */
+export interface MfaConfig {
+  /** Nombre que muestra la app de autenticación junto a la cuenta. */
+  issuer: string;
+  /** Llave AES-256 (32 bytes) con la que se cifran los secretos TOTP en la base. */
+  encryptionKey: Buffer;
+}
+
 /** Configuración ya validada que usa el resto de la aplicación. */
 export interface AppConfig {
   /** Puerto HTTP donde escucha la API. */
   port: number;
   auth: AuthConfig;
+  mfa: MfaConfig;
   /** URL de PostgreSQL que usa la API en ejecución. */
   databaseUrl: string;
   /** Orígenes permitidos por CORS (pueden incluir `*` como comodín). */
@@ -177,6 +186,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throttle: loadThrottleConfig(env),
     imports: loadImportsConfig(env),
     auth: loadAuthConfig(env),
+    mfa: loadMfaConfig(env),
   };
 }
 
@@ -235,6 +245,30 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
     refreshTokenTtlDays: positiveInteger(env.REFRESH_TOKEN_TTL_DAYS, 7, 'REFRESH_TOKEN_TTL_DAYS'),
     cookieSecure: env.COOKIE_SECURE !== 'false',
   };
+}
+
+// Solo para desarrollo y pruebas, para que todo arranque sin configurar nada.
+const DEV_MFA_KEY = Buffer.from('nexoedu-local-mfa-key-32-bytes!!').toString('base64');
+
+/**
+ * Lee MFA_ISSUER y MFA_ENCRYPTION_KEY. Fuera de producción la llave es opcional;
+ * en producción es obligatoria, porque con la llave de desarrollo (que está en el
+ * repo) cifrar los secretos no protegería nada.
+ * @throws Error si falta en producción, es de ejemplo o no son 32 bytes en base64.
+ */
+export function loadMfaConfig(env: NodeJS.ProcessEnv = process.env): MfaConfig {
+  rejectExampleValue(env, 'MFA_ENCRYPTION_KEY');
+  const issuer = (env.MFA_ISSUER ?? 'NexoEdu').trim();
+  if (!issuer) throw new Error('MFA_ISSUER no puede estar vacío');
+
+  const isProduction = env.NODE_ENV === 'production';
+  const rawKey = env.MFA_ENCRYPTION_KEY?.trim() || (isProduction ? '' : DEV_MFA_KEY);
+  // Buffer.from ignora los caracteres raros en silencio: por eso validamos el texto
+  // (43 caracteres y un `=` son exactamente 32 bytes).
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(rawKey)) {
+    throw new Error('MFA_ENCRYPTION_KEY debe ser 32 bytes en base64 (openssl rand -base64 32)');
+  }
+  return { issuer, encryptionKey: Buffer.from(rawKey, 'base64') };
 }
 
 /**
