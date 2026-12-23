@@ -283,6 +283,22 @@ describe('Campañas que ve cada estudiante (una sola consulta)', () => {
     );
   });
 
+  it('un inactivo no ve ninguna campaña ni cuenta como elegible', async () => {
+    const before = await asSchool(schoolA, () => eligibility.countEligible({}));
+    const inactive = await addStudent(schoolA, localityA, {
+      gradeCode: '9',
+      age: 14,
+      status: StudentStatus.INACTIVE,
+    });
+    expect(await titlesFor(schoolA, inactive)).toEqual([]);
+    expect(await asSchool(schoolA, () => eligibility.countEligible({}))).toBe(before);
+    expect(
+      await asSchool(schoolA, () =>
+        eligibility.listEligibleStudentIds({ statuses: [StudentStatus.INACTIVE] }),
+      ),
+    ).toEqual([]);
+  });
+
   it('borradores, cerradas y programadas no salen', async () => {
     const titles = [...(await titlesFor(schoolA, senior)), ...(await titlesFor(schoolA, ninth))];
     for (const hidden of ['A borrador', 'A cerrada', 'A programada', 'D borrador']) {

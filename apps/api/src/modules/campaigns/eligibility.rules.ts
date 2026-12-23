@@ -1,5 +1,12 @@
 import type { EligibilityCriteria, StudentStatus } from '@nexoedu/shared';
 
+/**
+ * Los estados que pueden entrar a una campaña. Un inactivo (retirado o
+ * trasladado) ya no entra a la plataforma, así que invitarlo solo bajaría el
+ * porcentaje de participación. Los egresados sí entran, por eso cuentan.
+ */
+const ELIGIBLE_STATUSES: StudentStatus[] = ['ACTIVE', 'ALUMNI'];
+
 /** Datos del estudiante que miran los criterios de una campaña. */
 export interface EligibilityStudent {
   /** Fecha de nacimiento (columna `date`, llega como medianoche UTC). */
@@ -18,7 +25,8 @@ export interface EligibilityStudent {
  */
 export interface StudentCriteriaFilter {
   gradeCodes?: string[];
-  statuses?: StudentStatus[];
+  /** Siempre viene: como mínimo saca a los inactivos. Vacía no deja pasar a nadie. */
+  statuses: StudentStatus[];
   localityIds?: number[];
   neighborhoodIds?: number[];
   readyToGraduate?: boolean;
@@ -71,6 +79,7 @@ function passes<T>(allowed: T[] | undefined, value: T): boolean {
  * Es la misma regla que aplica la consulta de `EligibilityRepository`; esta
  * versión sirve para volver a revisar a un solo estudiante (por ejemplo, al
  * inscribirse) sin ir a la base.
+ * Un inactivo nunca cumple, aunque la campaña no filtre por estado.
  * @param student Datos del estudiante.
  * @param criteria Criterios de la campaña. Una lista vacía no filtra.
  * @param today Fecha de hoy en Bogotá, `YYYY-MM-DD` (para la edad).
@@ -83,6 +92,7 @@ export function isEligible(
 ): boolean {
   const age = ageOn(student.birthDate, today);
   return (
+    ELIGIBLE_STATUSES.includes(student.status) &&
     passes(criteria.grades, student.gradeCode) &&
     passes(criteria.statuses, student.status) &&
     passes(criteria.localityIds, student.localityId) &&
@@ -120,7 +130,7 @@ function listFilter<T>(values: T[] | undefined): T[] | undefined {
  * después de hace M + 1 años. Tiene que dar lo mismo que `isEligible`.
  * @param criteria Criterios de la campaña.
  * @param today Fecha de hoy en Bogotá, `YYYY-MM-DD`.
- * @returns el filtro con solo los campos que filtran algo.
+ * @returns el filtro con los campos que filtran algo; `statuses` va siempre.
  */
 export function toStudentFilter(
   criteria: EligibilityCriteria,
@@ -128,7 +138,7 @@ export function toStudentFilter(
 ): StudentCriteriaFilter {
   return {
     gradeCodes: listFilter(criteria.grades),
-    statuses: listFilter(criteria.statuses),
+    statuses: ELIGIBLE_STATUSES.filter((status) => passes(criteria.statuses, status)),
     localityIds: listFilter(criteria.localityIds),
     neighborhoodIds: listFilter(criteria.neighborhoodIds),
     readyToGraduate: criteria.readyToGraduate,

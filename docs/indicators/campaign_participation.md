@@ -12,9 +12,11 @@
 
 ## Fórmula en palabras
 
+Los estudiantes `INACTIVE` (retirados o trasladados) no cuentan en ninguna de las tres cifras, aunque se hubieran inscrito antes. Decidido por Habith el 22 de diciembre de 2026.
+
 Para cada campaña activa que le toca al colegio (sus campañas institucionales y las distritales cuyo alcance lo incluye):
 
-1. **Elegibles:** estudiantes que cumplen los criterios de la campaña ese día (la misma regla que `isEligible` / `countEligible`).
+1. **Elegibles:** estudiantes que cumplen los criterios de la campaña ese día (la misma regla que `isEligible` / `countEligible`). Los `INACTIVE` nunca son elegibles.
 2. **Inscritos:** estudiantes con una inscripción en la campaña, en cualquier estado (`ENROLLED` o `UPDATED`).
 3. **Actualizaron:** inscripciones en estado `UPDATED`.
 
@@ -53,8 +55,9 @@ Para que el superadmin compare colegios dentro de una campaña distrital, el end
 SELECT 'eligible' AS category, 'campaign' AS dimension_key, :campaign_id AS dimension_value,
        COUNT(*) AS value
 FROM students s
-WHERE /* criterios de §3.4, cada uno solo si no está vacío */
-      (:grades       IS NULL OR s.grade_code      = ANY(:grades))
+WHERE s.status <> 'INACTIVE'
+  /* criterios de §3.4, cada uno solo si no está vacío */
+  AND (:grades       IS NULL OR s.grade_code      = ANY(:grades))
   AND (:statuses     IS NULL OR s.status          = ANY(:statuses))
   AND (:locality_ids IS NULL OR s.locality_id     = ANY(:locality_ids))
   AND (:neigh_ids    IS NULL OR s.neighborhood_id = ANY(:neigh_ids))
@@ -64,10 +67,12 @@ WHERE /* criterios de §3.4, cada uno solo si no está vacío */
 UNION ALL
 SELECT 'enrolled', 'campaign', :campaign_id, COUNT(*)
 FROM campaign_enrollments e
+JOIN students s ON s.id = e.student_id AND s.status <> 'INACTIVE'
 WHERE e.campaign_origin = :origin AND e.campaign_id = :campaign_id
 UNION ALL
 SELECT 'updated', 'campaign', :campaign_id, COUNT(*)
 FROM campaign_enrollments e
+JOIN students s ON s.id = e.student_id AND s.status <> 'INACTIVE'
 WHERE e.campaign_origin = :origin AND e.campaign_id = :campaign_id
   AND e.status = 'UPDATED';
 -- age_on = edad cumplida a la fecha de Bogotá; en el código real es el mismo

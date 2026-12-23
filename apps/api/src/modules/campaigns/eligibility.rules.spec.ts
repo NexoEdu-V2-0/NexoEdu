@@ -25,7 +25,7 @@ const student: EligibilityStudent = {
 function matchesFilter(s: EligibilityStudent, filter: StudentCriteriaFilter): boolean {
   return (
     (!filter.gradeCodes || filter.gradeCodes.includes(s.gradeCode)) &&
-    (!filter.statuses || filter.statuses.includes(s.status)) &&
+    filter.statuses.includes(s.status) &&
     (!filter.localityIds || filter.localityIds.includes(s.localityId)) &&
     (!filter.neighborhoodIds || filter.neighborhoodIds.includes(s.neighborhoodId)) &&
     (filter.readyToGraduate === undefined || filter.readyToGraduate === s.readyToGraduate) &&
@@ -84,6 +84,18 @@ describe('isEligible', () => {
     expect(isEligible(student, criteria, today)).toBe(false);
   });
 
+  it('un inactivo nunca cumple, ni siquiera si la campaña pide ese estado', () => {
+    const inactive = { ...student, status: StudentStatus.INACTIVE };
+    for (const criteria of [{}, { statuses: [StudentStatus.INACTIVE] }]) {
+      expect(isEligible(inactive, criteria, today)).toBe(false);
+      expect(matchesFilter(inactive, toStudentFilter(criteria, today))).toBe(false);
+    }
+  });
+
+  it('un egresado sí cuenta cuando no se filtra por estado', () => {
+    expect(isEligible({ ...student, status: StudentStatus.ALUMNI }, {}, today)).toBe(true);
+  });
+
   it('Graduados: grado 11, activo y por graduarse', () => {
     const graduates = {
       grades: ['11'],
@@ -100,7 +112,7 @@ describe('toStudentFilter', () => {
   it('deja por fuera lo que no filtra', () => {
     expect(toStudentFilter({ grades: [], minAge: undefined }, today)).toEqual({
       gradeCodes: undefined,
-      statuses: undefined,
+      statuses: ['ACTIVE', 'ALUMNI'],
       localityIds: undefined,
       neighborhoodIds: undefined,
       readyToGraduate: undefined,

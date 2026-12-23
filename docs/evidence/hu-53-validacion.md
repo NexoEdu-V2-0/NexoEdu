@@ -22,3 +22,7 @@ Se comparó lo que guarda el cálculo de HU-53 con [`hu-53-indicadores-a-mano.xl
 | `district_metrics_daily` | 782 | 782 | 0 | 0 | 0 |
 
 Todos los valores coinciden. La hoja "Distrito" además muestra qué celdas salen como "menos de 5"; en la API eso es `"LT5"` y lo cubren las pruebas e2e de `GET /indicators/district`.
+
+## Cambio de regla: los inactivos no son elegibles
+
+Ese mismo día Habith decidió que un estudiante `INACTIVE` nunca es elegible para una campaña. En los datos demo solo cambia el censo distrital, que no filtra por estado: sus elegibles pasan de 200 a 195 por colegio y de 400 a 390 en el distrito. La hoja quedó actualizada y se volvió a comparar contra un cálculo nuevo, con las mismas filas y cero diferencias.
