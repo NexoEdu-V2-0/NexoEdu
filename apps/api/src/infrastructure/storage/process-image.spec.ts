@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { processCampaignImage } from './campaign-image';
+import { processImage } from './process-image';
 
 /** Imagen de 8x8 píxeles con EXIF (descripción y autor) para comprobar que se borra. */
 function sample(format: 'jpeg' | 'png' | 'webp' | 'gif', withExif = false): Promise<Buffer> {
@@ -12,21 +12,31 @@ function sample(format: 'jpeg' | 'png' | 'webp' | 'gif', withExif = false): Prom
   return tagged.toFormat(format).toBuffer();
 }
 
-describe('processCampaignImage', () => {
+describe('processImage', () => {
   it.each(['jpeg', 'png', 'webp'] as const)('convierte %s a WebP', async (format) => {
-    const result = await processCampaignImage(await sample(format));
+    const result = await processImage(await sample(format));
     expect((await sharp(result).metadata()).format).toBe('webp');
   });
 
   it('borra el EXIF de la imagen', async () => {
     const original = await sample('jpeg', true);
     expect((await sharp(original).metadata()).exif).toBeDefined();
-    const result = await processCampaignImage(original);
+    const result = await processImage(original);
     expect((await sharp(result).metadata()).exif).toBeUndefined();
   });
 
+  it('achica la imagen al lado máximo sin deformarla', async () => {
+    const wide = await sharp({
+      create: { width: 800, height: 400, channels: 3, background: { r: 0, g: 0, b: 0 } },
+    })
+      .png()
+      .toBuffer();
+    const { width, height } = await sharp(await processImage(wide, 512)).metadata();
+    expect([width, height]).toEqual([512, 256]);
+  });
+
   it('rechaza un formato de imagen que no está permitido', async () => {
-    await expect(processCampaignImage(await sample('gif'))).rejects.toMatchObject({
+    await expect(processImage(await sample('gif'))).rejects.toMatchObject({
       response: { code: 'FILE_TYPE_NOT_ALLOWED' },
     });
   });
@@ -34,7 +44,7 @@ describe('processCampaignImage', () => {
   it('rechaza texto, archivos vacíos y imágenes dañadas', async () => {
     const broken = (await sample('png')).subarray(0, 20);
     for (const data of [Buffer.from('esto no es una imagen'), Buffer.alloc(0), broken]) {
-      await expect(processCampaignImage(data)).rejects.toBeInstanceOf(BadRequestException);
+      await expect(processImage(data)).rejects.toBeInstanceOf(BadRequestException);
     }
   });
 });

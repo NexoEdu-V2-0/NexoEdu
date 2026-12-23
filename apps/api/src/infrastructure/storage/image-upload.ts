@@ -5,6 +5,7 @@ import {
   NestInterceptor,
   PayloadTooLargeException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ErrorCode } from '@nexoedu/shared';
 import { catchError, type Observable } from 'rxjs';
 import { loadCampaignImageMaxMb } from '../../config/env';
@@ -15,7 +16,7 @@ import { loadCampaignImageMaxMb } from '../../config/env';
  * en `@UseInterceptors`, porque el error nace ahí. Cualquier otro error pasa tal cual.
  */
 @Injectable()
-export class CampaignImageTooLargeInterceptor implements NestInterceptor {
+export class ImageTooLargeInterceptor implements NestInterceptor {
   intercept(_context: ExecutionContext, next: CallHandler): Observable<unknown> {
     return next.handle().pipe(
       catchError((error: unknown) => {
@@ -28,3 +29,24 @@ export class CampaignImageTooLargeInterceptor implements NestInterceptor {
     );
   }
 }
+
+/**
+ * Interceptores para recibir una imagen en el campo `image`. El límite es
+ * `CAMPAIGN_IMAGE_MAX_MB` y sirve para portadas y logos.
+ * multer la deja en memoria (sin `storage`): nunca se escribe en disco sin validar.
+ */
+export const imageUpload = () => [
+  ImageTooLargeInterceptor,
+  FileInterceptor('image', {
+    limits: { fileSize: loadCampaignImageMaxMb() * 1024 * 1024, files: 1 },
+  }),
+];
+
+/** Cuerpo multipart de esas rutas, para Swagger. */
+export const imageBody = {
+  schema: {
+    type: 'object',
+    required: ['image'],
+    properties: { image: { type: 'string', format: 'binary' } },
+  },
+};

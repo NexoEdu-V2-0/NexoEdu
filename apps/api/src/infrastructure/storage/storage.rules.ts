@@ -2,9 +2,11 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
 // Solo aceptamos claves con la forma exacta que generamos nosotros. Así una clave
 // con `..` o una ruta absoluta nunca llega al disco ni a Azure.
-const STORAGE_KEY = /^campaigns\/(district|[0-9a-f-]{36})\/[0-9a-f-]{36}\.webp$/;
+const STORAGE_KEY =
+  /^(campaigns\/(district|[0-9a-f-]{36})|logos\/[0-9a-f-]{36})\/[0-9a-f-]{36}\.webp$/;
 
-/** Indica si la clave tiene la forma `campaigns/<tenantId|district>/<uuid>.webp`. */
+/** Indica si la clave tiene la forma `campaigns/<tenantId|district>/<uuid>.webp`
+ * o `logos/<tenantId>/<uuid>.webp`. */
 export function isValidStorageKey(key: string): boolean {
   return STORAGE_KEY.test(key);
 }
@@ -16,6 +18,11 @@ export function isValidStorageKey(key: string): boolean {
  */
 export function buildCampaignImageKey(owner: string): string {
   return `campaigns/${owner}/${randomUUID()}.webp`;
+}
+
+/** Clave aleatoria del logo de un colegio (HU-26). */
+export function buildLogoKey(tenantId: string): string {
+  return `logos/${tenantId}/${randomUUID()}.webp`;
 }
 
 /** Firma HMAC-SHA256 (en hexadecimal) de la clave y el vencimiento. */

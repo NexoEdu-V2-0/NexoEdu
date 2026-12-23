@@ -11,7 +11,6 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
   ApiBadRequestResponse,
@@ -28,8 +27,7 @@ import { Role } from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
-import { loadCampaignImageMaxMb } from '../../config/env';
-import { CampaignImageTooLargeInterceptor } from './campaign-image-too-large.interceptor';
+import { imageBody, imageUpload } from '../../infrastructure/storage/image-upload';
 import { CampaignsService } from './campaigns.service';
 import {
   CampaignDetailDto,
@@ -40,22 +38,6 @@ import {
   DistrictCampaignInputDto,
   DistrictCampaignPatchDto,
 } from './dto/campaign.dto';
-
-// multer deja la imagen en memoria (sin `storage`): nunca se escribe en disco sin validar.
-const imageUpload = () => [
-  CampaignImageTooLargeInterceptor,
-  FileInterceptor('image', {
-    limits: { fileSize: loadCampaignImageMaxMb() * 1024 * 1024, files: 1 },
-  }),
-];
-
-const imageBody = {
-  schema: {
-    type: 'object',
-    required: ['image'],
-    properties: { image: { type: 'string', format: 'binary' } },
-  },
-};
 
 /** Campañas del colegio de la sesión del administrador. */
 @ApiTags('Campañas institucionales')

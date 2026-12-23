@@ -9,6 +9,7 @@ import {
 import { AppShell } from '@/components/layout/AppShell';
 import { breadcrumbsFor } from '@/components/layout/nav-items';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
+import { useSchoolLogo } from '@/features/school/api';
 import { useSession } from '@/lib/auth/session';
 
 /** Contexto para que una página detalle ponga su nombre en la miga de pan. */
@@ -57,11 +58,13 @@ export function AppLayout() {
     [setEntityLabel],
   );
 
+  const logo = useSchoolLogo(user?.tenantId ?? null);
+
   // RequireAuth ya lo garantiza; esto es solo para que TypeScript lo sepa.
   if (!user) return null;
 
   // Con colegio se muestra su marca; sin colegio (superadmin), la de la Alcaldía.
-  // TODO: usar el logo del colegio cuando la API lo entregue (propuesta de marca por colegio).
+  // Un colegio sin logo lleva el ícono genérico, nunca el de otra entidad.
   const school = user.tenantName;
   const institutionLabel = school ?? 'Alcaldía de Barranquilla';
   const currentEntity = entity.path === pathname ? entity.label : undefined;
@@ -77,7 +80,7 @@ export function AppLayout() {
       user={user}
       onLogout={handleLogout}
       institutionLabel={institutionLabel}
-      organizationIsotipo={school ? null : undefined}
+      organizationIsotipo={school ? (logo.data?.logoUrl ?? null) : undefined}
       organizationSubtitle={school ? 'Institución educativa' : undefined}
       breadcrumbs={breadcrumbs}
       // Sin aceptar la política, la API responde 403 a todo lo demás.
