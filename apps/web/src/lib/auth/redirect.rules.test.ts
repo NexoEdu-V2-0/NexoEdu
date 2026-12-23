@@ -4,7 +4,7 @@ import { mustGoToConsent, pathAfterActivation, pathAfterLogin } from './redirect
 
 describe('pathAfterLogin', () => {
   it('sin redirectTo lleva al inicio del rol', () => {
-    expect(pathAfterLogin(null, Role.SUPER_ADMIN)).toBe('/superadmin/schools');
+    expect(pathAfterLogin(null, Role.SUPER_ADMIN)).toBe('/superadmin/dashboard');
     expect(pathAfterLogin('', Role.STUDENT)).toBe('/student/profile');
   });
 
@@ -22,7 +22,7 @@ describe('pathAfterLogin', () => {
   );
 
   it('no vuelve al login', () => {
-    expect(pathAfterLogin('/login?redirectTo=/x', Role.SUPER_ADMIN)).toBe('/superadmin/schools');
+    expect(pathAfterLogin('/login?redirectTo=/x', Role.SUPER_ADMIN)).toBe('/superadmin/dashboard');
   });
 });
 

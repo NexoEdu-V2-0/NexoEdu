@@ -36,6 +36,7 @@ export interface BreadcrumbItem {
  */
 export const navItemsByRole: Record<Role, NavItem[]> = {
   [Role.SUPER_ADMIN]: [
+    { label: 'Inicio', href: '/superadmin/dashboard', icon: House },
     { label: 'Colegios', href: '/superadmin/schools', icon: School },
     { label: 'Campañas', href: '/superadmin/campaigns', icon: Megaphone },
     { label: 'Auditoría', href: '/superadmin/audit', icon: ScrollText },
@@ -95,7 +96,7 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
     pattern: /^\/superadmin\/schools\/?$/,
     build: () => [{ label: 'Colegios' }],
   },
-  { pattern: /^\/admin\/dashboard\/?$/, build: () => [{ label: 'Inicio' }] },
+  { pattern: /^\/(admin|superadmin)\/dashboard\/?$/, build: () => [{ label: 'Inicio' }] },
   { pattern: /^\/superadmin\/audit\/?$/, build: () => [{ label: 'Auditoría' }] },
   {
     pattern: /^\/admin\/students\/new\/?$/,

@@ -28,6 +28,7 @@ import { AuditPage } from '@/pages/superadmin/audit/AuditPage';
 import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
 import { DistrictCampaignFormPage } from '@/pages/superadmin/campaigns/DistrictCampaignFormPage';
 import { DistrictCampaignsPage } from '@/pages/superadmin/campaigns/DistrictCampaignsPage';
+import { DistrictDashboardPage } from '@/pages/superadmin/DistrictDashboardPage';
 import { SchoolDetailPage } from '@/pages/superadmin/schools/SchoolDetailPage';
 import { NewSchoolPage } from '@/pages/superadmin/schools/NewSchoolPage';
 import { SchoolsPage } from '@/pages/superadmin/schools/SchoolsPage';
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
           {
             element: <RequireRole role={Role.SUPER_ADMIN} />,
             children: [
+              { path: '/superadmin/dashboard', element: <DistrictDashboardPage /> },
               { path: '/superadmin/schools', element: <SchoolsPage /> },
               { path: '/superadmin/schools/new', element: <NewSchoolPage /> },
               { path: '/superadmin/schools/:id', element: <SchoolDetailPage /> },
