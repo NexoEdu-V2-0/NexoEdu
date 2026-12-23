@@ -42,10 +42,7 @@ export interface EditAcademicDialogProps {
 export function EditAcademicDialog({ open, onOpenChange, ...props }: EditAcademicDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-2xl p-6 text-[15px] sm:max-w-[520px]"
-      >
+      <DialogContent showCloseButton={false} className="rounded-2xl text-[15px] sm:max-w-[520px]">
         {/* El formulario se monta al abrir, así siempre parte de los datos actuales. */}
         <AcademicForm {...props} onClose={() => onOpenChange(false)} />
       </DialogContent>

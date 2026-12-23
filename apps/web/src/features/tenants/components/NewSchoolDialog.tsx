@@ -42,10 +42,7 @@ export interface NewSchoolDialogProps {
 export function NewSchoolDialog({ open, onOpenChange }: NewSchoolDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-2xl p-6 text-[15px] sm:max-w-[540px]"
-      >
+      <DialogContent showCloseButton={false} className="rounded-2xl text-[15px] sm:max-w-[540px]">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <DialogTitle className="font-brand text-[22px] font-semibold text-baq-blue-600">

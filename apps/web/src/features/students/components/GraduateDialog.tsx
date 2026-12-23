@@ -42,10 +42,7 @@ export function GraduateDialog({ students, onClose, onDone }: GraduateDialogProp
         if (!open) onClose();
       }}
     >
-      <DialogContent
-        showCloseButton={false}
-        className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-2xl p-6 text-[15px] sm:max-w-[520px]"
-      >
+      <DialogContent showCloseButton={false} className="rounded-2xl text-[15px] sm:max-w-[520px]">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <DialogTitle className="font-brand text-[22px] leading-tight font-semibold text-baq-blue-600">
@@ -62,13 +59,15 @@ export function GraduateDialog({ students, onClose, onDone }: GraduateDialogProp
             <X aria-hidden="true" />
           </DialogClose>
         </div>
-        <ul className="max-h-52 list-disc overflow-y-auto rounded-xl border border-border-subtle bg-bg-subtle py-2.5 pr-4 pl-8 font-semibold">
-          {students.map((student) => (
-            <li key={student.id} className="wrap-anywhere">
-              {student.lastNames}, {student.firstNames}
-            </li>
-          ))}
-        </ul>
+        <div className="rounded-xl border border-border-subtle bg-bg-subtle py-2.5">
+          <ul className="max-h-48 list-disc overflow-y-auto pr-4 pl-8 font-semibold">
+            {students.map((student) => (
+              <li key={student.id} className="wrap-anywhere">
+                {student.lastNames}, {student.firstNames}
+              </li>
+            ))}
+          </ul>
+        </div>
         <Callout tone="warning">
           Graduar <strong>no se puede deshacer</strong> desde la plataforma. Conservan su cuenta y
           su historial, y quedan como egresados para el seguimiento posterior. Se registra en la
