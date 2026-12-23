@@ -10,6 +10,15 @@ export const ErrorCode = {
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   UNAUTHORIZED: 'UNAUTHORIZED',
   FORBIDDEN: 'FORBIDDEN',
+  /**
+   * 409: se pidió configurar el MFA y ya está activo. Desactivarlo solo se puede
+   * con el script de soporte, que queda auditado.
+   */
+  MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',
+  /** 409: se intentó verificar un código sin haber iniciado la configuración. */
+  MFA_NOT_SET_UP: 'MFA_NOT_SET_UP',
+  /** 401: en `POST /auth/login/mfa`, el código está mal, venció o ya se usó. */
+  MFA_CODE_INVALID: 'MFA_CODE_INVALID',
   CONSENT_REQUIRED: 'CONSENT_REQUIRED',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
