@@ -1,4 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
+import { rmSync } from 'node:fs';
+import sharp from 'sharp';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { MailService } from '../src/infrastructure/mail/mail.service';
@@ -16,6 +18,16 @@ import {
  * Mis campañas (HU-44) por HTTP con un estudiante real: ver, inscribirse y
  * actualizar datos, incluidos los 404 de campañas que no son para él.
  */
+
+// Las portadas van a una carpeta temporal; se fija antes de que la app lea el entorno.
+const uploads = vi.hoisted(() => {
+  const dir = process
+    .getBuiltinModule('node:fs')
+    .mkdtempSync(`${process.getBuiltinModule('node:os').tmpdir()}/nexoedu-e2e-my-campaigns-`);
+  process.env.STORAGE_PROVIDER = 'local';
+  process.env.STORAGE_LOCAL_DIR = dir;
+  return dir;
+});
 
 let ctx: TestApp;
 let superAdmin: TestAccount;
@@ -151,6 +163,7 @@ afterAll(async () => {
     }
   } finally {
     await closeTestApp(ctx);
+    rmSync(uploads, { recursive: true, force: true });
   }
 }, 60_000);
 
@@ -178,6 +191,25 @@ describe('Mis campañas', () => {
       imageUrl: null,
       fieldsToUpdate: ['email', 'phone', 'address', 'localityId', 'neighborhoodId'],
     });
+  });
+
+  it('trae la portada firmada de la campaña y el estudiante la puede abrir', async () => {
+    const picture = await sharp({
+      create: { width: 16, height: 16, channels: 3, background: '#3366cc' },
+    })
+      .png()
+      .toBuffer();
+    await api()
+      .put(`/campaigns/${campaignA}/image`)
+      .set('Authorization', await loginAs(ctx, schoolA.admin))
+      .attach('image', picture, { filename: 'portada.png' })
+      .expect(200);
+
+    const { body } = await api().get('/me/campaigns').set('Authorization', student).expect(200);
+    const { imageUrl } = body.find((c: { id: string }) => c.id === campaignA);
+    expect(imageUrl).toContain(`/api/files/campaigns/${schoolA.id}/`);
+    const file = await api().get(imageUrl.replace('/api', '')).expect(200);
+    expect(file.headers['content-type']).toBe('image/webp');
   });
 
   it('inscribirse dos veces deja una sola inscripción', async () => {
