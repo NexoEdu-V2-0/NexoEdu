@@ -1,8 +1,8 @@
 import {
   IMPORT_SORT_FIELDS,
+  ImportFailureReason,
   ImportStatus,
   type ImportBatchSummary,
-  type ImportInvitationsForecast,
   type ImportRowError,
   type ListImportsQuery,
 } from '@nexoedu/shared';
@@ -181,10 +181,6 @@ export function parseImportListParams(search: URLSearchParams): ListImportsQuery
 /**
  * Query string de `GET /imports` con solo los filtros que tienen valor.
  *
- * Ojo: `search`, `status` y `sort` todavía son pendiente back (HU-40) y la API
- * responde 400 si llegan. Por eso no se mandan vacíos ni por defecto: la lista
- * sin filtros funciona hoy contra la API real.
- *
  * @param params Filtros del historial.
  * @returns Texto para poner después de `?`.
  */
@@ -236,9 +232,8 @@ export interface ImportTimelineEvent {
 }
 
 /**
- * Arma la línea de tiempo del lote con lo que la API sí manda. Las fechas de
- * revisión e invitaciones son pendiente back (HU-40): si no llegan, ese evento
- * no aparece (no inventamos la hora).
+ * Arma la línea de tiempo del lote. Un evento sin fecha todavía no pasó, así
+ * que no aparece.
  *
  * @param batch Lote con sus fechas.
  * @returns Eventos en orden.
@@ -263,7 +258,7 @@ export function importTimeline(batch: ImportBatchSummary): ImportTimelineEvent[]
   if (batch.status === ImportStatus.IMPORTED && batch.finishedAt) {
     events.push({
       title: 'Importación guardada',
-      detail: `${formatBogotaTime(batch.finishedAt)} · ${pluralize(batch.newCount, 'nuevo', 'nuevos')} y ${pluralize(batch.updateCount, 'actualizado', 'actualizados')}`,
+      detail: `${formatBogotaTime(batch.finishedAt)} · ${importedBreakdown(batch)}`,
     });
   }
   if (batch.invitationsSentAt && batch.invitationsSent) {
@@ -276,23 +271,53 @@ export function importTimeline(batch: ImportBatchSummary): ImportTimelineEvent[]
 }
 
 /**
- * Cuántas invitaciones salen hoy y cuántas otro día, con lo que manda la API.
- * Primero se usa el pronóstico (pendiente back de HU-40); si no llega, la
- * respuesta de la confirmación (`invitationsPending`, HU-38). Sin ninguno de
- * los dos devuelve `null` y la pantalla no dice números.
+ * Estudiantes que de verdad cambiaron. `updateCount` cuenta también las filas
+ * que venían iguales a lo que ya había guardado.
  *
- * @param newCount Estudiantes nuevos del lote (a cada uno le llega una invitación).
- * @param forecast Pronóstico de la API, si llegó.
- * @param pending Correos en espera tras confirmar, si llegó.
+ * @param batch Lote confirmado.
  */
-export function invitationsSplit(
-  newCount: number,
-  forecast: ImportInvitationsForecast | null | undefined,
-  pending: number | null | undefined,
-): ImportInvitationsForecast | null {
-  if (forecast) return forecast;
-  if (pending === null || pending === undefined) return null;
-  // `pending` cuenta toda la cola de correo, no solo este lote: nunca pasamos de newCount.
-  const later = Math.min(pending, newCount);
-  return { today: newCount - later, later };
+export function updatedStudents(batch: ImportBatchSummary): number {
+  return batch.updateCount - (batch.unchangedCount ?? 0);
+}
+
+/**
+ * Desglose de lo que se guardó. "Sin cambios" solo aparece si hubo alguno.
+ *
+ * @param batch Lote en `IMPORTED`.
+ * @returns Por ejemplo "80 nuevos, 15 actualizados y 3 sin cambios".
+ */
+export function importedBreakdown(batch: ImportBatchSummary): string {
+  const created = pluralize(batch.newCount, 'nuevo', 'nuevos');
+  const updated = pluralize(updatedStudents(batch), 'actualizado', 'actualizados');
+  return batch.unchangedCount
+    ? `${created}, ${updated} y ${batch.unchangedCount.toLocaleString('es-CO')} sin cambios`
+    : `${created} y ${updated}`;
+}
+
+/**
+ * Cómo van las invitaciones de un lote importado. Una en espera puede estar en
+ * la cola o aguardando el cupo diario, así que no prometemos qué día sale.
+ *
+ * @param batch Lote en `IMPORTED`.
+ * @returns El texto, o `null` si el lote no tiene invitaciones.
+ */
+export function invitationsStatusText(batch: ImportBatchSummary): string | null {
+  if (!batch.invitationsTotal) return null;
+  const sent = batch.invitationsSent ?? 0;
+  const pending = batch.invitationsPending ?? 0;
+  const failed = batch.invitationsFailed ?? 0;
+  const parts = [`${sent} de ${batch.invitationsTotal} enviadas`];
+  if (pending > 0) parts.push(`${pending} en espera`);
+  if (failed > 0) parts.push(`${failed} sin poder enviarse`);
+  return `Invitaciones por correo: ${parts.join(', ')}.`;
+}
+
+/**
+ * Si tiene sentido ofrecer "Intentar de nuevo". Un lote que chocó con datos
+ * nuevos (`CONFLICT`) no se puede reintentar: hay que subir el archivo otra vez.
+ *
+ * @param batch Lote en `FAILED`.
+ */
+export function canRetryImport(batch: ImportBatchSummary): boolean {
+  return batch.failureReason !== ImportFailureReason.CONFLICT;
 }

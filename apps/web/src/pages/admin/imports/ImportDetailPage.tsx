@@ -1,4 +1,4 @@
-import { ImportStatus, type ImportBatchDetail, type ImportBatchSummary } from '@nexoedu/shared';
+import { ImportStatus, type ImportBatchDetail } from '@nexoedu/shared';
 import { CircleCheck, Download, LoaderCircle, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
@@ -24,10 +24,12 @@ import { ImportStepCard } from '@/features/imports/components/ImportStepCard';
 import { ImportStepper } from '@/features/imports/components/ImportStepper';
 import { ImportTimeline } from '@/features/imports/components/ImportTimeline';
 import {
+  canRetryImport,
   countRowsWithErrors,
   formatBogotaDateTime,
+  importedBreakdown,
   importTimeline,
-  invitationsSplit,
+  invitationsStatusText,
   pluralize,
 } from '@/features/imports/imports.rules';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
@@ -53,8 +55,8 @@ export function ImportDetailPage() {
   const retry = useRetryImport();
   const [confirmStep, setConfirmStep] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  // La respuesta de confirmar trae `invitationsPending`, que el detalle no guarda.
-  const [confirmResult, setConfirmResult] = useState<ImportBatchSummary | null>(null);
+  // Recién confirmada, la carga sigue como asistente hasta el paso "Listo".
+  const [justConfirmed, setJustConfirmed] = useState(false);
 
   useBreadcrumbEntity(batch.data?.fileName);
 
@@ -90,7 +92,6 @@ export function ImportDetailPage() {
   }
 
   const data = batch.data;
-  const justConfirmed = confirmResult !== null;
   const withSteps =
     fromWizard ||
     justConfirmed ||
@@ -100,7 +101,7 @@ export function ImportDetailPage() {
 
   function handleConfirm() {
     confirm.mutate(id, {
-      onSuccess: (result) => setConfirmResult(result),
+      onSuccess: () => setJustConfirmed(true),
       onError: (error) => toastApiError(error),
       onSettled: () => setDialogOpen(false),
     });
@@ -134,7 +135,6 @@ export function ImportDetailPage() {
           <StepsView
             batch={data}
             confirmStep={confirmStep}
-            confirmResult={confirmResult}
             saving={confirm.isPending}
             retrying={retry.isPending}
             onContinue={() => setConfirmStep(true)}
@@ -163,7 +163,6 @@ export function ImportDetailPage() {
 interface StepsViewProps {
   batch: ImportBatchDetail;
   confirmStep: boolean;
-  confirmResult: ImportBatchSummary | null;
   saving: boolean;
   retrying: boolean;
   onContinue: () => void;
@@ -176,7 +175,6 @@ interface StepsViewProps {
 function StepsView({
   batch,
   confirmStep,
-  confirmResult,
   saving,
   retrying,
   onContinue,
@@ -189,6 +187,24 @@ function StepsView({
     { label: 'Estudiantes nuevos', value: batch.newCount },
     { label: 'Ya existen y se actualizan', value: batch.updateCount },
   ];
+
+  // El trabajo se perdió en la cola: sin esto la pantalla se quedaría girando para siempre.
+  if (batch.stalled) {
+    return (
+      <>
+        <ImportStepper current={batch.status === ImportStatus.VALIDATING ? 3 : 4} />
+        <ImportStepCard
+          step={batch.status === ImportStatus.VALIDATING ? 3 : 4}
+          title={batch.status === ImportStatus.VALIDATING ? 'Revisa' : 'Confirma'}
+        >
+          <ImportNotice tone="warning" title="La carga se detuvo">
+            <p>El proceso se interrumpió antes de terminar. Inténtalo de nuevo para continuar.</p>
+          </ImportNotice>
+          <FailedActions canRetry retrying={retrying} onRetry={onRetry} />
+        </ImportStepCard>
+      </>
+    );
+  }
 
   if (batch.status === ImportStatus.VALIDATING) {
     return (
@@ -263,7 +279,7 @@ function StepsView({
   }
 
   if (batch.status === ImportStatus.VALID) {
-    const split = invitationsSplit(batch.newCount, batch.invitationsForecast, undefined);
+    const split = batch.invitationsForecast;
     return (
       <>
         <ImportStepper current={4} />
@@ -295,11 +311,7 @@ function StepsView({
   }
 
   if (batch.status === ImportStatus.IMPORTED) {
-    const split = invitationsSplit(
-      batch.newCount,
-      undefined,
-      confirmResult?.invitationsPending ?? null,
-    );
+    const invitations = invitationsStatusText(batch);
     return (
       <>
         <ImportStepper current={5} />
@@ -307,17 +319,10 @@ function StepsView({
           <ImportNotice tone="success" title="Importación lista">
             <p>
               Se guardaron {pluralize(batch.importedCount, 'estudiante', 'estudiantes')}:{' '}
-              {pluralize(batch.newCount, 'nuevo', 'nuevos')} y{' '}
-              {pluralize(batch.updateCount, 'actualizado', 'actualizados')}.
+              {importedBreakdown(batch)}.
             </p>
           </ImportNotice>
-          {split && batch.newCount > 0 ? (
-            <p className="leading-normal text-text-secondary">
-              {split.later > 0
-                ? `Las invitaciones salen por correo. Hoy se enviaron ${split.today}; las otras ${split.later} salen otro día por el límite diario.`
-                : 'Las invitaciones salen hoy por correo.'}
-            </p>
-          ) : null}
+          {invitations ? <p className="leading-normal text-text-secondary">{invitations}</p> : null}
           <div className="flex flex-wrap gap-2.5">
             <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
               Hacer otra carga
@@ -339,13 +344,13 @@ function StepsView({
     );
   }
 
-  // FAILED: algo se cayó al guardar y la transacción se revirtió completa.
+  // FAILED: no se guardó nada, la transacción se revirtió completa.
   return (
     <>
       <ImportStepper current={4} />
       <ImportStepCard step={4} title="Confirma">
-        <FailedNotice />
-        <FailedActions retrying={retrying} onRetry={onRetry} />
+        <FailedNotice canRetry={canRetryImport(batch)} />
+        <FailedActions canRetry={canRetryImport(batch)} retrying={retrying} onRetry={onRetry} />
       </ImportStepCard>
     </>
   );
@@ -401,9 +406,9 @@ function HistoryView({
   ];
   return (
     <Card className="gap-4 p-5 text-[15px]">
-      <FailedNotice />
+      <FailedNotice canRetry={canRetryImport(batch)} />
       <ImportCounts items={facts} />
-      <FailedActions retrying={retrying} onRetry={onRetry} />
+      <FailedActions canRetry={canRetryImport(batch)} retrying={retrying} onRetry={onRetry} />
     </Card>
   );
 }
@@ -437,7 +442,7 @@ function ErrorsActions({ batchId }: { batchId: string }) {
   );
 }
 
-/** Barra de "Guardando estudiantes…". Sin `progress` (llega en S3) no dice porcentaje. */
+/** Barra de "Guardando estudiantes…". Sin `progress` no dice porcentaje. */
 function SavingProgress({ progress }: { progress?: number }) {
   return (
     <div className="flex flex-col gap-3.5 py-2">
@@ -470,27 +475,38 @@ function SavingProgress({ progress }: { progress?: number }) {
   );
 }
 
-function FailedNotice() {
+function FailedNotice({ canRetry }: { canRetry: boolean }) {
   return (
     <ImportNotice tone="danger" title="No se pudo guardar la importación">
       <p className="text-danger-700">
-        No se guardó ningún estudiante. Ocurrió un problema al guardar; puedes intentarlo de nuevo.
-        Si vuelve a pasar, avisa a soporte con el nombre del archivo.
+        {canRetry
+          ? 'No se guardó ningún estudiante. Ocurrió un problema al procesar el archivo; puedes intentarlo de nuevo. Si vuelve a pasar, avisa a soporte con el nombre del archivo.'
+          : 'No se guardó ningún estudiante. Algunos documentos o correos se registraron después de revisar el archivo. Súbelo otra vez para revisarlo con los datos actuales.'}
       </p>
     </ImportNotice>
   );
 }
 
-function FailedActions({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
+function FailedActions({
+  canRetry,
+  retrying,
+  onRetry,
+}: {
+  canRetry: boolean;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
   return (
     <div className="flex flex-wrap gap-2.5">
       <Link to={NEW_IMPORT} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
         <Upload aria-hidden="true" />
         Subir otro archivo
       </Link>
-      <Button size="lg" disabled={retrying} onClick={onRetry}>
-        Intentar de nuevo
-      </Button>
+      {canRetry ? (
+        <Button size="lg" disabled={retrying} onClick={onRetry}>
+          Intentar de nuevo
+        </Button>
+      ) : null}
     </div>
   );
 }

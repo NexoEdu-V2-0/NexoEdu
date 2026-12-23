@@ -90,6 +90,7 @@ model User {
   oneTimeTokens OneTimeToken[]
   studentProfile StudentProfile?
   notifications  Notification[]
+  accessSessions TenantAccessSession[]
 
   @@map("users")
 }
@@ -122,6 +123,7 @@ model Tenant {
   notifications   Notification[]
   metrics          SchoolMetricDaily[]
   metricsWatermark SchoolMetricsWatermark?
+  accessSessions  TenantAccessSession[]
 
   @@map("tenants")
 }
@@ -260,6 +262,24 @@ model Notification {
 
   @@index([userId, readAt])
   @@map("notifications")
+}
+
+/// Acceso contextual del superadmin a un colegio (HU-21). Guarda por qué entró y
+/// hasta cuándo. Solo puede haber una sesión sin cerrar por superadmin: lo
+/// garantiza un índice único parcial escrito a mano en la migración.
+model TenantAccessSession {
+  id           String    @id @default(uuid()) @db.Uuid
+  superAdminId String    @map("super_admin_id") @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  reason       String
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  closedAt     DateTime? @map("closed_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  superAdmin User   @relation(fields: [superAdminId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("tenant_access_sessions")
 }
 
 /// Qué migración tenant se aplicó (o falló) en cada colegio. La llena el runner de S1.
