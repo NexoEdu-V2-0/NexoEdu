@@ -25,6 +25,18 @@ export class AuditRepository {
   }
 
   /**
+   * Cuántas veces una cuenta tiene registrada una acción desde una fecha.
+   * @param action acción auditada.
+   * @param actorUserId cuenta que la hizo.
+   * @param since inicio de la ventana (incluido).
+   */
+  countRecent(action: AuditAction, actorUserId: string, since: Date): Promise<number> {
+    return this.prisma.auditLog.count({
+      where: { action, actorUserId, createdAt: { gte: since } },
+    });
+  }
+
+  /**
    * Una página de la auditoría, de la más reciente a la más antigua.
    * @param filters filtros opcionales ya traducidos (rango en UTC).
    * @param skip filas a saltar.

@@ -82,6 +82,10 @@ model User {
   lastLoginAt       DateTime?  @map("last_login_at") @db.Timestamptz(3)
   /// Secreto TOTP cifrado. Se usa desde S4 (HU-17).
   mfaSecret         String?    @map("mfa_secret")
+  /// Null = sin MFA o configurado sin verificar; con fecha = MFA activo.
+  mfaEnabledAt      DateTime?  @map("mfa_enabled_at") @db.Timestamptz(3)
+  /// Último intervalo TOTP aceptado: evita que un mismo código sirva dos veces.
+  mfaLastUsedStep   Int?       @map("mfa_last_used_step")
   createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
