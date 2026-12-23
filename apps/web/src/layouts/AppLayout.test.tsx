@@ -20,6 +20,10 @@ const session = vi.hoisted(() => ({
 vi.mock('@/lib/auth/session', () => ({
   useSession: () => ({ status: 'authenticated', user: session.user, login: vi.fn(), logout }),
 }));
+// La campana consulta la API y tiene sus propias pruebas.
+vi.mock('@/features/notifications/components/NotificationBell', () => ({
+  NotificationBell: () => <button type="button">Notificaciones</button>,
+}));
 
 function renderAt(path: string) {
   render(
@@ -193,6 +197,25 @@ describe('AppLayout · cabecera', () => {
     const header = screen.getByRole('banner');
     expect(within(header).getAllByText('Alcaldía de Barranquilla').length).toBeGreaterThan(0);
     expect(within(header).getAllByText('Colegios').length).toBeGreaterThan(0);
+  });
+});
+
+describe('AppLayout · campana', () => {
+  const superadmin = session.user;
+  afterEach(() => {
+    cleanup();
+    session.user = superadmin;
+  });
+
+  it('está en la cabecera, menos para quien aún no acepta la política', () => {
+    renderAt('/superadmin/schools');
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByRole('button', { name: 'Notificaciones' })).toBeDefined();
+
+    cleanup();
+    session.user = { ...superadmin, mustConsent: true };
+    renderAt('/superadmin/schools');
+    expect(screen.queryByRole('button', { name: 'Notificaciones' })).toBeNull();
   });
 });
 
