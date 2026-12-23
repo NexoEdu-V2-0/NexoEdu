@@ -1,4 +1,9 @@
-import { TenantStatus, type UserStatus } from '@nexoedu/shared';
+import {
+  TenantStatus,
+  type TenantDetail,
+  type UpdateTenantRequest,
+  type UserStatus,
+} from '@nexoedu/shared';
 import { DEFAULT_PAGE_SIZE, parsePageSize } from '@/components/ui/data-table.rules';
 import type { TenantListParams } from './types';
 
@@ -163,4 +168,53 @@ export function tenantAdminActions(status: UserStatus): TenantAdminAction[] {
   if (status === 'ACTIVE') return ['deactivate'];
   if (status === 'PENDING_ACTIVATION') return ['resend', 'deactivate'];
   return ['activate'];
+}
+
+/** Lo que se edita en "Editar datos del colegio"; un dato vacío va como `''`. */
+export interface SchoolFormValues {
+  name: string;
+  neighborhoodId: number;
+  address: string;
+  phone: string;
+  email: string;
+  website: string;
+}
+
+/** Valores con los que abre el diálogo de edición. */
+export function toSchoolForm(school: TenantDetail): SchoolFormValues {
+  return {
+    name: school.name,
+    neighborhoodId: school.neighborhood.id,
+    address: school.address ?? '',
+    phone: school.phone ?? '',
+    email: school.email ?? '',
+    website: school.website ?? '',
+  };
+}
+
+/**
+ * Arma el cuerpo de `PATCH /tenants/:id` con solo lo que cambió. Un dato de
+ * contacto vacío va como `null`, que es como la API lo borra.
+ *
+ * @returns Los cambios, o `null` si no hay ninguno.
+ */
+export function buildSchoolUpdate(
+  school: TenantDetail,
+  values: SchoolFormValues,
+): UpdateTenantRequest | null {
+  const changes: UpdateTenantRequest = {};
+  if (values.name !== school.name) changes.name = values.name;
+  if (values.neighborhoodId !== school.neighborhood.id) {
+    changes.neighborhoodId = values.neighborhoodId;
+  }
+  for (const field of ['address', 'phone', 'email', 'website'] as const) {
+    const value = values[field] || null;
+    if (value !== school[field]) changes[field] = value;
+  }
+  return Object.keys(changes).length > 0 ? changes : null;
+}
+
+/** Si lo escrito es el nombre del colegio; solo se perdonan los espacios de los lados. */
+export function confirmsSchoolName(text: string, name: string): boolean {
+  return text.trim() === name.trim();
 }

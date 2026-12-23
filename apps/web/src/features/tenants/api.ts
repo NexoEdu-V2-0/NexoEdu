@@ -6,6 +6,7 @@ import type {
   TenantDetail,
   TenantSummary,
   UpdateTenantAdminStatusRequest,
+  UpdateTenantRequest,
 } from '@nexoedu/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
@@ -172,5 +173,52 @@ export function useResendAdminInvitation(tenantId: string) {
         `/tenants/${encodeURIComponent(tenantId)}/admins/${encodeURIComponent(userId)}/resend-invitation`,
         { method: 'POST' },
       ),
+  });
+}
+
+/**
+ * Edita los datos de un colegio (`PATCH /tenants/:id`). Refresca el detalle y la
+ * lista también si falla: con un 404, el detalle pasa a "No encontramos este colegio".
+ *
+ * @param tenantId Id del colegio.
+ * @returns La mutación; `mutateAsync(changes)` devuelve el `TenantDetail` actualizado.
+ * @throws {ApiError} 400 con el error de cada campo; 404 si el colegio no existe.
+ */
+export function useUpdateTenant(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: UpdateTenantRequest) =>
+      apiFetch<TenantDetail>(`/tenants/${encodeURIComponent(tenantId)}`, {
+        method: 'PATCH',
+        json: changes,
+      }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['tenant', tenantId] }),
+        queryClient.invalidateQueries({ queryKey: ['tenants'] }),
+      ]),
+  });
+}
+
+/**
+ * Activa o desactiva un colegio (`POST /tenants/:id/activate` o `/deactivate`).
+ * Desactivar cierra las sesiones de sus usuarios; los datos se conservan.
+ *
+ * @param tenantId Id del colegio.
+ * @returns La mutación; `mutateAsync('activate' | 'deactivate')`.
+ * @throws {ApiError} 409 si el colegio está en `PROVISIONING` o `ERROR`.
+ */
+export function useChangeTenantStatus(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: 'activate' | 'deactivate') =>
+      apiFetch<TenantSummary>(`/tenants/${encodeURIComponent(tenantId)}/${action}`, {
+        method: 'POST',
+      }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['tenant', tenantId] }),
+        queryClient.invalidateQueries({ queryKey: ['tenants'] }),
+      ]),
   });
 }
