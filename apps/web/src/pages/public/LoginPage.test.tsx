@@ -14,6 +14,7 @@ function renderAt(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<p>Recuperar</p>} />
         <Route path="/admin/students" element={<p>Inicio admin</p>} />
         <Route path="/admin/students/123" element={<p>Ficha</p>} />
       </Routes>
@@ -52,6 +53,13 @@ describe('LoginPage', () => {
 
     expect(await screen.findByText('Inicio admin')).toBeDefined();
     expect(login).toHaveBeenCalledWith({ email: 'ana@demo.edu.co', password: 'secreta-123' });
+  });
+
+  it('lleva a recuperar la contraseña', async () => {
+    renderAt('/login');
+    fireEvent.click(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' }));
+
+    expect(await screen.findByText('Recuperar')).toBeDefined();
   });
 
   it('respeta redirectTo si es una ruta interna', async () => {
