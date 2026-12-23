@@ -1,24 +1,22 @@
-/** Estado que devuelve GET /health de la API. */
+import { ApiError, apiFetch } from './api/client';
+
+/** Resultado de la consulta para mostrar en la web. */
 export interface HealthStatus {
-  api: string;
-  database: string;
+  status: string;
+  db: string;
 }
 
-/**
- * Consulta GET /api/health. Si la API no responde, devolvemos un estado que se
- * pueda mostrar en pantalla en vez de lanzar un error.
- *
- * Recibe `fetchFn` solo para poder probarla sin red; en la app se usa el fetch normal.
- */
-export async function getHealth(fetchFn: typeof fetch = fetch): Promise<HealthStatus> {
+/** Devuelve el estado de la API y la base, o un diagnóstico si no se pudo comprobar. */
+export async function getHealth(): Promise<HealthStatus> {
   try {
-    // Damos un minuto de margen porque Render gratis se duerme y tarda en despertar.
-    const response = await fetchFn('/api/health', { signal: AbortSignal.timeout(60_000) });
-    if (!response.ok) {
-      return { api: `error HTTP ${response.status}`, database: 'desconocido' };
+    // Render puede tardar en despertar tras un periodo de inactividad.
+    const result = await apiFetch<HealthStatus>('/health', { signal: AbortSignal.timeout(60_000) });
+    if (result.status === 'ok' && result.db === 'up') {
+      return result;
     }
-    return (await response.json()) as HealthStatus;
-  } catch {
-    return { api: 'no responde', database: 'desconocido' };
+    return { status: 'respuesta inválida', db: 'desconocido' };
+  } catch (error) {
+    const status = error instanceof ApiError ? `error HTTP ${error.status}` : 'no responde';
+    return { status, db: 'desconocido' };
   }
 }
