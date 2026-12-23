@@ -276,6 +276,8 @@ Columnas (todas opcionales; vacío = no filtra): `criteria_grades` text[], `crit
 
 Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
 
+**Inactivos (Habith, 22 dic):** un estudiante `INACTIVE` nunca es elegible, tampoco si la campaña no filtra por estado ni si `criteria_statuses` pide `INACTIVE`. No sale en Mis campañas, seguimiento, CSV, recordatorios ni participación. Los egresados (`ALUMNI`) sí cuentan.
+
 **Campaña del sistema (Graduados):** cada colegio recibe automáticamente una campaña institucional con `is_system_campaign = true` y `system_key = 'GRADUATES'`. El administrador del colegio no la crea ni la elimina. Los campos protegidos son `is_system_campaign`, `system_key`, `criteria_*`, `fields_to_update`, `starts_at`, `ends_at` y `status`; solo puede editar `title`, `description` y `email_message`. Un intento de modificar un campo protegido responde 409 `SYSTEM_CAMPAIGN_LOCKED` y genera auditoría.
 
 **Tope de campañas por colegio [S3 · HU-43, decidido por Habith el 12 dic]:** un colegio puede tener como máximo **20 campañas institucionales abiertas** (constante `MAX_OPEN_CAMPAIGNS_PER_SCHOOL = 20` en `@nexoedu/shared/campaigns.ts`).
