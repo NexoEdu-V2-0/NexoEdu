@@ -5,6 +5,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { importedBreakdown, pluralize, updatedStudents } from '../imports.rules';
 import { ImportStepCard } from './ImportStepCard';
+import { RetryInvitationsButton } from './RetryInvitationsButton';
 
 /**
  * Resultado de una carga importada, visto desde el historial: cuántos
@@ -75,14 +76,13 @@ export function ImportResultCard({ batch }: { batch: ImportBatchSummary }) {
           </div>
           {pending > 0 ? <p className="text-sm text-text-muted">{pending} en espera</p> : null}
           {failed > 0 ? (
-            <p className="text-sm text-danger-700">
-              {failed} sin poder enviarse. Reenvíalas desde la lista de estudiantes.
-            </p>
+            <p className="text-sm text-danger-700">{failed} sin poder enviarse.</p>
           ) : null}
         </div>
       ) : null}
 
-      <div>
+      <div className="flex flex-wrap gap-2.5">
+        <RetryInvitationsButton batch={batch} />
         <Link to="/admin/students" className={cn(buttonVariants({ size: 'lg' }))}>
           Ver estudiantes
         </Link>

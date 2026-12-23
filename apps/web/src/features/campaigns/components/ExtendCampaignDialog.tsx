@@ -33,10 +33,7 @@ export interface ExtendCampaignDialogProps {
 export function ExtendCampaignDialog({ campaign, open, onOpenChange }: ExtendCampaignDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-2xl p-6 text-[15px] sm:max-w-[480px]"
-      >
+      <DialogContent showCloseButton={false} className="rounded-2xl text-[15px] sm:max-w-[480px]">
         {/* Se monta al abrir, así la fecha siempre empieza vacía. */}
         <ExtendForm campaign={campaign} onClose={() => onOpenChange(false)} />
       </DialogContent>
