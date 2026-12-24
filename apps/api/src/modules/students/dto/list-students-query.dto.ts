@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { StudentStatus, type FreshnessLight, type ListStudentsQuery } from '@nexoedu/shared';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 const FRESHNESS_VALUES: FreshnessLight[] = ['GREEN', 'YELLOW', 'RED'];
 
@@ -50,4 +50,20 @@ export class ListStudentsQueryDto implements ListStudentsQuery {
   @IsOptional()
   @IsIn(FRESHNESS_VALUES)
   freshness?: FreshnessLight;
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Con true, solo las cuentas sin activar; con false, las que ya no están pendientes.',
+  })
+  @IsOptional()
+  // En la query todo llega como texto y `Boolean('false')` sería true, así que
+  // convertimos a mano. Cualquier otro valor pasa igual y lo rechaza IsBoolean.
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  @IsBoolean()
+  pendingActivation?: boolean;
 }

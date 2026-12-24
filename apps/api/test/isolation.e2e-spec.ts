@@ -381,6 +381,34 @@ describe('Aislamiento entre colegios', () => {
     }
   });
 
+  it('un pendiente de activar de B no aparece al filtrar pendientes desde A (HU-39)', async () => {
+    // La cuenta y la membresía van en public, que es de donde sale el filtro.
+    const pending = await ctx.db.user.create({
+      data: { email: `pendiente-b-${randomUUID()}@example.test` },
+    });
+    // La limpieza borra la cuenta junto con las demás del colegio B, por su membresía.
+    await ctx.db.tenantMembership.create({
+      data: { userId: pending.id, tenantId: schoolB.id, role: 'STUDENT' },
+    });
+    const dbB = ctx.tenants.forSchema(schoolB.schemaName);
+    const { userId } = await dbB.student.findUniqueOrThrow({ where: { id: studentsB[0]! } });
+    await dbB.student.update({ where: { id: studentsB[0]! }, data: { userId: pending.id } });
+
+    const listPending = (token: string) =>
+      ctx
+        .api()
+        .get('/students')
+        .set('Authorization', token)
+        .query({ pendingActivation: 'true' })
+        .expect(200);
+    try {
+      expect((await listPending(adminA)).body).toMatchObject({ items: [], total: 0 });
+      expect(idsOf((await listPending(adminB)).body)).toEqual([studentsB[0]]);
+    } finally {
+      await dbB.student.update({ where: { id: studentsB[0]! }, data: { userId } });
+    }
+  });
+
   it('pedir el detalle de B desde A no deja rastro de STUDENT_VIEWED (HU-28)', async () => {
     const before = await ctx.db.auditLog.count({
       where: { action: 'STUDENT_VIEWED', entityId: studentsB[1] },

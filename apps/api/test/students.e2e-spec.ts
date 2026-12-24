@@ -56,6 +56,10 @@ beforeAll(async () => {
     data: { email: `pendiente-${randomUUID()}@example.test` },
   });
   pendingUserIds.push(pending.id);
+  // El filtro pendingActivation busca las cuentas del colegio por su membresía.
+  await ctx.db.tenantMembership.create({
+    data: { userId: pending.id, tenantId: school.id, role: 'STUDENT' },
+  });
 
   await seed('Ana', 'Zapata', { gradeCode: '11', userId: pending.id });
   await seed('Beto', 'Alvarez');
@@ -138,8 +142,29 @@ describe('GET /students (HU-28)', () => {
     expect(byName.Ana).not.toHaveProperty('userId');
   });
 
+  it('filtra por cuentas pendientes de activar, con el total de ese filtro', async () => {
+    const pending = await list({ pendingActivation: 'true' });
+    expect(names(pending)).toEqual(['Ana']);
+    expect(pending.total).toBe(1);
+
+    const activated = await list({ pendingActivation: 'false' });
+    expect(names(activated)).toEqual(['Beto', 'Dario', 'Carla', 'Elena']);
+    expect(activated.total).toBe(4);
+    // La paginación cuenta sobre lo filtrado, no sobre toda la lista.
+    const secondPage = await list({ pendingActivation: 'false', page: 2, pageSize: 3 });
+    expect(names(secondPage)).toEqual(['Elena']);
+    expect(secondPage.total).toBe(4);
+  });
+
+  it('combina pendingActivation con los demás filtros', async () => {
+    expect(names(await list({ pendingActivation: 'true', grade: '11' }))).toEqual(['Ana']);
+    expect((await list({ pendingActivation: 'true', grade: '9' })).total).toBe(0);
+    expect(names(await list({ pendingActivation: 'false', status: 'ALUMNI' }))).toEqual(['Elena']);
+  });
+
   it.each([
     { pageSize: 101 },
+    { pendingActivation: 'quizas' },
     { sort: 'name' },
     { status: 'GRADUATED' },
     { freshness: 'BLUE' },

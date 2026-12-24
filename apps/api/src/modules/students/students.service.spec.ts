@@ -75,6 +75,7 @@ function setup() {
     isDocumentTaken: vi.fn().mockResolvedValue(false),
     isEmailTaken: vi.fn().mockResolvedValue(false),
     findPendingActivation: vi.fn().mockResolvedValue(new Set(['u-1'])),
+    findPendingActivationUserIdsInSchool: vi.fn().mockResolvedValue(['u-1', 'u-2']),
   };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const invitations = { sendAfterCreation: vi.fn().mockResolvedValue(undefined) };
@@ -146,6 +147,38 @@ describe('StudentsService', () => {
       0,
       20,
     );
+  });
+
+  it.each([true, false])(
+    'con pendingActivation=%s pide las cuentas pendientes del colegio y filtra con ellas',
+    async (pendingActivation) => {
+      vi.spyOn(RequestContext, 'getTenantOrThrow').mockReturnValue({
+        id: 'school-1',
+        schemaName: 'tenant_000000000000',
+        accessMode: 'NORMAL',
+      });
+      const { service, repository, identities } = setup();
+
+      await service.list({ page: 1, pageSize: 20, grade: '11', pendingActivation });
+
+      expect(identities.findPendingActivationUserIdsInSchool).toHaveBeenCalledExactlyOnceWith(
+        'school-1',
+      );
+      expect(repository.findPage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          grade: '11',
+          pendingActivation: { userIds: ['u-1', 'u-2'], include: pendingActivation },
+        }),
+        0,
+        20,
+      );
+    },
+  );
+
+  it('sin pendingActivation no consulta las cuentas pendientes del colegio', async () => {
+    const { service, identities } = setup();
+    await service.list({ page: 1, pageSize: 20 });
+    expect(identities.findPendingActivationUserIdsInSchool).not.toHaveBeenCalled();
   });
 
   it('devuelve el detalle y lo deja en la auditoría solo con el id', async () => {
