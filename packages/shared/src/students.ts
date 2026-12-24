@@ -146,6 +146,8 @@ export interface ListStudentsQuery extends Omit<PageQuery, 'sort'> {
   status?: StudentStatus;
   /** Semáforo de vigencia de los datos. */
   freshness?: FreshnessLight;
+  /** `true`: solo cuentas sin activar; `false`: solo las que ya no están pendientes. */
+  pendingActivation?: boolean;
 }
 
 /**

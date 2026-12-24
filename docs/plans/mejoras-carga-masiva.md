@@ -32,14 +32,14 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 ### Resultado de la importación
 - Mostrar los cambios reales: "X nuevos, Y actualizados y Z sin cambios", con Y = `updateCount - unchangedCount` (el back devuelve `unchangedCount` desde HU-39; en lotes confirmados antes viene null y ahí no se puede calcular). Hoy dice "0 nuevos y 5.000 actualizados" aunque ninguno haya cambiado.
 
+### Lista de estudiantes
+- Selector "pendientes de activar" en los filtros de la lista. El back ya acepta `GET /students?pendingActivation=true|false` (#284, HU-39).
+
 ### Pantalla de descarga de la plantilla
 - Hacer más grande y visible la recomendación de usar el Excel (no el CSV).
 - Decir que el Excel trae una hoja "Instrucciones" que explica cómo llenar cada columna.
 
 ## 2. Back (Jorge, HU-39, S3)
-### Lista de estudiantes
-- Filtro "pendientes de activar" en la lista de estudiantes.
-
 ### Límite diario de Brevo (decisión de Habith)
 - `MAIL_DAILY_LIMIT=300` (plan gratis de Brevo): 5.000 invitaciones tardan **17 días** en salir.
 - Opciones: subir de plan en el proveedor, invitar por tandas, o que el colegio active a los estudiantes de otra forma.

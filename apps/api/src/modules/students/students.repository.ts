@@ -63,6 +63,11 @@ export interface StudentListFilter {
   grade?: string;
   statuses: StudentStatus[];
   updatedAt?: UpdatedAtRange;
+  /**
+   * Cuentas sin activar del colegio. Con `include` se listan solo esas; sin él,
+   * todas las demás.
+   */
+  pendingActivation?: { userIds: string[]; include: boolean };
 }
 
 /** Convierte los filtros en el `where` de Prisma; todos se combinan con AND. */
@@ -80,6 +85,10 @@ function toListWhere(filter: StudentListFilter): Prisma.StudentWhereInput {
     const { gte, lt, includeNull } = filter.updatedAt;
     const range: Prisma.StudentWhereInput = { dataUpdatedAt: { gte, lt } };
     conditions.push(includeNull ? { OR: [range, { dataUpdatedAt: null }] } : range);
+  }
+  if (filter.pendingActivation) {
+    const { userIds, include } = filter.pendingActivation;
+    conditions.push({ userId: include ? { in: userIds } : { notIn: userIds } });
   }
   return { AND: conditions };
 }

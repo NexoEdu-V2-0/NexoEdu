@@ -66,4 +66,15 @@ export class StudentIdentityService {
     const pending = await this.repository.findPendingActivation(userIds);
     return new Set(pending.map(({ id }) => id));
   }
+
+  /**
+   * Todas las cuentas de estudiante del colegio que siguen sin activar, para poder
+   * filtrar la lista antes de paginarla.
+   * @param tenantId Colegio de la petición; nunca uno que mande el cliente.
+   * @returns Los ids de usuario con membresía de estudiante en el colegio; vacío si no hay.
+   */
+  async findPendingActivationUserIdsInSchool(tenantId: string): Promise<string[]> {
+    const pending = await this.repository.findPendingActivationByTenant(tenantId);
+    return pending.map(({ id }) => id);
+  }
 }
