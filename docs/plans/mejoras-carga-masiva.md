@@ -19,21 +19,10 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 ## 1. Front (José, HU-40)
 
 ### Diálogo de confirmación
-- Hoy, después de "Confirmar importación", el diálogo queda abierto con el botón deshabilitado mientras corre la petición. Sí se puede cerrar, pero no se nota.
-- Propuesta: el diálogo se cierra apenas el admin confirma y lo lleva a la pantalla de progreso del lote, sin temporizador. Además, una X visible y cerrar con Esc, como los demás `Dialog`.
-- Si se prefiere el cierre automático, 5 s basta; pero cerrar al confirmar es más simple y no deja al usuario esperando un tiempo arbitrario.
-
-### Pantalla de progreso en dos etapas
-1. **Guardando estudiantes** (la importante): mientras el lote esté `IMPORTING`, con el aviso "No cierres la página". Barra con avance real cuando HU-39 agregue `progress` (0-100); antes, solo indicador de carga.
-2. **Enviando invitaciones** (en segundo plano): empieza cuando el lote queda `IMPORTED`. El admin puede salir y seguir usando la página. Muestra "X de N enviadas" y "N con error".
-- La notificación in-app `IMPORT_FINISHED` llega apenas se guardan los estudiantes; las invitaciones enviadas y con error se ven en el detalle del lote.
-- En el detalle del lote, "N invitaciones sin enviar" con el botón de reintentar (`POST /imports/:id/invitations/retry`).
-
-### Resultado de la importación
-- Mostrar los cambios reales: "X nuevos, Y actualizados y Z sin cambios", con Y = `updateCount - unchangedCount` (el back devuelve `unchangedCount` desde HU-39; en lotes confirmados antes viene null y ahí no se puede calcular). Hoy dice "0 nuevos y 5.000 actualizados" aunque ninguno haya cambiado.
+- Ya se cierra al terminar la petición de confirmar (responde enseguida porque la importación corre en la cola) y se cierra con Esc. Falta la X visible: `ConfirmImportDialog` usa `showCloseButton={false}`, a diferencia de los demás `Dialog`.
 
 ### Pantalla de descarga de la plantilla
-- Hacer más grande y visible la recomendación de usar el Excel (no el CSV).
+- Hacer más grande y visible la recomendación de usar el Excel (no el CSV). Hoy es una línea pequeña en gris ("Recomendamos Excel: trae listas desplegables para los códigos.").
 - Decir que el Excel trae una hoja "Instrucciones" que explica cómo llenar cada columna.
 
 ## 2. Back (Jorge, HU-39, S3)
@@ -43,7 +32,7 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 ### Límite diario de Brevo (decisión de Habith)
 - `MAIL_DAILY_LIMIT=300` (plan gratis de Brevo): 5.000 invitaciones tardan **17 días** en salir.
 - Opciones: subir de plan en el proveedor, invitar por tandas, o que el colegio active a los estudiantes de otra forma.
-- En la Alcaldía lo normal es su propio correo institucional (Microsoft 365 o Google Workspace del dominio .gov.co, o su servidor de correo) por el adaptador `smtp`. El límite lo pone ese servidor, no Brevo, así que `MAIL_DAILY_LIMIT` y el envío pausado (correos por minuto) deben quedar configurables.
+- En la Alcaldía lo normal es su propio correo institucional (Microsoft 365 o Google Workspace del dominio .gov.co, o su servidor de correo) por el adaptador `smtp`. El límite lo pone ese servidor, no Brevo, así que `MAIL_DAILY_LIMIT` debe quedar configurable (ya lo es). El ritmo por minuto quedó fuera de S3 y está en `docs/context/DEBT.md`.
 
 ### Optimizar cada invitación (HU-39)
 - Cada invitación vuelve a consultar cuenta y membresía justo antes de enviar y emite su token uno por uno. Se podrían agrupar los tokens (`createMany`).
@@ -58,8 +47,7 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 ## Resumen: optimizaciones del envío de invitaciones (prioridad)
 El servicio de correo (HU-49) se queda como está: cola, reintentos, límite diario y adaptadores. Cambia cómo lo usa la carga.
 
-Recomendadas:
+Recomendada:
 1. Menos consultas por invitación.
-2. Ritmo por minuto configurable (`MAIL_RATE_PER_MINUTE`, limitador de BullMQ), aparte de `MAIL_DAILY_LIMIT`: los SMTP institucionales limitan por minuto.
 
 No hace falta: cambiar de proveedor ni tocar adaptadores.
