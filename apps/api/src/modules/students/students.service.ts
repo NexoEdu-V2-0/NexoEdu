@@ -119,12 +119,24 @@ export class StudentsService {
   async list(query: ListStudentsQuery): Promise<PageResult<StudentListItem>> {
     const { page, pageSize } = query;
     const now = new Date();
+    // El estado de la cuenta vive en public y entre schemas no hay join. Por eso
+    // pedimos los ids antes y filtramos con ellos: así el total y las páginas cuadran.
+    const pendingActivation =
+      query.pendingActivation === undefined
+        ? undefined
+        : {
+            userIds: await this.identities.findPendingActivationUserIdsInSchool(
+              RequestContext.getTenantOrThrow().id,
+            ),
+            include: query.pendingActivation,
+          };
     const { items, total } = await this.repository.findPage(
       {
         search: query.search || undefined,
         grade: query.grade,
         statuses: statusesToList(query.status),
         updatedAt: query.freshness ? freshnessToUpdatedAtRange(query.freshness, now) : undefined,
+        pendingActivation,
       },
       (page - 1) * pageSize,
       pageSize,

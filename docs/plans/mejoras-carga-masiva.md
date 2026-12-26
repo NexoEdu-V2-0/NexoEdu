@@ -21,14 +21,14 @@ Lista de trabajo que salió de medir la confirmación de 5.000 filas en Supabase
 ### Diálogo de confirmación
 - Ya se cierra al terminar la petición de confirmar (responde enseguida porque la importación corre en la cola) y se cierra con Esc. Falta la X visible: `ConfirmImportDialog` usa `showCloseButton={false}`, a diferencia de los demás `Dialog`.
 
+### Lista de estudiantes
+- Selector "pendientes de activar" en los filtros de la lista. El back ya acepta `GET /students?pendingActivation=true|false` (#284, HU-39).
+
 ### Pantalla de descarga de la plantilla
 - Hacer más grande y visible la recomendación de usar el Excel (no el CSV). Hoy es una línea pequeña en gris ("Recomendamos Excel: trae listas desplegables para los códigos.").
 - Decir que el Excel trae una hoja "Instrucciones" que explica cómo llenar cada columna.
 
 ## 2. Back (Jorge, HU-39, S3)
-### Lista de estudiantes
-- Filtro "pendientes de activar" en la lista de estudiantes.
-
 ### Límite diario de Brevo (decisión de Habith)
 - `MAIL_DAILY_LIMIT=300` (plan gratis de Brevo): 5.000 invitaciones tardan **17 días** en salir.
 - Opciones: subir de plan en el proveedor, invitar por tandas, o que el colegio active a los estudiantes de otra forma.
