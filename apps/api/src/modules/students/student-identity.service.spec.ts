@@ -11,6 +11,8 @@ function setup() {
     findDocuments: vi.fn<StudentIdentityRepository['findDocuments']>(),
     findEmails: vi.fn<StudentIdentityRepository['findEmails']>(),
     findPendingActivation: vi.fn<StudentIdentityRepository['findPendingActivation']>(),
+    findPendingActivationByTenant:
+      vi.fn<StudentIdentityRepository['findPendingActivationByTenant']>(),
   };
   const service = new StudentIdentityService(repository as unknown as StudentIdentityRepository);
   return { service, repository };
@@ -84,5 +86,15 @@ describe('StudentIdentityService', () => {
     const { service, repository } = setup();
     await expect(service.findPendingActivation([])).resolves.toEqual(new Set());
     expect(repository.findPendingActivation).not.toHaveBeenCalled();
+  });
+
+  it('devuelve los ids de las cuentas sin activar de un colegio', async () => {
+    const { service, repository } = setup();
+    repository.findPendingActivationByTenant.mockResolvedValue([{ id: 'user-1' }]);
+
+    await expect(service.findPendingActivationUserIdsInSchool('school-1')).resolves.toEqual([
+      'user-1',
+    ]);
+    expect(repository.findPendingActivationByTenant).toHaveBeenCalledExactlyOnceWith('school-1');
   });
 });

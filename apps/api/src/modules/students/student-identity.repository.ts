@@ -37,4 +37,19 @@ export class StudentIdentityRepository {
       select: { id: true },
     });
   }
+
+  /**
+   * Cuentas sin activar que son o fueron estudiantes de este colegio. No pedimos
+   * que la membresía siga activa: un trasladado que nunca activó sigue saliendo
+   * como pendiente en la lista de su colegio anterior, y el filtro debe coincidir.
+   */
+  findPendingActivationByTenant(tenantId: string) {
+    return this.db.user.findMany({
+      where: {
+        status: 'PENDING_ACTIVATION',
+        memberships: { some: { tenantId, role: 'STUDENT' } },
+      },
+      select: { id: true },
+    });
+  }
 }
