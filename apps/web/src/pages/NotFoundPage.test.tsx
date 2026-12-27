@@ -13,7 +13,7 @@ describe('NotFoundPage', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: 'Página no encontrada' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Esta página no existe' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Volver al inicio' }).getAttribute('href')).toBe('/');
   });
 });

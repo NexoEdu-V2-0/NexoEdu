@@ -4,7 +4,7 @@ import { isValidStorageKey } from './storage.rules';
 import type { StorageAdapter } from './storage.types';
 
 /**
- * Guarda y entrega archivos sin que el resto de la API sepa dónde viven (Azure o disco).
+ * Guarda y entrega archivos sin que el resto de la API sepa dónde viven (S3 o disco).
  * Los módulos solo guardan la clave; la URL firmada se pide al responder.
  */
 export class StorageService {
@@ -33,7 +33,7 @@ export class StorageService {
 
   /**
    * Lee un archivo para `GET /files/...`. Solo existe con el adaptador `local`:
-   * con Azure las imágenes se piden directo a Azure.
+   * con S3 las imágenes se piden directo al proveedor.
    * @throws NotFoundException si el adaptador no es local o el archivo no está.
    */
   async readLocal(key: string): Promise<Buffer> {

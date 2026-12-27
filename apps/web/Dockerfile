@@ -5,8 +5,8 @@
 #
 # Variables al correr el contenedor:
 #   API_URL  URL interna de la API, sin barra final (por defecto http://api:3001)
-#   STORAGE_PUBLIC_ORIGIN  dominio de Azure de las imágenes de campañas, por ejemplo
-#            https://<cuenta>.blob.core.windows.net (vacío con almacenamiento local)
+#   STORAGE_PUBLIC_ORIGIN  origen del proveedor S3 de las imágenes de campañas, por ejemplo
+#            https://<proyecto>.supabase.co (vacío con almacenamiento local)
 
 FROM node:24.24.0-alpine3.25 AS build
 RUN corepack enable
