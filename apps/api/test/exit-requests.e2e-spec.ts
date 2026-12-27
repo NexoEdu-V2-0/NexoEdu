@@ -239,11 +239,11 @@ describe('Traslado completo', () => {
       .expect(400);
     // Pierde el acceso de inmediato, también con el token que ya tenía.
     await get('/me/student', auth).expect(403);
-    await ctx
-      .api()
-      .post('/auth/login')
-      .send({ email: account.email, password: account.password })
-      .expect(401);
+    // Si escribe bien su contraseña se le explica por qué; si no, el mensaje de siempre.
+    const login = (password: string) =>
+      ctx.api().post('/auth/login').send({ email: account.email, password }).expect(401);
+    expect((await login(account.password)).body.code).toBe('ACCOUNT_WITHDRAWN');
+    expect((await login('Otra-Clave-2026')).body.code).toBe('INVALID_CREDENTIALS');
     expect(
       await ctx.db.refreshToken.count({ where: { userId: account.userId, revokedAt: null } }),
     ).toBe(0);

@@ -28,6 +28,7 @@ La opción 4.
 - Hay una sola petición abierta a la vez (índice único parcial). Mientras está pendiente, el estudiante sigue activo y puede cancelarla.
 - El rechazo lleva una respuesta escrita y se puede volver a pedir.
 - Al retirarlo queda `INACTIVE` con `withdrawn_at`, pierde el acceso y sus datos se conservan. Un egresado no se retira.
+- Al iniciar sesión con su contraseña correcta ve que su colegio registró su retiro y que entrará cuando otro lo matricule (aprobado por Habith el 27 dic). Con la contraseña errada ve el mensaje genérico, para no revelar el retiro.
 - `end_reason` suma `WITHDRAWN`, para distinguir un retiro de un traslado.
 - **El colegio nuevo lo matricula con su documento**, a mano o por carga masiva. Conserva su usuario, correo y contraseña; el colegio nuevo le pide su propia autorización de datos.
 - Si sigue activo en otro colegio, se rechaza **sin decir cuál**, porque es un dato de un menor.

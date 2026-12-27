@@ -26,6 +26,7 @@ const users = {
   findByEmail: vi.fn(),
   findById: vi.fn(),
   findActiveMembershipWithTenant: vi.fn(),
+  findLatestMembership: vi.fn(),
 };
 const refreshTokens = { create: vi.fn() };
 const tokens = {
@@ -38,10 +39,11 @@ const tokens = {
 const audit = { log: vi.fn(), countRecent: vi.fn() };
 const alerts = { recordSecurityEvent: vi.fn() };
 const mfa = { useLoginCode: vi.fn() };
+const passwords = { verify: vi.fn() };
 const service = new AuthService(
   users as unknown as UsersRepository,
   refreshTokens as unknown as RefreshTokenRepository,
-  { verify: vi.fn().mockResolvedValue(true) } as unknown as PasswordHasher,
+  passwords as unknown as PasswordHasher,
   tokens as unknown as TokenService,
   audit as unknown as AuditService,
   {} as ConsentsService,
@@ -60,6 +62,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   users.findByEmail.mockResolvedValue(superAdmin);
   users.findById.mockResolvedValue(superAdmin);
+  passwords.verify.mockResolvedValue(true);
   refreshTokens.create.mockResolvedValue(true);
   tokens.createMfaChallenge.mockReturnValue(challenge);
   tokens.verifyMfaToken.mockReturnValue('u1');
@@ -135,5 +138,44 @@ describe('login y MFA', () => {
       });
     }
     expect(mfa.useLoginCode).not.toHaveBeenCalled();
+  });
+});
+
+describe('login de un estudiante retirado', () => {
+  beforeEach(() => {
+    users.findByEmail.mockResolvedValue({ ...superAdmin, isSuperAdmin: false });
+    users.findActiveMembershipWithTenant.mockResolvedValue(null);
+    users.findLatestMembership.mockResolvedValue({
+      role: Role.STUDENT,
+      status: 'DISABLED',
+      endReason: 'WITHDRAWN',
+    });
+  });
+
+  it('con su contraseña correcta le explica que está retirado y no abre sesión', async () => {
+    await expect(login()).rejects.toMatchObject({
+      response: { statusCode: 401, code: ErrorCode.ACCOUNT_WITHDRAWN },
+    });
+    expect(refreshTokens.create).not.toHaveBeenCalled();
+    expect(audit.log).toHaveBeenCalledWith({ action: 'AUTH_LOGIN_FAILED', actorUserId: 'u1' });
+  });
+
+  it('con la contraseña errada responde el mensaje genérico, sin revelar el retiro', async () => {
+    passwords.verify.mockResolvedValue(false);
+    await expect(login()).rejects.toMatchObject({
+      response: { code: ErrorCode.INVALID_CREDENTIALS },
+    });
+    expect(users.findLatestMembership).not.toHaveBeenCalled();
+  });
+
+  it('una cuenta desactivada tampoco revela el retiro', async () => {
+    users.findByEmail.mockResolvedValue({
+      ...superAdmin,
+      isSuperAdmin: false,
+      status: 'DISABLED',
+    });
+    await expect(login()).rejects.toMatchObject({
+      response: { code: ErrorCode.INVALID_CREDENTIALS },
+    });
   });
 });
