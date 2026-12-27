@@ -8,6 +8,7 @@ import { CampaignsPage } from '@/pages/admin/campaigns/CampaignsPage';
 import { DashboardPage } from '@/pages/admin/DashboardPage';
 import { ConsentPolicyPage } from '@/pages/admin/ConsentPolicyPage';
 import { SchoolLogoPage } from '@/pages/admin/SchoolLogoPage';
+import { ExitRequestsPage } from '@/pages/admin/exit-requests/ExitRequestsPage';
 import { ImportDetailPage } from '@/pages/admin/imports/ImportDetailPage';
 import { ImportNewPage } from '@/pages/admin/imports/ImportNewPage';
 import { ImportsPage } from '@/pages/admin/imports/ImportsPage';
@@ -26,6 +27,7 @@ import { MfaLoginPage } from '@/pages/public/MfaLoginPage';
 import { ResetPasswordPage } from '@/pages/public/ResetPasswordPage';
 import { ConsentPage } from '@/pages/student/ConsentPage';
 import { MyCampaignsPage } from '@/pages/student/MyCampaignsPage';
+import { MyRequestsPage } from '@/pages/student/MyRequestsPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
 import { AuditPage } from '@/pages/superadmin/audit/AuditPage';
 import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
@@ -106,6 +108,7 @@ export const router = createBrowserRouter([
                 element: <RequireWriteAccess />,
                 children: [
                   { path: '/admin/students/new', element: <StudentNewPage /> },
+                  { path: '/admin/exit-requests', element: <ExitRequestsPage /> },
                   { path: '/admin/imports/new', element: <ImportNewPage /> },
                   { path: '/admin/campaigns/new', element: <CampaignFormPage /> },
                   { path: '/admin/campaigns/:id/edit', element: <CampaignFormPage /> },
@@ -120,6 +123,7 @@ export const router = createBrowserRouter([
             children: [
               { path: '/student/profile', element: <ProfilePage /> },
               { path: '/student/campaigns', element: <MyCampaignsPage /> },
+              { path: '/student/requests', element: <MyRequestsPage /> },
               { path: '/consent', element: <ConsentPage /> },
             ],
           },

@@ -24,6 +24,7 @@ const FIELD_LABELS: Record<string, string> = {
   status: 'Estado',
   readyToGraduate: 'Por graduarse',
   graduatedAt: 'Graduado el',
+  withdrawnAt: 'Retirado el',
   occupationStatus: 'Ocupación',
   occupationPlace: 'Dónde estudia o trabaja',
   occupationSince: 'Ocupación desde',
@@ -81,6 +82,9 @@ export function historyValue(
     case 'graduatedAt':
     case 'occupationSince':
       return formatDate(value);
+    // Trae la hora en UTC: se pasa al día de Bogotá.
+    case 'withdrawnAt':
+      return formatBogotaDate(value);
     default:
       return value;
   }

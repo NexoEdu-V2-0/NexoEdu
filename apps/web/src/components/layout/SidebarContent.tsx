@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { AccountCard, AccountIsland } from '@/components/layout/AccountMenu';
 import { navItemsByRole } from '@/components/layout/nav-items';
+import { useReadOnly } from '@/lib/support/use-support-mode';
 import { cn } from '@/lib/utils';
 import type { SessionUser } from '@nexoedu/shared';
 
@@ -58,7 +59,8 @@ export function SidebarContent({
   cornerAction,
   variant = 'desktop',
 }: Props) {
-  const items = navItemsByRole[user.role];
+  const readOnly = useReadOnly();
+  const items = navItemsByRole[user.role].filter((item) => !(readOnly && item.hideInSupport));
   const isMobile = variant === 'mobile';
 
   const entityCard = (

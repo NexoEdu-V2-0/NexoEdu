@@ -107,7 +107,7 @@ Resumen corto, para José y su IA, de las decisiones de backend que afectan al f
 - La búsqueda no ignora tildes ("Jose" no encuentra "José"); es deuda conocida (`docs/context/DEBT.md`). Se puede poner una ayuda en el buscador.
 - "Reenviar invitación" (`POST /students/:id/resend-invitation`) solo si `pendingActivation` es `true`.
 
-**5.3 Crear, ver y editar.** `POST /students` responde 201 `StudentDetail` y manda la invitación después de guardar: si el correo falla, el estudiante igual queda creado y el admin usa "Reenviar invitación". `GET /students/:id` queda en la auditoría (`STUDENT_VIEWED`), por eso no se precarga el detalle al pasar el mouse por la lista. `PATCH /students/:id` solo cambia grado, estado, grupo y "por graduarse"; el colegio no se cambia desde ahí (los traslados son otro flujo). La casilla "por graduarse" solo se muestra en grado 11, igual que la valida la API.
+**5.3 Crear, ver y editar.** `POST /students` responde 201 `StudentDetail` y manda la invitación después de guardar: si el correo falla, el estudiante igual queda creado y el admin usa "Reenviar invitación". `GET /students/:id` queda en la auditoría (`STUDENT_VIEWED`), por eso no se precarga el detalle al pasar el mouse por la lista. `PATCH /students/:id` solo cambia grado, estado, grupo y "por graduarse"; el colegio no se cambia desde ahí (los traslados son otro flujo, punto 5.8). La casilla "por graduarse" solo se muestra en grado 11, igual que la valida la API.
 
 **5.4 Semáforo de vigencia.** Cada estudiante trae `freshness` (`GREEN`, `YELLOW`, `RED`) ya calculado; el front **no** lo recalcula, solo lo pinta con `FreshnessChip` (color **y** texto, por accesibilidad). Verde hasta 90 días, amarillo de 91 a 180, rojo más de 180 o nunca. Para "hace N días" se usa `dataUpdatedAt`. Un estudiante recién creado empieza en verde. **Por qué:** la regla vive en una sola función (`getFreshnessLight` en shared) y los días se cuentan con la fecha de Bogotá; si el front la recalculara con la hora del navegador, podría mostrar otro color que la API.
 
@@ -120,6 +120,14 @@ Resumen corto, para José y su IA, de las decisiones de backend que afectan al f
 - **Por qué:** la responsabilidad del tratamiento de datos es de cada institución (Ley 1581), y el menor consiente por medio de su acudiente desde la cuenta del estudiante, porque no hay usuarios de padres (ADR 0004). Un colegio nuevo arranca con un texto base para no dejar bloqueados a sus estudiantes.
 
 **5.7 Admins del colegio (HU-24F).** `POST /tenants/:id/admins { email }` crea un admin `PENDING_ACTIVATION`; `PATCH /tenants/:id/admins/:userId { status }` activa o desactiva (desactivar cierra sus sesiones al instante); `.../resend-invitation` da un enlace nuevo. `TenantDetail.admins` incluye los desactivados para poder reactivarlos. **Por qué:** un usuario solo tiene una membresía activa, así que el admin de un colegio siempre es una cuenta nueva (409 si el correo ya existe).
+
+**5.8 Mis trámites: traslado o retiro (S4, ADR 0017).**
+- **Estudiante, `/student/requests`:** `GET /me/exit-requests` trae `canRequest`, `requiresGuardian` e `items`. El botón sale solo con `canRequest`. Si `requiresGuardian`, el formulario suma `GuardianFields` (el mismo de `/consent`) y manda `guardian`; si es mayor, no se manda. Con una pendiente, solo se ofrece cancelarla.
+- **Admin, `/admin/exit-requests`:** lista con las pendientes primero y filtro de estado. "Revisar" abre el detalle; aceptar y rechazar piden un paso más, y rechazar exige una respuesta que el estudiante lee tal cual.
+- **Ficha del estudiante:** "Retirar" usa `POST /students/:id/withdraw`. No sale para egresados ni retirados. Con `withdrawnAt`, la ficha muestra "Retirado", queda de solo consulta y no pinta la vigencia.
+- **Modo soporte:** la entrada del menú no sale (`hideInSupport` en `nav-items.ts`), porque la API responde 403.
+- **Colegio nuevo:** no hay pantalla aparte. Se matricula con "Nuevo estudiante" o la carga masiva; si sigue activo en otro colegio, llega el 409 con el mensaje listo para mostrar.
+- **Por qué:** el trámite es entre la familia y los colegios; el superadmin no interviene (Habith, 27 dic).
 
 ## 6. Carga masiva (HU-40, S2; barra de progreso HU-39F en S3)
 

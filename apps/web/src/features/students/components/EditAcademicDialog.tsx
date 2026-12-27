@@ -137,7 +137,7 @@ function AcademicForm({
           </FormField>
         </div>
 
-        {student.status === StudentStatus.ALUMNI ? null : (
+        {student.status === StudentStatus.ALUMNI || student.withdrawnAt ? null : (
           <FormField
             label="Estado"
             htmlFor="edit-status"

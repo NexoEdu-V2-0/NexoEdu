@@ -1,14 +1,17 @@
 import type { CatalogsResponse, StudentDetail } from '@nexoedu/shared';
-import { History, Pencil, UserRound, UserX } from 'lucide-react';
-import { useEffect } from 'react';
+import { History, Pencil, UserMinus, UserRound, UserX } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FreshnessChip } from '@/components/ui/freshness-chip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCatalogs } from '@/features/catalogs/api';
+import { WithdrawDialog } from '@/features/exit-requests/components/WithdrawDialog';
+import { canWithdraw } from '@/features/exit-requests/exit-requests.rules';
 import { useStudent } from '@/features/students/api';
 import { DataCard } from '@/features/students/components/DataCard';
 import { EditAcademicDialog } from '@/features/students/components/EditAcademicDialog';
@@ -22,6 +25,7 @@ import {
   STUDENT_STATUS_VIEW,
 } from '@/features/students/students.rules';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
+import { formatBogotaDate } from '@/lib/dates';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 import { useReadOnly } from '@/lib/support/use-support-mode';
@@ -91,7 +95,9 @@ function StudentView({
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const readOnly = useReadOnly();
-  const editing = !readOnly && searchParams.get('edit') === '1';
+  const withdrawn = student.withdrawnAt !== null;
+  const [withdrawing, setWithdrawing] = useState(false);
+  const editing = !readOnly && !withdrawn && searchParams.get('edit') === '1';
   const tab = searchParams.get('tab') === HISTORY_TAB ? HISTORY_TAB : DATA_TAB;
   const grade = catalogName(catalogs.grades, student.gradeCode);
   const fullName = `${student.firstNames} ${student.lastNames}`;
@@ -120,8 +126,13 @@ function StudentView({
         back={back}
         meta={
           <>
-            <StudentStatusBadge status={student.status} />
-            <FreshnessChip status={student.freshness} />
+            {withdrawn ? (
+              <Badge variant="gray">Retirado</Badge>
+            ) : (
+              <StudentStatusBadge status={student.status} />
+            )}
+            {/* La vigencia mide los datos de quien sigue en el colegio. */}
+            {withdrawn ? null : <FreshnessChip status={student.freshness} />}
             <span>
               {student.documentTypeCode} {student.documentNumber} · Grado {grade}
               {student.groupName ? ` · Grupo ${student.groupName}` : ''}
@@ -129,11 +140,20 @@ function StudentView({
           </>
         }
         actions={
-          readOnly ? null : (
-            <Button size="lg" onClick={() => setEditing(true)}>
-              <Pencil aria-hidden="true" />
-              Editar datos académicos
-            </Button>
+          // Ya no es de este colegio: su ficha queda solo para consulta.
+          readOnly || withdrawn ? null : (
+            <>
+              {canWithdraw(student) ? (
+                <Button variant="outline" size="lg" onClick={() => setWithdrawing(true)}>
+                  <UserMinus aria-hidden="true" />
+                  Retirar
+                </Button>
+              ) : null}
+              <Button size="lg" onClick={() => setEditing(true)}>
+                <Pencil aria-hidden="true" />
+                Editar datos académicos
+              </Button>
+            </>
           )
         }
       />
@@ -151,9 +171,11 @@ function StudentView({
         </TabsList>
         <TabsContent value={DATA_TAB}>
           <div className="flex w-full flex-col gap-5">
-            <FreshnessCard title="Vigencia de los datos" status={student.freshness}>
-              <UpdatedText dataUpdatedAt={student.dataUpdatedAt} />
-            </FreshnessCard>
+            {withdrawn ? null : (
+              <FreshnessCard title="Vigencia de los datos" status={student.freshness}>
+                <UpdatedText dataUpdatedAt={student.dataUpdatedAt} />
+              </FreshnessCard>
+            )}
 
             <div className="grid items-start gap-5 lg:grid-cols-2">
               <DataCard
@@ -163,6 +185,9 @@ function StudentView({
                   { label: 'Grupo', value: student.groupName },
                   { label: 'Estado', value: STUDENT_STATUS_VIEW[student.status].label },
                   { label: 'Por graduarse', value: student.readyToGraduate ? 'Sí' : 'No' },
+                  ...(student.withdrawnAt
+                    ? [{ label: 'Retirado el', value: formatBogotaDate(student.withdrawnAt) }]
+                    : []),
                   {
                     label: 'Graduado el',
                     value: student.graduatedAt ? formatDate(student.graduatedAt) : null,
@@ -219,6 +244,7 @@ function StudentView({
         open={editing}
         onOpenChange={setEditing}
       />
+      <WithdrawDialog student={student} open={withdrawing} onOpenChange={setWithdrawing} />
     </div>
   );
 }

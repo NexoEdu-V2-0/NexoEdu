@@ -117,6 +117,11 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 - **Pedida por Habith el 22 dic:** sale del backlog y entra al sprint, completa (back y pantalla) con un solo dueño.
 - **Cómo:** columna `tenants.logo_key`; `GET /school/logo` y `PUT /school/logo` (contratos §6.2) sobre el `StorageService` de HU-76; el admin lo sube en `/admin/school-logo` y se ve en el menú del colegio. Sin logo, el menú queda con el ícono genérico. No incluye quitar el logo, solo cambiarlo.
 
+### T4.19 — Mis trámites: traslado y retiro (Habith; revisa José) · sin historia en Jira todavía
+
+- **Pedida por Habith el 27 dic.** Excepción al reparto: el front no lo hace José, pero sigue su estilo y **José lo revisa y lo audita**. **Cómo:** ADR 0017, `contratos.md §3.2.1` y §6.2, y `guia-frontend.md` 5.8.
+- **Qué revisa José:** `/student/requests`, `/admin/exit-requests` y el botón "Retirar" de la ficha, en 360 px y en escritorio: estilo, textos, estados de carga, vacío y error, y uso con teclado. También que `/consent` siga igual, porque sus campos del acudiente pasaron a un componente compartido (`GuardianFields`).
+
 ## Calendario
 
 Cada back entra antes o el mismo día que su pantalla. El botón de exportar va dentro de los tableros, así que los CSV de HU-57 suben al martes 5.

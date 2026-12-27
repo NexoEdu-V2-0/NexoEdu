@@ -1,5 +1,7 @@
 import { Role } from '@nexoedu/shared';
 import {
+  ArrowRightLeft,
+  FileText,
   FileUp,
   GraduationCap,
   House,
@@ -19,6 +21,8 @@ export interface NavItem {
   href: string;
   /** Ícono de lucide-react. */
   icon: LucideIcon;
+  /** No sale en modo soporte: la API solo deja verla al administrador del colegio. */
+  hideInSupport?: boolean;
 }
 
 /** Un tramo de la miga de pan del header. */
@@ -44,12 +48,21 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
   [Role.INSTITUTION_ADMIN]: [
     { label: 'Inicio', href: '/admin/dashboard', icon: House },
     { label: 'Estudiantes', href: '/admin/students', icon: GraduationCap },
+    {
+      label: 'Traslados y retiros',
+      href: '/admin/exit-requests',
+      icon: ArrowRightLeft,
+      hideInSupport: true,
+    },
     { label: 'Carga masiva', href: '/admin/imports', icon: FileUp },
     { label: 'Política de datos', href: '/admin/consent-policy', icon: ShieldCheck },
     { label: 'Campañas', href: '/admin/campaigns', icon: Megaphone },
     { label: 'Logo del colegio', href: '/admin/school-logo', icon: Image },
   ],
-  [Role.STUDENT]: [{ label: 'Mis campañas', href: '/student/campaigns', icon: Megaphone }],
+  [Role.STUDENT]: [
+    { label: 'Mis campañas', href: '/student/campaigns', icon: Megaphone },
+    { label: 'Mis trámites', href: '/student/requests', icon: FileText },
+  ],
 };
 
 interface BreadcrumbRule {
@@ -128,11 +141,13 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
     pattern: /^\/admin\/imports\/?$/,
     build: () => [{ label: 'Carga masiva' }],
   },
+  { pattern: /^\/admin\/exit-requests\/?$/, build: () => [{ label: 'Traslados y retiros' }] },
   { pattern: /^\/admin\/consent-policy\/?$/, build: () => [{ label: 'Política de datos' }] },
   { pattern: /^\/admin\/school-logo\/?$/, build: () => [{ label: 'Logo del colegio' }] },
   // Las campañas son iguales para el admin y el superadmin; solo cambia la carpeta.
   ...['/admin/campaigns', '/superadmin/campaigns'].flatMap(campaignBreadcrumbs),
   { pattern: /^\/student\/campaigns\/?$/, build: () => [{ label: 'Mis campañas' }] },
+  { pattern: /^\/student\/requests\/?$/, build: () => [{ label: 'Mis trámites' }] },
   { pattern: /^\/student\/profile\/?$/, build: () => [{ label: 'Mi perfil' }] },
   { pattern: /^\/consent\/?$/, build: () => [{ label: 'Autorización de datos' }] },
   { pattern: /^\/account\/password\/?$/, build: () => [{ label: 'Cambiar contraseña' }] },
