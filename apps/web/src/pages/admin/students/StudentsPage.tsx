@@ -4,8 +4,21 @@ import {
   type StudentListItem,
   type FreshnessLight,
 } from '@nexoedu/shared';
-import { Eye, GraduationCap, Mail, Pencil, Plus, Search, SearchX, Users } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  CircleCheck,
+  Clock,
+  Eye,
+  GraduationCap,
+  Mail,
+  Pencil,
+  Plus,
+  Search,
+  SearchX,
+  Settings,
+  UserRound,
+  Users,
+} from 'lucide-react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -15,7 +28,16 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FreshnessChip } from '@/components/ui/freshness-chip';
+import { InitialsAvatar } from '@/components/ui/initials-avatar';
 import { Input } from '@/components/ui/input';
+import {
+  ListCard,
+  ListCardDivider,
+  ListCardGrid,
+  ListCardGroupTitle,
+  ListCardRow,
+} from '@/components/ui/list-card';
+import { ListViewToggle, type ListView } from '@/components/ui/list-view-toggle';
 import {
   Select,
   SelectContent,
@@ -50,6 +72,8 @@ import {
 } from '@/features/tenants/tenants.rules';
 import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { toastApiError } from '@/lib/api/errors';
+import { personInitials } from '@/lib/initials';
+import { useMediaQuery } from '@/lib/use-media-query';
 import { useReadOnly } from '@/lib/support/use-support-mode';
 
 // Esperamos a que la persona deje de escribir antes de buscar.
@@ -82,6 +106,10 @@ export function StudentsPage() {
   const [selected, setSelected] = useState<StudentListItem[]>([]);
   const [graduating, setGraduating] = useState<StudentListItem[] | null>(null);
   const [graduation, setGraduation] = useState<GraduationResult | null>(null);
+  // La tabla solo cabe en pantallas anchas; en celular siempre van tarjetas.
+  const [view, setView] = useState<ListView>('table');
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const showTable = isDesktop && view === 'table';
 
   const closeEdit = useCallback(() => setEditingStudentId(null), []);
 
@@ -171,7 +199,7 @@ export function StudentsPage() {
         }
         actions={newStudentLink}
       />
-      <div className="flex w-full flex-col gap-4 text-[15px]">
+      <section className="flex w-full flex-col gap-4 rounded-2xl border border-border-subtle bg-white p-5 text-[15px]">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
           <h2 className="font-brand text-xl font-semibold text-baq-blue-600">
             Lista de estudiantes
@@ -265,6 +293,11 @@ export function StudentsPage() {
               ))}
             </SelectContent>
           </Select>
+          {isDesktop ? (
+            <div className="md:ml-auto">
+              <ListViewToggle value={view} onChange={setView} />
+            </div>
+          ) : null}
         </div>
 
         {selected.length > 0 ? (
@@ -329,15 +362,17 @@ export function StudentsPage() {
           )
         ) : (
           <>
-            <div className="hidden md:block">
+            {showTable ? (
               <DataTable
                 columns={studentColumns(students.data.items, rowProps)}
                 rows={students.data.items}
                 rowKey={(student) => student.id}
                 groupLabel={groupLabel}
+                minWidth={820}
               />
-            </div>
-            <StudentCardList students={students.data.items} {...rowProps} />
+            ) : (
+              <StudentCardList students={students.data.items} {...rowProps} />
+            )}
             <DataTablePagination
               page={students.data.page}
               totalPages={totalPages(students.data.total, students.data.pageSize)}
@@ -359,7 +394,7 @@ export function StudentsPage() {
         {editingStudentId ? (
           <EditFromList studentId={editingStudentId} onClose={closeEdit} />
         ) : null}
-      </div>
+      </section>
     </div>
   );
 }
@@ -448,13 +483,20 @@ function studentColumns(
     {
       key: 'student',
       header: 'Estudiante',
+      icon: <UserRound />,
       render: (student) => (
-        <StudentName student={student} justGraduated={props.graduatedIds.has(student.id)} />
+        <div className="flex items-start gap-3">
+          <StudentAvatar student={student} size="sm" />
+          <div className="min-w-0">
+            <StudentName student={student} justGraduated={props.graduatedIds.has(student.id)} />
+          </div>
+        </div>
       ),
     },
     {
       key: 'grade',
       header: 'Grado',
+      icon: <GraduationCap />,
       render: (student) => (
         <span className="whitespace-nowrap">{gradeAndGroup(student, props.grades)}</span>
       ),
@@ -462,58 +504,71 @@ function studentColumns(
     {
       key: 'status',
       header: 'Estado',
+      icon: <CircleCheck />,
       render: (student) => <StudentStatusBadge status={student.status} />,
     },
     {
       key: 'freshness',
       header: 'Vigencia de datos',
+      icon: <Clock />,
       render: (student) => <Freshness student={student} />,
     },
     {
       key: 'actions',
       header: 'Acciones',
+      icon: <Settings />,
       render: (student) => <RowActions student={student} {...props} />,
     },
   ];
 }
 
-/** La lista en el celular: una tarjeta por estudiante en vez de la tabla. */
+/** Una tarjeta por estudiante: es la lista del celular y la vista "Tarjetas" del escritorio. */
 function StudentCardList({ students, ...props }: RowProps & { students: StudentListItem[] }) {
   return (
-    <ul aria-label="Estudiantes" className="flex flex-col gap-2.5 md:hidden">
+    <ListCardGrid label="Estudiantes">
       {students.map((student, index) => {
         const group = groupLabel(student);
         const previous = index > 0 ? groupLabel(students[index - 1]!) : undefined;
         return (
-          <li key={student.id} className="flex flex-col gap-2.5">
-            {group && group !== previous ? (
-              <h3 className="font-brand text-[13px] font-bold tracking-wider text-text-secondary uppercase">
-                {group}
-              </h3>
-            ) : null}
-            <div className="flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-white px-3.5 py-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex min-w-0 flex-[1_1_160px] gap-2.5">
+          <Fragment key={student.id}>
+            {group && group !== previous ? <ListCardGroupTitle>{group}</ListCardGroupTitle> : null}
+            <ListCard>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
                   <SelectStudent student={student} {...props} />
-                  <div className="min-w-0">
-                    <StudentName
-                      student={student}
-                      justGraduated={props.graduatedIds.has(student.id)}
-                    />
-                  </div>
+                  <StudentAvatar student={student} />
                 </div>
                 <StudentStatusBadge status={student.status} />
               </div>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <span className="text-sm">Grado {gradeAndGroup(student, props.grades)}</span>
-                <Freshness student={student} />
+              <div className="flex flex-col items-start gap-0.5">
+                <StudentName
+                  student={student}
+                  justGraduated={props.graduatedIds.has(student.id)}
+                  nameFirst
+                />
               </div>
+              <ListCardDivider />
+              <ListCardRow icon={<GraduationCap />}>
+                Grado {gradeAndGroup(student, props.grades)}
+              </ListCardRow>
+              <Freshness student={student} inline />
               <RowActions student={student} {...props} />
-            </div>
-          </li>
+            </ListCard>
+          </Fragment>
         );
       })}
-    </ul>
+    </ListCardGrid>
+  );
+}
+
+/** Avatar con las iniciales; los egresados van en verde. */
+function StudentAvatar({ student, size }: { student: StudentListItem; size?: 'sm' | 'md' }) {
+  return (
+    <InitialsAvatar
+      initials={personInitials(student.firstNames, student.lastNames)}
+      size={size}
+      tone={student.status === StudentStatus.ALUMNI ? 'green' : 'blue'}
+    />
   );
 }
 
@@ -542,15 +597,24 @@ function SelectStudent({
 function StudentName({
   student,
   justGraduated,
+  nameFirst = false,
 }: {
   student: StudentListItem;
   justGraduated: boolean;
+  /** En las tarjetas el nombre va primero ("Daniela Ariza"); en la tabla, por apellido. */
+  nameFirst?: boolean;
 }) {
   return (
     <>
-      <span className="block font-semibold wrap-anywhere">
-        {student.lastNames}, {student.firstNames}
-      </span>
+      {nameFirst ? (
+        <h3 className="font-brand text-[17px] leading-snug font-semibold wrap-anywhere text-baq-blue-600">
+          {student.firstNames} {student.lastNames}
+        </h3>
+      ) : (
+        <span className="block font-semibold wrap-anywhere">
+          {student.lastNames}, {student.firstNames}
+        </span>
+      )}
       <span className="block text-sm text-text-muted">
         {student.documentTypeCode} {student.documentNumber}
       </span>
@@ -565,9 +629,15 @@ function StudentName({
   );
 }
 
-function Freshness({ student }: { student: StudentListItem }) {
+function Freshness({ student, inline = false }: { student: StudentListItem; inline?: boolean }) {
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div
+      className={
+        inline
+          ? 'flex flex-wrap items-center gap-x-2.5 gap-y-1.5'
+          : 'flex flex-col items-start gap-1'
+      }
+    >
       <FreshnessChip status={student.freshness} />
       <span className="text-[13px] text-text-muted">
         {updatedAgoLabel(student.dataUpdatedAt, new Date())}

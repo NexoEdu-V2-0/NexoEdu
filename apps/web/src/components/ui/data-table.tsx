@@ -22,6 +22,8 @@ export interface DataTableColumn<T> {
   header: string;
   /** Reemplaza el texto del encabezado (por ejemplo, la casilla de "seleccionar todos"). */
   headerContent?: ReactNode;
+  /** Icono pequeño antes del texto del encabezado (decorativo). */
+  icon?: ReactNode;
   /** Renderiza el contenido de la celda. */
   render: (row: T) => ReactNode;
   /** Si el encabezado es un botón para ordenar por esta columna. */
@@ -53,6 +55,19 @@ export interface DataTableProps<T> {
    * de lado en vez de apretarse, y nunca se aplica un ancho menor que el mínimo global.
    */
   minWidth?: number;
+}
+
+/** Texto del encabezado, con su icono delante si la columna lo trae. */
+function HeaderLabel<T>({ column }: { column: DataTableColumn<T> }) {
+  if (!column.icon) return column.header;
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden="true" className="inline-flex text-text-muted [&_svg]:size-4">
+        {column.icon}
+      </span>
+      {column.header}
+    </span>
+  );
 }
 
 /**
@@ -88,7 +103,7 @@ export function DataTable<T>({
                     onClick={() => onSortChange(nextSort(sort, column.key))}
                   />
                 ) : (
-                  (column.headerContent ?? column.header)
+                  (column.headerContent ?? <HeaderLabel column={column} />)
                 )}
               </TableHead>
             ))}

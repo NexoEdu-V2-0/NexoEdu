@@ -1,5 +1,5 @@
 import type { PageResult, TenantSummary } from '@nexoedu/shared';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TenantListParams } from '@/features/tenants/types';
@@ -85,6 +85,38 @@ describe('SchoolsPage', () => {
     expect(screen.getByText('Con error', { selector: 'span' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Página 3' })).toBeDefined();
     expect(screen.getAllByRole('button', { name: /Registrar colegio/ })).toHaveLength(1);
+  });
+
+  it('en el celular muestra una tarjeta por colegio y no la tabla', () => {
+    // Ancho de celular: la tabla no cabe y la lista pasa a tarjetas.
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    renderPage();
+
+    expect(screen.queryByRole('table')).toBeNull();
+    const list = screen.getByRole('list', { name: 'Colegios' });
+    expect(within(list).getByRole('heading', { name: 'Colegio Demo 1' })).toBeDefined();
+    expect(within(list).getByText('DANE 108001000001')).toBeDefined();
+    expect(
+      within(list).getByRole('link', { name: 'Ver Colegio Demo 1' }).getAttribute('href'),
+    ).toBe('/superadmin/schools/id-1');
+    expect(screen.queryByRole('button', { name: /^Vista:/ })).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it('en escritorio deja pasar de la tabla a las tarjetas desde el menú de vista', async () => {
+    renderPage();
+    expect(screen.getByRole('table')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vista: Tabla' }));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Tarjetas' }));
+
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByRole('list', { name: 'Colegios' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Vista: Tarjetas' })).toBeDefined();
   });
 
   it('lee los filtros de la URL', () => {
