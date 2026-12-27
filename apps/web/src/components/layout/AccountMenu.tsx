@@ -1,7 +1,7 @@
 import { Role, type SessionUser } from '@nexoedu/shared';
 import { ChevronDown, KeyRound, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -149,8 +149,24 @@ export function AccountIsland(props: AccountMenuProps) {
   // Si el popover se cierra porque el usuario eligió una opción (y con ella sale del menú),
   // se destruye al instante. Si solo lo cierra el botón, conserva su animación.
   const [leaving, setLeaving] = useState(false);
+  const [open, setOpen] = useState(false);
+  // También se cierra al instante si la ruta cambia por fuera del menú (por ejemplo, con el
+  // gesto o el botón de "atrás" del celular): ahí no pasa por ninguna opción.
+  const { pathname } = useLocation();
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setLeaving(true);
+    setOpen(false);
+  }
   return (
-    <DropdownMenu onOpenChange={(open) => open && setLeaving(false)}>
+    <DropdownMenu
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setLeaving(false);
+        setOpen(next);
+      }}
+    >
       <DropdownMenuTrigger className="group/island flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-baq-blue-700/45 px-3 py-2.5 text-left text-white outline-none aria-expanded:rounded-b-none aria-expanded:border-b-transparent aria-expanded:bg-baq-blue-500 data-popup-open:bg-baq-blue-500 data-popup-open:text-white">
         <Avatar user={user} size="md" />
         <AccountLines user={user} />
