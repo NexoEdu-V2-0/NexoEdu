@@ -1,12 +1,24 @@
 import { TenantStatus, type TenantSummary } from '@nexoedu/shared';
-import { Eye, Plus } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronRight,
+  CircleCheck,
+  IdCard,
+  MapPin,
+  Plus,
+  School,
+  Settings,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
+import { InitialsAvatar } from '@/components/ui/initials-avatar';
 import { Input } from '@/components/ui/input';
+import { ListCard, ListCardDivider, ListCardGrid, ListCardRow } from '@/components/ui/list-card';
+import { ListViewToggle, type ListView } from '@/components/ui/list-view-toggle';
 import {
   Select,
   SelectContent,
@@ -29,53 +41,120 @@ import {
   updateListSearch,
 } from '@/features/tenants/tenants.rules';
 import { toastApiError } from '@/lib/api/errors';
+import { schoolInitials } from '@/lib/initials';
+import { useMediaQuery } from '@/lib/use-media-query';
 
 // Esperamos a que la persona deje de escribir antes de buscar, para no
 // mandar una petición por cada letra.
 const SEARCH_DEBOUNCE_MS = 300;
 
+// Mismo estilo para el enlace "Ver detalle" de la tabla y de las tarjetas.
+const detailLinkClass =
+  'inline-flex min-h-8 items-center gap-1 rounded-sm font-semibold whitespace-nowrap text-baq-green-700 underline-offset-4 outline-none hover:text-baq-green-600 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50';
+
 const columns: DataTableColumn<TenantSummary>[] = [
   {
     key: 'name',
     header: 'Colegio',
+    icon: <School />,
     // El nombre también abre el detalle: en el celular la columna "Acciones"
     // queda fuera de la vista y hay que deslizar la tabla para verla.
     render: (tenant) => (
-      <Link
-        to={`/superadmin/schools/${tenant.id}`}
-        className="font-medium text-baq-blue-600 underline-offset-4 hover:underline"
-      >
-        {tenant.name}
-      </Link>
+      <div className="flex items-center gap-3">
+        <InitialsAvatar
+          initials={schoolInitials(tenant.name)}
+          shape="square"
+          size="sm"
+          tone="neutral"
+        />
+        <div className="min-w-0">
+          <Link
+            to={`/superadmin/schools/${tenant.id}`}
+            className="block font-semibold text-baq-blue-600 underline-offset-4 hover:underline"
+          >
+            {tenant.name}
+          </Link>
+          <span className="block text-sm text-text-muted">DANE {tenant.daneCode}</span>
+        </div>
+      </div>
     ),
   },
-  { key: 'daneCode', header: 'Código DANE', render: (tenant) => tenant.daneCode },
-  { key: 'locality', header: 'Localidad', render: (tenant) => tenant.locality.name },
+  {
+    key: 'locality',
+    header: 'Localidad',
+    icon: <MapPin />,
+    render: (tenant) => tenant.locality.name,
+  },
   {
     key: 'status',
     header: 'Estado',
+    icon: <CircleCheck />,
     render: (tenant) => <TenantStatusBadge status={tenant.status} />,
   },
   {
     key: 'createdAt',
     header: 'Registrado',
-    render: (tenant) => formatTenantDate(tenant.createdAt),
+    icon: <CalendarDays />,
+    render: (tenant) => (
+      <span className="whitespace-nowrap">{formatTenantDate(tenant.createdAt)}</span>
+    ),
   },
   {
     key: 'actions',
     header: 'Acciones',
+    icon: <Settings />,
     render: (tenant) => (
       <Link
         to={`/superadmin/schools/${tenant.id}`}
         aria-label={`Ver ${tenant.name}`}
-        className="inline-flex min-h-8 items-center gap-1.5 rounded-sm font-semibold whitespace-nowrap text-baq-blue-600 underline-offset-4 outline-none hover:text-baq-blue-500 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        className={detailLinkClass}
       >
-        <Eye className="size-4" aria-hidden="true" />
-        Ver
+        Ver detalle
       </Link>
     ),
   },
 ];
+
+/** Una tarjeta por colegio: es la lista del celular y la vista "Tarjetas" del escritorio. */
+function SchoolCards({ tenants }: { tenants: TenantSummary[] }) {
+  return (
+    <ListCardGrid label="Colegios">
+      {tenants.map((tenant) => (
+        <ListCard key={tenant.id}>
+          <div className="flex items-start justify-between gap-3">
+            <InitialsAvatar initials={schoolInitials(tenant.name)} shape="square" tone="neutral" />
+            <TenantStatusBadge status={tenant.status} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <h3 className="font-brand text-lg leading-snug font-semibold wrap-anywhere text-baq-blue-600">
+              {tenant.name}
+            </h3>
+            <ListCardRow icon={<IdCard />}>DANE {tenant.daneCode}</ListCardRow>
+          </div>
+          <ListCardDivider />
+          <ListCardRow icon={<MapPin />}>{tenant.locality.name}</ListCardRow>
+          <ListCardRow icon={<CalendarDays />}>
+            Registrado {formatTenantDate(tenant.createdAt)}
+          </ListCardRow>
+          <Link
+            to={`/superadmin/schools/${tenant.id}`}
+            aria-label={`Ver ${tenant.name}`}
+            className={`${detailLinkClass} self-start`}
+          >
+            Ver detalle
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Link>
+        </ListCard>
+      ))}
+    </ListCardGrid>
+  );
+}
+
+/** "9 colegios" o, con filtros, "3 resultados". */
+function countLabel(total: number, filtered: boolean): string {
+  if (filtered) return total === 1 ? '1 resultado' : `${total} resultados`;
+  return total === 1 ? '1 colegio' : `${total} colegios`;
+}
 
 /**
  * Lista de colegios del superadmin (`/superadmin/schools`), su página de inicio.
@@ -90,6 +169,10 @@ export function SchoolsPage() {
   const catalogs = useCatalogs();
   const [searchText, setSearchText] = useState(params.search ?? '');
   const [newOpen, setNewOpen] = useState(false);
+  // La tabla solo cabe en pantallas anchas; en celular siempre van tarjetas.
+  const [view, setView] = useState<ListView>('table');
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const showTable = isDesktop && view === 'table';
 
   const urlSearch = params.search ?? '';
   useEffect(() => {
@@ -131,7 +214,15 @@ export function SchoolsPage() {
           </Button>
         }
       />
-      <div className="flex w-full flex-col gap-5">
+      <section className="flex w-full flex-col gap-4 rounded-2xl border border-border-subtle bg-white p-5">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+          <h2 className="font-brand text-xl font-semibold text-baq-blue-600">Lista de colegios</h2>
+          {tenants.data ? (
+            <span className="text-sm text-text-muted">
+              {countLabel(tenants.data.total, hasFilters)}
+            </span>
+          ) : null}
+        </div>
         <div className="flex flex-col gap-3 md:flex-row">
           <Input
             type="search"
@@ -180,6 +271,11 @@ export function SchoolsPage() {
               ))}
             </SelectContent>
           </Select>
+          {isDesktop ? (
+            <div className="md:ml-auto">
+              <ListViewToggle value={view} onChange={setView} />
+            </div>
+          ) : null}
         </div>
 
         {tenants.isPending ? (
@@ -213,7 +309,16 @@ export function SchoolsPage() {
           )
         ) : (
           <>
-            <DataTable columns={columns} rows={tenants.data.items} rowKey={(tenant) => tenant.id} />
+            {showTable ? (
+              <DataTable
+                columns={columns}
+                rows={tenants.data.items}
+                rowKey={(tenant) => tenant.id}
+                minWidth={760}
+              />
+            ) : (
+              <SchoolCards tenants={tenants.data.items} />
+            )}
             <DataTablePagination
               page={tenants.data.page}
               totalPages={totalPages(tenants.data.total, tenants.data.pageSize)}
@@ -224,7 +329,7 @@ export function SchoolsPage() {
             />
           </>
         )}
-      </div>
+      </section>
       <NewSchoolDialog open={newOpen} onOpenChange={setNewOpen} />
     </div>
   );

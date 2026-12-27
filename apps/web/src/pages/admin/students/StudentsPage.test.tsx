@@ -117,12 +117,37 @@ describe('StudentsPage', () => {
     renderPage();
 
     expect(screen.getByText('642 estudiantes')).toBeTruthy();
-    // Una vez en la tabla y otra en las tarjetas.
-    expect(screen.getAllByText('Egresados')).toHaveLength(2);
+    expect(screen.getAllByText('Egresados')).toHaveLength(1);
     const buttons = screen.getAllByRole('button', { name: /Reenviar invitación a/ });
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(1);
     fireEvent.click(buttons[0]!);
     expect(mutate.mock.calls[0]?.[0]).toBe('s1');
+  });
+
+  it('en el celular muestra tarjetas con avatar, grupo de egresados y acciones', () => {
+    useStudents.mockReturnValue(
+      page([
+        student({ pendingActivation: true }),
+        student({ id: 's2', firstNames: 'Valeria', lastNames: 'Gómez', status: 'ALUMNI' }),
+      ]),
+    );
+    // Ancho de celular: la tabla no cabe y la lista pasa a tarjetas.
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    renderPage();
+
+    expect(screen.queryByRole('table')).toBeNull();
+    const list = screen.getByRole('list', { name: 'Estudiantes' });
+    expect(within(list).getByRole('heading', { name: 'Daniela Ariza' })).toBeTruthy();
+    expect(within(list).getByText('Egresados')).toBeTruthy();
+    expect(within(list).getByText('Invitación pendiente')).toBeTruthy();
+    expect(within(list).getAllByRole('link', { name: /^Ver a / })).toHaveLength(2);
+    // En celular no hay selector de vista.
+    expect(screen.queryByRole('button', { name: /^Vista:/ })).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it('gradúa la selección y dice quiénes pasaron y quiénes no', async () => {

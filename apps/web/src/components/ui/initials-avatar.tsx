@@ -1,0 +1,47 @@
+import { cn } from '@/lib/utils';
+
+/** Propiedades del avatar con iniciales. */
+export interface InitialsAvatarProps {
+  /** Letras a mostrar (una o dos). */
+  initials: string;
+  /** Círculo para personas; cuadrado de esquinas redondeadas para colegios. */
+  shape?: 'circle' | 'square';
+  /** `md` (48 px) para tarjetas y `sm` (40 px) para filas de tabla. */
+  size?: 'sm' | 'md';
+  /** `green` se usa para egresados. */
+  tone?: 'blue' | 'green' | 'neutral';
+  className?: string;
+}
+
+const TONES = {
+  blue: 'bg-baq-blue-100 text-baq-blue-600',
+  green: 'bg-baq-green-50 text-baq-green-700',
+  neutral: 'bg-bg-subtle text-baq-blue-600',
+} as const;
+
+/**
+ * Avatar decorativo con las iniciales. Es `aria-hidden`: el nombre completo ya
+ * está escrito al lado, así que el lector de pantalla no repite las letras.
+ */
+export function InitialsAvatar({
+  initials,
+  shape = 'circle',
+  size = 'md',
+  tone = 'blue',
+  className,
+}: InitialsAvatarProps) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center font-brand font-semibold',
+        size === 'md' ? 'size-12 text-base' : 'size-10 text-sm',
+        shape === 'circle' ? 'rounded-full' : 'rounded-[10px]',
+        TONES[tone],
+        className,
+      )}
+    >
+      {initials}
+    </span>
+  );
+}
