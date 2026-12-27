@@ -2,7 +2,6 @@ import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { AuthField } from '@/components/auth/AuthField';
-import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import type { NewPasswordFormValues } from '../password.schema';
 import { PasswordRequirements } from './PasswordRequirements';
@@ -57,9 +56,8 @@ export function NewPasswordFields({ form, label }: NewPasswordFieldsProps) {
         error={errors.confirmPassword?.message}
         success={match ? 'Las contraseñas coinciden.' : undefined}
       >
-        <Input
+        <PasswordInput
           id="confirmPassword"
-          type="password"
           autoComplete="new-password"
           tone="glass"
           aria-invalid={!!errors.confirmPassword}
