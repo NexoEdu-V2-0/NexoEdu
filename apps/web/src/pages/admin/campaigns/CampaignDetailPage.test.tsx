@@ -97,6 +97,29 @@ describe('CampaignDetailPage', () => {
     );
   });
 
+  it('apaga Exportar CSV cuando no hay estudiantes, para no bajar un archivo vacío', () => {
+    useCampaign.mockReturnValue({
+      data: buildCampaign(),
+      isPending: false,
+      isError: false,
+      error: null,
+    });
+    useCampaignFollowUp.mockReturnValue({
+      data: { ...followUp, students: { ...followUp.students, items: [], total: 0 } },
+      isError: false,
+      error: null,
+    });
+    render(
+      <MemoryRouter initialEntries={['/c/c1']}>
+        <Routes>
+          <Route path="/c/:id" element={<CampaignDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const exportButton = screen.getByRole('button', { name: 'Exportar CSV' }) as HTMLButtonElement;
+    expect(exportButton.disabled).toBe(true);
+  });
+
   it('la nota de Graduados se oculta y no vuelve a salir', () => {
     const graduates = buildCampaign({ isSystemCampaign: true, endsAt: null });
     renderPage(graduates);
