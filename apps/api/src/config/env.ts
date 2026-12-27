@@ -526,26 +526,51 @@ export function loadRedisUrl(env: NodeJS.ProcessEnv = process.env): string | und
   return env.REDIS_URL?.trim() || undefined;
 }
 
-/** Configuración del almacenamiento de archivos (HU-76, ADR 0012). */
+/** Conexión a un almacenamiento compatible con S3 (ADR 0016). */
+export interface S3Config {
+  endpoint: string;
+  region: string;
+  /** Bucket privado donde viven las imágenes. */
+  bucket: string;
+  accessKeyId: string;
+  /** Es un secreto, igual que `accessKeyId`. */
+  secretAccessKey: string;
+}
+
+/** Configuración del almacenamiento de archivos (HU-76, ADR 0012 y 0016). */
 export interface StorageConfig {
-  provider: 'local' | 'azure';
+  provider: 'local' | 's3';
   /** Carpeta donde guarda el adaptador `local` (en Docker, un volumen). */
   localDir: string;
   /** Secreto que firma los enlaces `/files/...` del adaptador `local`. */
   signingSecret: string;
-  /** Cadena de conexión de Azure. Solo viene con `azure`; es un secreto. */
-  azureConnectionString: string | undefined;
-  /** Contenedor privado de Azure donde viven las imágenes. */
-  azureContainer: string;
+  /** Solo viene con `s3`. */
+  s3: S3Config | undefined;
   /** Minutos que dura una URL firmada. */
   signedUrlTtlMinutes: number;
 }
 
-const STORAGE_PROVIDERS: readonly StorageConfig['provider'][] = ['local', 'azure'];
+const STORAGE_PROVIDERS: readonly StorageConfig['provider'][] = ['local', 's3'];
 const EXAMPLE_STORAGE_SECRET = 'local-only-nexoedu-storage-secret-change-before-deploy';
 
+/** Lee las variables S3_*; la dirección y las llaves son obligatorias. */
+function readS3Config(env: NodeJS.ProcessEnv): S3Config {
+  const required = (name: string): string => {
+    const value = env[name]?.trim();
+    if (!value) throw new Error(`Falta la variable de entorno ${name} (STORAGE_PROVIDER=s3)`);
+    return value;
+  };
+  return {
+    endpoint: required('S3_ENDPOINT'),
+    region: env.S3_REGION?.trim() || 'us-east-1',
+    bucket: env.S3_BUCKET?.trim() || 'campaign-images',
+    accessKeyId: required('S3_ACCESS_KEY_ID'),
+    secretAccessKey: required('S3_SECRET_ACCESS_KEY'),
+  };
+}
+
 /**
- * Lee las variables STORAGE_* y AZURE_STORAGE_*. En producción `STORAGE_PROVIDER` es
+ * Lee las variables STORAGE_* y S3_*. En producción `STORAGE_PROVIDER` es
  * obligatoria: Render borra el disco en cada despliegue y un `local` por olvido
  * perdería las imágenes sin avisar (ADR 0012).
  * @throws Error si el proveedor no existe o falta un dato obligatorio de ese proveedor.
@@ -556,15 +581,10 @@ export function loadStorageConfig(env: NodeJS.ProcessEnv = process.env): Storage
   if (!rawProvider) throw new Error('Falta la variable de entorno STORAGE_PROVIDER');
   const provider = STORAGE_PROVIDERS.find((name) => name === rawProvider);
   if (!provider) {
-    throw new Error(`STORAGE_PROVIDER "${rawProvider}" no existe: usa "local" o "azure"`);
+    throw new Error(`STORAGE_PROVIDER "${rawProvider}" no existe: usa "local" o "s3"`);
   }
 
-  const azureConnectionString = env.AZURE_STORAGE_CONNECTION_STRING?.trim() || undefined;
-  if (provider === 'azure' && !azureConnectionString) {
-    throw new Error(
-      'Falta la variable de entorno AZURE_STORAGE_CONNECTION_STRING (STORAGE_PROVIDER=azure)',
-    );
-  }
+  const s3 = provider === 's3' ? readS3Config(env) : undefined;
 
   // Fuera de producción dejamos un secreto de ejemplo para que `docker compose up` y las
   // pruebas funcionen sin configurar nada; en producción tiene que ser propio.
@@ -581,8 +601,7 @@ export function loadStorageConfig(env: NodeJS.ProcessEnv = process.env): Storage
     provider,
     localDir: env.STORAGE_LOCAL_DIR?.trim() || (isProduction ? '/data/uploads' : './.uploads'),
     signingSecret,
-    azureConnectionString,
-    azureContainer: env.AZURE_STORAGE_CONTAINER?.trim() || 'campaign-images',
+    s3,
     signedUrlTtlMinutes: readInteger(env, 'STORAGE_SIGNED_URL_TTL_MINUTES', 60, 1),
   };
 }

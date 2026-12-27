@@ -10,7 +10,7 @@ La decisión de fondo está en el ADR 0002 (entorno de pruebas portable).
 |---|---|---|---|
 | Web (`apps/web`) | Vercel | Build estático de React + Vite | Cada push a `develop` (sin previews por PR) |
 | API (`apps/api`) | Render (plan Free, Docker) | `apps/api/Dockerfile` | Lo dispara GitHub Actions después de migrar |
-| Base de datos | Supabase (solo como PostgreSQL) | Migraciones de Prisma | GitHub Actions, antes de desplegar la API |
+| Base de datos | Supabase (PostgreSQL; Storage solo por S3) | Migraciones de Prisma | GitHub Actions, antes de desplegar la API |
 
 La rama que se despliega es **`develop`**. `main` queda para demos y para la Alcaldía.
 
@@ -142,17 +142,16 @@ La API no usa el usuario `postgres`: usa `nexoedu_runtime`, que no puede crear n
 
 Para rotar la contraseña: se corre el paso 2 con la nueva y se actualizan el secreto y Render.
 
-## Imágenes de campañas (Azure)
+## Imágenes de campañas (Supabase Storage por S3)
 
-Las imágenes de las tarjetas de campaña (HU-76, ADR 0012) se guardan en Azure Blob Storage cuando la API corre en Render, porque el disco de Render se borra en cada despliegue. Con `docker compose up` y en la Alcaldía se usa `STORAGE_PROVIDER=local` y un volumen, sin cuenta de Azure.
+Las imágenes de las tarjetas de campaña (HU-76, ADR 0012 y 0016) se guardan en Supabase Storage, por su protocolo S3, cuando la API corre en Render, porque el disco de Render se borra en cada despliegue. Con `docker compose up` y en la Alcaldía se usa `STORAGE_PROVIDER=local` y un volumen, sin cuentas externas.
 
-1. En el portal de Azure, crea una **cuenta de almacenamiento** (rendimiento estándar, redundancia local `LRS`).
-2. Dentro de ella, crea un contenedor llamado `campaign-images` con nivel de acceso **Privado (sin acceso anónimo)**.
-3. En *Claves de acceso*, copia la **cadena de conexión** (`key1`). Es un secreto: no la pegues en el repo, en chats ni en el PR.
-4. En Render, en las variables de la API: `STORAGE_PROVIDER=azure` (ya viene en `render.yaml`) y `AZURE_STORAGE_CONNECTION_STRING` con la cadena. `AZURE_STORAGE_CONTAINER`, `STORAGE_SIGNED_URL_TTL_MINUTES` y `CAMPAIGN_IMAGE_MAX_MB` ya traen su valor.
-5. Con `NODE_ENV=production` la API no arranca si falta `STORAGE_PROVIDER`.
-6. Para que el navegador pueda mostrar las imágenes, la CSP (`img-src`) tiene que incluir `https://<cuenta>.blob.core.windows.net`. En Vercel se escribe ese dominio en `apps/web/vercel.json` (no es secreto: ya viene en cada `imageUrl`); en la imagen Docker de la web se pasa en `STORAGE_PUBLIC_ORIGIN`.
-7. Pon la cadena de conexión en Render **antes** de mergear: con `STORAGE_PROVIDER=azure` y sin cadena, la API no arranca.
+1. En el panel de Supabase, *Storage*: crea el bucket `campaign-images` **privado**, con límite de archivo de 2 MB y solo el tipo `image/webp`.
+2. *Storage → Settings*: activa **S3 protocol connection**.
+3. En la misma pantalla crea una **Access key** y copia el id y el secreto. Son secretos y dan acceso a todos los buckets del proyecto: no los pegues en el repo, en chats ni en el PR.
+4. En Render, en las variables de la API: `S3_ACCESS_KEY_ID` y `S3_SECRET_ACCESS_KEY`. `STORAGE_PROVIDER=s3`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `STORAGE_SIGNED_URL_TTL_MINUTES` y `CAMPAIGN_IMAGE_MAX_MB` ya vienen en `render.yaml`.
+5. Para que el navegador pueda mostrar las imágenes, la CSP (`img-src`) tiene que incluir `https://<proyecto>.supabase.co`. En Vercel se escribe ese dominio en `apps/web/vercel.json` (no es secreto: ya viene en cada `imageUrl`); en la imagen Docker de la web se pasa en `STORAGE_PUBLIC_ORIGIN`.
+6. Pon las claves en Render **antes** de mergear: con `STORAGE_PROVIDER=s3` y sin ellas, la API no arranca.
 
 ## Alertas y reinicio automático (HU-74)
 
