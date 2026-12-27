@@ -7,8 +7,9 @@
 #
 # Es una plantilla: al arrancar el contenedor, nginx cambia ${API_URL} por el valor
 # de la variable de entorno. Variables propias de nginx (como $uri) no se tocan.
-# ${STORAGE_PUBLIC_ORIGIN} es el dominio de Azure de donde el navegador carga las
-# imágenes de campañas (HU-76). Vacía con el almacenamiento local: basta 'self'.
+# ${STORAGE_PUBLIC_ORIGIN} es el origen del proveedor S3 de donde el navegador carga las
+# imágenes de campañas (HU-76), por ejemplo https://<proyecto>.supabase.co.
+# Vacía con el almacenamiento local: basta 'self'.
 
 server {
     listen 3000;

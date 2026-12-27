@@ -336,19 +336,26 @@ describe('loadStorageConfig', () => {
 
   it('en producción exige STORAGE_PROVIDER y rechaza uno desconocido', () => {
     expect(() => loadStorageConfig({ NODE_ENV: 'production' })).toThrow(/STORAGE_PROVIDER/);
-    expect(() => loadStorageConfig({ STORAGE_PROVIDER: 's3' })).toThrow(/no existe/);
+    expect(() => loadStorageConfig({ STORAGE_PROVIDER: 'disco' })).toThrow(/no existe/);
   });
 
-  it('con azure exige la cadena de conexión', () => {
-    expect(() => loadStorageConfig({ STORAGE_PROVIDER: 'azure' })).toThrow(
-      /AZURE_STORAGE_CONNECTION_STRING/,
-    );
-    const config = loadStorageConfig({
-      STORAGE_PROVIDER: 'azure',
-      AZURE_STORAGE_CONNECTION_STRING: 'UseDevelopmentStorage=true',
+  it('con s3 exige la dirección y las llaves, y completa región y bucket', () => {
+    const env = {
       NODE_ENV: 'production',
+      STORAGE_PROVIDER: 's3',
+      S3_ENDPOINT: 'https://proyecto.example.com/storage/v1/s3',
+      S3_ACCESS_KEY_ID: 'clave-de-prueba',
+      S3_SECRET_ACCESS_KEY: 'secreto-de-prueba',
+    };
+    for (const name of ['S3_ENDPOINT', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY']) {
+      expect(() => loadStorageConfig({ ...env, [name]: ' ' })).toThrow(
+        `Falta la variable de entorno ${name} (STORAGE_PROVIDER=s3)`,
+      );
+    }
+    expect(loadStorageConfig(env)).toMatchObject({
+      provider: 's3',
+      s3: { endpoint: env.S3_ENDPOINT, region: 'us-east-1', bucket: 'campaign-images' },
     });
-    expect(config).toMatchObject({ provider: 'azure', azureContainer: 'campaign-images' });
   });
 
   it('con local en producción exige un secreto propio de 32 caracteres o más', () => {
