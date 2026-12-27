@@ -16,7 +16,7 @@ import { StorageService } from './storage.service';
 
 /**
  * Sirve las imágenes del adaptador `local` con enlaces firmados. No usa sesión: la
- * firma es la autorización, igual que una URL firmada de Azure.
+ * firma es la autorización, igual que una URL firmada de S3.
  */
 @ApiExcludeController()
 @Public()
@@ -35,7 +35,7 @@ export class FilesController {
   ): Promise<StreamableFile> {
     const key = Array.isArray(segments) ? segments.join('/') : segments;
     const config = loadStorageConfig();
-    // Con Azure las imágenes no pasan por aquí: ni siquiera revisamos la firma.
+    // Con S3 las imágenes no pasan por aquí: ni siquiera revisamos la firma.
     if (config.provider !== 'local') throw new NotFoundException('No encontramos ese archivo.');
     const expiresAt = Number(exp);
     const now = Date.now();
