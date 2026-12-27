@@ -96,6 +96,20 @@ describe('ActivatePage', () => {
     expect(screen.getByText(/tu acudiente deberá autorizar/)).toBeDefined();
   });
 
+  it('deja mostrar u ocultar la confirmación de la contraseña', async () => {
+    mockApi(() => json(200, { email: 'ana@colegio.edu.co', requiresGuardianConsent: false }));
+    renderPage();
+
+    const confirm = (await screen.findByLabelText('Confirma la contraseña')) as HTMLInputElement;
+    expect(confirm.type).toBe('password');
+
+    // Hay dos botones de ojo: el de la contraseña y el de la confirmación.
+    const toggles = screen.getAllByRole('button', { name: 'Mostrar contraseña' });
+    expect(toggles).toHaveLength(2);
+    fireEvent.click(toggles[1]);
+    expect(confirm.type).toBe('text');
+  });
+
   it('no muestra el aviso del acudiente a un mayor de edad', async () => {
     mockApi(() => json(200, { email: 'ana@colegio.edu.co', requiresGuardianConsent: false }));
     renderPage();
