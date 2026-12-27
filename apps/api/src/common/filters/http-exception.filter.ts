@@ -43,6 +43,8 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   EXIT_REQUEST_ALREADY_OPEN: 'Ya hay una solicitud pendiente de respuesta.',
   EXIT_REQUEST_NOT_PENDING: 'Esta solicitud ya se respondió o se canceló.',
   STUDENT_NOT_WITHDRAWABLE: 'Este estudiante no se puede retirar.',
+  ACCOUNT_WITHDRAWN:
+    'Tu colegio registró tu retiro. Podrás entrar cuando tu nuevo colegio te matricule.',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde.',
 };
 

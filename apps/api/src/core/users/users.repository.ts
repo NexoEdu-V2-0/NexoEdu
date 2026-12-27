@@ -23,4 +23,13 @@ export class UsersRepository {
       include: { tenant: { select: { id: true, name: true, status: true, schemaName: true } } },
     });
   }
+
+  /** Devuelve la membresía más reciente, activa o cerrada, o null si nunca tuvo. */
+  findLatestMembership(userId: string) {
+    return this.prisma.tenantMembership.findFirst({
+      where: { userId },
+      orderBy: { startedAt: 'desc' },
+      select: { role: true, status: true, endReason: true },
+    });
+  }
 }

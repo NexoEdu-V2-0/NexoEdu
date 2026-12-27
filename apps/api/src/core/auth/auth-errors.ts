@@ -13,6 +13,17 @@ export function invalidCredentials(): UnauthorizedException {
   return unauthorized(ErrorCode.INVALID_CREDENTIALS, 'Correo o contraseña incorrectos.');
 }
 
+/**
+ * 401 del login de un estudiante retirado. Solo se usa después de comprobar su
+ * contraseña: así nadie averigua con un correo ajeno si esa persona se retiró.
+ */
+export function accountWithdrawn(): UnauthorizedException {
+  return unauthorized(
+    ErrorCode.ACCOUNT_WITHDRAWN,
+    'Tu colegio registró tu retiro. Podrás entrar cuando tu nuevo colegio te matricule.',
+  );
+}
+
 /** Devuelve el error de sesión inválida con el identificador de la petición. */
 export function invalidSession(): UnauthorizedException {
   return unauthorized(ErrorCode.UNAUTHORIZED, 'La sesión no es válida.');
