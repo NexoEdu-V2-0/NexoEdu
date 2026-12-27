@@ -1,5 +1,6 @@
 import { Role, type SessionUser } from '@nexoedu/shared';
 import { ChevronDown, KeyRound, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   DropdownMenu,
@@ -144,9 +145,12 @@ export function AccountCard({ collapsed = false, ...props }: AccountCardProps) {
  * una sola pieza que se dibuja encima de la navegación (no la empuja).
  */
 export function AccountIsland(props: AccountMenuProps) {
-  const { user } = props;
+  const { user, onLogout, onNavigate } = props;
+  // Si el popover se cierra porque el usuario eligió una opción (y con ella sale del menú),
+  // se destruye al instante. Si solo lo cierra el botón, conserva su animación.
+  const [leaving, setLeaving] = useState(false);
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(open) => open && setLeaving(false)}>
       <DropdownMenuTrigger className="group/island flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-baq-blue-700/45 px-3 py-2.5 text-left text-white outline-none aria-expanded:rounded-b-none aria-expanded:border-b-transparent aria-expanded:bg-baq-blue-500 data-popup-open:bg-baq-blue-500 data-popup-open:text-white">
         <Avatar user={user} size="md" />
         <AccountLines user={user} />
@@ -162,11 +166,24 @@ export function AccountIsland(props: AccountMenuProps) {
         className={cn(
           popupClass,
           'rounded-t-none rounded-b-2xl border border-t-0 border-white/10 shadow-[0_16px_24px_-8px_rgb(0_0_0/0.35)] ring-0',
+          // El popover vive en un portal: si se queda animando mientras el drawer se cierra,
+          // se ve desfasado sobre la pantalla nueva.
+          leaving && 'data-closed:hidden',
         )}
       >
         {/* Filete fino que marca la unión con la isla. */}
         <DropdownMenuSeparator className="mx-0 mt-0 mb-1 bg-white/10" />
-        <AccountMenuItems {...props} />
+        <AccountMenuItems
+          {...props}
+          onLogout={() => {
+            setLeaving(true);
+            onLogout();
+          }}
+          onNavigate={() => {
+            setLeaving(true);
+            onNavigate?.();
+          }}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   );
