@@ -78,7 +78,7 @@ apps/api/
 │       ├── mail/                     [S1 interfaz · S2 HU-49]
 │       ├── queue/                    [S2 · HU-04]
 │       ├── alerts/                   [S3 · HU-74]
-│       ├── storage/                  # StorageService: adaptadores azure y local [S3 · HU-76, ADR 0012]
+│       ├── storage/                  # StorageService: adaptadores s3 y local [S3 · HU-76, ADR 0012/0016]
 │       └── observability/            [S4 · HU-67]
 └── test/                             # e2e con supertest + Postgres real
     ├── helpers/ (app.ts, db.ts, fixtures.ts)  [S1 · HU-20]
@@ -542,7 +542,7 @@ Límites de peticiones (HU-12): login 5/min por IP+correo; recuperación, activa
 | `EligibilityService` | `listEligibleCampaigns(studentId)` (una sola consulta, colegio de la petición; devuelve institucionales y distritales abiertas con `enrollmentStatus`, Graduados primero) · `countEligible(criteria, schemaName?)` · `listEligibleStudentIds(criteria, schemaName?)` (sin `schemaName` usan el colegio de la petición; las distritales lo pasan para recorrer cada colegio del alcance) · función pura `isEligible(student, criteria, today)` en `eligibility.rules.ts` | S3 · HU-42 | campaigns, indicators |
 | `tenantSql(schemaName)` | Helper en `src/tenant-platform/` que valida `^tenant_[0-9a-f]{12}$` y devuelve el identificador citado (`Prisma.raw`) para usar dentro de `$queryRaw` etiquetado. Única forma permitida de poner un schema en SQL crudo. | S1 · HU-19 | elegibilidad, métricas, seguimiento |
 | `CampaignNotifier` | `onEnrollmentCompleted(enrollment)`: al pasar a `UPDATED`, encola `CAMPAIGN_CONFIRMATION` con el título y `emailMessage` de la campaña. Usa el correo de inicio de sesión. Un fallo de correo no revierte la inscripción | S3 · HU-45 | inscripción (HU-44) |
-| `StorageService` | `put(key, data: Buffer, contentType): Promise<void>` · `getSignedUrl(key): Promise<string>` · `delete(key): Promise<void>`; adaptador por `STORAGE_PROVIDER` (`local` \| `azure`). Solo el adaptador `azure` importa `@azure/storage-blob` (ADR 0012) | S3 · HU-76 | campaigns |
+| `StorageService` | `put(key, data: Buffer, contentType): Promise<void>` · `getSignedUrl(key): Promise<string>` · `delete(key): Promise<void>`; adaptador por `STORAGE_PROVIDER` (`local` \| `s3`). Solo el adaptador `s3` importa el SDK de AWS (ADR 0012/0016) | S3 · HU-76 | campaigns |
 | `AlertService` | `recordSecurityEvent(type: SecurityEventType): Promise<void>` con `SecurityEventType = 'LOGIN_FAILED' \| 'CROSS_TENANT_DENIED' \| 'SERVER_ERROR' \| 'MAIL_FAILED'`. Cuenta el evento en una ventana deslizante y envía `SECURITY_ALERT` a `ALERT_EMAIL_TO` al pasar el umbral (pausa de 30 min por tipo). **Nunca lanza**: sus errores van al log. | S3 · HU-74 | auth, tenant guard, filtro de errores, mail (`MAIL_FAILED`) |
 
 Transacción todo o nada entre `public` y el schema del colegio (HU-27, HU-38): como son dos clientes Prisma, se usa **un solo cliente** para la transacción: el cliente del colegio con SQL calificado a `public` mediante `$executeRaw` con plantilla etiquetada para `users`, `tenant_memberships` y `student_profiles`, encapsulado en `PublicIdentityWriter`. Lo fija el ADR 0008 (T2.1, lunes 21 de diciembre, antes de que arranque HU-27). No se usa compensación (crear en public y borrarlo si falla el colegio) porque deja basura si el proceso muere a mitad.
@@ -633,14 +633,17 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `MFA_ENCRYPTION_KEY` | api | S4 · HU-17 | 32 bytes en base64 | Cifra los secretos TOTP en la BD. Obligatoria en `production`; fuera de ella hay una llave de desarrollo |
 | `ALLOW_DEMO_SEED` | api (seed) | S3 · HU-09 | `false` | `db:seed:demo` se niega en `production` salvo `true` |
 | `DEMO_SEED_PASSWORD` | api (seed) | S3 · HU-09 | — | Contraseña de las cuentas demo. Debe cumplir la política de contraseñas y nunca sale en logs. Si falta, quedan en `PENDING_ACTIVATION` |
-| `STORAGE_PROVIDER` | api | S3 · HU-76 | `local` (por defecto fuera de `production`) · `azure` (pruebas) | ADR 0012. Con `NODE_ENV=production` es obligatoria: la API no arranca si falta, para que Render no caiga en `local` sin avisar y pierda las imágenes en cada despliegue |
+| `STORAGE_PROVIDER` | api | S3 · HU-76 | `local` (por defecto fuera de `production`) · `s3` (pruebas) | ADR 0012 y 0016. Con `NODE_ENV=production` es obligatoria: la API no arranca si falta, para que Render no caiga en `local` sin avisar y pierda las imágenes en cada despliegue |
 | `STORAGE_LOCAL_DIR` | api | S3 · HU-76 | `/data/uploads` | Solo con `local`; volumen de Docker |
 | `STORAGE_SIGNING_SECRET` | api | S3 · HU-76 | ≥32 caracteres | Solo con `local`: firma los enlaces `/files/...`. Secreto |
-| `AZURE_STORAGE_CONNECTION_STRING` | api | S3 · HU-76 | — | Solo con `azure`. Secreto (en Render, nunca en el repo) |
-| `AZURE_STORAGE_CONTAINER` | api | S3 · HU-76 | `campaign-images` | Contenedor privado, sin acceso público |
+| `S3_ENDPOINT` | api | S3 · HU-76 | `https://<proyecto>.supabase.co/storage/v1/s3` | Solo con `s3`, y obligatoria. En pruebas, Supabase Storage por protocolo S3 (ADR 0016) |
+| `S3_REGION` | api | S3 · HU-76 | `us-east-1` | Solo con `s3` |
+| `S3_BUCKET` | api | S3 · HU-76 | `campaign-images` | Bucket privado, sin acceso público |
+| `S3_ACCESS_KEY_ID` | api | S3 · HU-76 | — | Solo con `s3`, y obligatoria. Secreto (en Render, nunca en el repo) |
+| `S3_SECRET_ACCESS_KEY` | api | S3 · HU-76 | — | Solo con `s3`, y obligatoria. Secreto (en Render, nunca en el repo) |
 | `STORAGE_SIGNED_URL_TTL_MINUTES` | api | S3 · HU-76 | `60` | Vigencia de las URLs firmadas |
 | `CAMPAIGN_IMAGE_MAX_MB` | api | S3 · HU-76 | `2` | También es el límite del logo del colegio (HU-26) |
-| `STORAGE_PUBLIC_ORIGIN` | web | S3 · HU-76 | vacío (local) · `https://<cuenta>.blob.core.windows.net` (Azure) | Solo en la imagen Docker de la web: nginx lo agrega a `img-src` de la CSP. En Vercel no existe: el dominio de la cuenta de pruebas va en `vercel.json` (no es secreto, ya viene en cada `imageUrl`) |
+| `STORAGE_PUBLIC_ORIGIN` | web | S3 · HU-76 | vacío (local) · `https://<proyecto>.supabase.co` (S3) | Solo en la imagen Docker de la web: nginx lo agrega a `img-src` de la CSP. En Vercel no existe: el dominio del proyecto de pruebas va en `vercel.json` (no es secreto, ya viene en cada `imageUrl`) |
 | `NEXOEDU_VERSION` | compose de la Alcaldía | S4 · HU-75 | `v2.0.0` | Tag de git del que se construyen las imágenes. Esta fila y las dos siguientes solo las usa `deploy/alcaldia/docker-compose.prod.yml`; la API no las lee |
 | `POSTGRES_PASSWORD`, `MIGRATOR_DB_PASSWORD`, `RUNTIME_DB_PASSWORD` | compose de la Alcaldía | S4 · HU-75 | `openssl rand -hex 32` | Superusuario, `nexoedu_migrator` y `nexoedu_runtime` (ADR 0009). Con las dos últimas se arman `DIRECT_URL` y `DATABASE_URL`. Secretos |
 | `REDIS_PASSWORD` | compose de la Alcaldía | S4 · HU-75 | `openssl rand -hex 32` | Va dentro de `REDIS_URL`. Secreto |
@@ -684,6 +687,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0013 | Tipografía y paleta del sistema de diseño (MIV 2024) | HU-58 | Habith/José | S0 |
 | 0014 | Integridad de datos: staging, upsert y marcas de agua (migraciones, carga masiva y métricas) | — | Habith/Jorge | S1 (ya escrita) |
 | 0015 | Transacción y prueba previa en las migraciones de los colegios | T2.0 | Habith/Jorge | S2 (ya escrita) |
+| 0016 | Almacenamiento S3 en lugar de Azure (Supabase Storage por S3 en pruebas) | — | Habith/Jorge | S4 (propuesta) |
 
 ---
 

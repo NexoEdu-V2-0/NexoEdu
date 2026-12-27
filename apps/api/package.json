@@ -24,7 +24,8 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@azure/storage-blob": "^12.34.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.7.3",
     "@nestjs/core": "^12.7.3",

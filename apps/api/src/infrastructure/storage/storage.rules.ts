@@ -1,7 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
 // Solo aceptamos claves con la forma exacta que generamos nosotros. Así una clave
-// con `..` o una ruta absoluta nunca llega al disco ni a Azure.
+// con `..` o una ruta absoluta nunca llega al disco ni al proveedor S3.
 const STORAGE_KEY =
   /^(campaigns\/(district|[0-9a-f-]{36})|logos\/[0-9a-f-]{36})\/[0-9a-f-]{36}\.webp$/;
 

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { loadStorageConfig } from '../../config/env';
-import { AzureStorageAdapter } from './adapters/azure-storage.adapter';
 import { LocalStorageAdapter } from './adapters/local-storage.adapter';
+import { S3StorageAdapter } from './adapters/s3-storage.adapter';
 import { FilesController } from './files.controller';
 import { StorageService } from './storage.service';
 import type { StorageAdapter } from './storage.types';
@@ -11,12 +11,9 @@ import type { StorageAdapter } from './storage.types';
  * loadStorageConfig ya garantiza los datos que pide cada proveedor.
  */
 function createAdapter(config = loadStorageConfig()): StorageAdapter {
-  if (config.provider === 'azure') {
-    return new AzureStorageAdapter(
-      config.azureConnectionString ?? '',
-      config.azureContainer,
-      config.signedUrlTtlMinutes,
-    );
+  // `s3` solo viene cuando STORAGE_PROVIDER=s3.
+  if (config.s3) {
+    return new S3StorageAdapter({ ...config.s3, ttlMinutes: config.signedUrlTtlMinutes });
   }
   return new LocalStorageAdapter(config.localDir, config.signingSecret, config.signedUrlTtlMinutes);
 }

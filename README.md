@@ -262,7 +262,7 @@ It is open in development, protected with a username and password (`SWAGGER_USER
 | Environment | Web | API | Database | Branch |
 |---|---|---|---|---|
 | Local | `localhost:3000` | `localhost:3001` | PostgreSQL in Docker | any |
-| Test | Vercel | Render (Docker) | Supabase (used only as PostgreSQL) | `develop` |
+| Test | Vercel | Render (Docker) | Supabase (PostgreSQL, plus Storage over S3) | `develop` |
 | Production | *Alcaldía* servers | *Alcaldía* servers | *Alcaldía* PostgreSQL | `main` |
 
 How the test environment deploys:
@@ -278,9 +278,9 @@ Every service the project depends on, with a link to its dashboard. Each dashboa
 |---|---|---|---|
 | Vercel | Test web, plus a preview for each pull request | Sprint 0 | [vercel.com/dashboard](https://vercel.com/dashboard) |
 | Render | Test API (Docker); Redis through Render Key Value | Sprint 0 (Redis from Sprint 2) | [dashboard.render.com](https://dashboard.render.com) |
-| Supabase | Test database, used only as PostgreSQL | Sprint 0 | [supabase.com/dashboard](https://supabase.com/dashboard) |
+| Supabase | Test database, used as plain PostgreSQL | Sprint 0 | [supabase.com/dashboard](https://supabase.com/dashboard) |
 | Brevo | Email in the test environment | Sprint 2 | [app.brevo.com](https://app.brevo.com) |
-| Azure Blob Storage | Campaign images in the test environment | Sprint 3 | [portal.azure.com](https://portal.azure.com) |
+| Supabase Storage (S3 protocol) | Campaign images in the test environment | Sprint 3 | [supabase.com/dashboard](https://supabase.com/dashboard) |
 | GitHub | Code, CI, deploy workflow and the `pruebas` environment secrets | Sprint 0 | [Repository](https://github.com/NexoEdu-V2-0/NexoEdu) · [Actions](https://github.com/NexoEdu-V2-0/NexoEdu/actions) |
 | Jira | Sprints and stories (project `NEXOEDU`) | Sprint 0 | [home.atlassian.com](https://home.atlassian.com) |
 | OpenStreetMap | Map tiles for the indicators map (no account) | Sprint 4 | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) |
@@ -293,7 +293,7 @@ Everything is built so it can move to the *Alcaldía* servers without code chang
 
 - Web and API ship as **Docker images** built from their own `Dockerfile`.
 - All configuration comes from **environment variables**.
-- The database is **standard PostgreSQL**: no Supabase Auth, Storage or Data API, no Vercel-only APIs.
+- The database is **standard PostgreSQL**: no Supabase Auth or Data API, no Vercel-only APIs. Supabase Storage is used only through the standard S3 protocol (ADR 0016).
 - Data moves with `pg_dump` / `pg_restore`, and migrations run with the Prisma CLI from the `migrator` image.
 
 Step-by-step setup for each service is in [docs/deploy.md](docs/deploy.md). The reasoning is in [ADR 0002](docs/decisions/0002-entorno-de-pruebas-portable.md).

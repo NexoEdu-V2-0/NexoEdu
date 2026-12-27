@@ -35,7 +35,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 | [`docs/plans/guia-frontend.md`](docs/plans/guia-frontend.md) | Si tocas `apps/web`: cómo conecta cada pantalla con la API y por qué (resumen de `contratos.md` para el front). |
 | [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
 | [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
-| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0015). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
+| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0016). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, PR y definición de terminado. |
 | [`docs/deploy.md`](docs/deploy.md) | Cómo se despliega (Vercel, Render, Supabase) y por qué hay dos URLs de base de datos. |
 
@@ -65,9 +65,9 @@ Orden de autoridad cuando hay dudas: **ADR aceptado > `contratos.md` > `sprint-N
 | Tareas programadas | `@nestjs/schedule` dentro de la API (métricas, recordatorios). En pruebas se corren a mano porque Render Free se duerme. |
 | Proxy inverso (Alcaldía) | Nginx. |
 | Correo | `MailService` con adaptadores `console` · `smtp` (Mailpit en local) · `brevo` (API HTTP, porque Render Free bloquea SMTP). |
-| Archivos (S3) | `StorageService` (`src/infrastructure/storage`) con adaptadores `local` (volumen de Docker, Alcaldía) y `azure` (Azure Blob Storage en pruebas, contenedor privado y URLs firmadas). Solo ese adaptador importa `@azure/storage-blob`. Imágenes validadas y sin EXIF con `sharp` (ADR 0012). |
+| Archivos (S3) | `StorageService` (`src/infrastructure/storage`) con adaptadores `local` (volumen de Docker, Alcaldía) y `s3` (S3 estándar; en pruebas Supabase Storage por protocolo S3, bucket privado y URLs firmadas). Solo ese adaptador importa `@aws-sdk/client-s3`. Imágenes validadas y sin EXIF con `sharp` (ADR 0012 y 0016). |
 
-**Prohibido:** el paquete npm `xlsx` (usar `exceljs`), Passport, Supabase JS y cualquier servicio de Supabase que no sea Postgres (Auth, Storage, RLS de Supabase, Data API, Edge Functions), APIs exclusivas de Vercel o Render, otro ORM o query builder distinto de Prisma, otra librería de UI distinta de shadcn/ui, Next.js, Turborepo, Playwright u otras pruebas e2e en navegador, Caddy, workflows programados de GitHub y monitores externos como UptimeRobot.
+**Prohibido:** el paquete npm `xlsx` (usar `exceljs`), Passport, Supabase JS y cualquier servicio de Supabase que no sea Postgres (Auth, Storage, RLS de Supabase, Data API, Edge Functions), salvo Storage por el protocolo S3 estándar (ADR 0016), APIs exclusivas de Vercel o Render, otro ORM o query builder distinto de Prisma, otra librería de UI distinta de shadcn/ui, Next.js, Turborepo, Playwright u otras pruebas e2e en navegador, Caddy, workflows programados de GitHub y monitores externos como UptimeRobot.
 
 Para agregar una dependencia: `pnpm --filter <app> add <paquete>`. Que esté mantenida y sin alertas de seguridad.
 
@@ -141,7 +141,7 @@ El repo arrancó como un esqueleto (8 dic). Desde la tarea T0.5 (HU-06), el sche
 
 ## 9. Portabilidad (ADR 0002)
 
-Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supabase** (usado **solo como PostgreSQL**). Producción será el servidor de la Alcaldía. Todo tiene que poder mudarse sin reescribir nada:
+Hoy las pruebas corren en **Vercel** (web), **Render** (API en Docker) y **Supabase** (PostgreSQL, y Storage solo por el protocolo S3, ADR 0016). Producción será el servidor de la Alcaldía. Todo tiene que poder mudarse sin reescribir nada:
 
 - Web y API en **Docker** (un `Dockerfile` por app). La web es el `dist` de Vite servido por nginx, que además hace de proxy de `/api/`. Tiene que funcionar igual en `docker compose up`, en Vercel + Render + Supabase y en los servidores de la Alcaldía.
 - **Configuración solo por variables de entorno.** En la API se leen **únicamente** en `apps/api/src/config/env.ts`; en la web, el navegador no lee variables: `API_URL` solo la usan `vite.config.ts` (desarrollo) y la plantilla de nginx del contenedor (se resuelve con `envsubst` al arrancar). Si algún día hace falta una variable pública, va como `VITE_*` y se lee solo en `src/config/env.ts`; nunca secretos, porque terminan en el navegador. Toda variable nueva va, en el mismo PR, en el `.env.example` de la app, en `render.yaml` (si aplica) y en la tabla de `contratos.md §9`.
@@ -249,7 +249,7 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 - `.github/rulesets/`, `.github/CODEOWNERS` y la configuración de ramas protegidas.
 - `.claude/settings.json` (apaga la atribución de Claude Code) y el workflow `.github/workflows/no-ai-marks.yml`.
 - Migraciones ya mergeadas.
-- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0001 a 0015 ya se usaron; mira `contratos.md §11`).
+- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0001 a 0016 ya se usaron; mira `contratos.md §11`).
 - Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `src/router.tsx` de la web, el `index.ts` de shared o `contratos.md`.
 - Versiones de dependencias existentes, salvo que la tarea lo pida.
 
