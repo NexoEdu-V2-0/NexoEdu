@@ -932,6 +932,36 @@ describe('Consulta global de identidades', () => {
   });
 });
 
+describe('Traslados y retiros entre colegios', () => {
+  it('un colegio no ve ni responde las peticiones de otro, ni retira a sus estudiantes', async () => {
+    const studentId = await createStudent(ctx, schoolA);
+    const db = ctx.tenants.forSchema(schoolA.schemaName);
+    const request = await db.exitRequest.create({
+      data: { studentId, kind: 'TRANSFER', requestedBy: 'STUDENT', reason: 'Nos mudamos' },
+    });
+    const as = (auth: string) => ({
+      list: () => ctx.api().get('/exit-requests').set('Authorization', auth).expect(200),
+      post: (path: string, body: object = {}) =>
+        ctx.api().post(path).set('Authorization', auth).send(body),
+    });
+
+    expect(idsOf((await as(adminA).list()).body)).toContain(request.id);
+    expect(idsOf((await as(adminB).list()).body)).not.toContain(request.id);
+    await as(adminB).post(`/exit-requests/${request.id}/accept`).expect(404);
+    await as(adminB).post(`/exit-requests/${request.id}/reject`, { note: 'No' }).expect(404);
+    await as(adminB)
+      .post(`/students/${studentId}/withdraw`, { kind: 'WITHDRAWAL', reason: 'No' })
+      .expect(404);
+    // Todo sigue igual en el colegio A.
+    await expect(
+      db.student.findUniqueOrThrow({
+        where: { id: studentId },
+        include: { exitRequests: true },
+      }),
+    ).resolves.toMatchObject({ withdrawnAt: null, exitRequests: [{ status: 'PENDING' }] });
+  });
+});
+
 describe('Perfil propio del estudiante', () => {
   it('un egresado inicia sesión, ve solo su perfil y recibe el semáforo vigente', async () => {
     const password = `Prueba-${randomUUID()}`;
