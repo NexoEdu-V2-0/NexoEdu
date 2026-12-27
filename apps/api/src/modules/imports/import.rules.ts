@@ -11,6 +11,13 @@ import { normalizeEmail } from '../../common/utils/normalize-email';
 // Es una función pura, así que la reusamos desde aquí: así el formulario de
 // alta y la carga masiva aceptan exactamente a los mismos estudiantes.
 import { findStudentCreationErrors } from '../students/student-creation.rules';
+import {
+  ACTIVE_ELSEWHERE_MESSAGE,
+  DATA_MISMATCH_MESSAGE,
+  isReleased,
+  isSamePerson,
+  type TakenDocument,
+} from '../students/student-reenrollment.rules';
 
 /**
  * Fila del archivo ya limpia (sin espacios, mayúsculas donde toca) y lista
@@ -41,13 +48,6 @@ export interface NormalizedImportRow {
   invalidReadyToGraduate: string | null;
 }
 
-/** Documento que ya existe en el sistema, su colegio y la cuenta del estudiante. */
-export interface TakenDocument {
-  documentNumber: string;
-  tenantId: string;
-  userId: string;
-}
-
 /** Correo que ya usa una cuenta del sistema. */
 export interface TakenEmail {
   email: string;
@@ -58,6 +58,9 @@ export interface TakenEmail {
 export interface IdentityRow {
   rowNumber: number;
   documentNumber: string;
+  /** Con estos dos se comprueba que un documento retirado sea de la misma persona. */
+  documentTypeCode: string;
+  birthDate: string;
   email: string;
 }
 
@@ -417,11 +420,22 @@ export function findDuplicatesInFile(rows: IdentityRow[]): ImportRowError[] {
   ];
 }
 
+function emailTakenError(rowNumber: number): ImportRowError {
+  return rowError(
+    rowNumber,
+    'email',
+    ImportRowErrorCode.EMAIL_TAKEN,
+    'El correo ya lo usa otra cuenta.',
+  );
+}
+
 /**
  * Compara el archivo con lo que ya hay en la base y decide la acción de cada fila.
  * - Documento de este colegio: se actualiza (ADR 0014). Su correo solo es
  *   error si lo usa la cuenta de otra persona.
- * - Documento de otro colegio: error (los traslados son otro flujo).
+ * - Documento de un retirado (de otro colegio o de este): se matricula con su misma
+ *   cuenta, si el tipo de documento y la fecha de nacimiento coinciden (ADR 0017).
+ * - Documento de alguien activo en otro colegio: error.
  * - Documento nuevo: se crea, y su correo no puede estar usado por nadie.
  *
  * @param rows Filas con su número, documento y correo (ya normalizados).
@@ -448,15 +462,27 @@ export function classifyRowsAgainstDatabase(
     if (taken === undefined) {
       actions.set(row.rowNumber, ImportRowAction.CREATE);
       if (emailOwner !== undefined) {
+        errors.push(emailTakenError(row.rowNumber));
+      }
+      continue;
+    }
+
+    if (isReleased(taken)) {
+      if (!isSamePerson(taken.released, row)) {
         errors.push(
           rowError(
             row.rowNumber,
-            'email',
-            ImportRowErrorCode.EMAIL_TAKEN,
-            'El correo ya lo usa otra cuenta.',
+            'documentNumber',
+            ImportRowErrorCode.STUDENT_DATA_MISMATCH,
+            DATA_MISMATCH_MESSAGE,
           ),
         );
+        continue;
       }
+      if (emailOwner !== undefined && emailOwner !== taken.userId) {
+        errors.push(emailTakenError(row.rowNumber));
+      }
+      actions.set(row.rowNumber, ImportRowAction.CREATE);
       continue;
     }
 
@@ -466,7 +492,7 @@ export function classifyRowsAgainstDatabase(
           row.rowNumber,
           'documentNumber',
           ImportRowErrorCode.DOCUMENT_IN_OTHER_SCHOOL,
-          'El documento ya pertenece a un estudiante de otro colegio.',
+          ACTIVE_ELSEWHERE_MESSAGE,
         ),
       );
       continue;
@@ -476,14 +502,7 @@ export function classifyRowsAgainstDatabase(
     // (ADR 0014). Solo es error si ese correo ya es de otra cuenta, porque dos
     // cuentas no pueden compartirlo. HU-38 lo vuelve a verificar al confirmar.
     if (emailOwner !== undefined && emailOwner !== taken.userId) {
-      errors.push(
-        rowError(
-          row.rowNumber,
-          'email',
-          ImportRowErrorCode.EMAIL_TAKEN,
-          'El correo ya lo usa otra cuenta.',
-        ),
-      );
+      errors.push(emailTakenError(row.rowNumber));
     }
     actions.set(row.rowNumber, ImportRowAction.UPDATE);
   }

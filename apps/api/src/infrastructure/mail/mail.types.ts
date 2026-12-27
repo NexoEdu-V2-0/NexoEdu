@@ -8,6 +8,9 @@ export type MailTemplate =
   | 'PASSWORD_RESET'
   | 'CAMPAIGN_CONFIRMATION'
   | 'CAMPAIGN_REMINDER'
+  | 'EXIT_REQUEST_REJECTED'
+  | 'STUDENT_WITHDRAWN'
+  | 'STUDENT_REENROLLED'
   | 'SECURITY_ALERT';
 
 /** Un correo listo para enviar: a quién, con qué plantilla y qué datos rellena. */

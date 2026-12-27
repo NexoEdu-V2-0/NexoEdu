@@ -106,6 +106,56 @@ export function campaignReminder(data: TemplateData): RenderedMail {
 }
 
 /**
+ * El colegio no aceptó la solicitud de traslado o retiro.
+ * Datos: `schoolName`, `decisionNote` (texto plano), `requestsUrl`.
+ */
+export function exitRequestRejected(data: TemplateData): RenderedMail {
+  return buildMail({
+    subject: 'Tu solicitud de traslado o retiro no fue aceptada',
+    heading: 'Tu solicitud no fue aceptada',
+    paragraphs: [
+      `${value(data, 'schoolName')} revisó tu solicitud y respondió:`,
+      ...value(data, 'decisionNote').split(/\r?\n/).filter(Boolean),
+      'Sigues activo en tu colegio. Cuando tengas todo listo, puedes enviar otra solicitud.',
+    ],
+    action: { label: 'Ver mis trámites', url: value(data, 'requestsUrl') },
+  });
+}
+
+/**
+ * El estudiante quedó retirado de su colegio, por traslado o por retiro.
+ * Datos: `schoolName`.
+ */
+export function studentWithdrawn(data: TemplateData): RenderedMail {
+  return buildMail({
+    subject: 'Quedaste retirado de tu colegio en NexoEdu',
+    heading: 'Tu retiro quedó registrado',
+    paragraphs: [
+      `${value(data, 'schoolName')} registró tu retiro. Por ahora no podrás entrar a NexoEdu.`,
+      'Cuando tu próximo colegio te matricule con tu documento, volverás a entrar con la misma cuenta.',
+      'Si no esperabas este cambio, comunícate con tu colegio.',
+    ],
+  });
+}
+
+/**
+ * Un colegio matriculó a un estudiante que ya tenía su cuenta activa.
+ * Datos: `schoolName`, `loginUrl`.
+ */
+export function studentReenrolled(data: TemplateData): RenderedMail {
+  const school = value(data, 'schoolName');
+  return buildMail({
+    subject: 'Ya estás matriculado en NexoEdu',
+    heading: 'Ya puedes volver a entrar',
+    paragraphs: [
+      `${school} te matriculó en NexoEdu.`,
+      'Entra con el mismo correo y la misma contraseña de siempre.',
+    ],
+    action: { label: 'Entrar a NexoEdu', url: value(data, 'loginUrl') },
+  });
+}
+
+/**
  * Alerta de seguridad para el equipo (por ejemplo, muchos intentos fallidos).
  * Datos: `eventType`, `detail`.
  */

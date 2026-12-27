@@ -16,5 +16,6 @@ import { TenantGuard } from './tenant-resolver.guard';
     { provide: APP_GUARD, useClass: TenantGuard },
     { provide: APP_GUARD, useClass: ConsentGuard },
   ],
+  exports: [TenantContextService],
 })
 export class TenantContextModule {}

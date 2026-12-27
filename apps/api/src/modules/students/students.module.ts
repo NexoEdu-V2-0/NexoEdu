@@ -7,6 +7,7 @@ import { StudentHistoryService } from './student-history.service';
 import { StudentIdentityRepository } from './student-identity.repository';
 import { StudentIdentityService } from './student-identity.service';
 import { StudentInvitationsService } from './student-invitations.service';
+import { StudentReenrollmentWriter } from './student-reenrollment.writer';
 import { StudentProfileController } from './student-profile.controller';
 import { StudentProfileService } from './student-profile.service';
 import { StudentsController } from './students.controller';
@@ -22,12 +23,19 @@ import { StudentsService } from './students.service';
     StudentsRepository,
     StudentInvitationsService,
     PublicIdentityWriter,
+    StudentReenrollmentWriter,
     StudentIdentityRepository,
     StudentIdentityService,
     StudentProfileService,
     StudentHistoryService,
     StudentHistoryRepository,
   ],
-  exports: [PublicIdentityWriter, StudentIdentityService, StudentHistoryService],
+  exports: [
+    PublicIdentityWriter,
+    StudentIdentityService,
+    StudentHistoryService,
+    StudentReenrollmentWriter,
+    StudentInvitationsService,
+  ],
 })
 export class StudentsModule {}

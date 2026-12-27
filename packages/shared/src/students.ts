@@ -122,6 +122,11 @@ export interface StudentDetail {
   gradeCode: string;
   groupName: string | null;
   status: StudentStatus;
+  /**
+   * Cuándo se retiró del colegio, en ISO 8601 UTC. `null` si sigue matriculado:
+   * un INACTIVE sin esta fecha solo está pausado y no puede matricularse en otro colegio.
+   */
+  withdrawnAt: string | null;
   readyToGraduate: boolean;
   /** Fecha de graduación en ISO 8601 UTC, si ya se registró. */
   graduatedAt: string | null;

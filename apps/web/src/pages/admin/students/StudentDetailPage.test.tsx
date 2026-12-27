@@ -27,6 +27,7 @@ const student: StudentDetail = {
   status: 'ACTIVE',
   readyToGraduate: true,
   graduatedAt: null,
+  withdrawnAt: null,
   dataUpdatedAt: null,
   freshness: 'RED',
   occupationStatus: null,

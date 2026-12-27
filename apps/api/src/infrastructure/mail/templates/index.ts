@@ -3,9 +3,12 @@ import {
   adminInvitation,
   campaignConfirmation,
   campaignReminder,
+  exitRequestRejected,
   passwordReset,
   securityAlert,
   studentInvitation,
+  studentReenrolled,
+  studentWithdrawn,
   type TemplateData,
 } from './mail-templates';
 
@@ -15,6 +18,9 @@ const renderers: Record<MailTemplate, (data: TemplateData) => RenderedMail> = {
   PASSWORD_RESET: passwordReset,
   CAMPAIGN_CONFIRMATION: campaignConfirmation,
   CAMPAIGN_REMINDER: campaignReminder,
+  EXIT_REQUEST_REJECTED: exitRequestRejected,
+  STUDENT_WITHDRAWN: studentWithdrawn,
+  STUDENT_REENROLLED: studentReenrolled,
   SECURITY_ALERT: securityAlert,
 };
 

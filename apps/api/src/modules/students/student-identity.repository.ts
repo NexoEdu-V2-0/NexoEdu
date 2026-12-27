@@ -1,17 +1,58 @@
 import { Injectable } from '@nestjs/common';
 import { CorePrismaService } from '../../core/prisma/core-prisma.service';
+import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 
 /** Consultas del registro global de documentos y correos. */
 @Injectable()
 export class StudentIdentityRepository {
-  constructor(private readonly db: CorePrismaService) {}
+  constructor(
+    private readonly db: CorePrismaService,
+    private readonly tenants: TenantPrismaFactory,
+  ) {}
 
-  /** Devuelve los documentos encontrados, el colegio y la cuenta de cada perfil. */
+  /**
+   * Devuelve los documentos encontrados con su colegio y su cuenta. `memberships`
+   * trae solo la activa: vacío significa que su colegio ya lo retiró.
+   */
   findDocuments(numbers: readonly string[]) {
     return this.db.studentProfile.findMany({
       where: { documentNumber: { in: [...numbers] } },
-      select: { documentNumber: true, tenantId: true, userId: true },
+      select: {
+        documentNumber: true,
+        documentTypeCode: true,
+        tenantId: true,
+        userId: true,
+        tenant: { select: { schemaName: true } },
+        user: {
+          select: {
+            email: true,
+            status: true,
+            memberships: { where: { status: 'ACTIVE' }, select: { id: true } },
+          },
+        },
+      },
     });
+  }
+
+  /**
+   * Fecha de nacimiento de estudiantes ya retirados, leída del schema del colegio
+   * que los retiró. Es la única lectura fuera del colegio de la petición y no sale
+   * de la API: solo sirve para comprobar que el documento es de la misma persona (ADR 0017).
+   */
+  findBirthDates(schemaName: string, documentNumbers: readonly string[]) {
+    return this.tenants.forSchema(schemaName).student.findMany({
+      where: { documentNumber: { in: [...documentNumbers] }, withdrawnAt: { not: null } },
+      select: { documentNumber: true, birthDate: true },
+    });
+  }
+
+  /** Nombre de un colegio, para los correos. */
+  async findSchoolName(tenantId: string): Promise<string> {
+    const { name } = await this.db.tenant.findUniqueOrThrow({
+      where: { id: tenantId },
+      select: { name: true },
+    });
+    return name;
   }
 
   /** Devuelve los correos encontrados, con el id de su cuenta, entre todas las cuentas del sistema. */

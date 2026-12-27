@@ -85,6 +85,23 @@ describe('findConfirmConflicts', () => {
     const emails = [{ email: 'b1@example.test', userId: 'u1' }];
     expect(findConfirmConflicts(rows, documents, emails, TENANT)).toEqual([]);
   });
+
+  it('un retirado se puede matricular (CREATE) pero ya no actualizar (UPDATE)', () => {
+    const documents = ['A1', 'A2'].map((documentNumber) => ({
+      documentNumber,
+      tenantId: TENANT,
+      userId: documentNumber,
+      released: {
+        documentTypeCode: 'TI',
+        birthDate: '2010-05-03',
+        accountEmail: 'a1@example.test',
+        pendingActivation: false,
+      },
+    }));
+    const emails = [{ email: 'a1@example.test', userId: 'A1' }];
+    const rows = [row(2, 'CREATE', 'A1'), row(3, 'UPDATE', 'A2')];
+    expect(findConfirmConflicts(rows, documents, emails, TENANT)).toEqual([3]);
+  });
 });
 
 describe('toUpdateData', () => {

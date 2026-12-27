@@ -1,24 +1,62 @@
 import { Injectable } from '@nestjs/common';
+import { RequestContext } from '../../common/context/request-context';
 import { StudentIdentityRepository } from './student-identity.repository';
+import type { TakenDocument } from './student-reenrollment.rules';
 
 /** Consulta interna de unicidad global para el alta individual y la carga masiva. */
 @Injectable()
 export class StudentIdentityService {
   constructor(private readonly repository: StudentIdentityRepository) {}
 
-  /** Indica si el documento normalizado ya pertenece a un estudiante. */
-  async isDocumentTaken(documentNumber: string): Promise<boolean> {
-    return (await this.findTakenDocuments([documentNumber])).length > 0;
+  /** Busca un documento normalizado; `undefined` si nadie lo tiene. */
+  async findTakenDocument(documentNumber: string): Promise<TakenDocument | undefined> {
+    return (await this.findTakenDocuments([documentNumber]))[0];
   }
 
   /**
    * Devuelve cada documento normalizado encontrado con el id de su colegio
-   * y el de la cuenta (`userId`) a la que pertenece.
+   * y el de la cuenta (`userId`) a la que pertenece. Si su colegio ya lo retiró,
+   * trae también `released`: ese documento se puede volver a matricular.
    */
-  findTakenDocuments(
-    numbers: readonly string[],
-  ): Promise<{ documentNumber: string; tenantId: string; userId: string }[]> {
-    return this.repository.findDocuments(numbers);
+  async findTakenDocuments(numbers: readonly string[]): Promise<TakenDocument[]> {
+    const profiles = await this.repository.findDocuments(numbers);
+    const withdrawn = profiles.filter(({ user }) => user.memberships.length === 0);
+    const birthDates = await this.findBirthDates(withdrawn);
+
+    return profiles.map(({ documentNumber, documentTypeCode, tenantId, userId, user }) => {
+      const birthDate = birthDates.get(documentNumber);
+      // Sin fecha para comparar no lo damos por liberado: ante la duda, sigue ocupado.
+      if (!birthDate) return { documentNumber, tenantId, userId };
+      const released = {
+        documentTypeCode,
+        birthDate,
+        accountEmail: user.email,
+        pendingActivation: user.status === 'PENDING_ACTIVATION',
+      };
+      return { documentNumber, tenantId, userId, released };
+    });
+  }
+
+  /** Fechas de nacimiento (YYYY-MM-DD) por documento, con una consulta por colegio. */
+  private async findBirthDates(
+    profiles: { documentNumber: string; tenant: { schemaName: string } }[],
+  ): Promise<Map<string, string>> {
+    const bySchema = new Map<string, string[]>();
+    for (const { documentNumber, tenant } of profiles) {
+      bySchema.set(tenant.schemaName, [...(bySchema.get(tenant.schemaName) ?? []), documentNumber]);
+    }
+    const found = new Map<string, string>();
+    for (const [schemaName, documentNumbers] of bySchema) {
+      for (const row of await this.repository.findBirthDates(schemaName, documentNumbers)) {
+        found.set(row.documentNumber, row.birthDate.toISOString().slice(0, 10));
+      }
+    }
+    return found;
+  }
+
+  /** Nombre del colegio de la petición, para los correos al estudiante. */
+  findCurrentSchoolName(): Promise<string> {
+    return this.repository.findSchoolName(RequestContext.getTenantOrThrow().id);
   }
 
   /** Indica si alguna cuenta ya usa el correo normalizado. */

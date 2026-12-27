@@ -40,6 +40,9 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   SYSTEM_CAMPAIGN_LOCKED: 'Este campo de Graduados está protegido.',
   REMINDER_TOO_SOON: 'Espera 24 horas antes de volver a enviar un recordatorio.',
   METRICS_RUN_IN_PROGRESS: 'Ya hay un cálculo de indicadores en curso. Intenta cuando termine.',
+  EXIT_REQUEST_ALREADY_OPEN: 'Ya hay una solicitud pendiente de respuesta.',
+  EXIT_REQUEST_NOT_PENDING: 'Esta solicitud ya se respondió o se canceló.',
+  STUDENT_NOT_WITHDRAWABLE: 'Este estudiante no se puede retirar.',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde.',
 };
 

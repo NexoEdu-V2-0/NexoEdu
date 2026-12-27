@@ -28,6 +28,15 @@ export class TenantContextService {
     return { ...entry.tenant };
   }
 
+  /**
+   * Olvida lo guardado de una cuenta cuya membresía acaba de cerrarse, para que
+   * pierda el acceso ya y no cuando venza la caché. Solo limpia este proceso: si
+   * hay varias copias de la API, las demás tardan hasta 30 s.
+   */
+  forget(userId: string): void {
+    this.cache.delete(userId);
+  }
+
   private async findTenant(userId: string): Promise<CachedTenant | null> {
     const now = Date.now();
     const cached = this.cache.get(userId);

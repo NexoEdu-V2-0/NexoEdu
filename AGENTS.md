@@ -35,7 +35,7 @@ NexoEdu v2.0 es una plataforma multi-colegio para que la **Alcaldía de Barranqu
 | [`docs/plans/guia-frontend.md`](docs/plans/guia-frontend.md) | Si tocas `apps/web`: cómo conecta cada pantalla con la API y por qué (resumen de `contratos.md` para el front). |
 | [`docs/plans/agents/_common.xml`](docs/plans/agents/_common.xml) | Versión completa de estas reglas (con ejemplos de comentarios). |
 | [`docs/context/ARCHITECTURE.md`](docs/context/ARCHITECTURE.md), [`STACK.md`](docs/context/STACK.md), [`DEBT.md`](docs/context/DEBT.md) | Arquitectura resumida, versiones y decisiones abiertas. |
-| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0016). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
+| [`docs/decisions/`](docs/decisions/) | ADR aceptados (hoy 0001 a 0017). Un ADR aceptado manda sobre cualquier opinión, incluida la tuya. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, PR y definición de terminado. |
 | [`docs/deploy.md`](docs/deploy.md) | Cómo se despliega (Vercel, Render, Supabase) y por qué hay dos URLs de base de datos. |
 
@@ -106,7 +106,7 @@ El repo arrancó como un esqueleto (8 dic). Desde la tarea T0.5 (HU-06), el sche
 
 ### Reglas de datos que no se negocian
 
-- **Una sola membresía activa por usuario** (`contratos.md §3.2.1`). `tenant_memberships` guarda historial, con índice único parcial `WHERE status = 'ACTIVE'`. Un traslado de colegio = cerrar la membresía actual (`ended_at`, `end_reason = TRANSFER`) y abrir otra. No hay selector de colegio. El superadmin se marca con `users.is_super_admin`.
+- **Una sola membresía activa por usuario** (`contratos.md §3.2.1`). `tenant_memberships` guarda historial, con índice único parcial `WHERE status = 'ACTIVE'`. Un traslado de colegio = cerrar la membresía actual (`ended_at`, `end_reason = TRANSFER`) y abrir otra. Lo hacen los colegios, no el superadmin: el anterior lo retira y el nuevo lo matricula con su documento (ADR 0017). No hay selector de colegio. El superadmin se marca con `users.is_super_admin`.
 - **Documento del estudiante único en todo el sistema**: `UNIQUE` en `public.student_profiles.document_number`, y además se valida dentro del archivo de carga y contra la base. Solo dígitos y letras, sin puntos ni espacios.
 - **Correo** en minúsculas y sin espacios, único en `public.users`.
 - **Carga masiva todo o nada** (ADR 0004): plantilla fija Excel/CSV, validación previa; si una fila falla no se guarda nada y se devuelven los errores por fila.
@@ -249,7 +249,7 @@ Ver también [`SECURITY.md`](SECURITY.md) y la sección *Security checklist* de 
 - `.github/rulesets/`, `.github/CODEOWNERS` y la configuración de ramas protegidas.
 - `.claude/settings.json` (apaga la atribución de Claude Code) y el workflow `.github/workflows/no-ai-marks.yml`.
 - Migraciones ya mergeadas.
-- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0001 a 0016 ya se usaron; mira `contratos.md §11`).
+- ADR aceptados en `docs/decisions/`. Cambiar una decisión es escribir un ADR nuevo con el siguiente número libre (0001 a 0017 ya se usaron; mira `contratos.md §11`).
 - Archivos de otra tarea en curso (mira el `sprint-N.md`), salvo agregar tu línea en `app.module.ts`, `src/router.tsx` de la web, el `index.ts` de shared o `contratos.md`.
 - Versiones de dependencias existentes, salvo que la tarea lo pida.
 

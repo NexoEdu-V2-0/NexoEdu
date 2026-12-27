@@ -6,9 +6,20 @@ const document = { documentNumber: 'PRUEBA123', tenantId: 'school-1', userId: 'u
 const otherDocument = { documentNumber: 'PRUEBA456', tenantId: 'school-2', userId: 'user-2' };
 const email = 'estudiante@example.test';
 
+/** Perfil como sale de la base, con o sin membresía activa. */
+function profile(doc: typeof document, { withdrawn = false } = {}) {
+  return {
+    ...doc,
+    documentTypeCode: 'TI',
+    tenant: { schemaName: `tenant_${doc.tenantId}` },
+    user: { email, status: 'ACTIVE' as const, memberships: withdrawn ? [] : [{ id: 'm-1' }] },
+  };
+}
+
 function setup() {
   const repository = {
     findDocuments: vi.fn<StudentIdentityRepository['findDocuments']>(),
+    findBirthDates: vi.fn<StudentIdentityRepository['findBirthDates']>(),
     findEmails: vi.fn<StudentIdentityRepository['findEmails']>(),
     findPendingActivation: vi.fn<StudentIdentityRepository['findPendingActivation']>(),
     findPendingActivationByTenant:
@@ -19,24 +30,44 @@ function setup() {
 }
 
 describe('StudentIdentityService', () => {
-  it.each([
-    { documents: [document], taken: true },
-    { documents: [], taken: false },
-  ])('indica si el documento está registrado ($taken)', async ({ documents, taken }) => {
-    const { service, repository } = setup();
-    repository.findDocuments.mockResolvedValue(documents);
-
-    await expect(service.isDocumentTaken(document.documentNumber)).resolves.toBe(taken);
-    expect(repository.findDocuments).toHaveBeenCalledExactlyOnceWith([document.documentNumber]);
-  });
-
-  it('devuelve el colegio y la cuenta de cada documento encontrado en una sola consulta', async () => {
+  it('devuelve el colegio y la cuenta de cada documento en una sola consulta', async () => {
     const { service, repository } = setup();
     const numbers = [document.documentNumber, otherDocument.documentNumber, 'SINREGISTRO'];
-    repository.findDocuments.mockResolvedValue([document, otherDocument]);
+    repository.findDocuments.mockResolvedValue([profile(document), profile(otherDocument)]);
 
     await expect(service.findTakenDocuments(numbers)).resolves.toEqual([document, otherDocument]);
     expect(repository.findDocuments).toHaveBeenCalledExactlyOnceWith(numbers);
+    // Con membresía activa no hay nada que comparar: no se lee otro colegio.
+    expect(repository.findBirthDates).not.toHaveBeenCalled();
+  });
+
+  it('marca como liberado al que su colegio ya retiró', async () => {
+    const { service, repository } = setup();
+    repository.findDocuments.mockResolvedValue([profile(document, { withdrawn: true })]);
+    repository.findBirthDates.mockResolvedValue([
+      { documentNumber: document.documentNumber, birthDate: new Date('2012-05-10') },
+    ]);
+
+    await expect(service.findTakenDocument(document.documentNumber)).resolves.toEqual({
+      ...document,
+      released: {
+        documentTypeCode: 'TI',
+        birthDate: '2012-05-10',
+        accountEmail: email,
+        pendingActivation: false,
+      },
+    });
+    expect(repository.findBirthDates).toHaveBeenCalledExactlyOnceWith('tenant_school-1', [
+      document.documentNumber,
+    ]);
+  });
+
+  it('sin fecha de nacimiento para comparar, el documento sigue ocupado', async () => {
+    const { service, repository } = setup();
+    repository.findDocuments.mockResolvedValue([profile(document, { withdrawn: true })]);
+    repository.findBirthDates.mockResolvedValue([]);
+
+    await expect(service.findTakenDocument(document.documentNumber)).resolves.toEqual(document);
   });
 
   it.each([

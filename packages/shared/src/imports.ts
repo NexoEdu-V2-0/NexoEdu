@@ -222,8 +222,10 @@ export const ImportRowErrorCode = {
   GRADUATION_ONLY_GRADE_11: 'GRADUATION_ONLY_GRADE_11',
   /** El documento o el correo se repite en otra fila del mismo archivo. */
   DUPLICATE_IN_FILE: 'DUPLICATE_IN_FILE',
-  /** El documento ya pertenece a un estudiante de otro colegio. */
+  /** El documento es de un estudiante que sigue activo en otro colegio. */
   DOCUMENT_IN_OTHER_SCHOOL: 'DOCUMENT_IN_OTHER_SCHOOL',
+  /** El documento es de un estudiante retirado, pero el tipo o la fecha de nacimiento no coinciden. */
+  STUDENT_DATA_MISMATCH: 'STUDENT_DATA_MISMATCH',
   /** El correo ya lo usa otra cuenta. */
   EMAIL_TAKEN: 'EMAIL_TAKEN',
 } as const;

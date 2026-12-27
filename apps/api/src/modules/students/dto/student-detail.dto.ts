@@ -18,6 +18,9 @@ export class StudentDetailDto implements StudentDetail {
   @ApiProperty({ enum: StudentStatus })
   status!: StudentDetail['status'];
 
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  withdrawnAt!: string | null;
+
   @ApiProperty()
   documentTypeCode!: string;
 

@@ -27,6 +27,7 @@ enum NotificationType {
   CAMPAIGN_NEW
   CAMPAIGN_REMINDER
   IMPORT_FINISHED
+  EXIT_REQUEST
 }
 
 /// Estado de la cuenta. El colegio precarga al usuario y él la activa por correo.
@@ -145,7 +146,7 @@ model TenantMembership {
   status    MembershipStatus @default(ACTIVE)
   startedAt DateTime         @default(now()) @map("started_at") @db.Timestamptz(3)
   endedAt   DateTime?        @map("ended_at") @db.Timestamptz(3)
-  /// Por qué se cerró: TRANSFER (cambio de colegio) o DEACTIVATED.
+  /// Por qué se cerró: TRANSFER (traslado a otro colegio), WITHDRAWN (retiro) o DEACTIVATED.
   endReason String?          @map("end_reason")
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)

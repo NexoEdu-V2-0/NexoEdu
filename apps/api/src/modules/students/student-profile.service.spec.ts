@@ -23,6 +23,7 @@ const alumni: StudentDetailRow = {
   gradeCode: '11',
   groupName: null,
   readyToGraduate: false,
+  withdrawnAt: null,
   graduatedAt: new Date('2025-11-28T22:00:00Z'),
   dataUpdatedAt: null,
   occupationStatus: null,
@@ -53,6 +54,7 @@ describe('StudentProfileService', () => {
     await expect(service.findOwnProfile('user-id')).resolves.toMatchObject({
       status: StudentStatus.ALUMNI,
       birthDate: '2008-01-01',
+      withdrawnAt: null,
       graduatedAt: '2025-11-28T22:00:00.000Z',
       dataUpdatedAt: null,
       freshness: 'RED',

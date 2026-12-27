@@ -20,7 +20,7 @@ import {
 } from 'class-validator';
 
 /** Identifica al acudiente que autoriza desde la cuenta de un menor. */
-class GuardianDto implements ConsentGuardian {
+export class GuardianDto implements ConsentGuardian {
   @ApiProperty()
   @IsString()
   @Matches(/\S/u)

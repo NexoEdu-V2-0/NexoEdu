@@ -58,6 +58,8 @@ model Student {
   gradeCode        String              @map("grade_code")
   groupName        String?             @map("group_name")
   status           StudentStatus       @default(ACTIVE)
+  /// Cuándo se retiró del colegio (traslado o retiro). Null si sigue matriculado.
+  withdrawnAt      DateTime?           @map("withdrawn_at") @db.Timestamptz(3)
   /// Grado 11 marcado para la campaña de Graduados.
   readyToGraduate  Boolean             @default(false) @map("ready_to_graduate")
   graduatedAt      DateTime?           @map("graduated_at") @db.Timestamptz(3)
@@ -72,6 +74,7 @@ model Student {
 
   consentRecords      ConsentRecord[]
   campaignEnrollments CampaignEnrollment[]
+  exitRequests        ExitRequest[]
 
   @@map("students")
 }
@@ -320,4 +323,50 @@ model CampaignEnrollment {
 
   @@unique([studentId, campaignOrigin, campaignId])
   @@map("campaign_enrollments")
+}
+
+enum ExitRequestKind {
+  TRANSFER
+  WITHDRAWAL
+}
+
+enum ExitRequestedBy {
+  STUDENT
+  ADMIN
+}
+
+/// PENDING va primero a propósito: la lista del colegio se ordena por este enum.
+enum ExitRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+/// Petición de traslado o retiro. Si el colegio retira directamente, también queda
+/// una fila (requested_by ADMIN y ya ACCEPTED), para tener un solo historial.
+/// Un índice único parcial permite una sola PENDING por estudiante (está en la migración).
+model ExitRequest {
+  id                     String            @id @default(uuid()) @db.Uuid
+  studentId              String            @map("student_id") @db.Uuid
+  student                Student           @relation(fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  kind                   ExitRequestKind
+  requestedBy            ExitRequestedBy   @map("requested_by")
+  status                 ExitRequestStatus @default(PENDING)
+  reason                 String
+  /// Acudiente que confirmó la petición de un menor. Null si es mayor o si lo retiró el colegio.
+  guardianFullName       String?           @map("guardian_full_name")
+  guardianDocumentType   String?           @map("guardian_document_type")
+  guardianDocumentNumber String?           @map("guardian_document_number")
+  guardianRelationship   String?           @map("guardian_relationship")
+  /// Respuesta del colegio. Obligatoria al rechazar.
+  decisionNote           String?           @map("decision_note")
+  /// Usuario en public.users que respondió o canceló (sin FK: está en otro schema).
+  closedByUserId         String?           @map("closed_by_user_id") @db.Uuid
+  closedAt               DateTime?         @map("closed_at") @db.Timestamptz(3)
+  createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
+  @@map("exit_requests")
 }
