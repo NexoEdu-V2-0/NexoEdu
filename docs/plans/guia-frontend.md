@@ -56,6 +56,7 @@ Resumen corto, para José y su IA, de las decisiones de backend que afectan al f
 |---|---|---|
 | `UNAUTHORIZED` (401) | Nada: `apiFetch` renueva o manda al login. | Punto 2.2. |
 | `INVALID_CREDENTIALS` (401) | Mensaje en el login: "Correo o contraseña incorrectos". | Es el mismo exista o no el correo, para no revelar cuentas. |
+| `ACCOUNT_WITHDRAWN` (401) | Mostrar en el login el mensaje de la API: "Tu colegio registró tu retiro…". | Solo llega si la contraseña es correcta (ADR 0017), así el estudiante retirado sabe por qué no entra. |
 | `CONSENT_REQUIRED` (403) | Navegar a `/consent`. | El estudiante perdió el consentimiento (por ejemplo, el colegio publicó otra política) con la app abierta. |
 | `FORBIDDEN` (403) | Toast; no reintentar. | No tiene el rol o su colegio no está activo. |
 | `NOT_FOUND` (404) | `EmptyState` "No encontramos…". | Un estudiante que pide algo ajeno recibe 404 y no 403, para que no pueda adivinar qué ids existen. |
