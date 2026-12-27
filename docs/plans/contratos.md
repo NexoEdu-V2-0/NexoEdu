@@ -687,7 +687,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | 0013 | Tipografía y paleta del sistema de diseño (MIV 2024) | HU-58 | Habith/José | S0 |
 | 0014 | Integridad de datos: staging, upsert y marcas de agua (migraciones, carga masiva y métricas) | — | Habith/Jorge | S1 (ya escrita) |
 | 0015 | Transacción y prueba previa en las migraciones de los colegios | T2.0 | Habith/Jorge | S2 (ya escrita) |
-| 0016 | Almacenamiento S3 en lugar de Azure (Supabase Storage por S3 en pruebas) | — | Habith/Jorge | S4 (propuesta) |
+| 0016 | Almacenamiento S3 en lugar de Azure (Supabase Storage por S3 en pruebas) | — | Habith/Jorge | S4 (ya escrita) |
 
 ---
 

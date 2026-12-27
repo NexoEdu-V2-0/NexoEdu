@@ -1,6 +1,6 @@
 # 0016 — Almacenamiento S3 en lugar de Azure (Supabase Storage por S3 en pruebas)
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-26
 - **Decide:** Habith (Scrum Master) con el equipo; propuesta de Jorge
 - **¿Se aparta del PDF de arquitectura?:** No (el PDF no habla de archivos subidos por usuarios).
