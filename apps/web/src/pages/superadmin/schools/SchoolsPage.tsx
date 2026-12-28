@@ -214,7 +214,7 @@ export function SchoolsPage() {
           </Button>
         }
       />
-      <section className="flex w-full flex-col gap-4 rounded-2xl border border-border-subtle bg-white p-5">
+      <div className="flex w-full flex-col gap-4">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
           <h2 className="font-brand text-xl font-semibold text-baq-blue-600">Lista de colegios</h2>
           {tenants.data ? (
@@ -329,7 +329,7 @@ export function SchoolsPage() {
             />
           </>
         )}
-      </section>
+      </div>
       <NewSchoolDialog open={newOpen} onOpenChange={setNewOpen} />
     </div>
   );

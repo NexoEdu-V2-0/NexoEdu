@@ -100,7 +100,7 @@ describe('SchoolDetailPage', () => {
     cleanup();
   });
 
-  it('muestra los datos del colegio y la versión del schema', () => {
+  it('muestra los datos del colegio sin datos técnicos', () => {
     useTenant.mockReturnValue(loaded(school()));
     renderPage();
 
@@ -108,7 +108,7 @@ describe('SchoolDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'Colegio Demo Uno' })).toBeDefined();
     expect(screen.getByText('DANE 108001000001 · Riomar')).toBeDefined();
     expect(screen.getByText('1.250')).toBeDefined();
-    expect(screen.getByText('20261210000000_init_tenant')).toBeDefined();
+    expect(screen.queryByText('20261210000000_init_tenant')).toBeNull();
     expect(screen.getByText('01/12/2026')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
@@ -360,7 +360,6 @@ describe('SchoolDetailPage', () => {
     renderPage();
 
     expect(screen.getByText(/Esta página se actualiza sola/)).toBeDefined();
-    expect(screen.getByText('Sin migraciones todavía')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 
