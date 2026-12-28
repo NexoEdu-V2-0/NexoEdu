@@ -6,9 +6,20 @@ import { NewSchoolPage } from './NewSchoolPage';
 
 // Simulamos los hooks de datos para probar solo la pantalla, sin API ni red.
 const mutateAsync = vi.fn();
+const uploadLogo = vi.fn();
+const listItems = vi.fn<() => object[]>(() => []);
 vi.mock('@/features/tenants/api', () => ({
   useCreateTenant: () => ({ mutateAsync }),
+  useTenants: () => ({ data: { items: listItems() } }),
 }));
+vi.mock('@/features/tenants/logo', async (original) => {
+  const logo = await original<typeof import('@/features/tenants/logo')>();
+  return {
+    ...logo,
+    useLogoSupport: () => listItems().some(logo.hasLogoSupport),
+    useUploadTenantLogo: () => ({ mutateAsync: uploadLogo, isPending: false }),
+  };
+});
 vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({
     isPending: false,
@@ -56,6 +67,8 @@ function choose(label: string, optionName: string) {
 describe('NewSchoolPage', () => {
   beforeEach(() => {
     mutateAsync.mockReset();
+    uploadLogo.mockReset();
+    listItems.mockReturnValue([]);
   });
 
   // Sin globals de Vitest, Testing Library no limpia sola entre pruebas.
@@ -104,6 +117,36 @@ describe('NewSchoolPage', () => {
       adminEmail: 'admin@demo.edu.co',
     });
     expect(toast.success).toHaveBeenCalledWith('Colegio registrado; preparando su espacio…');
+  });
+
+  it('no ofrece el logo mientras la API no lo maneje', () => {
+    listItems.mockReturnValue([{ id: 'x' }]);
+    renderPage();
+    expect(screen.queryByLabelText('Archivo del logo')).toBeNull();
+  });
+
+  it('sube el logo después de crear; si falla, avisa y sigue al detalle', async () => {
+    listItems.mockReturnValue([{ id: 'x', logoUrl: null }]);
+    mutateAsync.mockResolvedValue({ id: 'abc-123' });
+    uploadLogo.mockRejectedValue(new Error('404'));
+    URL.createObjectURL = vi.fn(() => 'blob:logo');
+    URL.revokeObjectURL = vi.fn();
+    renderPage();
+
+    const file = new File(['x'], 'logo.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Archivo del logo'), { target: { files: [file] } });
+    change('Nombre del colegio', 'Colegio Demo A');
+    change('Código DANE', '108001000001');
+    choose('Localidad', 'Localidad Uno');
+    choose('Barrio', 'Barrio Diez');
+    change('Correo del administrador', 'admin@demo.edu.co');
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar colegio' }));
+
+    expect(await screen.findByText('Detalle del colegio')).toBeDefined();
+    expect(uploadLogo).toHaveBeenCalledWith({ tenantId: 'abc-123', file });
+    expect(toast.error).toHaveBeenCalledWith(
+      'No se pudo subir el logo. Súbelo desde «Editar datos».',
+    );
   });
 
   it('muestra el error de la API y se queda en el formulario', async () => {

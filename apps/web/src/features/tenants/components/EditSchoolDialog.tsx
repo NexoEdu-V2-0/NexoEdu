@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CatalogsResponse, TenantDetail } from '@nexoedu/shared';
 import { Check, X } from 'lucide-react';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -28,8 +29,10 @@ import { fieldErrorsFrom } from '@/features/students/students.rules';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 import { useUpdateTenant } from '../api';
+import { hasLogoSupport, useUploadTenantLogo, type WithLogo } from '../logo';
 import { schoolFormSchema } from '../schema';
 import { buildSchoolUpdate, toSchoolForm, type SchoolFormValues } from '../tenants.rules';
+import { SchoolLogoField } from './SchoolLogoField';
 
 /** Propiedades de {@link EditSchoolDialog}. */
 export interface EditSchoolDialogProps {
@@ -97,6 +100,8 @@ function EditSchoolForm({
   onClose: () => void;
 }) {
   const update = useUpdateTenant(school.id);
+  const uploadLogo = useUploadTenantLogo();
+  const [logo, setLogo] = useState<File | null>(null);
   const {
     register,
     control,
@@ -116,12 +121,13 @@ function EditSchoolForm({
 
   async function onSubmit(values: SchoolFormValues) {
     const changes = buildSchoolUpdate(school, values);
-    if (!changes) {
+    if (!changes && !logo) {
       onClose();
       return;
     }
     try {
-      await update.mutateAsync(changes);
+      if (changes) await update.mutateAsync(changes);
+      if (logo) await uploadLogo.mutateAsync({ tenantId: school.id, file: logo });
       toast.success('Datos del colegio actualizados');
       onClose();
     } catch (error) {
@@ -251,13 +257,21 @@ function EditSchoolForm({
         />
       </FormField>
 
+      {hasLogoSupport(school) ? (
+        <SchoolLogoField
+          file={logo}
+          currentUrl={(school as WithLogo<TenantDetail>).logoUrl}
+          onChange={setLogo}
+        />
+      ) : null}
+
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" size="lg" onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="submit" size="lg" disabled={update.isPending}>
+        <Button type="submit" size="lg" disabled={update.isPending || uploadLogo.isPending}>
           <Check aria-hidden="true" />
-          {update.isPending ? 'Guardando…' : 'Guardar cambios'}
+          {update.isPending || uploadLogo.isPending ? 'Guardando…' : 'Guardar cambios'}
         </Button>
       </div>
     </form>
