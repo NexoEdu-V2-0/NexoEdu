@@ -8,11 +8,22 @@
       "develop": true
     }
   },
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api/:path*",
-      "destination": "https://nexoedu-api.onrender.com/:path*"
-    },
+      "src": "/api/(.*)",
+      "dest": "https://nexoedu-api.onrender.com/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-nexoedu-proxy-secret" },
+          "args": "$PROXY_SHARED_SECRET",
+          "env": ["PROXY_SHARED_SECRET"]
+        }
+      ]
+    }
+  ],
+  "rewrites": [
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"

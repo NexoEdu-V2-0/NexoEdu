@@ -33,3 +33,37 @@ describe('GET /health', () => {
     }
   });
 });
+
+describe('IP real detrás de Vercel (PROXY_SHARED_SECRET)', () => {
+  const secret = 'clave-ficticia-solo-para-pruebas-0001';
+  let ctx: TestApp;
+
+  beforeAll(async () => {
+    vi.stubEnv('PROXY_SHARED_SECRET', secret);
+    ctx = await createTestApp();
+  }, 60_000);
+
+  afterAll(() => closeTestApp(ctx));
+
+  /** Llama a /health como lo haría el proxy y devuelve cuántas peticiones le quedan a esa IP. */
+  async function remaining(clientIp: string, sentSecret: string): Promise<number> {
+    const response = await ctx
+      .api()
+      .get('/health')
+      .set('x-nexoedu-proxy-secret', sentSecret)
+      .set('x-real-ip', clientIp)
+      .expect(200);
+    return Number(response.headers['x-ratelimit-remaining']);
+  }
+
+  it('cuenta el límite por la IP que manda el proxy, y solo si la clave coincide', async () => {
+    // Con la clave buena cada IP tiene su propio cupo.
+    expect(await remaining('203.0.113.1', secret)).toBe(99);
+    expect(await remaining('203.0.113.1', secret)).toBe(98);
+    expect(await remaining('203.0.113.2', secret)).toBe(99);
+
+    // Sin ella, inventar otra IP no da un cupo nuevo.
+    expect(await remaining('203.0.113.3', 'clave-equivocada')).toBe(99);
+    expect(await remaining('203.0.113.4', 'clave-equivocada')).toBe(98);
+  });
+});
