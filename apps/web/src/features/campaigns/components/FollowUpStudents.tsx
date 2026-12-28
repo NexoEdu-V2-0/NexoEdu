@@ -17,7 +17,7 @@ import { totalPages } from '@/features/tenants/tenants.rules';
 import { DownloadLockedNote } from '@/features/support/components/DownloadLockedNote';
 import { toastApiError } from '@/lib/api/errors';
 import { useReadOnly } from '@/lib/support/use-support-mode';
-import { downloadFollowUpCsv } from '../api';
+import { downloadFollowUpXlsx } from '../api';
 import {
   enrollmentView,
   FOLLOW_UP_FILTERS,
@@ -36,7 +36,7 @@ export interface FollowUpStudentsProps {
   onChange: (filters: FollowUpFilters) => void;
 }
 
-/** Estudiantes de la campaña con su estado, el filtro y la exportación a CSV. */
+/** Estudiantes de la campaña con su estado, el filtro y la exportación a Excel. */
 export function FollowUpStudents({
   origin,
   campaignId,
@@ -48,14 +48,14 @@ export function FollowUpStudents({
   const [exporting, setExporting] = useState(false);
   const readOnly = useReadOnly();
   const district = origin === CampaignOrigin.DISTRICT;
-  // Sin nadie en la lista (o en el filtro elegido) el CSV saldría solo con los títulos.
+  // Sin nadie en la lista (o en el filtro elegido) el Excel saldría solo con los títulos.
   // Mientras carga tampoco se sabe aún, así que también queda apagado.
   const noStudents = !students || students.items.length === 0;
 
-  async function exportCsv() {
+  async function exportExcel() {
     setExporting(true);
     try {
-      await downloadFollowUpCsv(origin, campaignId, filters.state);
+      await downloadFollowUpXlsx(origin, campaignId, filters.state);
     } catch (error) {
       toastApiError(error);
     } finally {
@@ -97,9 +97,14 @@ export function FollowUpStudents({
             estudiantes.
           </DownloadLockedNote>
         ) : (
-          <Button variant="accent" size="lg" disabled={exporting || noStudents} onClick={exportCsv}>
+          <Button
+            variant="accent"
+            size="lg"
+            disabled={exporting || noStudents}
+            onClick={exportExcel}
+          >
             <Download aria-hidden="true" />
-            {exporting ? 'Exportando…' : 'Exportar CSV'}
+            {exporting ? 'Exportando…' : 'Exportar Excel'}
           </Button>
         )}
       </div>

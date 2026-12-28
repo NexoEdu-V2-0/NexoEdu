@@ -8,11 +8,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { useCampaigns } from '@/features/campaigns/api';
 import { useCatalogs } from '@/features/catalogs/api';
-import { downloadDistrictCsv, useDistrictIndicators } from '@/features/indicators/api';
+import { downloadDistrictXlsx, useDistrictIndicators } from '@/features/indicators/api';
 import {
   CutoffDate,
   DashboardSkeleton,
-  ExportCsvButton,
+  ExportExcelButton,
   PeriodFilter,
   RecalculateButton,
 } from '@/features/indicators/components/DashboardParts';
@@ -83,7 +83,7 @@ export function DistrictDashboardPage() {
               onChange={changeFilter}
             />
             {data?.lastMetricDate ? (
-              <ExportCsvButton download={() => downloadDistrictCsv(query)} />
+              <ExportExcelButton download={() => downloadDistrictXlsx(query)} />
             ) : null}
             <RecalculateButton />
           </>

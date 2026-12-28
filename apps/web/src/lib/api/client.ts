@@ -64,7 +64,7 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
 }
 
 /**
- * Descarga un archivo de la API (plantilla, `errors.csv`…) y lo guarda en el
+ * Descarga un archivo de la API (plantilla, `errors.xlsx`…) y lo guarda en el
  * equipo con el nombre que manda la API en `Content-Disposition`.
  *
  * Un `<a href="/api/...">` no sirve: esas rutas piden el access token en la
@@ -93,7 +93,7 @@ export async function apiDownload(path: string, fallbackName = 'archivo'): Promi
 /**
  * Saca el nombre del archivo de una cabecera `Content-Disposition`.
  *
- * @param header Valor de la cabecera, por ejemplo `attachment; filename="errores.csv"`.
+ * @param header Valor de la cabecera, por ejemplo `attachment; filename="errores.xlsx"`.
  * @returns El nombre, o `null` si no viene.
  */
 export function fileNameFromDisposition(header: string | null): string | null {

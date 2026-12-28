@@ -7,12 +7,12 @@ import { buildDistrictIndicators, buildSchoolRow } from '@/features/indicators/d
 import { DistrictDashboardPage } from './DistrictDashboardPage';
 
 const useDistrictIndicators = vi.fn<(query: DistrictIndicatorsQuery) => unknown>();
-const downloadDistrictCsv = vi.fn<(query: DistrictIndicatorsQuery) => Promise<void>>();
+const downloadDistrictXlsx = vi.fn<(query: DistrictIndicatorsQuery) => Promise<void>>();
 const recalculate = vi.fn();
 vi.mock('@/features/indicators/api', () => ({
   useRecalculateIndicators: () => ({ mutate: recalculate, isPending: false }),
   useDistrictIndicators: (query: DistrictIndicatorsQuery) => useDistrictIndicators(query),
-  downloadDistrictCsv: (query: DistrictIndicatorsQuery) => downloadDistrictCsv(query),
+  downloadDistrictXlsx: (query: DistrictIndicatorsQuery) => downloadDistrictXlsx(query),
 }));
 vi.mock('@/features/campaigns/api', () => ({
   useCampaigns: () => ({
@@ -73,16 +73,16 @@ describe('DistrictDashboardPage', () => {
     expect(within(barrio).getByText('menos de 5')).toBeDefined();
   });
 
-  it('los filtros cambian la consulta y el CSV usa los mismos', async () => {
-    downloadDistrictCsv.mockResolvedValue(undefined);
+  it('los filtros cambian la consulta y el Excel usa los mismos', async () => {
+    downloadDistrictXlsx.mockResolvedValue(undefined);
     renderPage(buildDistrictIndicators());
     await choose('Localidad', 'Riomar');
     await choose('Campaña distrital', 'Actualiza tus datos 2027');
     const query = { from: '2026-09-24', to: '2026-12-22', localityId: 5, campaignId: 'd1' };
     expect(useDistrictIndicators).toHaveBeenLastCalledWith(query);
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
-    expect(downloadDistrictCsv).toHaveBeenCalledWith(query);
-    expect(await screen.findByRole('button', { name: 'Exportar CSV' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
+    expect(downloadDistrictXlsx).toHaveBeenCalledWith(query);
+    expect(await screen.findByRole('button', { name: 'Exportar Excel' })).toBeDefined();
   });
 
   it('no ofrece las campañas en borrador', async () => {

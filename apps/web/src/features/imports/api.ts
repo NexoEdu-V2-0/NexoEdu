@@ -87,13 +87,13 @@ export function downloadTemplate(format: 'xlsx' | 'csv'): Promise<void> {
 }
 
 /**
- * Descarga los errores del lote en CSV (`GET /imports/:id/errors.csv`).
+ * Descarga los errores del lote en Excel (`GET /imports/:id/errors.xlsx`).
  *
  * @param id Id del lote.
  * @throws {ApiError} Si la API responde con un error.
  */
 export function downloadImportErrors(id: string): Promise<void> {
-  return apiDownload(`/imports/${encodeURIComponent(id)}/errors.csv`, 'errores.csv');
+  return apiDownload(`/imports/${encodeURIComponent(id)}/errors.xlsx`, 'errores.xlsx');
 }
 
 /**

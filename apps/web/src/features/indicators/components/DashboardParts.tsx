@@ -50,11 +50,11 @@ export function PeriodFilter({
   return <SegmentedControl label="Periodo" options={PERIODS} value={value} onChange={onChange} />;
 }
 
-/** Botón "Exportar CSV"; se bloquea mientras descarga para no pedirlo dos veces. */
-export function ExportCsvButton({ download }: { download: () => Promise<void> }) {
+/** Botón "Exportar Excel"; se bloquea mientras descarga para no pedirlo dos veces. */
+export function ExportExcelButton({ download }: { download: () => Promise<void> }) {
   const [exporting, setExporting] = useState(false);
 
-  async function exportCsv() {
+  async function exportExcel() {
     setExporting(true);
     try {
       await download();
@@ -66,9 +66,9 @@ export function ExportCsvButton({ download }: { download: () => Promise<void> })
   }
 
   return (
-    <Button variant="outline" size="lg" disabled={exporting} onClick={exportCsv}>
+    <Button variant="outline" size="lg" disabled={exporting} onClick={exportExcel}>
       <Download aria-hidden="true" />
-      {exporting ? 'Exportando…' : 'Exportar CSV'}
+      {exporting ? 'Exportando…' : 'Exportar Excel'}
     </Button>
   );
 }

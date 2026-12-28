@@ -8,10 +8,10 @@ import { ApiError } from '@/lib/api/client';
 import { DashboardPage } from './DashboardPage';
 
 const useSchoolIndicators = vi.fn<(query: IndicatorsQuery) => unknown>();
-const downloadSchoolCsv = vi.fn<(query: IndicatorsQuery) => Promise<void>>();
+const downloadSchoolXlsx = vi.fn<(query: IndicatorsQuery) => Promise<void>>();
 vi.mock('@/features/indicators/api', () => ({
   useSchoolIndicators: (query: IndicatorsQuery) => useSchoolIndicators(query),
-  downloadSchoolCsv: (query: IndicatorsQuery) => downloadSchoolCsv(query),
+  downloadSchoolXlsx: (query: IndicatorsQuery) => downloadSchoolXlsx(query),
 }));
 vi.mock('@/features/campaigns/api', () => ({
   useCampaigns: () => ({ data: [{ id: 'g1', isSystemCampaign: true }] }),
@@ -50,25 +50,25 @@ describe('DashboardPage', () => {
     expect(screen.queryByText(/hace \d+ días/)).toBeNull();
   });
 
-  it('cambiar el periodo cambia la consulta y el CSV usa el mismo rango', async () => {
-    downloadSchoolCsv.mockResolvedValue(undefined);
+  it('cambiar el periodo cambia la consulta y el Excel usa el mismo rango', async () => {
+    downloadSchoolXlsx.mockResolvedValue(undefined);
     renderPage(buildSchoolIndicators());
     expect(useSchoolIndicators).toHaveBeenLastCalledWith({ from: '2026-09-24', to: '2026-12-22' });
     fireEvent.click(screen.getByRole('button', { name: '30 días' }));
     const range = { from: '2026-11-23', to: '2026-12-22' };
     expect(useSchoolIndicators).toHaveBeenLastCalledWith(range);
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
-    expect(downloadSchoolCsv).toHaveBeenCalledWith(range);
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
+    expect(downloadSchoolXlsx).toHaveBeenCalledWith(range);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Exportar CSV' })).toHaveProperty(
+      expect(screen.getByRole('button', { name: 'Exportar Excel' })).toHaveProperty(
         'disabled',
         false,
       ),
     );
   });
 
-  it('si el CSV falla muestra el mensaje de la API', async () => {
-    downloadSchoolCsv.mockRejectedValue(
+  it('si el Excel falla muestra el mensaje de la API', async () => {
+    downloadSchoolXlsx.mockRejectedValue(
       new ApiError(429, {
         statusCode: 429,
         code: ErrorCode.RATE_LIMITED,
@@ -77,7 +77,7 @@ describe('DashboardPage', () => {
       }),
     );
     renderPage(buildSchoolIndicators());
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Espera un momento.'));
   });
 
@@ -89,7 +89,7 @@ describe('DashboardPage', () => {
   it('sin cortes muestra el estado vacío y no ofrece exportar', () => {
     renderPage(buildSchoolIndicators({ lastMetricDate: null }));
     expect(screen.getByText('Todavía no hay indicadores')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Exportar CSV' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Exportar Excel' })).toBeNull();
   });
 
   it('enlaza las institucionales y el seguimiento de Graduados, pero no las distritales', () => {

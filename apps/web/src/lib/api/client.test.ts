@@ -247,7 +247,7 @@ describe('apiDownload', () => {
     const fetchMock = mockFetch(
       () =>
         new Response('fila,columna', {
-          headers: { 'Content-Disposition': 'attachment; filename="errores-lote.csv"' },
+          headers: { 'Content-Disposition': 'attachment; filename="errores-lote.xlsx"' },
         }),
     );
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -256,13 +256,13 @@ describe('apiDownload', () => {
       downloadName = this.download;
     });
 
-    await apiDownload('/imports/1/errors.csv', 'errores.csv');
+    await apiDownload('/imports/1/errors.xlsx', 'errores.xlsx');
 
     const [url, init] = fetchMock.mock.calls[0] ?? [];
-    expect(String(url)).toBe('/api/imports/1/errors.csv');
+    expect(String(url)).toBe('/api/imports/1/errors.xlsx');
     expect(authHeader(init as RequestInit)).toBe('Bearer token-vigente');
     expect(click).toHaveBeenCalledOnce();
-    expect(downloadName).toBe('errores-lote.csv');
+    expect(downloadName).toBe('errores-lote.xlsx');
   });
 
   it('lanza ApiError y no descarga nada si la API responde con error', async () => {
@@ -274,7 +274,7 @@ describe('apiDownload', () => {
     );
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
-    await expect(apiDownload('/imports/x/errors.csv')).rejects.toBeInstanceOf(ApiError);
+    await expect(apiDownload('/imports/x/errors.xlsx')).rejects.toBeInstanceOf(ApiError);
     expect(click).not.toHaveBeenCalled();
   });
 });
@@ -282,7 +282,7 @@ describe('apiDownload', () => {
 describe('fileNameFromDisposition', () => {
   it('lee la forma simple y la codificada', () => {
     expect(fileNameFromDisposition('attachment; filename="plantilla.xlsx"')).toBe('plantilla.xlsx');
-    expect(fileNameFromDisposition("attachment; filename*=UTF-8''a%C3%B1o.csv")).toBe('año.csv');
+    expect(fileNameFromDisposition("attachment; filename*=UTF-8''a%C3%B1o.xlsx")).toBe('año.xlsx');
   });
 
   it('devuelve null si no hay nombre', () => {

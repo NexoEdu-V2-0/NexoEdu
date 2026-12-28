@@ -12,14 +12,14 @@ import { CampaignDetailPage } from './CampaignDetailPage';
 const useCampaign = vi.fn<(origin: CampaignOrigin, id: string) => unknown>();
 const useCampaignFollowUp =
   vi.fn<(origin: CampaignOrigin, id: string, filters: FollowUpFilters) => unknown>();
-const downloadFollowUpCsv = vi.fn();
+const downloadFollowUpXlsx = vi.fn();
 vi.mock('@/features/campaigns/api', () => ({
   useRemindCampaign: () => ({ mutate: vi.fn(), isPending: false }),
   useCampaign: (origin: CampaignOrigin, id: string) => useCampaign(origin, id),
   useCampaignFollowUp: (origin: CampaignOrigin, id: string, filters: FollowUpFilters) =>
     useCampaignFollowUp(origin, id, filters),
   useUpdateCampaign: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  downloadFollowUpCsv: (...args: unknown[]) => downloadFollowUpCsv(...args),
+  downloadFollowUpXlsx: (...args: unknown[]) => downloadFollowUpXlsx(...args),
 }));
 vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({ data: { grades: [{ code: '11', name: '11°' }], localities: [] } }),
@@ -82,7 +82,7 @@ describe('CampaignDetailPage', () => {
   });
 
   it('filtra por estado y exporta con el mismo filtro', async () => {
-    downloadFollowUpCsv.mockResolvedValue(undefined);
+    downloadFollowUpXlsx.mockResolvedValue(undefined);
     renderPage(buildCampaign());
     const filters = within(screen.getByRole('group', { name: 'Filtrar por estado' }));
     fireEvent.click(filters.getByRole('button', { name: 'Faltan' }));
@@ -91,13 +91,13 @@ describe('CampaignDetailPage', () => {
       page: 1,
       pageSize: 20,
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
     await waitFor(() =>
-      expect(downloadFollowUpCsv).toHaveBeenCalledWith('INSTITUTIONAL', 'c1', 'missing'),
+      expect(downloadFollowUpXlsx).toHaveBeenCalledWith('INSTITUTIONAL', 'c1', 'missing'),
     );
   });
 
-  it('apaga Exportar CSV cuando no hay estudiantes, para no bajar un archivo vacío', () => {
+  it('apaga Exportar Excel cuando no hay estudiantes, para no bajar un archivo vacío', () => {
     useCampaign.mockReturnValue({
       data: buildCampaign(),
       isPending: false,
@@ -116,7 +116,9 @@ describe('CampaignDetailPage', () => {
         </Routes>
       </MemoryRouter>,
     );
-    const exportButton = screen.getByRole('button', { name: 'Exportar CSV' }) as HTMLButtonElement;
+    const exportButton = screen.getByRole('button', {
+      name: 'Exportar Excel',
+    }) as HTMLButtonElement;
     expect(exportButton.disabled).toBe(true);
   });
 
@@ -188,7 +190,7 @@ describe('CampaignDetailPage', () => {
       </MemoryRouter>,
     );
     expect(screen.getAllByText(/Ariza/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Exportar CSV' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Exportar Excel' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Editar' })).toBeNull();
     expect(screen.getByText(/no está disponible en modo soporte/)).toBeDefined();
     setSupportAccess(null);
