@@ -121,7 +121,7 @@ La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
 La auditoría y el límite de peticiones necesitan la IP de quien hace la petición, y hay dos caminos hasta la API:
 
 - **Directo a `onrender.com`:** la resuelve `TRUST_PROXY=3`, que cuenta los intermediarios de Render.
-- **Por la web en Vercel:** hay un salto más, así que no sirve el mismo número. Vercel manda la IP en `x-real-ip` y, junto a ella, la clave `PROXY_SHARED_SECRET`. La API solo cree en esa IP si la clave coincide, para que nadie la invente llamando directo.
+- **Por la web en Vercel:** hay un salto más, así que no sirve el mismo número. Vercel deja la IP como primera de `x-forwarded-for` (`x-real-ip` no llega a la API) y manda con ella la clave `PROXY_SHARED_SECRET`. La API solo cree en esa IP si la clave coincide, para que nadie la invente llamando directo.
 
 Para crear la clave: `openssl rand -hex 32`. Se guarda solo en Vercel y en Render, nunca en el repo. Vercel lee la variable al desplegar, así que después de crearla o cambiarla hay que volver a desplegar la web.
 

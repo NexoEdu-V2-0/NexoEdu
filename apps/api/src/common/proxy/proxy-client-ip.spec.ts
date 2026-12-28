@@ -6,6 +6,8 @@ const SECRET = 'clave-ficticia-solo-para-pruebas-0001';
 // Direcciones reservadas para documentación: no son de nadie.
 const PROXY_IP = '198.51.100.1';
 const USER_IP = '203.0.113.7';
+// Como llega desde Vercel: el usuario primero y detrás los intermediarios.
+const FORWARDED = `${USER_IP}, 198.51.100.20, 198.51.100.30`;
 
 /** Pasa una petición simulada por el middleware y la devuelve como quedó. */
 function run(headers: Record<string, string>) {
@@ -25,8 +27,8 @@ function run(headers: Record<string, string>) {
 }
 
 describe('proxyClientIp', () => {
-  it('usa x-real-ip cuando la clave coincide y no deja la clave en la petición', () => {
-    const request = run({ [PROXY_SECRET_HEADER]: SECRET, 'x-real-ip': USER_IP });
+  it('usa la primera IP de x-forwarded-for cuando la clave coincide y no deja la clave en la petición', () => {
+    const request = run({ [PROXY_SECRET_HEADER]: SECRET, 'x-forwarded-for': FORWARDED });
 
     expect(request.ip).toBe(USER_IP);
     expect(request.headers).not.toHaveProperty(PROXY_SECRET_HEADER);
@@ -40,14 +42,14 @@ describe('proxyClientIp', () => {
       'con el nombre de la variable sin reemplazar',
       { [PROXY_SECRET_HEADER]: '$PROXY_SHARED_SECRET' },
     ],
-  ])('ignora x-real-ip %s', (_case, secretHeader) => {
-    const request = run({ ...secretHeader, 'x-real-ip': USER_IP });
+  ])('ignora x-forwarded-for %s', (_case, secretHeader) => {
+    const request = run({ ...secretHeader, 'x-forwarded-for': FORWARDED });
 
     expect(request.ip).toBe(PROXY_IP);
   });
 
-  it('ignora un x-real-ip que no es una IP', () => {
-    const request = run({ [PROXY_SECRET_HEADER]: SECRET, 'x-real-ip': 'no-es-una-ip' });
+  it('ignora un x-forwarded-for que no empieza por una IP', () => {
+    const request = run({ [PROXY_SECRET_HEADER]: SECRET, 'x-forwarded-for': 'no-es-una-ip' });
 
     expect(request.ip).toBe(PROXY_IP);
   });

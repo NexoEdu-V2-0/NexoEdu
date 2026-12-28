@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
@@ -12,8 +13,10 @@ const sha256 = (value: string): Buffer => createHash('sha256').update(value).dig
 /**
  * En las pruebas la web está en Vercel y la API en Render, con varios
  * intermediarios en medio, así que `request.ip` queda con la IP de uno de ellos.
- * Vercel manda la del usuario en `x-real-ip`, pero a la API también se puede
- * llamar directo y cualquiera podría inventar esa cabecera. Por eso solo le
+ * Vercel pisa `x-forwarded-for` con la IP del usuario y los intermediarios de
+ * Render van agregando las suyas detrás, así que la del usuario es la primera.
+ * Ojo: `x-real-ip` no sirve, porque no llega a la API. Como a la API también se
+ * puede llamar directo (y ahí la primera la escribe quien llama), solo le
  * creemos si la petición trae la clave que comparten Vercel y la API.
  *
  * @param secret valor de PROXY_SHARED_SECRET.
@@ -22,14 +25,23 @@ const sha256 = (value: string): Buffer => createHash('sha256').update(value).dig
  */
 export function proxyClientIp(secret: string): RequestHandler {
   const expected = sha256(secret);
+  const logger = new Logger('ProxyClientIp');
+  // Basta con avisar una vez: si no, cualquiera podría llenar los logs.
+  let warned = false;
 
   return (request: Request, _response: Response, next: NextFunction): void => {
     const received = request.get(PROXY_SECRET_HEADER);
     // La clave no debe seguir viajando dentro de la API (logs, errores…).
     delete request.headers[PROXY_SECRET_HEADER];
 
-    const clientIp = request.get('x-real-ip') ?? '';
-    if (received && timingSafeEqual(sha256(received), expected) && isIP(clientIp)) {
+    const trusted = received !== undefined && timingSafeEqual(sha256(received), expected);
+    if (received !== undefined && !trusted && !warned) {
+      warned = true;
+      logger.warn('Llegó una clave de proxy que no coincide con PROXY_SHARED_SECRET.');
+    }
+
+    const clientIp = request.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '';
+    if (trusted && isIP(clientIp)) {
       // `ip` es un getter de Express: lo tapamos para que la auditoría y el
       // límite de peticiones usen la misma IP sin cambiar su código.
       Object.defineProperty(request, 'ip', { value: clientIp, configurable: true });
