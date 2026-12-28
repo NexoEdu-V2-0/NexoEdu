@@ -18,7 +18,7 @@ export interface ContextualRoleCheck {
  * Decide si el superadmin puede pasar el RolesGuard en una ruta del administrador
  * de colegio. Aquí no se valida la sesión: eso lo hace el TenantGuard, que corre
  * después y solo en rutas de colegio, por eso se exige que la ruta lo sea.
- * Las rutas cerradas al modo soporte (los CSV con datos personales) quedan fuera.
+ * Las rutas cerradas al modo soporte (las exportaciones con datos personales) quedan fuera.
  *
  * @returns `true` solo para una lectura de colegio con la cabecera de acceso contextual.
  */

@@ -69,7 +69,7 @@ export class FollowUpRepository {
     return this.core.districtCampaign.findUnique({ where: { id } });
   }
 
-  /** Nombre del colegio, para la columna del CSV de una institucional. */
+  /** Nombre del colegio, para la columna del Excel de una institucional. */
   async findSchoolName(tenantId: string): Promise<string> {
     const tenant = await this.core.tenant.findUnique({
       where: { id: tenantId },
@@ -175,7 +175,7 @@ export class FollowUpRepository {
   /**
    * Estudiantes de un colegio con su inscripción, ordenados por apellidos.
    * @param skip Cuántos saltar.
-   * @param take Cuántos traer; sin valor trae todos (para el CSV).
+   * @param take Cuántos traer; sin valor trae todos (para el Excel).
    */
   listStudents(
     schemaName: string,

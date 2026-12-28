@@ -10,10 +10,11 @@ import {
   type TestAccount,
   type TestSchool,
 } from './helpers/fixtures';
+import { asBinary, readRows } from './helpers/xlsx';
 
 /**
  * Seguimiento de campañas (HU-47) por HTTP: conteos, filtro por estado,
- * paginación entre colegios en una distrital y CSV.
+ * paginación entre colegios en una distrital y Excel.
  */
 
 let ctx: TestApp;
@@ -199,30 +200,30 @@ describe('Seguimiento de una campaña institucional', () => {
     expect(body).toMatchObject({ eligible: 0, percentUpdated: 0, students: { total: 0 } });
   });
 
-  it('descarga el CSV con BOM, el nombre del colegio y el filtro aplicado', async () => {
-    const response = await ctx
-      .api()
-      .get(`${url()}.csv`)
-      .query({ state: 'missing' })
-      .set('Authorization', adminA)
-      .buffer(true)
-      .parse((res, done) => {
-        let data = '';
-        res.on('data', (chunk: Buffer) => (data += chunk.toString('utf8')));
-        res.on('end', () => done(null, data));
-      })
-      .expect(200);
-    expect(response.headers['content-type']).toContain('text/csv');
-    expect(response.headers['content-disposition']).toContain('seguimiento-');
-    const lines = (response.body as string).replace('\uFEFF', '').trim().split('\r\n');
-    expect(lines[0]).toBe(
-      'colegio,apellidos,nombres,grado,grupo,estado,inscripcion,ultima_actualizacion',
+  it('descarga el Excel con el nombre del colegio y el filtro aplicado', async () => {
+    const response = await asBinary(
+      ctx.api().get(`${url()}.xlsx`).query({ state: 'missing' }).set('Authorization', adminA),
+    ).expect(200);
+    expect(response.headers['content-type']).toBe(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    expect(lines.slice(1).map((line) => line.split(',').slice(0, 2))).toEqual([
+    expect(response.headers['content-disposition']).toMatch(/filename="seguimiento-.+\.xlsx"/);
+    const rows = await readRows(response);
+    expect(rows[0]).toEqual([
+      'colegio',
+      'apellidos',
+      'nombres',
+      'grado',
+      'grupo',
+      'estado',
+      'inscripcion',
+      'ultima_actualizacion',
+    ]);
+    expect(rows.slice(1).map((row) => row.slice(0, 2))).toEqual([
       [schoolA.name, 'Beta'],
       [schoolA.name, 'Gamma'],
     ]);
-    expect(lines[1]).toContain('Inscrito sin actualizar');
+    expect(rows[1]).toContain('Inscrito sin actualizar');
   });
 
   it('la ruta distrital no es para el admin de un colegio (403)', async () => {

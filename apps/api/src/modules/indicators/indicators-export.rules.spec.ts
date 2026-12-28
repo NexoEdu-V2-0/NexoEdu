@@ -1,10 +1,13 @@
 import type { CatalogsResponse, DistrictIndicators, SchoolIndicators } from '@nexoedu/shared';
 import { describe, expect, it } from 'vitest';
-import { buildDistrictIndicatorsCsv, buildSchoolIndicatorsCsv } from './indicators-csv.rules';
+import {
+  buildDistrictIndicatorsRows,
+  buildSchoolIndicatorsRows,
+  INDICATORS_HEADERS,
+} from './indicators-export.rules';
 import { buildBlocks, exactCount, maskCount, type MetricPoint } from './indicators.rules';
 
 const CUT = '2026-12-20';
-const HEADER = 'Fecha,Indicador,Desglose,Valor,Categoría,Cantidad';
 
 const catalogs: CatalogsResponse = {
   documentTypes: [],
@@ -43,7 +46,7 @@ function blocks<N>(show: (count: number) => N) {
 
 const range = { from: '2026-10-01', to: CUT, lastMetricDate: CUT, campaigns: [] };
 
-describe('buildSchoolIndicatorsCsv', () => {
+describe('buildSchoolIndicatorsRows', () => {
   const own = blocks(exactCount);
   const school: SchoolIndicators = {
     tenantId: 'colegio',
@@ -51,21 +54,28 @@ describe('buildSchoolIndicatorsCsv', () => {
     ...own,
     graduates: { ...own.graduates, byGroup: [] },
   };
-  const lines = buildSchoolIndicatorsCsv(school, catalogs).split('\r\n');
+  const lines = buildSchoolIndicatorsRows(school, catalogs);
 
   it('pone una fila por número, con los nombres de los catálogos', () => {
-    expect(lines[0]).toBe(HEADER);
-    expect(lines).toContain(`${CUT},Estudiantes,Total,,,12`);
-    expect(lines).toContain(`${CUT},Estudiantes,Grado,Noveno,,9`);
-    expect(lines).toContain(`${CUT},Estudiantes,Grado,Egresados,,3`);
-    expect(lines).toContain(`${CUT},Estudiantes,Barrio,Sin dato,,2`);
+    expect(INDICATORS_HEADERS).toEqual([
+      'Fecha',
+      'Indicador',
+      'Desglose',
+      'Valor',
+      'Categoría',
+      'Cantidad',
+    ]);
+    expect(lines).toContainEqual([CUT, 'Estudiantes', 'Total', '', '', 12]);
+    expect(lines).toContainEqual([CUT, 'Estudiantes', 'Grado', 'Noveno', '', 9]);
+    expect(lines).toContainEqual([CUT, 'Estudiantes', 'Grado', 'Egresados', '', 3]);
+    expect(lines).toContainEqual([CUT, 'Estudiantes', 'Barrio', 'Sin dato', '', 2]);
   });
 
-  it('escapa las celdas que Excel leería como fórmula', () => {
-    expect(lines).toContain(`${CUT},Estudiantes,Barrio,"'=Barrio raro",,12`);
+  it('deja el texto tal cual, aunque parezca una fórmula', () => {
+    expect(lines).toContainEqual([CUT, 'Estudiantes', 'Barrio', '=Barrio raro', '', 12]);
   });
 
-  it('sin cortes entrega los encabezados y ninguna serie', () => {
+  it('sin cortes no entrega ninguna fila', () => {
     const empty = buildBlocks({
       totals: [],
       cut: [],
@@ -73,7 +83,7 @@ describe('buildSchoolIndicatorsCsv', () => {
       show: exactCount,
       neighborhoodIds: null,
     }).blocks;
-    const csv = buildSchoolIndicatorsCsv(
+    const emptyRows = buildSchoolIndicatorsRows(
       {
         ...school,
         ...empty,
@@ -82,11 +92,11 @@ describe('buildSchoolIndicatorsCsv', () => {
       },
       catalogs,
     );
-    expect(csv).toBe(`${HEADER}\r\n`);
+    expect(emptyRows).toEqual([]);
   });
 });
 
-describe('buildDistrictIndicatorsCsv', () => {
+describe('buildDistrictIndicatorsRows', () => {
   it('escribe "menos de 5" en los conteos ocultos, también por colegio', () => {
     const district: DistrictIndicators = {
       ...range,
@@ -109,12 +119,24 @@ describe('buildDistrictIndicatorsCsv', () => {
         },
       ],
     };
-    const lines = buildDistrictIndicatorsCsv(district, catalogs).split('\r\n');
+    const lines = buildDistrictIndicatorsRows(district, catalogs);
 
-    expect(lines).toContain(`${CUT},Estudiantes,Grado,Egresados,,menos de 5`);
-    expect(lines).toContain(`${CUT},Estudiantes,Colegio,"Colegio, sede norte",,menos de 5`);
-    expect(lines).toContain(
-      `${CUT},Vigencia de los datos,Colegio,"Colegio, sede norte",Al día,menos de 5`,
-    );
+    expect(lines).toContainEqual([CUT, 'Estudiantes', 'Grado', 'Egresados', '', 'menos de 5']);
+    expect(lines).toContainEqual([
+      CUT,
+      'Estudiantes',
+      'Colegio',
+      'Colegio, sede norte',
+      '',
+      'menos de 5',
+    ]);
+    expect(lines).toContainEqual([
+      CUT,
+      'Vigencia de los datos',
+      'Colegio',
+      'Colegio, sede norte',
+      'Al día',
+      'menos de 5',
+    ]);
   });
 });

@@ -1,13 +1,12 @@
 import {
   IMPORT_COLUMNS,
-  IMPORT_ERRORS_CSV_HEADERS,
   ImportRowAction,
   ImportRowErrorCode,
   type CatalogsResponse,
   type ImportRowError,
 } from '@nexoedu/shared';
-import { csvEscape } from '../../common/utils/csv-escape';
 import { normalizeEmail } from '../../common/utils/normalize-email';
+import type { XlsxCell } from '../../common/utils/xlsx-sheet';
 // Es una función pura, así que la reusamos desde aquí: así el formulario de
 // alta y la carga masiva aceptan exactamente a los mismos estudiantes.
 import { findStudentCreationErrors } from '../students/student-creation.rules';
@@ -510,15 +509,10 @@ export function classifyRowsAgainstDatabase(
 }
 
 /**
- * Arma el reporte `errors.csv` con los encabezados de `IMPORT_ERRORS_CSV_HEADERS`.
+ * Arma las filas del reporte `errors.xlsx`, en el orden de `IMPORT_ERRORS_CSV_HEADERS`.
  * @param errors Errores del lote.
- * @returns El texto del CSV (sin BOM; quien lo envía decide si lo agrega).
+ * @returns Una fila por error; el número de fila va como número para poder ordenar en Excel.
  */
-export function buildErrorsCsv(errors: ImportRowError[]): string {
-  const lines = [IMPORT_ERRORS_CSV_HEADERS.map(csvEscape).join(',')];
-  for (const error of errors) {
-    const cells = [String(error.rowNumber), error.column ?? '', error.code, error.message];
-    lines.push(cells.map(csvEscape).join(','));
-  }
-  return lines.join('\r\n') + '\r\n';
+export function buildErrorsRows(errors: ImportRowError[]): XlsxCell[][] {
+  return errors.map((error) => [error.rowNumber, error.column ?? '', error.code, error.message]);
 }

@@ -47,8 +47,8 @@ export class CampaignFollowUpQueryDto implements CampaignFollowUpQuery {
   state?: FollowUpState;
 }
 
-/** Filtros del CSV: los mismos del seguimiento, sin paginar. */
-export class CampaignFollowUpCsvQueryDto extends PickType(CampaignFollowUpQueryDto, [
+/** Filtros del Excel: los mismos del seguimiento, sin paginar. */
+export class CampaignFollowUpExportQueryDto extends PickType(CampaignFollowUpQueryDto, [
   'search',
   'state',
 ]) {}
