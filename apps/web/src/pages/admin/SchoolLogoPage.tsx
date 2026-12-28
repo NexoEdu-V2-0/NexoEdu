@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { SectionCard } from '@/components/ui/section-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { campaignImageError, IMAGE_ACCEPT } from '@/features/campaigns/campaign-image.rules';
 import { useSchoolLogo, useUploadSchoolLogo } from '@/features/school/api';
@@ -57,10 +56,13 @@ export function SchoolLogoPage() {
           }
         />
       ) : (
-        <SectionCard
-          title="Logo actual"
-          description="JPG, PNG o WebP de hasta 2 MB. Se ve mejor si es cuadrado."
-        >
+        <div className="flex flex-col gap-4 text-[15px]">
+          <div>
+            <h2 className="font-brand text-xl font-semibold text-baq-blue-600">Logo actual</h2>
+            <p className="mt-1 text-text-secondary">
+              JPG, PNG o WebP de hasta 2 MB. Se ve mejor si es cuadrado.
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-4">
             {logo.data.logoUrl ? (
               <img
@@ -104,7 +106,7 @@ export function SchoolLogoPage() {
               {error}
             </p>
           ) : null}
-        </SectionCard>
+        </div>
       )}
     </div>
   );
