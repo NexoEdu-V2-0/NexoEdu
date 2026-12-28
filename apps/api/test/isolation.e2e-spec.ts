@@ -38,6 +38,7 @@ import {
   type TestAccount,
   type TestSchool,
 } from './helpers/fixtures';
+import { asBinary, readRows } from './helpers/xlsx';
 
 /**
  * Suite de aislamiento entre colegios (HU-20). Es la prueba de la promesa
@@ -260,7 +261,7 @@ describe('Aislamiento entre colegios', () => {
     const url = `/campaigns/INSTITUTIONAL/${graduatesA.id}/follow-up`;
     await ctx.api().get(url).set('Authorization', adminA).expect(200);
     await ctx.api().get(url).set('Authorization', adminB).expect(404);
-    await ctx.api().get(`${url}.csv`).set('Authorization', adminB).expect(404);
+    await ctx.api().get(`${url}.xlsx`).set('Authorization', adminB).expect(404);
   });
 
   it('el admin de A solo ve los estudiantes de A (y el de B solo los de B)', async () => {
@@ -313,18 +314,21 @@ describe('Aislamiento entre colegios', () => {
       .expect(400);
   });
 
-  it('el CSV de indicadores trae solo el colegio de la sesión (HU-57)', async () => {
+  it('el Excel de indicadores trae solo el colegio de la sesión (HU-57)', async () => {
     for (const [token, students] of [
       [adminA, studentsA],
       [adminB, studentsB],
     ] as const) {
-      const response = await ctx.api().get('/indicators/school.csv').set('Authorization', token);
-      expect(response.text).toContain(`,Estudiantes,Total,,,${students.length}\r\n`);
+      const response = await asBinary(
+        ctx.api().get('/indicators/school.xlsx').set('Authorization', token),
+      ).expect(200);
+      const totals = (await readRows(response)).map((row) => row.slice(1));
+      expect(totals).toContainEqual(['Estudiantes', 'Total', '', '', students.length]);
     }
     // El colegio tampoco se puede pedir por parámetro.
     await ctx
       .api()
-      .get(`/indicators/school.csv?tenantId=${schoolB.id}`)
+      .get(`/indicators/school.xlsx?tenantId=${schoolB.id}`)
       .set('Authorization', adminA)
       .expect(400);
   });
@@ -648,12 +652,12 @@ describe('Acceso contextual del superadmin (HU-21)', () => {
     await ctx.api().delete('/contextual-access').set('Authorization', superAdminAuth).expect(204);
   });
 
-  it('los CSV con datos personales quedan fuera del modo soporte (403)', async () => {
+  it('las exportaciones con datos personales quedan fuera del modo soporte (403)', async () => {
     await openAccess(schoolA.id);
     // Con un id cualquiera: se niega antes de buscar el lote o la campaña.
     for (const path of [
-      `/imports/${randomUUID()}/errors.csv`,
-      `/campaigns/INSTITUTIONAL/${randomUUID()}/follow-up.csv`,
+      `/imports/${randomUUID()}/errors.xlsx`,
+      `/campaigns/INSTITUTIONAL/${randomUUID()}/follow-up.xlsx`,
     ]) {
       const response = await read(path, schoolA.id).expect(403);
       expect(response.body.code).toBe('FORBIDDEN');
@@ -1443,11 +1447,11 @@ describe('Cargas masivas por colegio', () => {
     });
   }
 
-  it('el lote de B responde 404 al admin de A (en detalle y en errors.csv) y no sale en su lista', async () => {
+  it('el lote de B responde 404 al admin de A (en detalle y en errors.xlsx) y no sale en su lista', async () => {
     const batchA = await createBatch(schoolA, 'aislamiento-a.csv');
     const batchB = await createBatch(schoolB, 'aislamiento-b.csv');
 
-    for (const path of [`/imports/${batchB.id}`, `/imports/${batchB.id}/errors.csv`]) {
+    for (const path of [`/imports/${batchB.id}`, `/imports/${batchB.id}/errors.xlsx`]) {
       const response = await ctx.api().get(path).set('Authorization', adminA).expect(404);
       expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
     }

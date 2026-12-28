@@ -14,6 +14,7 @@ import {
   type TestAccount,
   type TestSchool,
 } from './helpers/fixtures';
+import { asBinary, readRows } from './helpers/xlsx';
 
 /** Endpoints de indicadores (HU-53) contra Postgres real, con dos colegios. */
 
@@ -178,23 +179,34 @@ describe('Endpoints de indicadores', () => {
     await get(`/indicators/district?campaignId=${randomUUID()}`, sa).expect(404);
   });
 
-  it('exporta los dos tableros a CSV con los mismos filtros (HU-57)', async () => {
-    const school = await get('/indicators/school.csv', adminA).expect(200);
-    expect(school.headers['content-type']).toContain('text/csv');
-    expect(school.headers['content-disposition']).toContain(`indicadores-colegio-${today}.csv`);
-    expect(school.text.startsWith('\uFEFFFecha,Indicador,')).toBe(true);
-    expect(school.text).toContain(`${today},Estudiantes,Total,,,6\r\n`);
+  it('exporta los dos tableros a Excel con los mismos filtros (HU-57)', async () => {
+    const school = await asBinary(get('/indicators/school.xlsx', adminA)).expect(200);
+    expect(school.headers['content-type']).toBe(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(school.headers['content-disposition']).toContain(`indicadores-colegio-${today}.xlsx`);
+    const schoolRows = await readRows(school);
+    expect(schoolRows[0]?.slice(0, 2)).toEqual(['Fecha', 'Indicador']);
+    expect(schoolRows).toContainEqual([today, 'Estudiantes', 'Total', '', '', 6]);
 
-    const district = await get(
-      `/indicators/district.csv?campaignId=${districtCampaignId}`,
-      sa,
+    const district = await asBinary(
+      get(`/indicators/district.xlsx?campaignId=${districtCampaignId}`, sa),
     ).expect(200);
-    expect(district.text).toContain(`${today},Estudiantes,Colegio,${schoolB.name},,menos de 5`);
-    expect(district.text).toContain('Participación en campaña: Tableros');
+    expect(district.headers['content-disposition']).toContain(`indicadores-distrito-${today}.xlsx`);
+    const districtRows = await readRows(district);
+    expect(districtRows).toContainEqual([
+      today,
+      'Estudiantes',
+      'Colegio',
+      schoolB.name,
+      '',
+      'menos de 5',
+    ]);
+    expect(districtRows.map((row) => row[1])).toContain('Participación en campaña: Tableros');
 
-    await get('/indicators/school.csv?from=2026-05-02&to=2026-05-01', adminA).expect(400);
-    await get('/indicators/school.csv', student).expect(403);
-    await get('/indicators/district.csv', adminA).expect(403);
+    await get('/indicators/school.xlsx?from=2026-05-02&to=2026-05-01', adminA).expect(400);
+    await get('/indicators/school.xlsx', student).expect(403);
+    await get('/indicators/district.xlsx', adminA).expect(403);
   });
 
   it('cada rol solo entra a lo suyo', async () => {

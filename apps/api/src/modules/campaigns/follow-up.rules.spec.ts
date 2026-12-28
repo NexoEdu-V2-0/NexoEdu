@@ -1,6 +1,6 @@
 import type { CampaignFollowUpStudent } from '@nexoedu/shared';
 import { describe, expect, it } from 'vitest';
-import { buildFollowUpCsv, pageSlices, percentUpdated } from './follow-up.rules';
+import { buildFollowUpRows, pageSlices, percentUpdated } from './follow-up.rules';
 
 describe('percentUpdated', () => {
   it.each([
@@ -36,7 +36,7 @@ describe('pageSlices', () => {
   });
 });
 
-describe('buildFollowUpCsv', () => {
+describe('buildFollowUpRows', () => {
   const row: CampaignFollowUpStudent = {
     studentId: 'a',
     firstNames: '=HYPERLINK("x")',
@@ -50,15 +50,19 @@ describe('buildFollowUpCsv', () => {
     enrollmentUpdatedAt: '2026-12-03T04:00:00.000Z',
   };
 
-  it('escapa fórmulas y comas, y pone las fechas en el día de Bogotá', () => {
-    const lines = buildFollowUpCsv([row], 'Colegio A').split('\r\n');
-    expect(lines[0]).toBe(
-      'colegio,apellidos,nombres,grado,grupo,estado,inscripcion,ultima_actualizacion',
-    );
-    expect(lines[1]).toBe(
-      'Colegio A,"Pérez, Gómez","\'=HYPERLINK(""x"")",11,,Actualizó,2026-12-01,2026-12-02',
-    );
-    expect(lines[2]).toBe('');
+  it('deja el texto tal cual y pone las fechas en el día de Bogotá', () => {
+    expect(buildFollowUpRows([row], 'Colegio A')).toEqual([
+      [
+        'Colegio A',
+        'Pérez, Gómez',
+        '=HYPERLINK("x")',
+        '11',
+        '',
+        'Actualizó',
+        '2026-12-01',
+        '2026-12-02',
+      ],
+    ]);
   });
 
   it('describe a quien no se ha inscrito y usa el colegio de la fila en distritales', () => {
@@ -70,8 +74,8 @@ describe('buildFollowUpCsv', () => {
       enrolledAt: null,
       enrollmentUpdatedAt: null,
     };
-    expect(buildFollowUpCsv([missing]).split('\r\n')[1]).toBe(
-      'Colegio B,"Pérez, Gómez",Ana,11,,Sin inscribirse,,',
-    );
+    expect(buildFollowUpRows([missing])).toEqual([
+      ['Colegio B', 'Pérez, Gómez', 'Ana', '11', '', 'Sin inscribirse', '', ''],
+    ]);
   });
 });

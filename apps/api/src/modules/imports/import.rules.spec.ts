@@ -1,6 +1,5 @@
 import {
   IMPORT_COLUMNS,
-  IMPORT_ERRORS_CSV_HEADERS,
   ImportRowAction,
   ImportRowErrorCode,
   type CatalogsResponse,
@@ -8,7 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   assertTemplateHeaders,
-  buildErrorsCsv,
+  buildErrorsRows,
   classifyRowsAgainstDatabase,
   findDuplicatesInFile,
   normalizeRow,
@@ -455,21 +454,19 @@ describe('classifyRowsAgainstDatabase', () => {
   });
 });
 
-describe('buildErrorsCsv', () => {
-  it('empieza con los encabezados del contrato', () => {
-    expect(buildErrorsCsv([])).toBe(`${IMPORT_ERRORS_CSV_HEADERS.join(',')}\r\n`);
+describe('buildErrorsRows', () => {
+  it('sin errores no deja filas', () => {
+    expect(buildErrorsRows([])).toEqual([]);
   });
 
-  it('escribe una línea por error y escapa las celdas', () => {
-    const csv = buildErrorsCsv([
+  it('arma una fila por error, con el número de fila como número', () => {
+    const rows = buildErrorsRows([
       { rowNumber: 3, column: 'correo', code: 'INVALID_FORMAT', message: 'Mal, muy mal' },
       { rowNumber: 4, column: null, code: 'REQUIRED', message: '=cmd()' },
     ]);
-    expect(csv.split('\r\n')).toEqual([
-      'fila,columna,codigo,mensaje',
-      '3,correo,INVALID_FORMAT,"Mal, muy mal"',
-      '4,,REQUIRED,"\'=cmd()"',
-      '',
+    expect(rows).toEqual([
+      [3, 'correo', 'INVALID_FORMAT', 'Mal, muy mal'],
+      [4, '', 'REQUIRED', '=cmd()'],
     ]);
   });
 });

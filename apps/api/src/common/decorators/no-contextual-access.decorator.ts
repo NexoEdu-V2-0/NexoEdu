@@ -5,7 +5,7 @@ export const NO_CONTEXTUAL_ACCESS_KEY = 'nexoedu:no-contextual-access';
 
 /**
  * Cierra una ruta de colegio al acceso contextual (HU-21): responde 403 aunque la
- * sesión esté vigente. Va en toda descarga CSV con datos personales, porque el
+ * sesión esté vigente. Va en toda descarga con datos personales, porque el
  * archivo sale del sistema y ya no hay forma de saber quién lo lee.
  */
 export function NoContextualAccess() {

@@ -1,5 +1,5 @@
 import type { CampaignFollowUpStudent, EnrollmentStatus } from '@nexoedu/shared';
-import { csvEscape } from '../../common/utils/csv-escape';
+import type { XlsxCell } from '../../common/utils/xlsx-sheet';
 
 /** Qué parte de la lista de un colegio cae en la página pedida. */
 export interface SchoolSlice {
@@ -47,8 +47,8 @@ export function pageSlices(totals: number[], page: number, pageSize: number): Sc
   return slices;
 }
 
-/** Encabezados del CSV de seguimiento, en el orden de las columnas. */
-export const FOLLOW_UP_CSV_HEADERS = [
+/** Encabezados del Excel de seguimiento, en el orden de las columnas. */
+export const FOLLOW_UP_HEADERS = [
   'colegio',
   'apellidos',
   'nombres',
@@ -71,32 +71,26 @@ const bogotaDate = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-/** En el CSV las fechas van como día de Bogotá: es lo que lee el colegio en Excel. */
-function csvDate(iso: string | null): string {
+/** Las fechas van como texto con el día de Bogotá: es lo que lee el colegio. */
+function exportDate(iso: string | null): string {
   return iso ? bogotaDate.format(new Date(iso)) : '';
 }
 
 /**
- * Arma el CSV del seguimiento. Cada celda pasa por `csvEscape` porque los
- * nombres los escribe la gente y podrían empezar con `=` (inyección de CSV).
+ * Arma las filas del Excel de seguimiento, en el orden de `FOLLOW_UP_HEADERS`.
  * @param rows Estudiantes en el orden de la tabla.
  * @param schoolName Nombre del colegio para las institucionales (sus filas no lo traen).
- * @returns el texto del CSV con fin de línea `\r\n`, sin BOM.
+ * @returns una fila por estudiante, sin los encabezados.
  */
-export function buildFollowUpCsv(rows: CampaignFollowUpStudent[], schoolName = ''): string {
-  const lines = [FOLLOW_UP_CSV_HEADERS.join(',')];
-  for (const row of rows) {
-    const cells = [
-      row.schoolName ?? schoolName,
-      row.lastNames,
-      row.firstNames,
-      row.gradeCode,
-      row.groupName ?? '',
-      row.enrollmentStatus ? STATE_LABELS[row.enrollmentStatus] : 'Sin inscribirse',
-      csvDate(row.enrolledAt),
-      csvDate(row.enrollmentUpdatedAt),
-    ];
-    lines.push(cells.map(csvEscape).join(','));
-  }
-  return lines.join('\r\n') + '\r\n';
+export function buildFollowUpRows(rows: CampaignFollowUpStudent[], schoolName = ''): XlsxCell[][] {
+  return rows.map((row) => [
+    row.schoolName ?? schoolName,
+    row.lastNames,
+    row.firstNames,
+    row.gradeCode,
+    row.groupName ?? '',
+    row.enrollmentStatus ? STATE_LABELS[row.enrollmentStatus] : 'Sin inscribirse',
+    exportDate(row.enrolledAt),
+    exportDate(row.enrollmentUpdatedAt),
+  ]);
 }
