@@ -13,12 +13,13 @@ const useCampaign = vi.fn<(origin: CampaignOrigin, id: string) => unknown>();
 const useCampaignFollowUp =
   vi.fn<(origin: CampaignOrigin, id: string, filters: FollowUpFilters) => unknown>();
 const downloadFollowUpXlsx = vi.fn();
+const updateCampaign = vi.fn();
 vi.mock('@/features/campaigns/api', () => ({
   useRemindCampaign: () => ({ mutate: vi.fn(), isPending: false }),
   useCampaign: (origin: CampaignOrigin, id: string) => useCampaign(origin, id),
   useCampaignFollowUp: (origin: CampaignOrigin, id: string, filters: FollowUpFilters) =>
     useCampaignFollowUp(origin, id, filters),
-  useUpdateCampaign: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateCampaign: () => ({ mutateAsync: updateCampaign, isPending: false }),
   downloadFollowUpXlsx: (...args: unknown[]) => downloadFollowUpXlsx(...args),
 }));
 vi.mock('@/features/catalogs/api', () => ({
@@ -141,6 +142,24 @@ describe('CampaignDetailPage', () => {
     renderPage(buildCampaign({ status: 'DRAFT' }));
     expect(screen.queryByRole('button', { name: 'Reabrir o extender' })).toBeNull();
   });
+
+  it('finaliza una campaña activa después de confirmar', async () => {
+    updateCampaign.mockResolvedValue(undefined);
+    renderPage(buildCampaign());
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar campaña' }));
+    expect(updateCampaign).not.toHaveBeenCalled();
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.click(dialog.getByRole('button', { name: 'Finalizar campaña' }));
+    await waitFor(() => expect(updateCampaign).toHaveBeenCalledWith([{ status: 'CLOSED' }]));
+  });
+
+  it.each([{ status: 'CLOSED' }, { status: 'DRAFT' }, { isSystemCampaign: true }] as const)(
+    'no ofrece finalizar con %o',
+    (overrides) => {
+      renderPage(buildCampaign(overrides));
+      expect(screen.queryByRole('button', { name: 'Finalizar campaña' })).toBeNull();
+    },
+  );
 
   it('la distrital muestra el colegio de cada estudiante', () => {
     renderPage(
