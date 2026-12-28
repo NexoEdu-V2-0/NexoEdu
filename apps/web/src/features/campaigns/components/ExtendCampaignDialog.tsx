@@ -60,7 +60,10 @@ function ExtendForm({ campaign, onClose }: { campaign: CampaignDetail; onClose: 
       return;
     }
     try {
-      await update.mutateAsync([{ endsAt: endOfBogotaDay(day) }]);
+      // Una finalizada a mano conserva su cierre: si eligen esa misma fecha, pedir el
+      // estado hace que la API avise en vez de dejarla cerrada sin decir nada.
+      const reopen = closed ? { status: CampaignStatus.ACTIVE } : {};
+      await update.mutateAsync([{ endsAt: endOfBogotaDay(day), ...reopen }]);
       toast.success(closed ? 'Campaña reabierta' : 'Fecha de cierre actualizada');
       onClose();
     } catch (cause) {

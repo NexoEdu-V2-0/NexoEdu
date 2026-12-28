@@ -4,7 +4,7 @@ import {
   type CampaignDetail,
   type CampaignOrigin,
 } from '@nexoedu/shared';
-import { CalendarDays, Megaphone, Pencil, RotateCcw, Send } from 'lucide-react';
+import { CalendarDays, CircleStop, Megaphone, Pencil, RotateCcw, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -21,6 +21,7 @@ import { useCampaign, useCampaignFollowUp } from '../api';
 import { campaignDates, campaignsPath } from '../campaigns.rules';
 import { CampaignOriginBadge, CampaignStatusBadge, SystemCampaignBadge } from './CampaignBadges';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
+import { FinishCampaignDialog } from './FinishCampaignDialog';
 import { FollowUpSection } from './FollowUpSection';
 import { INITIAL_FOLLOW_UP } from '../follow-up.rules';
 import { ReminderDialog } from './ReminderDialog';
@@ -79,7 +80,10 @@ function CampaignDetailContent({
 }) {
   const catalogs = useCatalogs();
   const [extendOpen, setExtendOpen] = useState(false);
+  const [finishOpen, setFinishOpen] = useState(false);
   const closed = campaign.status === CampaignStatus.CLOSED;
+  // Un borrador no está corriendo, y Graduados no se cierra.
+  const canFinish = !campaign.isSystemCampaign && campaign.status === CampaignStatus.ACTIVE;
   const canExtend = !campaign.isSystemCampaign && campaign.status !== CampaignStatus.DRAFT;
 
   return (
@@ -104,6 +108,12 @@ function CampaignDetailContent({
         actions={
           <HideInSupport>
             {campaign.isSystemCampaign ? <ReminderButton campaign={campaign} /> : null}
+            {canFinish ? (
+              <Button variant="outline" size="lg" onClick={() => setFinishOpen(true)}>
+                <CircleStop aria-hidden="true" />
+                Finalizar campaña
+              </Button>
+            ) : null}
             {canExtend ? (
               <Button variant="outline" size="lg" onClick={() => setExtendOpen(true)}>
                 <RotateCcw aria-hidden="true" />
@@ -144,6 +154,7 @@ function CampaignDetailContent({
 
       <FollowUpSection campaign={campaign} catalogs={catalogs.data} />
 
+      <FinishCampaignDialog campaign={campaign} open={finishOpen} onOpenChange={setFinishOpen} />
       <ExtendCampaignDialog campaign={campaign} open={extendOpen} onOpenChange={setExtendOpen} />
     </div>
   );
