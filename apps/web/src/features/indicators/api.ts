@@ -2,9 +2,10 @@ import type {
   DistrictIndicators,
   DistrictIndicatorsQuery,
   IndicatorsQuery,
+  RecalculateIndicatorsResponse,
   SchoolIndicators,
 } from '@nexoedu/shared';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDownload, apiFetch } from '@/lib/api/client';
 import { toIndicatorsSearch } from './indicators.rules';
 
@@ -37,6 +38,29 @@ export function useDistrictIndicators(query: DistrictIndicatorsQuery) {
     queryFn: () =>
       apiFetch<DistrictIndicators>(`/indicators/district?${toIndicatorsSearch(query)}`),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Lo que le damos al cálculo antes de volver a pedir el tablero. */
+export const RECALCULATE_WAIT_MS = 5000;
+
+/**
+ * Pide calcular otra vez los indicadores de hoy (`POST /indicators/recalculate`,
+ * solo superadmin) y recarga el tablero distrital.
+ *
+ * La API responde de una vez y calcula por detrás, sin avisar cuando termina.
+ * Por eso esperamos un momento antes de recargar.
+ *
+ * @throws {ApiError} 409 si ya hay un cálculo en curso; 429 si se pide demasiadas veces.
+ */
+export function useRecalculateIndicators() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await apiFetch<RecalculateIndicatorsResponse>('/indicators/recalculate', { method: 'POST' });
+      await new Promise((resolve) => setTimeout(resolve, RECALCULATE_WAIT_MS));
+      await queryClient.invalidateQueries({ queryKey: ['indicators', 'district'] });
+    },
   });
 }
 
