@@ -44,6 +44,7 @@ import { NoContextualAccess } from '../../common/decorators/no-contextual-access
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
+import { XLSX_CONTENT_TYPE } from '../../common/utils/xlsx-sheet';
 import { loadImportsConfig } from '../../config/env';
 import {
   ImportBatchDetailDto,
@@ -199,18 +200,18 @@ export class ImportsController {
     return this.imports.retryInvitations(id);
   }
 
-  /** Reporte de errores del lote en CSV, para corregir el archivo en Excel. */
-  @Get(':id/errors.csv')
+  /** Reporte de errores del lote en Excel, para corregir el archivo. */
+  @Get(':id/errors.xlsx')
   @NoContextualAccess()
-  @ApiOperation({ summary: 'Descargar los errores de una carga en CSV' })
-  @ApiProduces('text/csv; charset=utf-8')
-  @ApiOkResponse({ description: 'CSV con fila, columna, código y mensaje.' })
+  @ApiOperation({ summary: 'Descargar en Excel los errores de una carga' })
+  @ApiProduces(XLSX_CONTENT_TYPE)
+  @ApiOkResponse({ description: 'Excel con fila, columna, código y mensaje.' })
   @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
   @Header('Cache-Control', 'no-store')
-  async errorsCsv(@Param('id', ParseUUIDPipe) id: string): Promise<StreamableFile> {
-    const file = await this.imports.getErrorsCsv(id);
-    return new StreamableFile(Buffer.from(file.content, 'utf8'), {
-      type: 'text/csv; charset=utf-8',
+  async errorsXlsx(@Param('id', ParseUUIDPipe) id: string): Promise<StreamableFile> {
+    const file = await this.imports.getErrorsXlsx(id);
+    return new StreamableFile(file.content, {
+      type: XLSX_CONTENT_TYPE,
       disposition: `attachment; filename="${file.fileName}"`,
     });
   }

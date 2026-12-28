@@ -20,16 +20,17 @@ import { NoContextualAccess } from '../../common/decorators/no-contextual-access
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
+import { XLSX_CONTENT_TYPE } from '../../common/utils/xlsx-sheet';
 import {
-  CampaignFollowUpCsvQueryDto,
+  CampaignFollowUpExportQueryDto,
   CampaignFollowUpDto,
   CampaignFollowUpQueryDto,
 } from './dto/follow-up.dto';
-import { FollowUpService, type FollowUpCsvFile } from './follow-up.service';
+import { FollowUpService, type FollowUpXlsxFile } from './follow-up.service';
 
-function csvFile(file: FollowUpCsvFile): StreamableFile {
-  return new StreamableFile(Buffer.from(file.content, 'utf8'), {
-    type: 'text/csv; charset=utf-8',
+function xlsxFile(file: FollowUpXlsxFile): StreamableFile {
+  return new StreamableFile(file.content, {
+    type: XLSX_CONTENT_TYPE,
     disposition: `attachment; filename="${file.fileName}"`,
   });
 }
@@ -56,22 +57,22 @@ export class FollowUpController {
     return this.followUp.getFollowUp(CampaignOrigin.INSTITUTIONAL, id, query);
   }
 
-  /** CSV del seguimiento de una campaña del propio colegio. */
-  @Get('INSTITUTIONAL/:id/follow-up.csv')
+  /** Excel del seguimiento de una campaña del propio colegio. */
+  @Get('INSTITUTIONAL/:id/follow-up.xlsx')
   @NoContextualAccess()
   @Roles(Role.INSTITUTION_ADMIN)
   @TenantScoped()
   @SensitiveThrottle()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Descargar en CSV el seguimiento de una campaña del colegio' })
-  @ApiProduces('text/csv; charset=utf-8')
-  @ApiOkResponse({ description: 'CSV con colegio, nombres, grado, grupo, estado y fechas.' })
+  @ApiOperation({ summary: 'Descargar en Excel el seguimiento de una campaña del colegio' })
+  @ApiProduces(XLSX_CONTENT_TYPE)
+  @ApiOkResponse({ description: 'Excel con colegio, nombres, grado, grupo, estado y fechas.' })
   @ApiNotFoundResponse({ description: 'La campaña no existe en este colegio.' })
-  async institutionalCsv(
+  async institutionalXlsx(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: CampaignFollowUpCsvQueryDto,
+    @Query() query: CampaignFollowUpExportQueryDto,
   ): Promise<StreamableFile> {
-    return csvFile(await this.followUp.getFollowUpCsv(CampaignOrigin.INSTITUTIONAL, id, query));
+    return xlsxFile(await this.followUp.getFollowUpXlsx(CampaignOrigin.INSTITUTIONAL, id, query));
   }
 
   /** Seguimiento de una distrital, sumando los colegios de su alcance. */
@@ -84,19 +85,19 @@ export class FollowUpController {
     return this.followUp.getFollowUp(CampaignOrigin.DISTRICT, id, query);
   }
 
-  /** CSV del seguimiento de una distrital, con el colegio de cada estudiante. */
-  @Get('DISTRICT/:id/follow-up.csv')
+  /** Excel del seguimiento de una distrital, con el colegio de cada estudiante. */
+  @Get('DISTRICT/:id/follow-up.xlsx')
   @Roles(Role.SUPER_ADMIN)
   @SensitiveThrottle()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Descargar en CSV el seguimiento de una campaña distrital' })
-  @ApiProduces('text/csv; charset=utf-8')
-  @ApiOkResponse({ description: 'CSV con colegio, nombres, grado, grupo, estado y fechas.' })
+  @ApiOperation({ summary: 'Descargar en Excel el seguimiento de una campaña distrital' })
+  @ApiProduces(XLSX_CONTENT_TYPE)
+  @ApiOkResponse({ description: 'Excel con colegio, nombres, grado, grupo, estado y fechas.' })
   @ApiNotFoundResponse({ description: 'La campaña distrital no existe.' })
-  async districtCsv(
+  async districtXlsx(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: CampaignFollowUpCsvQueryDto,
+    @Query() query: CampaignFollowUpExportQueryDto,
   ): Promise<StreamableFile> {
-    return csvFile(await this.followUp.getFollowUpCsv(CampaignOrigin.DISTRICT, id, query));
+    return xlsxFile(await this.followUp.getFollowUpXlsx(CampaignOrigin.DISTRICT, id, query));
   }
 }

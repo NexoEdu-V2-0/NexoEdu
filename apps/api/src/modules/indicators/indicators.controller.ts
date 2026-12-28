@@ -20,18 +20,19 @@ import {
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
+import { XLSX_CONTENT_TYPE } from '../../common/utils/xlsx-sheet';
 import { DistrictIndicatorsQueryDto, IndicatorsQueryDto } from './dto/indicators-query.dto';
 import {
   DistrictIndicatorsDto,
   RecalculateIndicatorsResponseDto,
   SchoolIndicatorsDto,
 } from './dto/indicators-response.dto';
-import { IndicatorsExportService, type IndicatorsCsvFile } from './indicators-export.service';
+import { IndicatorsExportService, type IndicatorsXlsxFile } from './indicators-export.service';
 import { IndicatorsService } from './indicators.service';
 
-function csvFile(file: IndicatorsCsvFile): StreamableFile {
-  return new StreamableFile(Buffer.from(file.content, 'utf8'), {
-    type: 'text/csv; charset=utf-8',
+function xlsxFile(file: IndicatorsXlsxFile): StreamableFile {
+  return new StreamableFile(file.content, {
+    type: XLSX_CONTENT_TYPE,
     disposition: `attachment; filename="${file.fileName}"`,
   });
 }
@@ -74,37 +75,37 @@ export class IndicatorsController {
     return this.indicators.district(query);
   }
 
-  /** CSV del tablero del colegio, con los mismos filtros. */
-  @Get('school.csv')
+  /** Excel del tablero del colegio, con los mismos filtros. */
+  @Get('school.xlsx')
   @Roles(Role.INSTITUTION_ADMIN)
   @TenantScoped()
   @SensitiveThrottle()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Descargar en CSV los indicadores del colegio' })
-  @ApiProduces('text/csv; charset=utf-8')
+  @ApiOperation({ summary: 'Descargar en Excel los indicadores del colegio' })
+  @ApiProduces(XLSX_CONTENT_TYPE)
   @ApiOkResponse({
-    description: 'CSV con fecha, indicador, desglose, valor, categoría y cantidad.',
+    description: 'Excel con fecha, indicador, desglose, valor, categoría y cantidad.',
   })
   @ApiBadRequestResponse({ description: 'El rango de fechas no es válido.' })
-  async schoolCsv(@Query() query: IndicatorsQueryDto): Promise<StreamableFile> {
-    return csvFile(await this.exports.schoolCsv(query));
+  async schoolXlsx(@Query() query: IndicatorsQueryDto): Promise<StreamableFile> {
+    return xlsxFile(await this.exports.schoolXlsx(query));
   }
 
-  /** CSV del tablero distrital, con los mismos filtros. */
-  @Get('district.csv')
+  /** Excel del tablero distrital, con los mismos filtros. */
+  @Get('district.xlsx')
   @Roles(Role.SUPER_ADMIN)
   @SensitiveThrottle()
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
-    summary: 'Descargar en CSV los indicadores del distrito',
+    summary: 'Descargar en Excel los indicadores del distrito',
     description: 'Los conteos de 1 a 4 salen como "menos de 5".',
   })
-  @ApiProduces('text/csv; charset=utf-8')
-  @ApiOkResponse({ description: 'CSV del distrito, con la comparación por colegio.' })
+  @ApiProduces(XLSX_CONTENT_TYPE)
+  @ApiOkResponse({ description: 'Excel del distrito, con la comparación por colegio.' })
   @ApiBadRequestResponse({ description: 'El rango de fechas o un filtro no es válido.' })
   @ApiNotFoundResponse({ description: 'La campaña distrital no existe.' })
-  async districtCsv(@Query() query: DistrictIndicatorsQueryDto): Promise<StreamableFile> {
-    return csvFile(await this.exports.districtCsv(query));
+  async districtXlsx(@Query() query: DistrictIndicatorsQueryDto): Promise<StreamableFile> {
+    return xlsxFile(await this.exports.districtXlsx(query));
   }
 
   /** Vuelve a calcular los indicadores de hoy en segundo plano. */

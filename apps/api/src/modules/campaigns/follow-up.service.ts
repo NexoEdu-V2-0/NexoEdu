@@ -7,6 +7,7 @@ import {
   type EligibilityCriteria,
 } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
+import { buildXlsxSheet } from '../../common/utils/xlsx-sheet';
 import { toCampaignDetail } from './campaigns.rules';
 import { bogotaToday, toStudentFilter } from './eligibility.rules';
 import { EligibilityService } from './eligibility.service';
@@ -16,9 +17,12 @@ import {
   type FollowUpFilter,
   type FollowUpStudentRow,
 } from './follow-up.repository';
-import { buildFollowUpCsv, pageSlices, percentUpdated } from './follow-up.rules';
-
-const UTF8_BOM = '\uFEFF';
+import {
+  buildFollowUpRows,
+  FOLLOW_UP_HEADERS,
+  pageSlices,
+  percentUpdated,
+} from './follow-up.rules';
 
 /** Colegio que se recorre en el seguimiento. `name` es null en las institucionales. */
 interface SchoolTarget {
@@ -35,9 +39,9 @@ interface FollowUpTarget {
   schools: SchoolTarget[];
 }
 
-/** Archivo CSV listo para descargar. */
-export interface FollowUpCsvFile {
-  content: string;
+/** Archivo Excel listo para descargar. */
+export interface FollowUpXlsxFile {
+  content: Buffer;
   fileName: string;
 }
 
@@ -118,15 +122,15 @@ export class FollowUpService {
   }
 
   /**
-   * El mismo seguimiento en CSV, con todos los estudiantes del filtro (sin paginar).
-   * @returns el contenido con BOM (para que Excel lea bien las tildes) y el nombre del archivo.
+   * El mismo seguimiento en Excel, con todos los estudiantes del filtro (sin paginar).
+   * @returns el contenido del .xlsx y el nombre del archivo.
    * @throws NotFoundException si la campaña no existe en ese origen.
    */
-  async getFollowUpCsv(
+  async getFollowUpXlsx(
     origin: CampaignOrigin,
     id: string,
     query: Pick<CampaignFollowUpQuery, 'state' | 'search'>,
-  ): Promise<FollowUpCsvFile> {
+  ): Promise<FollowUpXlsxFile> {
     const now = new Date();
     const target = await this.resolve(origin, id);
     const criteria = toStudentFilter(target.criteria, bogotaToday(now));
@@ -141,8 +145,12 @@ export class FollowUpService {
         ? await this.repository.findSchoolName(RequestContext.getTenantOrThrow().id)
         : '';
     return {
-      content: UTF8_BOM + buildFollowUpCsv(rows, schoolName),
-      fileName: `seguimiento-${id.slice(0, 8)}.csv`,
+      content: await buildXlsxSheet(
+        'Seguimiento',
+        FOLLOW_UP_HEADERS,
+        buildFollowUpRows(rows, schoolName),
+      ),
+      fileName: `seguimiento-${id.slice(0, 8)}.xlsx`,
     };
   }
 

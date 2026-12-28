@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { ErrorCode, IMPORT_COLUMNS } from '@nexoedu/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { runWithRequestContext } from '../../common/context/request-context';
@@ -405,23 +406,26 @@ describe('ImportsService historial', () => {
     expect(detail.invitationsForecast).toEqual({ today: 30, later: 0 });
   });
 
-  it('getDetail y getErrorsCsv responden 404 si el lote no existe', async () => {
+  it('getDetail y getErrorsXlsx responden 404 si el lote no existe', async () => {
     const { service, repository } = setup();
     repository.findById.mockResolvedValue(null);
     expect((await rejection(service.getDetail('x'))).status).toBe(404);
-    expect((await rejection(service.getErrorsCsv('x'))).status).toBe(404);
+    expect((await rejection(service.getErrorsXlsx('x'))).status).toBe(404);
   });
 
-  it('getErrorsCsv antepone el BOM y nombra el archivo con 8 caracteres del id', async () => {
+  it('getErrorsXlsx arma la hoja y nombra el archivo con 8 caracteres del id', async () => {
     const { service, repository } = setup();
     repository.findById.mockResolvedValue(savedBatch('INVALID'));
     repository.findErrors.mockResolvedValue([
       { rowNumber: 2, column: 'grado', code: 'NOT_IN_CATALOG', message: '=cmd' },
     ]);
-    const file = await service.getErrorsCsv('11111111-aaaa-bbbb-cccc-222222222222');
-    expect(file.fileName).toBe('errores-carga-11111111.csv');
-    expect(file.content.startsWith('\uFEFFfila,columna,codigo,mensaje')).toBe(true);
-    expect(file.content).toContain("'=cmd");
+    const file = await service.getErrorsXlsx('11111111-aaaa-bbbb-cccc-222222222222');
+    expect(file.fileName).toBe('errores-carga-11111111.xlsx');
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(file.content as unknown as ExcelJS.Buffer);
+    const sheet = workbook.getWorksheet('Errores')!;
+    expect(sheet.getRow(1).values).toEqual([undefined, 'fila', 'columna', 'codigo', 'mensaje']);
+    expect(sheet.getRow(2).values).toEqual([undefined, 2, 'grado', 'NOT_IN_CATALOG', '=cmd']);
   });
 });
 

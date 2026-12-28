@@ -1,5 +1,5 @@
 /**
- * Reglas puras de la exportación a CSV (HU-57): convierten la respuesta de un
+ * Reglas puras de la exportación a Excel (HU-57): convierten la respuesta de un
  * tablero en una sola tabla, con una fila por cada número. No consultan nada.
  */
 import {
@@ -14,10 +14,10 @@ import {
   type SchoolIndicators,
   type StudentStatus,
 } from '@nexoedu/shared';
-import { csvEscape } from '../../common/utils/csv-escape';
+import type { XlsxCell } from '../../common/utils/xlsx-sheet';
 
-/** Encabezados de los dos CSV. */
-export const INDICATORS_CSV_HEADERS = [
+/** Encabezados de los dos archivos. */
+export const INDICATORS_HEADERS = [
   'Fecha',
   'Indicador',
   'Desglose',
@@ -56,8 +56,8 @@ const GRADUATES = 'Campaña Graduados';
 const OCCUPATION = 'Ocupación de egresados';
 const CAMPAIGN = 'Participación en campaña';
 
-/** Una fila antes de convertirse en texto. */
-interface CsvRow {
+/** Una fila antes de convertirse en celdas. */
+interface IndicatorRow {
   date: string;
   indicator: string;
   breakdown: string;
@@ -90,10 +90,10 @@ function catalogNames(catalogs: CatalogsResponse) {
 
 /** Una fila por categoría de un conteo. */
 function categoryRows<C extends string>(
-  base: Omit<CsvRow, 'category' | 'count'>,
+  base: Omit<IndicatorRow, 'category' | 'count'>,
   counts: Record<C, MaskedCount>,
   labels: Record<C, string>,
-): CsvRow[] {
+): IndicatorRow[] {
   return (Object.keys(labels) as C[]).map((key) => ({
     ...base,
     category: labels[key],
@@ -105,7 +105,7 @@ function categoryRows<C extends string>(
 function blockRows(
   data: SchoolIndicators | DistrictIndicators,
   names: ReturnType<typeof catalogNames>,
-): CsvRow[] {
+): IndicatorRow[] {
   const { studentsTotal, studentsByStatus, freshness, graduates, alumniOccupation } = data;
   // Los desgloses son del último corte; sin cortes vienen vacíos.
   const date = data.lastMetricDate ?? '';
@@ -212,7 +212,7 @@ function blockRows(
 }
 
 /** La tabla "Comparación por colegio" del distrito, con el mismo formato. */
-function schoolRows(data: DistrictIndicators): CsvRow[] {
+function schoolRows(data: DistrictIndicators): IndicatorRow[] {
   // Solo hay columna de campaña cuando se filtró por una.
   const chosen = data.campaignId ? data.campaigns[0]?.title : undefined;
   return data.schools.flatMap((school) => {
@@ -238,26 +238,29 @@ function schoolRows(data: DistrictIndicators): CsvRow[] {
   });
 }
 
-function toCsv(rows: CsvRow[]): string {
-  const lines = [INDICATORS_CSV_HEADERS.join(',')];
-  for (const row of rows) {
-    const count = row.count === SMALL_COUNT_LABEL ? 'menos de 5' : String(row.count);
-    const cells = [row.date, row.indicator, row.breakdown, row.value, row.category, count];
-    lines.push(cells.map(csvEscape).join(','));
-  }
-  return lines.join('\r\n') + '\r\n';
+/** Pasa las filas a celdas, en el orden de `INDICATORS_HEADERS`. */
+function toCells(rows: IndicatorRow[]): XlsxCell[][] {
+  return rows.map((row) => [
+    row.date,
+    row.indicator,
+    row.breakdown,
+    row.value,
+    row.category,
+    // El conteo oculto va como texto; los demás como número para poder sumarlos en Excel.
+    row.count === SMALL_COUNT_LABEL ? 'menos de 5' : row.count,
+  ]);
 }
 
 /**
- * CSV del tablero de un colegio.
+ * Filas del Excel del tablero de un colegio.
  * @param data respuesta de `GET /indicators/school`.
  * @param catalogs para poner los nombres de grados, géneros, localidades y barrios.
- * @returns el texto del CSV con fin de línea `\r\n`, sin BOM.
+ * @returns una fila por número, sin los encabezados.
  */
-export function buildSchoolIndicatorsCsv(
+export function buildSchoolIndicatorsRows(
   data: SchoolIndicators,
   catalogs: CatalogsResponse,
-): string {
+): XlsxCell[][] {
   const names = catalogNames(catalogs);
   const date = data.lastMetricDate ?? '';
   // El corte por grupo solo existe en el tablero del colegio.
@@ -268,18 +271,18 @@ export function buildSchoolIndicatorsCsv(
       STAGE_LABELS,
     ),
   );
-  return toCsv([...blockRows(data, names), ...byGroup]);
+  return toCells([...blockRows(data, names), ...byGroup]);
 }
 
 /**
- * CSV del tablero distrital. Los conteos ocultos salen como "menos de 5".
+ * Filas del Excel del tablero distrital. Los conteos ocultos salen como "menos de 5".
  * @param data respuesta de `GET /indicators/district`, ya con los conteos ocultos.
  * @param catalogs para poner los nombres de grados, géneros, localidades y barrios.
- * @returns el texto del CSV con fin de línea `\r\n`, sin BOM.
+ * @returns una fila por número, sin los encabezados.
  */
-export function buildDistrictIndicatorsCsv(
+export function buildDistrictIndicatorsRows(
   data: DistrictIndicators,
   catalogs: CatalogsResponse,
-): string {
-  return toCsv([...blockRows(data, catalogNames(catalogs)), ...schoolRows(data)]);
+): XlsxCell[][] {
+  return toCells([...blockRows(data, catalogNames(catalogs)), ...schoolRows(data)]);
 }

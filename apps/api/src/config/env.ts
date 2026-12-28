@@ -91,6 +91,11 @@ export interface AppConfig {
    * Alcaldía). Express lo usa para leer la IP real del usuario.
    */
   trustProxy: number;
+  /**
+   * Clave que comparten la API y el proxy que manda la IP real en `x-real-ip`
+   * (Vercel en las pruebas). Con `null` solo cuenta `trustProxy`.
+   */
+  proxySecret: string | null;
   /** Límites de peticiones por minuto (HU-12). */
   throttle: ThrottleConfig;
   /** Límites de la carga masiva de estudiantes (HU-37). */
@@ -210,6 +215,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   // usaría la IP de la conexión directa, que es lo correcto sin proxy delante.
   const trustProxy = readInteger(env, 'TRUST_PROXY', 1, 0);
 
+  // Opcional. Una clave corta se podría adivinar y dejaría inventar la IP.
+  const proxySecret = env.PROXY_SHARED_SECRET?.trim() || null;
+  if (proxySecret && proxySecret.length < 32) {
+    throw new Error('PROXY_SHARED_SECRET debe tener al menos 32 caracteres');
+  }
+
   return {
     port,
     databaseUrl,
@@ -217,6 +228,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     swaggerEnabled,
     swaggerAuth,
     trustProxy,
+    proxySecret,
     throttle: loadThrottleConfig(env),
     imports: loadImportsConfig(env),
     auth: loadAuthConfig(env),

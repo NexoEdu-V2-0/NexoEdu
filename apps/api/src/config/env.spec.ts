@@ -166,6 +166,16 @@ describe('loadConfig (proxy y límites)', () => {
     expect(config.throttle).toEqual({ loginPerMinute: 3, sensitivePerMinute: 20 });
   });
 
+  it('PROXY_SHARED_SECRET es opcional y no acepta claves cortas', () => {
+    const secret = 'clave-ficticia-solo-para-pruebas-0001';
+
+    expect(loadConfig(base).proxySecret).toBeNull();
+    expect(loadConfig({ ...base, PROXY_SHARED_SECRET: secret }).proxySecret).toBe(secret);
+    expect(() => loadConfig({ ...base, PROXY_SHARED_SECRET: 'corta' })).toThrow(
+      'PROXY_SHARED_SECRET',
+    );
+  });
+
   it('falla con un límite que no es un entero positivo', () => {
     expect(() => loadConfig({ ...base, THROTTLE_LOGIN_PER_MINUTE: '0' })).toThrow(
       'THROTTLE_LOGIN_PER_MINUTE',
