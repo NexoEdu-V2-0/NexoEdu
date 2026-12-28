@@ -66,6 +66,11 @@ export interface TenantSummary {
   locality: { id: number; name: string };
   /** Fecha de creación en ISO 8601 (UTC). */
   createdAt: string;
+  /**
+   * URL firmada, que vence, del logo que subió el colegio; `null` si no tiene.
+   * Nunca es la clave de almacenamiento.
+   */
+  logoUrl: string | null;
 }
 
 /** Administrador de un colegio, como aparece en el detalle. */

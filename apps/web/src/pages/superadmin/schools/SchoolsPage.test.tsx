@@ -31,6 +31,7 @@ function tenant(n: number, status: TenantSummary['status']): TenantSummary {
     status,
     locality: { id: 1, name: 'Localidad Uno' },
     createdAt: '2026-12-01T15:00:00.000Z',
+    logoUrl: null,
   };
 }
 

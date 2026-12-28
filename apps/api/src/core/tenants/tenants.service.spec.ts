@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { StorageService } from '../../infrastructure/storage/storage.service';
 import type { AuditService } from '../audit/audit.service';
 import type { CatalogService } from '../catalogs/catalog.service';
 import type { ProvisioningService } from '../../tenant-platform/provisioning/provisioning.service';
@@ -12,6 +13,7 @@ const row = {
   daneCode: '108001000001',
   status: 'PROVISIONING' as const,
   createdAt: new Date('2026-12-11T10:00:00Z'),
+  logoKey: null as string | null,
   neighborhood: { locality: { id: 1, name: 'Riomar' } },
 };
 const input = {
@@ -41,13 +43,17 @@ function setup() {
     isRunning: vi.fn().mockReturnValue(false),
   };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
+  const storage = {
+    getSignedUrl: vi.fn((key: string) => Promise.resolve(`/api/files/${key}?sig=firma`)),
+  };
   const service = new TenantsService(
     repository as unknown as TenantsRepository,
     catalogs as unknown as CatalogService,
     provisioning as unknown as ProvisioningService,
     audit as unknown as AuditService,
+    storage as unknown as StorageService,
   );
-  return { service, repository, catalogs, provisioning, audit };
+  return { service, repository, catalogs, provisioning, audit, storage };
 }
 
 describe('TenantsService.create', () => {
@@ -142,6 +148,41 @@ describe('TenantsService.list', () => {
       }),
     );
     expect(page).toMatchObject({ total: 41, page: 3, pageSize: 20, items: [{ id: 't-1' }] });
+  });
+});
+
+describe('TenantsService: logo en las respuestas (HU-86)', () => {
+  const key = 'logos/t-1/imagen.webp';
+  const signed = `/api/files/${key}?sig=firma`;
+
+  it('la lista firma el logo de quien lo tiene y deja null al que no', async () => {
+    const { service, repository, storage } = setup();
+    repository.findPage.mockResolvedValue({
+      items: [
+        { ...row, logoKey: key },
+        { ...row, id: 't-2' },
+      ],
+      total: 2,
+    });
+    const page = await service.list({ page: 1, pageSize: 20 });
+
+    expect(page.items.map((item) => item.logoUrl)).toEqual([signed, null]);
+    expect(storage.getSignedUrl).toHaveBeenCalledTimes(1);
+    expect(page.items[0]).not.toHaveProperty('logoKey');
+  });
+
+  it('el detalle y el cambio de estado también la traen', async () => {
+    const { service, repository } = setup();
+    repository.findDetail.mockResolvedValue({
+      ...row,
+      logoKey: key,
+      schemaName: 'tenant_0123456789ab',
+      memberships: [],
+    });
+    repository.findSummary.mockResolvedValue({ ...row, logoKey: key, status: 'ACTIVE' });
+
+    await expect(service.getDetail('t-1')).resolves.toMatchObject({ logoUrl: signed });
+    await expect(service.deactivate('t-1')).resolves.toMatchObject({ logoUrl: signed });
   });
 });
 
