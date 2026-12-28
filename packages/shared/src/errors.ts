@@ -52,6 +52,8 @@ export const ErrorCode = {
   EXIT_REQUEST_NOT_PENDING: 'EXIT_REQUEST_NOT_PENDING',
   /** 409: el estudiante ya está retirado, es egresado o no está activo para pedirlo. */
   STUDENT_NOT_WITHDRAWABLE: 'STUDENT_NOT_WITHDRAWABLE',
+  /** 401 en el login: la contraseña es correcta, pero su colegio lo retiró. */
+  ACCOUNT_WITHDRAWN: 'ACCOUNT_WITHDRAWN',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

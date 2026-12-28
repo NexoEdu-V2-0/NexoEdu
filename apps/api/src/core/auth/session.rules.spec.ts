@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toDisplayName } from './session.rules';
+import { isWithdrawnMembership, toDisplayName } from './session.rules';
 
 describe('toDisplayName', () => {
   it('toma el primer nombre y el primer apellido', () => {
@@ -22,5 +22,22 @@ describe('toDisplayName', () => {
 
   it('sin nombres devuelve null', () => {
     expect(toDisplayName(' ', '')).toBeNull();
+  });
+});
+
+describe('isWithdrawnMembership', () => {
+  const closed = { role: 'STUDENT', status: 'DISABLED', endReason: 'TRANSFER' };
+
+  it.each(['TRANSFER', 'WITHDRAWN'])('reconoce al estudiante retirado por %s', (endReason) => {
+    expect(isWithdrawnMembership({ ...closed, endReason })).toBe(true);
+  });
+
+  it.each([
+    ['nunca tuvo colegio', null],
+    ['ya lo matriculó otro colegio', { ...closed, status: 'ACTIVE', endReason: null }],
+    ['lo desactivaron', { ...closed, endReason: 'DEACTIVATED' }],
+    ['es un admin', { ...closed, role: 'INSTITUTION_ADMIN' }],
+  ])('no lo es si %s', (_case, latest) => {
+    expect(isWithdrawnMembership(latest)).toBe(false);
   });
 });

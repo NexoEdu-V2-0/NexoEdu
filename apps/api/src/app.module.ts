@@ -20,6 +20,7 @@ import { TenantsModule } from './core/tenants/tenants.module';
 import { ContextualAccessModule } from './core/contextual-access/contextual-access.module';
 import { StudentsModule } from './modules/students/students.module';
 import { ConsentsModule } from './modules/consents/consents.module';
+import { ExitRequestsModule } from './modules/exit-requests/exit-requests.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -49,6 +50,7 @@ import { ObservabilityModule } from './infrastructure/observability/observabilit
     ContextualAccessModule,
     StudentsModule,
     ConsentsModule,
+    ExitRequestsModule,
     ImportsModule,
     NotificationsModule,
     CampaignsModule,

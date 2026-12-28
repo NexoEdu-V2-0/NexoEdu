@@ -17,13 +17,19 @@ import { ConsentsService } from '../../modules/consents/consents.service';
 import { normalizeEmail } from '../../common/utils/normalize-email';
 import { AuditService } from '../audit/audit.service';
 import { UsersRepository } from '../users/users.repository';
-import { invalidCredentials, invalidSession, mfaCodeInvalid, mfaLockedOut } from './auth-errors';
+import {
+  accountWithdrawn,
+  invalidCredentials,
+  invalidSession,
+  mfaCodeInvalid,
+  mfaLockedOut,
+} from './auth-errors';
 import { isMfaLockedOut, MFA_FAILURE_WINDOW_MS, mfaState } from './mfa.rules';
 import { MfaService } from './mfa.service';
 import { PasswordHasher } from './password-hasher';
 import { RefreshTokenRepository } from './refresh-token.repository';
 import { SessionStudentRepository } from './session-student.repository';
-import { toDisplayName } from './session.rules';
+import { isWithdrawnMembership, toDisplayName } from './session.rules';
 import { TokenService } from './token.service';
 
 /** Abre, rota y cierra sesiones a partir de la identidad registrada en Core. */
@@ -43,6 +49,8 @@ export class AuthService {
 
   /**
    * Abre una sesión válida o rechaza todas las credenciales inválidas con el mismo 401.
+   * La única excepción es el estudiante retirado que escribió bien su contraseña: a él
+   * le explica por qué no entra (401 `ACCOUNT_WITHDRAWN`).
    * A un superadmin con MFA activo no le abre sesión: le devuelve el reto del código.
    */
   async login(input: LoginRequest, userAgent?: string) {
@@ -54,6 +62,8 @@ export class AuthService {
       // el correo escrito nunca va en metadata porque puede ser cualquier texto.
       await this.audit.log({ action: 'AUTH_LOGIN_FAILED', actorUserId: account?.id ?? null });
       await this.alerts.recordSecurityEvent('LOGIN_FAILED');
+      if (validPassword && account && (await this.isWithdrawnStudent(account)))
+        throw accountWithdrawn();
       throw invalidCredentials();
     }
 
@@ -166,6 +176,12 @@ export class AuthService {
     if (!active || !user || tenantId !== user.tenantId || role !== user.role)
       throw invalidSession();
     return user;
+  }
+
+  /** Dice si la cuenta sigue activa, pero su último colegio la retiró. */
+  private async isWithdrawnStudent({ id, status }: { id: string; status: string }) {
+    if (status !== 'ACTIVE') return false;
+    return isWithdrawnMembership(await this.users.findLatestMembership(id));
   }
 
   private async resolveUser(
