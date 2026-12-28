@@ -88,6 +88,16 @@ describe('SchoolsPage', () => {
     expect(screen.getAllByRole('button', { name: /Registrar colegio/ })).toHaveLength(1);
   });
 
+  it('muestra el escudo del colegio que ya subió su logo', () => {
+    const withLogo = { ...tenant(1, 'ACTIVE'), logoUrl: '/api/files/escudo.webp' };
+    useTenants.mockReturnValue(loaded([withLogo, tenant(2, 'ACTIVE')]));
+    renderPage();
+
+    const images = document.querySelectorAll('img');
+    expect(images).toHaveLength(1);
+    expect(images[0]?.getAttribute('src')).toBe('/api/files/escudo.webp');
+  });
+
   it('en el celular muestra una tarjeta por colegio y no la tabla', () => {
     // Ancho de celular: la tabla no cabe y la lista pasa a tarjetas.
     vi.stubGlobal('matchMedia', () => ({
