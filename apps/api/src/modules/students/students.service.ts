@@ -26,6 +26,13 @@ import { toStudentDetail, toStudentListItem } from './student-detail.mapper';
 import { StudentHistoryService } from './student-history.service';
 import { diffStudent } from './student-history.rules';
 import { StudentIdentityService } from './student-identity.service';
+import {
+  ACTIVE_ELSEWHERE_MESSAGE,
+  DATA_MISMATCH_MESSAGE,
+  isReleased,
+  isSamePerson,
+  type ReleasedDocument,
+} from './student-reenrollment.rules';
 import { StudentInvitationsService } from './student-invitations.service';
 import { freshnessToUpdatedAtRange, statusesToList } from './students-list.rules';
 import { StudentsRepository } from './students.repository';
@@ -39,11 +46,12 @@ import {
 
 // El contrato (§6.1) pide decir en details qué campo chocó, así el formulario
 // del front puede marcar el input correcto sin interpretar el mensaje.
-function studentConflict(field: 'documentNumber' | 'email'): ConflictException {
-  const message =
-    field === 'documentNumber'
-      ? 'Ya existe un estudiante con ese documento.'
-      : 'Ya existe una cuenta con ese correo.';
+function studentConflict(
+  field: 'documentNumber' | 'email',
+  message = field === 'documentNumber'
+    ? 'Ya existe un estudiante con ese documento.'
+    : 'Ya existe una cuenta con ese correo.',
+): ConflictException {
   const code =
     field === 'documentNumber' ? ErrorCode.STUDENT_DOCUMENT_TAKEN : ErrorCode.EMAIL_TAKEN;
   return new ConflictException({ code, message, details: [{ field, message }] });
@@ -78,7 +86,8 @@ export class StudentsService {
   ) {}
 
   /**
-   * Crea el estudiante en el colegio y luego intenta enviarle la invitación.
+   * Crea el estudiante en el colegio y luego intenta enviarle la invitación. Si el
+   * documento es de un estudiante ya retirado, lo matricula con su mismo usuario.
    * @param input Datos validados en formato por el DTO.
    * @returns El detalle público del estudiante creado.
    * @throws 400 si la edad, el grado o los catálogos no son válidos y 409 por duplicados.
@@ -93,8 +102,11 @@ export class StudentsService {
       });
     }
     await this.catalogs.assertValid(input);
-    if (await this.identities.isDocumentTaken(input.documentNumber)) {
-      throw studentConflict('documentNumber');
+    const taken = await this.identities.findTakenDocument(input.documentNumber);
+    if (isReleased(taken)) return this.reenroll(input, taken);
+    if (taken) {
+      const isHere = taken.tenantId === RequestContext.getTenantOrThrow().id;
+      throw studentConflict('documentNumber', isHere ? undefined : ACTIVE_ELSEWHERE_MESSAGE);
     }
     if (await this.identities.isEmailTaken(input.email)) throw studentConflict('email');
 
@@ -107,6 +119,39 @@ export class StudentsService {
       entityId: result.student.id,
     });
     await this.invitations.sendAfterCreation(result.userId);
+    return toStudentDetail(result.student);
+  }
+
+  /**
+   * Matricula a un estudiante retirado (de otro colegio o de este mismo) sin
+   * duplicar su cuenta. Solo sigue si el documento es de la misma persona.
+   */
+  private async reenroll(
+    input: CreateStudentRequest,
+    taken: ReleasedDocument,
+  ): Promise<StudentDetail> {
+    if (!isSamePerson(taken.released, input)) {
+      throw new BadRequestException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: DATA_MISMATCH_MESSAGE,
+        details: [{ field: 'documentNumber', message: DATA_MISMATCH_MESSAGE }],
+      });
+    }
+    // Puede traer el correo de su propia cuenta; lo que no puede es usar el de otra persona.
+    const [emailOwner] = await this.identities.findTakenEmails([input.email]);
+    if (emailOwner && emailOwner.userId !== taken.userId) throw studentConflict('email');
+
+    const changedByUserId = RequestContext.getUserOrThrow().id;
+    const result = await this.repository.reenroll(input, taken, changedByUserId);
+    if ('conflict' in result) throw studentConflict(result.conflict);
+
+    await this.audit.log({
+      action: 'STUDENT_REENROLLED',
+      entityType: 'student',
+      entityId: result.student.id,
+    });
+    if (taken.released.pendingActivation) await this.invitations.sendAfterCreation(taken.userId);
+    else await this.invitations.sendReenrolled(taken.released.accountEmail);
     return toStudentDetail(result.student);
   }
 

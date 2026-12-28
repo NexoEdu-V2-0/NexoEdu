@@ -46,6 +46,12 @@ export const ErrorCode = {
    * recalculate); se intenta de nuevo cuando termine.
    */
   METRICS_RUN_IN_PROGRESS: 'METRICS_RUN_IN_PROGRESS',
+  /** 409: el estudiante ya tiene una solicitud de traslado o retiro sin responder. */
+  EXIT_REQUEST_ALREADY_OPEN: 'EXIT_REQUEST_ALREADY_OPEN',
+  /** 409: la solicitud ya fue aceptada, rechazada o cancelada. */
+  EXIT_REQUEST_NOT_PENDING: 'EXIT_REQUEST_NOT_PENDING',
+  /** 409: el estudiante ya está retirado, es egresado o no está activo para pedirlo. */
+  STUDENT_NOT_WITHDRAWABLE: 'STUDENT_NOT_WITHDRAWABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

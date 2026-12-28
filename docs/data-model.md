@@ -287,7 +287,7 @@ erDiagram
 - En ambas tablas de métricas, `category` es `varchar NOT NULL DEFAULT 'all'`. Índices de lectura: `school_metrics_daily(tenant_id, metric_key, metric_date)` y `district_metrics_daily(metric_key, metric_date)`. La llave única de `school_metrics_daily` es una sola combinación: `(metric_date, tenant_id, metric_key, category, dimension_key, dimension_value)`; en `district_metrics_daily` es la misma combinación sin `tenant_id`.
 
 - El índice único parcial de membresías es `UNIQUE(user_id) WHERE status = 'ACTIVE'`; se documenta aquí y no se representa como una columna.
-- `student_profiles` mantiene una sola fila por documento y apunta al estudiante de su colegio actual. En un traslado se actualizan `tenant_id` y `student_id`; no se crea otra fila. El historial del traslado se conserva en `tenant_memberships`.
+- `student_profiles` mantiene una sola fila por documento y apunta al estudiante de su colegio actual. En un traslado se actualizan `tenant_id` y `student_id`; no se crea otra fila. El historial del traslado se conserva en `tenant_memberships`. Entre el retiro y la nueva matrícula, la fila sigue apuntando al colegio anterior (ADR 0017).
 - `student_profiles.tenant_id` → `tenants.id`, `user_id` → `users.id` y `document_type_code` → `document_types.code` son FK físicas implementadas mediante migración Core. `user_id` es único, por lo que cada usuario puede estar asociado como máximo a un `student_profile`. `student_id` → `tenant.students.id` es la única referencia lógica de esta tabla, porque el estudiante vive en el schema de su colegio.
 - En `audit_logs`, `actor_user_id` y `tenant_id` son referencias lógicas intencionales, no FK. Así el registro de auditoría sobrevive aunque se elimine el usuario o el colegio. `entity_type` + `entity_id` forman una referencia polimórfica: el destino depende del tipo de entidad y no se representa como FK.
 - `tenant_access_sessions` pertenece a Sprint 4 (S4). Su estructura y relaciones quedan por definir en ese sprint; no se dibuja hasta contar con su definición. Esto no bloquea el modelo Core actual.
@@ -317,6 +317,7 @@ erDiagram
     StudentStatus status
     boolean ready_to_graduate
     timestamptz graduated_at
+    timestamptz withdrawn_at
     OccupationStatus occupation_status
     varchar occupation_place
     timestamptz occupation_since
@@ -423,6 +424,23 @@ erDiagram
     timestamptz enrolled_at
     timestamptz updated_at
   }
+  exit_requests {
+    uuid id PK
+    uuid student_id FK
+    ExitRequestKind kind
+    ExitRequestedBy requested_by
+    ExitRequestStatus status
+    varchar reason
+    varchar guardian_full_name
+    varchar guardian_document_type
+    varchar guardian_document_number
+    varchar guardian_relationship
+    varchar decision_note
+    uuid closed_by_user_id
+    timestamptz closed_at
+    timestamptz created_at
+  }
+  students ||--o{ exit_requests : requests_exit
   students ||--o{ data_change_history : changes
   students ||--o{ student_contacts : has_contacts
   students ||--o{ consent_records : consents
@@ -457,6 +475,7 @@ erDiagram
   public_users ||..o{ consent_policies : referencia_logica_published_by_user_id
   public_users ||..o{ import_batches : referencia_logica_uploaded_by_user_id
   public_users ||..o{ campaigns : referencia_logica_created_by_user_id
+  public_users ||..o{ exit_requests : referencia_logica_closed_by_user_id
   public_document_types ||..o{ students : referencia_logica_document_type_code
   public_genders ||..o{ students : referencia_logica_gender_code
   public_grades ||..o{ students : referencia_logica_grade_code
@@ -499,6 +518,7 @@ erDiagram
 | `tenant.import_errors` | Errores de validación por fila/columna | Mensajes no deben reproducir datos personales de la fila. |
 | `tenant.import_rows` | Almacenamiento temporal de filas válidas | Puede contener el conjunto de datos personales importado; se elimina al finalizar. |
 | `tenant.campaigns` | Campañas institucionales, criterios y configuración | Mensajes/campos solicitados; no almacenar listados personales dentro de criterios. |
+| `tenant.exit_requests` | Peticiones de traslado o retiro y su respuesta (ADR 0017) | Motivo escrito por la familia y, si es menor, nombre, documento y parentesco del acudiente. No van en la auditoría ni en los logs. |
 | `tenant.campaign_enrollments` | Participación de estudiantes en campañas | Relación estudiante-campaña, estado y fechas de participación. |
 
 ## 7. Límites y puntos por confirmar

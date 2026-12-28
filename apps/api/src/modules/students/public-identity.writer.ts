@@ -73,4 +73,64 @@ export class PublicIdentityWriter {
 
     return identities.map(({ userId }) => ({ userId }));
   }
+
+  /**
+   * Vuelve a abrir la identidad de un estudiante retirado en el colegio de la
+   * petición: conserva su usuario, abre otra membresía y mueve su perfil.
+   * @param tx Transacción abierta con el cliente del colegio de la petición.
+   * @param input Cuenta retirada y la fila que tendrá en este colegio.
+   * @throws Si ya tiene otra membresía activa (índice único) o la base rechaza la escritura.
+   */
+  async reopenStudentIdentity(
+    tx: Prisma.TransactionClient,
+    input: { userId: string; studentId: string; newAccountEmail: string | null },
+  ): Promise<void> {
+    const { id: tenantId } = RequestContext.getTenantOrThrow();
+    const { userId, studentId, newAccountEmail } = input;
+    // Si dos colegios lo matriculan a la vez, el índice de una sola membresía
+    // activa deja pasar a uno y al otro le deshace toda la transacción.
+    await tx.$executeRaw`
+      INSERT INTO public.tenant_memberships (id, user_id, tenant_id, role, updated_at)
+      VALUES (gen_random_uuid(), ${userId}::uuid, ${tenantId}::uuid, 'STUDENT', now())`;
+    await tx.$executeRaw`
+      UPDATE public.student_profiles
+      SET tenant_id = ${tenantId}::uuid, student_id = ${studentId}::uuid
+      WHERE user_id = ${userId}::uuid`;
+    if (newAccountEmail !== null) {
+      // Solo si nunca activó la cuenta: el correo de una cuenta en uso no lo cambia un colegio.
+      await tx.$executeRaw`
+        UPDATE public.users SET email = ${newAccountEmail}, updated_at = now()
+        WHERE id = ${userId}::uuid AND status = 'PENDING_ACTIVATION'`;
+    }
+  }
+
+  /**
+   * Cierra la membresía del estudiante en el colegio de la petición y todo lo que
+   * le permitiría entrar: sesiones y enlaces de activación o de contraseña. La
+   * cuenta no se deshabilita, porque la usará en su próximo colegio.
+   * @param tx Transacción abierta con el cliente del colegio de la petición.
+   * @param userId Cuenta del estudiante.
+   * @param endReason Por qué se cierra: traslado o retiro.
+   * @returns false si no tenía una membresía activa aquí; quien llama debe deshacer todo.
+   */
+  async closeStudentIdentity(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    endReason: 'TRANSFER' | 'WITHDRAWN',
+  ): Promise<boolean> {
+    const { id: tenantId } = RequestContext.getTenantOrThrow();
+    const closed = await tx.$executeRaw`
+      UPDATE public.tenant_memberships
+      SET status = 'DISABLED', ended_at = now(), end_reason = ${endReason}, updated_at = now()
+      WHERE user_id = ${userId}::uuid AND tenant_id = ${tenantId}::uuid
+        AND role = 'STUDENT' AND status = 'ACTIVE'`;
+    if (closed === 0) return false;
+    await tx.$executeRaw`
+      UPDATE public.refresh_tokens SET revoked_at = now()
+      WHERE user_id = ${userId}::uuid AND revoked_at IS NULL`;
+    await tx.$executeRaw`
+      UPDATE public.one_time_tokens SET used_at = now()
+      WHERE user_id = ${userId}::uuid AND used_at IS NULL`;
+    return true;
+  }
 }

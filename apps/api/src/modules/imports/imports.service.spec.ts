@@ -7,6 +7,8 @@ import type { PublicIdentityWriter } from '../students/public-identity.writer';
 import type { StudentHistoryService } from '../students/student-history.service';
 import type { CatalogService } from '../../core/catalogs/catalog.service';
 import type { StudentIdentityService } from '../students/student-identity.service';
+import type { StudentInvitationsService } from '../students/student-invitations.service';
+import type { StudentReenrollmentWriter } from '../students/student-reenrollment.writer';
 import type { ImportInvitationsRepository } from './import-invitations.repository';
 import type { ImportInvitationsService } from './import-invitations.service';
 import type { ImportJobsQueue } from './import-jobs.queue';
@@ -90,6 +92,8 @@ function setup() {
         inputs.map((_, index) => ({ userId: `account-${index}` })),
       ),
   };
+  const reenrollment = { reenroll: vi.fn().mockResolvedValue('student-9') };
+  const studentInvitations = { sendReenrolled: vi.fn().mockResolvedValue(undefined) };
   const history = { recordChanges: vi.fn().mockResolvedValue([]) };
   const invitations = {
     countByBatch: vi.fn().mockResolvedValue(new Map()),
@@ -113,6 +117,8 @@ function setup() {
     identities as unknown as StudentIdentityService,
     repository as unknown as ImportsRepository,
     identityWriter as unknown as PublicIdentityWriter,
+    reenrollment as unknown as StudentReenrollmentWriter,
+    studentInvitations as unknown as StudentInvitationsService,
     history as unknown as StudentHistoryService,
     invitations as unknown as ImportInvitationsService,
     invitationRows as unknown as ImportInvitationsRepository,
@@ -127,6 +133,8 @@ function setup() {
     identities,
     repository,
     identityWriter,
+    reenrollment,
+    studentInvitations,
     history,
     invitations,
     invitationRows,

@@ -266,20 +266,23 @@ describe('validateRow', () => {
   });
 });
 
+/** Datos que solo importan cuando el documento es de un retirado. */
+const IDENTITY = { documentTypeCode: 'TI', birthDate: '2012-05-10' };
+
 describe('findDuplicatesInFile', () => {
   it('no reporta nada si no hay repetidos', () => {
     const rows = [
-      { rowNumber: 2, documentNumber: 'A1', email: 'a@x.co' },
-      { rowNumber: 3, documentNumber: 'B2', email: 'b@x.co' },
+      { rowNumber: 2, documentNumber: 'A1', ...IDENTITY, email: 'a@x.co' },
+      { rowNumber: 3, documentNumber: 'B2', ...IDENTITY, email: 'b@x.co' },
     ];
     expect(findDuplicatesInFile(rows)).toEqual([]);
   });
 
   it('reporta cada aparición después de la primera y menciona la primera fila', () => {
     const rows = [
-      { rowNumber: 2, documentNumber: 'A1', email: 'a@x.co' },
-      { rowNumber: 3, documentNumber: 'A1', email: 'b@x.co' },
-      { rowNumber: 4, documentNumber: 'A1', email: 'c@x.co' },
+      { rowNumber: 2, documentNumber: 'A1', ...IDENTITY, email: 'a@x.co' },
+      { rowNumber: 3, documentNumber: 'A1', ...IDENTITY, email: 'b@x.co' },
+      { rowNumber: 4, documentNumber: 'A1', ...IDENTITY, email: 'c@x.co' },
     ];
     const errors = findDuplicatesInFile(rows);
     expect(errors.map((error) => error.rowNumber)).toEqual([3, 4]);
@@ -294,8 +297,8 @@ describe('findDuplicatesInFile', () => {
 
   it('reporta correos repetidos en la columna correo', () => {
     const rows = [
-      { rowNumber: 2, documentNumber: 'A1', email: 'a@x.co' },
-      { rowNumber: 3, documentNumber: 'B2', email: 'a@x.co' },
+      { rowNumber: 2, documentNumber: 'A1', ...IDENTITY, email: 'a@x.co' },
+      { rowNumber: 3, documentNumber: 'B2', ...IDENTITY, email: 'a@x.co' },
     ];
     const errors = findDuplicatesInFile(rows);
     expect(errors).toHaveLength(1);
@@ -304,8 +307,8 @@ describe('findDuplicatesInFile', () => {
 
   it('ignora los valores vacíos', () => {
     const rows = [
-      { rowNumber: 2, documentNumber: '', email: '' },
-      { rowNumber: 3, documentNumber: '', email: '' },
+      { rowNumber: 2, documentNumber: '', ...IDENTITY, email: '' },
+      { rowNumber: 3, documentNumber: '', ...IDENTITY, email: '' },
     ];
     expect(findDuplicatesInFile(rows)).toEqual([]);
   });
@@ -313,9 +316,9 @@ describe('findDuplicatesInFile', () => {
 
 describe('classifyRowsAgainstDatabase', () => {
   const rows = [
-    { rowNumber: 2, documentNumber: 'NEW1', email: 'nuevo@x.co' },
-    { rowNumber: 3, documentNumber: 'MINE', email: 'mio@x.co' },
-    { rowNumber: 4, documentNumber: 'OTHER', email: 'otro@x.co' },
+    { rowNumber: 2, documentNumber: 'NEW1', ...IDENTITY, email: 'nuevo@x.co' },
+    { rowNumber: 3, documentNumber: 'MINE', ...IDENTITY, email: 'mio@x.co' },
+    { rowNumber: 4, documentNumber: 'OTHER', ...IDENTITY, email: 'otro@x.co' },
   ];
   const taken = [
     { documentNumber: 'MINE', tenantId: 't1', userId: 'u-mine' },
@@ -389,6 +392,48 @@ describe('classifyRowsAgainstDatabase', () => {
       }),
     );
     expect(result.actions.get(3)).toBe(ImportRowAction.UPDATE);
+  });
+
+  describe('con el documento de un retirado', () => {
+    const released = (birthDate: string, tenantId = 't2') => ({
+      documentNumber: 'OTHER',
+      tenantId,
+      userId: 'u-other',
+      released: {
+        documentTypeCode: 'TI',
+        birthDate,
+        accountEmail: 'otro@x.co',
+        pendingActivation: false,
+      },
+    });
+    const row = [rows[2]];
+
+    it.each(['t2', 't1'])('lo matricula (CREATE) aunque sea de %s', (tenantId) => {
+      const result = classifyRowsAgainstDatabase(
+        row,
+        [released('2012-05-10', tenantId)],
+        [{ email: 'otro@x.co', userId: 'u-other' }],
+        't1',
+      );
+      expect(result.errors).toEqual([]);
+      expect(result.actions.get(4)).toBe(ImportRowAction.CREATE);
+    });
+
+    it('es error si la fecha de nacimiento no coincide', () => {
+      const result = classifyRowsAgainstDatabase(row, [released('2011-01-01')], [], 't1');
+      expect(result.errors).toMatchObject([{ code: ImportRowErrorCode.STUDENT_DATA_MISMATCH }]);
+      expect(result.actions.size).toBe(0);
+    });
+
+    it('es error si el correo es de otra cuenta', () => {
+      const result = classifyRowsAgainstDatabase(
+        row,
+        [released('2012-05-10')],
+        [{ email: 'otro@x.co', userId: 'u-x' }],
+        't1',
+      );
+      expect(result.errors).toMatchObject([{ code: ImportRowErrorCode.EMAIL_TAKEN }]);
+    });
   });
 
   it('los mensajes no repiten el documento ni el correo (Ley 1581)', () => {

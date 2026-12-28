@@ -39,6 +39,7 @@ const detailRow = {
   neighborhoodId: 1,
   groupName: null,
   readyToGraduate: false,
+  withdrawnAt: null,
   graduatedAt: null,
   dataUpdatedAt: null,
   occupationStatus: null,
@@ -51,6 +52,7 @@ function setup() {
     findPage: vi.fn().mockResolvedValue({ items: [listRow], total: 41 }),
     findById: vi.fn().mockResolvedValue(detailRow),
     create: vi.fn<StudentsRepository['create']>(),
+    reenroll: vi.fn<StudentsRepository['reenroll']>(),
     // Simula la transacción: corre el historial con un tx falso y devuelve la fila nueva.
     updateAcademic: vi.fn(
       async (_id: string, data: object, recordHistory: (tx: unknown) => Promise<unknown>) => {
@@ -72,13 +74,17 @@ function setup() {
   };
   const catalogs = { assertValid: vi.fn().mockResolvedValue(undefined) };
   const identities = {
-    isDocumentTaken: vi.fn().mockResolvedValue(false),
+    findTakenDocument: vi.fn().mockResolvedValue(undefined),
+    findTakenEmails: vi.fn().mockResolvedValue([]),
     isEmailTaken: vi.fn().mockResolvedValue(false),
     findPendingActivation: vi.fn().mockResolvedValue(new Set(['u-1'])),
     findPendingActivationUserIdsInSchool: vi.fn().mockResolvedValue(['u-1', 'u-2']),
   };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
-  const invitations = { sendAfterCreation: vi.fn().mockResolvedValue(undefined) };
+  const invitations = {
+    sendAfterCreation: vi.fn().mockResolvedValue(undefined),
+    sendReenrolled: vi.fn().mockResolvedValue(undefined),
+  };
   const history = {
     recordChanges: vi.fn().mockResolvedValue([]),
     list: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 }),
@@ -223,6 +229,17 @@ describe('StudentsService.create', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(now);
+    vi.spyOn(RequestContext, 'getTenantOrThrow').mockReturnValue({
+      id: 'school-1',
+      schemaName: 'tenant_000000000000',
+      accessMode: 'NORMAL',
+    });
+    vi.spyOn(RequestContext, 'getUserOrThrow').mockReturnValue({
+      id: 'admin-1',
+      role: 'INSTITUTION_ADMIN',
+      tenantId: 'school-1',
+      sessionId: 'session-1',
+    });
   });
 
   afterEach(() => vi.useRealTimers());
@@ -244,20 +261,114 @@ describe('StudentsService.create', () => {
     expect(invitations.sendAfterCreation).not.toHaveBeenCalled();
   });
 
-  it('responde 409 STUDENT_DOCUMENT_TAKEN si el documento ya está registrado', async () => {
+  it.each([
+    { tenantId: 'school-1', message: 'Ya existe un estudiante con ese documento.' },
+    { tenantId: 'school-2', message: expect.stringContaining('activo en otro colegio') },
+  ])('responde 409 si el documento sigue ocupado en $tenantId', async ({ tenantId, message }) => {
     const { service, repository, identities } = setup();
-    identities.isDocumentTaken.mockResolvedValue(true);
+    identities.findTakenDocument.mockResolvedValue({
+      documentNumber: input.documentNumber,
+      tenantId,
+      userId: 'user-9',
+    });
 
     await expect(service.create(input)).rejects.toMatchObject({
       status: 409,
       response: {
         code: ErrorCode.STUDENT_DOCUMENT_TAKEN,
+        message,
         details: [{ field: 'documentNumber' }],
       },
     });
-    expect(identities.isDocumentTaken).toHaveBeenCalledWith(input.documentNumber);
-    expect(identities.isEmailTaken).not.toHaveBeenCalled();
     expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.reenroll).not.toHaveBeenCalled();
+  });
+
+  describe('con el documento de un retirado', () => {
+    const released = {
+      documentNumber: input.documentNumber,
+      tenantId: 'school-2',
+      userId: 'user-9',
+      released: {
+        documentTypeCode: input.documentTypeCode,
+        birthDate: input.birthDate,
+        accountEmail: 'cuenta@example.test',
+        pendingActivation: false,
+      },
+    };
+
+    it('lo matricula con su mismo usuario y le avisa al correo con el que entra', async () => {
+      const { service, repository, identities, audit, invitations } = setup();
+      identities.findTakenDocument.mockResolvedValue(released);
+      repository.reenroll.mockResolvedValue({ student: detailRow });
+
+      await service.create(input);
+
+      expect(repository.reenroll).toHaveBeenCalledWith(input, released, 'admin-1');
+      expect(repository.create).not.toHaveBeenCalled();
+      expect(audit.log).toHaveBeenCalledWith({
+        action: 'STUDENT_REENROLLED',
+        entityType: 'student',
+        entityId: detailRow.id,
+      });
+      expect(invitations.sendReenrolled).toHaveBeenCalledWith('cuenta@example.test');
+      expect(invitations.sendAfterCreation).not.toHaveBeenCalled();
+    });
+
+    it('si nunca activó la cuenta, le manda la invitación', async () => {
+      const { service, repository, identities, invitations } = setup();
+      identities.findTakenDocument.mockResolvedValue({
+        ...released,
+        released: { ...released.released, pendingActivation: true },
+      });
+      repository.reenroll.mockResolvedValue({ student: detailRow });
+
+      await service.create(input);
+
+      expect(invitations.sendAfterCreation).toHaveBeenCalledWith('user-9');
+      expect(invitations.sendReenrolled).not.toHaveBeenCalled();
+    });
+
+    it.each([{ birthDate: '2009-01-01' }, { documentTypeCode: 'CC' }])(
+      'responde 400 si no parece la misma persona ($birthDate$documentTypeCode)',
+      async (change) => {
+        const { service, repository, identities } = setup();
+        identities.findTakenDocument.mockResolvedValue({
+          ...released,
+          released: { ...released.released, ...change },
+        });
+
+        await expect(service.create(input)).rejects.toMatchObject({
+          status: 400,
+          response: { code: ErrorCode.VALIDATION_FAILED, details: [{ field: 'documentNumber' }] },
+        });
+        expect(repository.reenroll).not.toHaveBeenCalled();
+      },
+    );
+
+    it('acepta el correo de su propia cuenta y rechaza el de otra persona', async () => {
+      const { service, repository, identities } = setup();
+      identities.findTakenDocument.mockResolvedValue(released);
+      repository.reenroll.mockResolvedValue({ student: detailRow });
+
+      identities.findTakenEmails.mockResolvedValue([{ email: input.email, userId: 'user-9' }]);
+      await expect(service.create(input)).resolves.toBeDefined();
+
+      identities.findTakenEmails.mockResolvedValue([{ email: input.email, userId: 'user-5' }]);
+      await expect(service.create(input)).rejects.toMatchObject({
+        status: 409,
+        response: { code: ErrorCode.EMAIL_TAKEN },
+      });
+    });
+
+    it('responde 409 si otro colegio lo matriculó al mismo tiempo', async () => {
+      const { service, repository, identities, audit } = setup();
+      identities.findTakenDocument.mockResolvedValue(released);
+      repository.reenroll.mockResolvedValue({ conflict: 'documentNumber' });
+
+      await expect(service.create(input)).rejects.toMatchObject({ status: 409 });
+      expect(audit.log).not.toHaveBeenCalled();
+    });
   });
 
   it('responde 409 EMAIL_TAKEN si el correo ya está registrado', async () => {
@@ -303,6 +414,7 @@ describe('StudentsService.create', () => {
         address: null,
         groupName: null,
         readyToGraduate: true,
+        withdrawnAt: null,
         graduatedAt: null,
         dataUpdatedAt: now,
         occupationStatus: null,

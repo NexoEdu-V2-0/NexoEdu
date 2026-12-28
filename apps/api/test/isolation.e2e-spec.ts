@@ -916,8 +916,10 @@ describe('Consulta global de identidades', () => {
     const missing = randomUUID().replaceAll('-', '').toUpperCase();
     const missingEmail = `${missing.toLowerCase()}@example.test`;
 
-    await expect(identity.isDocumentTaken(documents[0].documentNumber)).resolves.toBe(true);
-    await expect(identity.isDocumentTaken(missing)).resolves.toBe(false);
+    await expect(identity.findTakenDocument(documents[0].documentNumber)).resolves.toMatchObject(
+      documents[0],
+    );
+    await expect(identity.findTakenDocument(missing)).resolves.toBeUndefined();
     const numbers = documents.map(({ documentNumber }) => documentNumber);
     const matches = await identity.findTakenDocuments([...numbers, numbers[0], missing]);
     expect(matches).toHaveLength(2);

@@ -6,11 +6,14 @@ import type { PageQuery } from './pagination';
  * - `CAMPAIGN_NEW`: se publicó una campaña para la que el estudiante es elegible.
  * - `CAMPAIGN_REMINDER`: recordatorio de una campaña que el estudiante aún no completa.
  * - `IMPORT_FINISHED`: terminó una carga masiva del colegio (para su administrador).
+ * - `EXIT_REQUEST`: llegó una solicitud de traslado o retiro (para los administradores) o el
+ *   colegio la rechazó (para el estudiante).
  */
 export const NotificationType = {
   CAMPAIGN_NEW: 'CAMPAIGN_NEW',
   CAMPAIGN_REMINDER: 'CAMPAIGN_REMINDER',
   IMPORT_FINISHED: 'IMPORT_FINISHED',
+  EXIT_REQUEST: 'EXIT_REQUEST',
 } as const;
 
 /** Tipo de los valores posibles de {@link NotificationType}. */

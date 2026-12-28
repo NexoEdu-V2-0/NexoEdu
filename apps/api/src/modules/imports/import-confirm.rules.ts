@@ -1,6 +1,11 @@
-import { ImportRowAction, ImportStatus } from '@nexoedu/shared';
+import { ImportRowAction, ImportStatus, type CreateStudentRequest } from '@nexoedu/shared';
 import { normalizeEmail } from '../../common/utils/normalize-email';
-import type { NormalizedImportRow, TakenDocument, TakenEmail } from './import.rules';
+import {
+  isReleased,
+  isSamePerson,
+  type TakenDocument,
+} from '../students/student-reenrollment.rules';
+import type { NormalizedImportRow, TakenEmail } from './import.rules';
 
 /**
  * Fila de `import_rows` tal como se guardó al validar: la fila normalizada sin
@@ -92,8 +97,9 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
 /**
  * Vuelve a comprobar, justo antes de escribir, lo que se comprobó al validar el
  * archivo: entre una cosa y la otra alguien pudo crear un estudiante.
- * - CREATE falla si su documento ya existe en cualquier colegio o su correo ya lo usa una cuenta.
- * - UPDATE falla si su documento ya no está en este colegio.
+ * - CREATE falla si su documento ya está activo en algún colegio o su correo es de otra cuenta.
+ *   Si es de un retirado se puede matricular, siempre que sea la misma persona.
+ * - UPDATE falla si su documento ya no está en este colegio o lo retiraron mientras tanto.
  *
  * @param rows Filas del lote.
  * @param takenDocuments Documentos de las filas que hoy existen, con su colegio.
@@ -108,14 +114,20 @@ export function findConfirmConflicts(
   currentTenantId: string,
 ): number[] {
   const documents = new Map(takenDocuments.map((item) => [item.documentNumber, item]));
-  const emails = new Set(takenEmails.map((item) => normalizeEmail(item.email)));
+  const emails = new Map(takenEmails.map((item) => [normalizeEmail(item.email), item.userId]));
   const conflicts: number[] = [];
 
   for (const { rowNumber, action, data } of rows) {
     const taken = documents.get(data.documentNumber);
     if (action === ImportRowAction.CREATE) {
-      if (taken !== undefined || emails.has(normalizeEmail(data.email))) conflicts.push(rowNumber);
-    } else if (taken === undefined || taken.tenantId !== currentTenantId) {
+      const emailOwner = emails.get(normalizeEmail(data.email));
+      const canEnroll =
+        taken === undefined || (isReleased(taken) && isSamePerson(taken.released, data));
+      // Un retirado puede conservar su propio correo; uno nuevo no puede usar el de nadie.
+      if (!canEnroll || (emailOwner !== undefined && emailOwner !== taken?.userId)) {
+        conflicts.push(rowNumber);
+      }
+    } else if (taken === undefined || isReleased(taken) || taken.tenantId !== currentTenantId) {
       conflicts.push(rowNumber);
     }
   }
@@ -145,6 +157,19 @@ export function toUpdateData(data: ImportRowData): StudentUpdateData {
     gradeCode: data.gradeCode,
     groupName: data.groupName,
     readyToGraduate: data.readyToGraduate,
+  };
+}
+
+/**
+ * Los datos de la fila como los espera un alta normal, para matricular a un retirado.
+ * @param data Fila guardada del lote.
+ */
+export function toEnrollmentData(data: ImportRowData): CreateStudentRequest {
+  return {
+    ...toUpdateData(data),
+    documentTypeCode: data.documentTypeCode,
+    documentNumber: data.documentNumber,
+    email: data.email,
   };
 }
 

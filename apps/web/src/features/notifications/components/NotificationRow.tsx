@@ -1,5 +1,5 @@
 import { NotificationType, type NotificationItem } from '@nexoedu/shared';
-import { Bell, Clock, FileCheck2, Megaphone, type LucideIcon } from 'lucide-react';
+import { ArrowRightLeft, Bell, Clock, FileCheck2, Megaphone, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
 import { notificationDate } from '../notifications.rules';
@@ -18,6 +18,10 @@ const LOOKS: Record<NotificationType, Look> = {
   [NotificationType.IMPORT_FINISHED]: {
     icon: FileCheck2,
     className: 'bg-baq-blue-100 text-baq-blue-600',
+  },
+  [NotificationType.EXIT_REQUEST]: {
+    icon: ArrowRightLeft,
+    className: 'bg-baq-yellow-100 text-baq-yellow-800',
   },
 };
 // Si la API estrena un tipo que esta versión de la web no conoce, igual se muestra.

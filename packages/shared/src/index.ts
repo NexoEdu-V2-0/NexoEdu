@@ -11,6 +11,7 @@ export * from './imports';
 export * from './freshness';
 export * from './students';
 export * from './consents';
+export * from './exit-requests';
 export * from './audit';
 export * from './notifications';
 export * from './campaigns';

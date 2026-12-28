@@ -22,6 +22,7 @@ const alumni: StudentDetail = {
   status: 'ALUMNI',
   readyToGraduate: false,
   graduatedAt: null,
+  withdrawnAt: null,
   dataUpdatedAt: null,
   freshness: 'RED',
   occupationStatus: null,

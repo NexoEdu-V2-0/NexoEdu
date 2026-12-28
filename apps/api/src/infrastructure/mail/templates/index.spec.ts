@@ -13,6 +13,7 @@ const keys = [
   'endsAt',
   'eventType',
   'detail',
+  'decisionNote',
 ];
 const templates: MailTemplate[] = [
   'ADMIN_INVITATION',
@@ -21,6 +22,9 @@ const templates: MailTemplate[] = [
   'CAMPAIGN_CONFIRMATION',
   'CAMPAIGN_REMINDER',
   'SECURITY_ALERT',
+  'EXIT_REQUEST_REJECTED',
+  'STUDENT_WITHDRAWN',
+  'STUDENT_REENROLLED',
 ];
 
 describe('renderMail', () => {
@@ -56,6 +60,10 @@ describe('renderMail', () => {
       ['CAMPAIGN_REMINDER', 'endsAt'],
       ['SECURITY_ALERT', 'eventType'],
       ['SECURITY_ALERT', 'detail'],
+      ['EXIT_REQUEST_REJECTED', 'schoolName'],
+      ['EXIT_REQUEST_REJECTED', 'decisionNote'],
+      ['STUDENT_WITHDRAWN', 'schoolName'],
+      ['STUDENT_REENROLLED', 'schoolName'],
     ];
     for (const [template, key] of cases) {
       // Con título, para que el recordatorio pinte los datos de la campaña.

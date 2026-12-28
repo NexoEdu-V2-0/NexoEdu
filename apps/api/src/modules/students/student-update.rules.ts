@@ -53,7 +53,7 @@ export function applyAcademicUpdate(
  * @returns Errores por campo; [] si se puede aplicar.
  */
 export function findAcademicUpdateErrors(
-  current: AcademicData,
+  current: AcademicData & { withdrawnAt: Date | null },
   input: UpdateStudentAcademicRequest,
 ): { field: string; message: string }[] {
   const errors: { field: string; message: string }[] = [];
@@ -65,6 +65,12 @@ export function findAcademicUpdateErrors(
       errors.push({ field: 'status', message: 'Para graduar usa la graduación de grado 11.' });
     } else if (current.status === StudentStatus.ALUMNI) {
       errors.push({ field: 'status', message: 'Un egresado no cambia de estado desde aquí.' });
+    } else if (current.withdrawnAt !== null) {
+      // Activarlo aquí lo dejaría sin membresía: activo en el colegio pero sin poder entrar.
+      errors.push({
+        field: 'status',
+        message: 'Está retirado del colegio. Para que vuelva, matricúlalo con su documento.',
+      });
     }
   }
 

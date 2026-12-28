@@ -29,6 +29,9 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PublicIdentityWriter } from '../students/public-identity.writer';
 import { StudentHistoryService } from '../students/student-history.service';
 import { StudentIdentityService } from '../students/student-identity.service';
+import { StudentInvitationsService } from '../students/student-invitations.service';
+import { isReleased } from '../students/student-reenrollment.rules';
+import { StudentReenrollmentWriter } from '../students/student-reenrollment.writer';
 import {
   assertTemplateHeaders,
   buildErrorsCsv,
@@ -51,6 +54,7 @@ import {
   notConfirmableMessage,
   progressOf,
   toComparableStudent,
+  toEnrollmentData,
   toNewStudentData,
   toUpdateData,
   UPDATE_FIELDS,
@@ -120,6 +124,9 @@ function badRequest(code: ErrorCode, message: string, details?: unknown): BadReq
 interface ConfirmOutcome {
   /** Cuentas nuevas, para enviarles la invitación después del commit. */
   invitations: InvitationToSend[];
+  /** Correos de los retirados que volvieron y ya tenían su cuenta activa. */
+  reenrolledEmails: string[];
+  createdCount: number;
   updatedCount: number;
   unchangedCount: number;
 }
@@ -193,6 +200,8 @@ export class ImportsService {
     private readonly identities: StudentIdentityService,
     private readonly repository: ImportsRepository,
     private readonly identityWriter: PublicIdentityWriter,
+    private readonly reenrollment: StudentReenrollmentWriter,
+    private readonly studentInvitations: StudentInvitationsService,
     private readonly history: StudentHistoryService,
     private readonly invitations: ImportInvitationsService,
     private readonly invitationRows: ImportInvitationsRepository,
@@ -567,12 +576,15 @@ export class ImportsService {
       entityType: 'import_batch',
       entityId: batchId,
       metadata: {
-        createdCount: outcome.invitations.length,
+        createdCount: outcome.createdCount,
         updatedCount: outcome.updatedCount,
         unchangedCount: outcome.unchangedCount,
       },
     });
     await this.invitations.send(batchId, outcome.invitations);
+    for (const email of outcome.reenrolledEmails) {
+      await this.studentInvitations.sendReenrolled(email);
+    }
   }
 
   /** Aviso in-app a quien subió el archivo; si falla no tumba la carga ya guardada. */
@@ -588,7 +600,7 @@ export class ImportsService {
         type: 'IMPORT_FINISHED',
         title: `Terminó la carga «${name}»`,
         body: importFinishedBody(
-          outcome.invitations.length,
+          outcome.createdCount,
           outcome.updatedCount,
           outcome.unchangedCount,
         ),
@@ -638,10 +650,41 @@ export class ImportsService {
 
     return this.repository.transaction(async (tx) => {
       const creates = rows.filter((row) => row.action === 'CREATE');
-      const createdUserIds = await this.createStudents(tx, creates, (done) =>
+      const releasedByDocument = new Map(
+        documents.filter(isReleased).map((taken) => [taken.documentNumber, taken]),
+      );
+      const newRows = creates.filter((row) => !releasedByDocument.has(row.data.documentNumber));
+      const createdUserIds = await this.createStudents(tx, newRows, (done) =>
         report(progressOf(done, rows.length, 99)),
       );
-      await this.invitationRows.createPending(tx, batchId, createdUserIds);
+      // createStudents devuelve los ids en el orden de las filas.
+      const invitations: InvitationToSend[] = createdUserIds.map((id, index) => ({
+        userId: id,
+        email: newRows[index].data.email,
+        attempts: 1,
+      }));
+      const reenrolledEmails: string[] = [];
+      for (const { data } of creates) {
+        const taken = releasedByDocument.get(data.documentNumber);
+        if (!taken) continue;
+        await this.reenrollment.reenroll(tx, {
+          data: toEnrollmentData(data),
+          taken,
+          source: 'IMPORT',
+          changedByUserId: userId,
+        });
+        // Quien ya usaba su cuenta no necesita activarla, solo saber que ya puede entrar.
+        if (taken.released.pendingActivation) {
+          invitations.push({ userId: taken.userId, email: data.email, attempts: 1 });
+        } else {
+          reenrolledEmails.push(taken.released.accountEmail);
+        }
+      }
+      await this.invitationRows.createPending(
+        tx,
+        batchId,
+        invitations.map((invitation) => invitation.userId),
+      );
       const updates = await this.updateStudents(
         tx,
         rows.filter((row) => row.action === 'UPDATE'),
@@ -651,19 +694,13 @@ export class ImportsService {
       const completed = await this.repository.completeBatch(
         tx,
         batchId,
-        createdUserIds.length + updates.updatedCount + updates.unchangedCount,
+        creates.length + updates.updatedCount + updates.unchangedCount,
         updates.unchangedCount,
         new Date(),
       );
       // Otro trabajo ya terminó este lote: se revierte todo lo que hizo este.
       if (!completed) throw new Error('El lote ya no estaba en IMPORTING.');
-      // createStudents devuelve los ids en el orden de las filas.
-      const invitations = createdUserIds.map((userId, index) => ({
-        userId,
-        email: creates[index].data.email,
-        attempts: 1,
-      }));
-      return { invitations, ...updates };
+      return { invitations, reenrolledEmails, createdCount: creates.length, ...updates };
     });
   }
 
@@ -867,6 +904,8 @@ export class ImportsService {
     return prepared.map(({ rowNumber, row }) => ({
       rowNumber,
       documentNumber: row.documentNumber,
+      documentTypeCode: row.documentTypeCode,
+      birthDate: row.birthDate,
       email: row.email,
     }));
   }

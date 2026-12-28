@@ -6,6 +6,8 @@ import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory
 import { GRADUATION_GRADE } from './graduate.rules';
 import type { OccupationData } from './occupation.rules';
 import { PublicIdentityWriter } from './public-identity.writer';
+import type { ReleasedDocument } from './student-reenrollment.rules';
+import { StudentReenrollmentWriter } from './student-reenrollment.writer';
 import type { UpdatedAtRange } from './students-list.rules';
 import type { AcademicData } from './student-update.rules';
 
@@ -32,6 +34,7 @@ const DETAIL_SELECT = {
   lastNames: true,
   gradeCode: true,
   status: true,
+  withdrawnAt: true,
   documentTypeCode: true,
   documentNumber: true,
   birthDate: true,
@@ -106,6 +109,9 @@ function duplicateField(error: unknown): 'documentNumber' | 'email' | undefined 
     case 'student_profiles_document_number_key':
     case 'students_document_number_key':
       return 'documentNumber';
+    // Dos colegios matricularon a la vez a un retirado: el documento ya quedó en el otro.
+    case 'tenant_memberships_user_id_active_key':
+      return 'documentNumber';
   }
 }
 
@@ -119,6 +125,7 @@ export class StudentsRepository {
   constructor(
     private readonly tenants: TenantPrismaFactory,
     private readonly identities: PublicIdentityWriter,
+    private readonly reenrollment: StudentReenrollmentWriter,
   ) {}
 
   /**
@@ -147,6 +154,36 @@ export class StudentsRepository {
           select: DETAIL_SELECT,
         });
         return { student, userId };
+      });
+    } catch (error) {
+      const conflict = duplicateField(error);
+      if (conflict) return { conflict };
+      throw error;
+    }
+  }
+
+  /**
+   * Matricula de nuevo a un estudiante ya retirado, con su mismo usuario.
+   * @param input Datos del alta.
+   * @param taken Cuenta retirada a la que pertenece el documento.
+   * @param changedByUserId Administrador que lo matricula.
+   * @returns El estudiante, o el campo que chocó: el correo es de otra cuenta, o
+   *   otro colegio lo matriculó al mismo tiempo (`documentNumber`).
+   */
+  async reenroll(input: CreateStudentRequest, taken: ReleasedDocument, changedByUserId: string) {
+    try {
+      return await this.tenants.forCurrentTenant().$transaction(async (tx) => {
+        const id = await this.reenrollment.reenroll(tx, {
+          data: input,
+          taken,
+          source: 'ADMIN_EDIT',
+          changedByUserId,
+        });
+        const student = await tx.student.findUniqueOrThrow({
+          where: { id },
+          select: DETAIL_SELECT,
+        });
+        return { student };
       });
     } catch (error) {
       const conflict = duplicateField(error);
