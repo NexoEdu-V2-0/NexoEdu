@@ -50,6 +50,7 @@ function school(overrides: Partial<TenantDetail> = {}): TenantDetail {
     email: null,
     website: null,
     createdAt: '2026-12-01T15:00:00.000Z',
+    logoUrl: null,
     admins: [
       { id: 'a-1', email: 'rectoria@colegio-demo.edu.co', status: 'ACTIVE' },
       { id: 'a-2', email: 'coordinacion@colegio-demo.edu.co', status: 'PENDING_ACTIVATION' },

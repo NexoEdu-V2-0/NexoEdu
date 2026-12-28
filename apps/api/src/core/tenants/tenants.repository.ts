@@ -22,6 +22,7 @@ const SUMMARY_SELECT = {
   daneCode: true,
   status: true,
   createdAt: true,
+  logoKey: true,
   neighborhood: { select: { locality: { select: { id: true, name: true } } } },
 } as const;
 
