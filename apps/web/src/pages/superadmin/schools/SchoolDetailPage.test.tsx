@@ -12,11 +12,6 @@ const updateStatus = vi.fn();
 const resend = vi.fn();
 const updateSchool = vi.fn();
 const changeStatus = vi.fn();
-const uploadLogo = vi.fn();
-vi.mock('@/features/tenants/logo', async (original) => ({
-  ...(await original<typeof import('@/features/tenants/logo')>()),
-  useUploadTenantLogo: () => ({ mutateAsync: uploadLogo, isPending: false }),
-}));
 vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({
     data: {
@@ -97,7 +92,6 @@ describe('SchoolDetailPage', () => {
     resend.mockReset();
     updateSchool.mockReset();
     changeStatus.mockReset();
-    uploadLogo.mockReset();
     toastSuccess.mockReset();
   });
 
@@ -276,23 +270,6 @@ describe('SchoolDetailPage', () => {
       expect(updateSchool).toHaveBeenCalledWith({ phone: null, address: 'Cra 54 # 64-120' }),
     );
     expect(toastSuccess).toHaveBeenCalledWith('Datos del colegio actualizados');
-  });
-
-  it('cambia solo el logo cuando la API ya lo maneja', async () => {
-    useTenant.mockReturnValue(loaded({ ...school(), logoUrl: null } as TenantDetail));
-    uploadLogo.mockResolvedValue({ logoUrl: '/api/files/logo' });
-    URL.createObjectURL = vi.fn(() => 'blob:logo');
-    URL.revokeObjectURL = vi.fn();
-    renderPage();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Editar datos' }));
-    const dialog = within(await screen.findByRole('dialog'));
-    const file = new File(['x'], 'logo.png', { type: 'image/png' });
-    fireEvent.change(dialog.getByLabelText('Archivo del logo'), { target: { files: [file] } });
-    fireEvent.click(dialog.getByRole('button', { name: 'Guardar cambios' }));
-
-    await waitFor(() => expect(uploadLogo).toHaveBeenCalledWith({ tenantId: 'id-1', file }));
-    expect(updateSchool).not.toHaveBeenCalled();
   });
 
   it('con datos inválidos marca los campos y no envía nada', async () => {

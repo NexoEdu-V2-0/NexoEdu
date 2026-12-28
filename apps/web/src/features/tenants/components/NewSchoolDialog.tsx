@@ -26,8 +26,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { neighborhoodsByLocality } from '@/features/catalogs/catalogs.rules';
 import { useCreateTenant } from '@/features/tenants/api';
-import { SchoolLogoField } from '@/features/tenants/components/SchoolLogoField';
-import { useLogoSupport, useUploadTenantLogo } from '@/features/tenants/logo';
 import { createTenantSchema } from '@/features/tenants/schema';
 import { toastApiError } from '@/lib/api/errors';
 
@@ -80,9 +78,6 @@ export function NewSchoolForm({ onCancel, onSuccess }: NewSchoolFormProps) {
   const navigate = useNavigate();
   const catalogs = useCatalogs();
   const createTenant = useCreateTenant();
-  const logoSupported = useLogoSupport();
-  const uploadLogo = useUploadTenantLogo();
-  const [logo, setLogo] = useState<File | null>(null);
   // La localidad no viaja a la API (sale del barrio); solo sirve para filtrar barrios.
   const [localityId, setLocalityId] = useState<number | null>(null);
 
@@ -110,12 +105,6 @@ export function NewSchoolForm({ onCancel, onSuccess }: NewSchoolFormProps) {
     try {
       const tenant = await createTenant.mutateAsync(values);
       toast.success('Colegio registrado; preparando su espacio…');
-      if (logo) {
-        // El colegio ya existe: si el logo falla, se avisa y se sigue al detalle.
-        await uploadLogo
-          .mutateAsync({ tenantId: tenant.id, file: logo })
-          .catch(() => toast.error('No se pudo subir el logo. Súbelo desde «Editar datos».'));
-      }
       onSuccess?.();
       navigate(`/superadmin/schools/${tenant.id}`);
     } catch (error) {
@@ -245,8 +234,6 @@ export function NewSchoolForm({ onCancel, onSuccess }: NewSchoolFormProps) {
           {...register('adminEmail')}
         />
       </FormField>
-
-      {logoSupported ? <SchoolLogoField file={logo} onChange={setLogo} /> : null}
 
       <div className="flex flex-wrap justify-end gap-2 pt-2">
         {onCancel ? (

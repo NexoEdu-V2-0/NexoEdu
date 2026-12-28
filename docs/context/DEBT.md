@@ -47,8 +47,6 @@
 - **Campaña distrital en el tablero (HU-55).** El bloque de participación no estaba en el diseño: se hizo siguiendo `docs/indicators/tableros.md`. Falta que Habith lo apruebe.
 - **Modo soporte (HU-21F).** El acceso vive solo en memoria: al recargar la página se sale y hay que abrir otro con su motivo. Conservarlo pide un endpoint para consultar el acceso vigente o guardarlo en `sessionStorage`; lo decide Habith. Mientras dura no se muestra la campana, porque sus avisos son del superadmin y no del colegio.
 
-- **Logo del colegio en el alta, la edición y la lista (28 dic, falta el backend).** La web ya tiene el campo en "Registrar colegio" y "Editar datos" y muestra el escudo en la lista, pero se activa solo cuando la API mande `logoUrl`. Qué construir: [`backend-logo-colegio.md`](backend-logo-colegio.md). Mientras tanto, el logo lo sigue subiendo el administrador en `/admin/school-logo`.
-
 ## Overrides de dependencias (`pnpm-workspace.yaml`)
 
 Forzamos versiones de algunas dependencias indirectas para cerrar vulnerabilidades conocidas cuando el paquete que las trae no publica su propia corrección. Cada override es deuda: hay que quitarlo cuando el paquete padre se actualice, porque si no puede chocar con la versión que ese paquete espere. Antes de quitar uno, corre `pnpm audit` y `pnpm why -r <paquete>`.

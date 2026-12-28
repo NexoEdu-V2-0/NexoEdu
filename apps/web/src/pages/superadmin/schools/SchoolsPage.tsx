@@ -30,7 +30,6 @@ import { useCatalogs } from '@/features/catalogs/api';
 import { useTenants } from '@/features/tenants/api';
 import { NewSchoolDialog } from '@/features/tenants/components/NewSchoolDialog';
 import { SchoolMark } from '@/features/tenants/components/SchoolMark';
-import type { WithLogo } from '@/features/tenants/logo';
 import { TenantStatusBadge } from '@/features/tenants/TenantStatusBadge';
 import {
   TENANT_STATUS_LABELS,
@@ -52,7 +51,11 @@ const SEARCH_DEBOUNCE_MS = 300;
 const detailLinkClass =
   'inline-flex min-h-8 items-center gap-1 rounded-sm font-semibold whitespace-nowrap text-baq-green-700 underline-offset-4 outline-none hover:text-baq-green-600 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50';
 
-const columns: DataTableColumn<WithLogo<TenantSummary>>[] = [
+// El logo lo sube cada colegio desde su vista; aquí solo se muestra. Es opcional para
+// que la pantalla compile antes y después de que la API lo publique (HU-86).
+type SchoolRow = TenantSummary & { logoUrl?: string | null };
+
+const columns: DataTableColumn<SchoolRow>[] = [
   {
     key: 'name',
     header: 'Colegio',
@@ -111,7 +114,7 @@ const columns: DataTableColumn<WithLogo<TenantSummary>>[] = [
 ];
 
 /** Una tarjeta por colegio: es la lista del celular y la vista "Tarjetas" del escritorio. */
-function SchoolCards({ tenants }: { tenants: WithLogo<TenantSummary>[] }) {
+function SchoolCards({ tenants }: { tenants: SchoolRow[] }) {
   return (
     <ListCardGrid label="Colegios">
       {tenants.map((tenant) => (
