@@ -166,7 +166,6 @@ function schoolDetails(school: TenantDetail): { label: string; value: ReactNode 
       value:
         school.status === TenantStatus.INACTIVE ? '—' : school.studentCount.toLocaleString('es-CO'),
     },
-    { label: 'Versión del schema', value: school.schemaVersion ?? 'Sin migraciones todavía' },
     { label: 'Registrado', value: formatBogotaDate(school.createdAt) },
   ];
 }
