@@ -49,8 +49,10 @@ const DETAIL_SELECT = {
   graduatedAt: true,
   dataUpdatedAt: true,
   occupationStatus: true,
-  occupationPlace: true,
-  occupationSince: true,
+  studyPlace: true,
+  studySince: true,
+  workPlace: true,
+  workSince: true,
 } as const;
 
 export type StudentDetailRow = Prisma.StudentGetPayload<{ select: typeof DETAIL_SELECT }>;

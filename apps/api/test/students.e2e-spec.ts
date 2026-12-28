@@ -478,7 +478,18 @@ describe('POST /students/graduate (HU-34)', () => {
 });
 
 describe('PUT /me/student/occupation (HU-35)', () => {
-  const working = { status: 'WORKING', place: '  Puerto de Barranquilla ', since: '2026-02-01' };
+  const working = {
+    status: 'WORKING',
+    workPlace: '  Puerto de Barranquilla ',
+    workSince: '2026-02-01',
+  };
+  const both = {
+    status: 'BOTH',
+    studyPlace: 'Universidad Ficticia',
+    studySince: '2026-01-15',
+    workPlace: 'Puerto de Barranquilla',
+    workSince: '2026-02-01',
+  };
 
   const tenantDb = () => ctx.tenants.forSchema(school.schemaName);
 
@@ -535,6 +546,10 @@ describe('PUT /me/student/occupation (HU-35)', () => {
     expect(response.body).toMatchObject({
       id: alumni.id,
       occupationStatus: 'WORKING',
+      studyPlace: null,
+      studySince: null,
+      workPlace: 'Puerto de Barranquilla',
+      workSince: '2026-02-01',
       occupationPlace: 'Puerto de Barranquilla',
       occupationSince: '2026-02-01',
     });
@@ -542,12 +557,13 @@ describe('PUT /me/student/occupation (HU-35)', () => {
     const row = await tenantDb().student.findUniqueOrThrow({ where: { id: alumni.id } });
     expect(row).toMatchObject({
       occupationStatus: 'WORKING',
-      occupationPlace: 'Puerto de Barranquilla',
-      occupationSince: new Date('2026-02-01'),
+      studyPlace: null,
+      workPlace: 'Puerto de Barranquilla',
+      workSince: new Date('2026-02-01'),
     });
     expect(row.dataUpdatedAt!.getTime()).toBeGreaterThan(before.dataUpdatedAt?.getTime() ?? 0);
     expect(await historyOf(alumni.id)).toMatchObject(
-      ['occupationPlace', 'occupationSince', 'occupationStatus'].map((field) => ({
+      ['occupationStatus', 'workPlace', 'workSince'].map((field) => ({
         field,
         oldValue: null,
         source: 'STUDENT_PROFILE',
@@ -558,7 +574,7 @@ describe('PUT /me/student/occupation (HU-35)', () => {
       where: { action: 'STUDENT_UPDATED', entityId: alumni.id },
     });
     expect(log.metadata).toEqual({
-      fields: ['occupationStatus', 'occupationPlace', 'occupationSince'],
+      fields: ['occupationStatus', 'workPlace', 'workSince'],
     });
   });
 
@@ -574,10 +590,40 @@ describe('PUT /me/student/occupation (HU-35)', () => {
     expect(after.dataUpdatedAt).toEqual(before.dataUpdatedAt);
   });
 
+  it('con BOTH guarda las dos parejas por separado', async () => {
+    const response = await put(alumni.authorization, both).expect(200);
+    const { status, ...pairs } = both;
+    expect(response.body).toMatchObject({
+      occupationStatus: status,
+      ...pairs,
+      // Los obsoletos salen de la pareja de estudio.
+      occupationPlace: pairs.studyPlace,
+      occupationSince: pairs.studySince,
+    });
+  });
+
+  it('el formulario viejo con BOTH llena las dos parejas', async () => {
+    const response = await put(alumni.authorization, {
+      status: 'BOTH',
+      place: 'SENA',
+      since: '2026-03-01',
+    }).expect(200);
+    expect(response.body).toMatchObject({
+      studyPlace: 'SENA',
+      studySince: '2026-03-01',
+      workPlace: 'SENA',
+      workSince: '2026-03-01',
+    });
+  });
+
   it('con NEITHER sin más datos borra el lugar y la fecha', async () => {
     const response = await put(alumni.authorization, { status: 'NEITHER' }).expect(200);
     expect(response.body).toMatchObject({
       occupationStatus: 'NEITHER',
+      studyPlace: null,
+      studySince: null,
+      workPlace: null,
+      workSince: null,
       occupationPlace: null,
       occupationSince: null,
     });
@@ -586,6 +632,10 @@ describe('PUT /me/student/occupation (HU-35)', () => {
   it.each([
     { body: { status: 'NEITHER', place: 'Empresa' }, field: 'place' },
     { body: { status: 'WORKING', since: '2999-01-01' }, field: 'since' },
+    { body: { status: 'STUDYING', workPlace: 'Empresa' }, field: 'workPlace' },
+    { body: { status: 'WORKING', studySince: '2026-01-01' }, field: 'studySince' },
+    { body: { status: 'BOTH', workSince: '2999-01-01' }, field: 'workSince' },
+    { body: { status: 'BOTH', studyPlace: 'x'.repeat(151) }, field: 'studyPlace' },
     { body: { status: 'WORKING', since: '2026-02-30' }, field: 'since' },
     { body: { status: 'WORKING', place: 'x'.repeat(151) }, field: 'place' },
     { body: { status: 'WORKING', studentId: randomUUID() }, field: 'studentId' },

@@ -28,6 +28,10 @@ const FIELD_LABELS: Record<string, string> = {
   occupationStatus: 'Ocupación',
   occupationPlace: 'Dónde estudia o trabaja',
   occupationSince: 'Ocupación desde',
+  studyPlace: 'Dónde estudia',
+  studySince: 'Estudia desde',
+  workPlace: 'Dónde trabaja',
+  workSince: 'Trabaja desde',
 };
 
 const OCCUPATION_LABELS: Record<OccupationStatus, string> = {
@@ -81,6 +85,8 @@ export function historyValue(
     case 'birthDate':
     case 'graduatedAt':
     case 'occupationSince':
+    case 'studySince':
+    case 'workSince':
       return formatDate(value);
     // Trae la hora en UTC: se pasa al día de Bogotá.
     case 'withdrawnAt':

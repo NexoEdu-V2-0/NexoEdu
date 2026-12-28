@@ -3,6 +3,7 @@ import type { EligibleCampaignRow } from './eligibility.repository';
 import {
   applyCampaignData,
   findCampaignDataErrors,
+  historyFields,
   sentFields,
   toMyCampaignCard,
   type CampaignStudentData,
@@ -17,8 +18,10 @@ const student: CampaignStudentData = {
   localityId: 1,
   neighborhoodId: 10,
   occupationStatus: null,
-  occupationPlace: null,
-  occupationSince: null,
+  studyPlace: null,
+  studySince: null,
+  workPlace: null,
+  workSince: null,
 };
 
 describe('sentFields', () => {
@@ -32,22 +35,48 @@ describe('sentFields', () => {
 });
 
 describe('findCampaignDataErrors', () => {
+  const occupation = [
+    'occupationStatus',
+    'occupationPlace',
+    'occupationSince',
+    'studyPlace',
+    'studySince',
+    'workPlace',
+    'workSince',
+  ];
+  const fieldsWithError = (
+    input: Parameters<typeof findCampaignDataErrors>[0],
+    status: CampaignStudentData['occupationStatus'] = null,
+  ) => findCampaignDataErrors(input, occupation, status, today).map((error) => error.field);
+
   it('rechaza cada campo que la campaña no pide', () => {
-    expect(findCampaignDataErrors({ phone: '1', email: 'a@b.co' }, ['phone'], today)).toEqual([
-      { field: 'email', message: 'Esta campaña no pide actualizar este dato.' },
-    ]);
+    expect(findCampaignDataErrors({ phone: '1', email: 'a@b.co' }, ['phone'], null, today)).toEqual(
+      [{ field: 'email', message: 'Esta campaña no pide actualizar este dato.' }],
+    );
   });
 
   it('un cuerpo vacío siempre vale (confirma que nada cambió)', () => {
-    expect(findCampaignDataErrors({}, [], today)).toEqual([]);
+    expect(findCampaignDataErrors({}, [], 'BOTH', today)).toEqual([]);
   });
 
-  it('la fecha de ocupación puede ser hoy pero no mañana', () => {
-    const allowed = ['occupationSince'];
-    expect(findCampaignDataErrors({ occupationSince: today }, allowed, today)).toEqual([]);
-    expect(findCampaignDataErrors({ occupationSince: '2026-12-18' }, allowed, today)).toEqual([
-      { field: 'occupationSince', message: 'La fecha no puede ser futura.' },
-    ]);
+  it('las fechas de ocupación pueden ser hoy pero no mañana', () => {
+    expect(fieldsWithError({ studySince: today, workSince: today }, 'BOTH')).toEqual([]);
+    expect(fieldsWithError({ workSince: '2026-12-18' }, 'WORKING')).toEqual(['workSince']);
+    expect(fieldsWithError({ occupationSince: '2026-12-18' }, 'BOTH')).toEqual(['occupationSince']);
+  });
+
+  it('valida la pareja contra el estado enviado o, si no llega, el actual', () => {
+    expect(fieldsWithError({ workPlace: 'Empresa' }, 'STUDYING')).toEqual(['workPlace']);
+    expect(
+      fieldsWithError({ occupationStatus: 'WORKING', workPlace: 'Empresa' }, 'STUDYING'),
+    ).toEqual([]);
+    expect(fieldsWithError({ studyPlace: 'SENA' })).toEqual(['studyPlace']);
+  });
+
+  it('con el formulario viejo y NEITHER marca el campo que llegó', () => {
+    expect(
+      fieldsWithError({ occupationStatus: 'NEITHER', occupationPlace: 'Empresa' }, 'WORKING'),
+    ).toEqual(['occupationPlace']);
   });
 });
 
@@ -66,22 +95,74 @@ describe('applyCampaignData', () => {
     });
   });
 
+  const both: CampaignStudentData = {
+    ...student,
+    occupationStatus: 'BOTH',
+    studyPlace: 'SENA',
+    studySince: new Date('2026-01-01'),
+    workPlace: 'Puerto',
+    workSince: new Date('2026-03-01'),
+  };
+
   it('guarda la ocupación con la fecha como medianoche UTC', () => {
     const after = applyCampaignData(student, {
       occupationStatus: 'WORKING',
-      occupationPlace: 'Empresa',
-      occupationSince: '2026-02-01',
+      workPlace: 'Empresa',
+      workSince: '2026-02-01',
     });
     expect(after).toMatchObject({
       occupationStatus: 'WORKING',
-      occupationPlace: 'Empresa',
-      occupationSince: new Date('2026-02-01T00:00:00Z'),
+      studyPlace: null,
+      workPlace: 'Empresa',
+      workSince: new Date('2026-02-01T00:00:00Z'),
+    });
+  });
+
+  it('reparte el formulario viejo según el estado que queda', () => {
+    const after = applyCampaignData(student, {
+      occupationStatus: 'BOTH',
+      occupationPlace: 'Universidad',
+      occupationSince: '2026-02-01',
+    });
+    expect(after).toMatchObject({
+      studyPlace: 'Universidad',
+      studySince: new Date('2026-02-01'),
+      workPlace: 'Universidad',
+      workSince: new Date('2026-02-01'),
+    });
+    expect(applyCampaignData(both, { occupationPlace: 'Nuevo' })).toEqual({
+      ...both,
+      studyPlace: 'Nuevo',
+      workPlace: 'Nuevo',
+    });
+  });
+
+  it('al cambiar de estado vacía la pareja que ya no corresponde', () => {
+    expect(applyCampaignData(both, { occupationStatus: 'WORKING' })).toEqual({
+      ...both,
+      occupationStatus: 'WORKING',
+      studyPlace: null,
+      studySince: null,
     });
   });
 
   it('no modifica el objeto original', () => {
     applyCampaignData(student, { phone: '1' });
     expect(student.phone).toBeNull();
+  });
+});
+
+describe('historyFields', () => {
+  it('cambia los campos viejos por el grupo de estudio y trabajo', () => {
+    expect(historyFields({ phone: '1', occupationPlace: 'SENA' })).toEqual([
+      'phone',
+      'occupationStatus',
+      'studyPlace',
+      'studySince',
+      'workPlace',
+      'workSince',
+    ]);
+    expect(historyFields({ phone: '1' })).toEqual(['phone']);
   });
 });
 

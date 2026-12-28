@@ -66,9 +66,32 @@ export class StudentDetailDto implements StudentDetail {
   @ApiProperty({ enum: OccupationStatus, nullable: true })
   occupationStatus!: StudentDetail['occupationStatus'];
 
-  @ApiProperty({ type: String, nullable: true })
-  occupationPlace!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Dónde estudia.' })
+  studyPlace!: string | null;
 
   @ApiProperty({ type: String, format: 'date', nullable: true })
+  studySince!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Dónde trabaja.' })
+  workPlace!: string | null;
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  workSince!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    deprecated: true,
+    description: 'Obsoleto: lo de estudio y, si no hay, lo de trabajo.',
+  })
+  occupationPlace!: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    deprecated: true,
+    description: 'Obsoleto: se calcula igual que occupationPlace.',
+  })
   occupationSince!: string | null;
 }

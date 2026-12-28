@@ -43,8 +43,10 @@ const detailRow = {
   graduatedAt: null,
   dataUpdatedAt: null,
   occupationStatus: null,
-  occupationPlace: null,
-  occupationSince: null,
+  studyPlace: null,
+  studySince: null,
+  workPlace: null,
+  workSince: null,
 };
 
 function setup() {
@@ -418,8 +420,10 @@ describe('StudentsService.create', () => {
         graduatedAt: null,
         dataUpdatedAt: now,
         occupationStatus: null,
-        occupationPlace: null,
-        occupationSince: null,
+        studyPlace: null,
+        studySince: null,
+        workPlace: null,
+        workSince: null,
       },
       userId: 'user-1',
     });

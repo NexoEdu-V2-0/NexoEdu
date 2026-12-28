@@ -1141,7 +1141,7 @@ describe('Perfil propio del estudiante', () => {
         .put('/me/student/occupation')
         .set('Authorization', authorization)
         .set('X-Tenant-Id', schoolB.id)
-        .send({ status: 'STUDYING' })
+        .send({ status: 'STUDYING', studyPlace: 'Universidad de A' })
         .expect(200);
     } finally {
       consent.mockRestore();
@@ -1149,9 +1149,11 @@ describe('Perfil propio del estudiante', () => {
 
     expect(await dbA.student.findUniqueOrThrow({ where: { id: idA } })).toMatchObject({
       occupationStatus: 'STUDYING',
+      studyPlace: 'Universidad de A',
     });
     expect(await dbB.student.findUniqueOrThrow({ where: { id: idB } })).toMatchObject({
       occupationStatus: null,
+      studyPlace: null,
     });
     expect(await dbB.dataChangeHistory.count({ where: { studentId: idB } })).toBe(0);
   });

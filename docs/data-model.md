@@ -321,6 +321,10 @@ erDiagram
     OccupationStatus occupation_status
     varchar occupation_place
     timestamptz occupation_since
+    varchar study_place
+    date study_since
+    varchar work_place
+    date work_since
     timestamptz data_updated_at
     timestamptz created_at
     timestamptz updated_at

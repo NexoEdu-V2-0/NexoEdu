@@ -19,6 +19,7 @@ import { MyCampaignsRepository, type CampaignStudentRow } from './my-campaigns.r
 import {
   applyCampaignData,
   findCampaignDataErrors,
+  historyFields,
   sentFields,
   toMyCampaignCard,
 } from './my-campaigns.rules';
@@ -78,7 +79,7 @@ export class MyCampaignsService {
    * @returns la tarjeta ya actualizada.
    * @throws NotFoundException si la campaña no está abierta, no la cumple o no es de su alcance.
    * @throws BadRequestException si manda un campo que la campaña no pide, una fecha
-   *   futura o un barrio que no es de la localidad.
+   *   futura, un dato que no va con su ocupación o un barrio que no es de la localidad.
    */
   async updateData(
     userId: string,
@@ -88,7 +89,12 @@ export class MyCampaignsService {
   ): Promise<MyCampaignCard> {
     const student = await this.findStudent(userId);
     const campaign = await this.findOpenCampaign(student.id, origin, id);
-    const errors = findCampaignDataErrors(input, campaign.fieldsToUpdate, bogotaToday(new Date()));
+    const errors = findCampaignDataErrors(
+      input,
+      campaign.fieldsToUpdate,
+      student.occupationStatus,
+      bogotaToday(new Date()),
+    );
     if (errors.length > 0) {
       throw new BadRequestException({
         code: ErrorCode.VALIDATION_FAILED,
@@ -117,7 +123,7 @@ export class MyCampaignsService {
           studentId,
           before,
           after,
-          fields,
+          fields: historyFields(input),
           source: 'STUDENT_CAMPAIGN',
           changedByUserId: userId,
         }),

@@ -1,9 +1,17 @@
 import { getFreshnessLight, type StudentDetail, type StudentListItem } from '@nexoedu/shared';
+import { legacyOccupation } from './occupation.rules';
 import type { StudentDetailRow, StudentListRow } from './students.repository';
+
+/** Una columna `date` como `YYYY-MM-DD`. */
+function toDateOnly(date: Date | null): string | null {
+  return date?.toISOString().slice(0, 10) ?? null;
+}
 
 /** Convierte las fechas del estudiante al contrato de la API y calcula su semáforo. */
 export function toStudentDetail(row: StudentDetailRow): StudentDetail {
-  const { birthDate, withdrawnAt, graduatedAt, dataUpdatedAt, occupationSince, ...details } = row;
+  const { birthDate, withdrawnAt, graduatedAt, dataUpdatedAt, studySince, workSince, ...details } =
+    row;
+  const legacy = legacyOccupation(row);
   return {
     ...details,
     birthDate: birthDate.toISOString().slice(0, 10),
@@ -11,7 +19,10 @@ export function toStudentDetail(row: StudentDetailRow): StudentDetail {
     graduatedAt: graduatedAt?.toISOString() ?? null,
     dataUpdatedAt: dataUpdatedAt?.toISOString() ?? null,
     freshness: getFreshnessLight(dataUpdatedAt, new Date()),
-    occupationSince: occupationSince?.toISOString().slice(0, 10) ?? null,
+    studySince: toDateOnly(studySince),
+    workSince: toDateOnly(workSince),
+    occupationPlace: legacy.occupationPlace,
+    occupationSince: toDateOnly(legacy.occupationSince),
   };
 }
 
