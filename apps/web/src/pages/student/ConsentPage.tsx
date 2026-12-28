@@ -1,13 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CurrentConsentPolicy } from '@nexoedu/shared';
 import { CircleCheck } from 'lucide-react';
-import {
-  Controller,
-  useForm,
-  type Control,
-  type FieldErrors,
-  type UseFormRegister,
-} from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
@@ -15,20 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
 import { CheckboxField } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
-import { FormField } from '@/components/ui/form-field';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { PlainTextViewer } from '@/components/ui/plain-text-viewer';
 import { SectionCard } from '@/components/ui/section-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCatalogs } from '@/features/catalogs/api';
 import { useConsentStatus, useCurrentPolicy, useGiveConsent } from '@/features/consents/api';
+import { GuardianFields } from '@/features/consents/components/GuardianFields';
 import {
   EMPTY_CONSENT_FORM,
   studentFirstName,
@@ -110,16 +95,16 @@ function ConsentForm({ policy, requiresGuardianConsent, firstName }: ConsentForm
   const { startSession } = useSession();
   const navigate = useNavigate();
   const giveConsent = useGiveConsent();
-  const {
-    register,
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting, submitCount },
-  } = useForm<ConsentFormValues>({
+  const form = useForm<ConsentFormValues>({
     resolver: zodResolver(consentSchema(requiresGuardianConsent)),
     defaultValues: EMPTY_CONSENT_FORM,
   });
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting, submitCount },
+  } = form;
 
   async function onSubmit(values: ConsentFormValues) {
     try {
@@ -167,12 +152,11 @@ function ConsentForm({ policy, requiresGuardianConsent, firstName }: ConsentForm
       </SectionCard>
 
       {requiresGuardianConsent ? (
-        <GuardianFields
-          firstName={firstName}
-          register={register}
-          control={control}
-          errors={errors}
-        />
+        <FormProvider {...form}>
+          <GuardianFields
+            description={`Quien autoriza el tratamiento de los datos de ${firstName}.`}
+          />
+        </FormProvider>
       ) : null}
 
       <SectionCard>
@@ -200,108 +184,6 @@ function ConsentForm({ policy, requiresGuardianConsent, firstName }: ConsentForm
         </div>
       </SectionCard>
     </form>
-  );
-}
-
-interface GuardianFieldsProps {
-  firstName: string;
-  register: UseFormRegister<ConsentFormValues>;
-  control: Control<ConsentFormValues>;
-  errors: FieldErrors<ConsentFormValues>;
-}
-
-/** Datos del acudiente: solo para un menor, y nunca precargados. */
-function GuardianFields({ firstName, register, control, errors }: GuardianFieldsProps) {
-  const catalogs = useCatalogs();
-  const guardianErrors = errors.guardian;
-
-  return (
-    <SectionCard
-      title="Datos del acudiente"
-      description={`Quien autoriza el tratamiento de los datos de ${firstName}.`}
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          label="Nombre completo"
-          htmlFor="guardian-name"
-          required
-          error={guardianErrors?.fullName?.message}
-        >
-          <Input
-            id="guardian-name"
-            autoComplete="off"
-            aria-invalid={!!guardianErrors?.fullName}
-            {...register('guardian.fullName')}
-          />
-        </FormField>
-        <FormField
-          label="Tipo de documento"
-          htmlFor="guardian-doc-type"
-          required
-          error={guardianErrors?.documentTypeCode?.message}
-        >
-          <Controller
-            control={control}
-            name="guardian.documentTypeCode"
-            render={({ field }) => (
-              <Select
-                value={field.value ?? ''}
-                onValueChange={(value) => field.onChange(value ?? '')}
-                disabled={catalogs.isPending}
-              >
-                <SelectTrigger
-                  id="guardian-doc-type"
-                  className="w-full"
-                  aria-invalid={!!guardianErrors?.documentTypeCode}
-                >
-                  <SelectValue>
-                    {field.value
-                      ? (catalogs.data?.documentTypes.find((t) => t.code === field.value)?.name ??
-                        'Elige un tipo')
-                      : 'Elige un tipo'}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {catalogs.data?.documentTypes.map((type) => (
-                    <SelectItem key={type.code} value={type.code}>
-                      {type.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </FormField>
-        <FormField
-          label="Número de documento"
-          htmlFor="guardian-doc-number"
-          required
-          hint="Solo números y letras, sin puntos ni espacios."
-          error={guardianErrors?.documentNumber?.message}
-        >
-          <Input
-            id="guardian-doc-number"
-            autoComplete="off"
-            aria-invalid={!!guardianErrors?.documentNumber}
-            {...register('guardian.documentNumber')}
-          />
-        </FormField>
-        <FormField
-          label="Parentesco"
-          htmlFor="guardian-relationship"
-          required
-          hint="Por ejemplo: madre, padre, abuela, tío."
-          error={guardianErrors?.relationship?.message}
-        >
-          <Input
-            id="guardian-relationship"
-            autoComplete="off"
-            aria-invalid={!!guardianErrors?.relationship}
-            {...register('guardian.relationship')}
-          />
-        </FormField>
-      </div>
-    </SectionCard>
   );
 }
 

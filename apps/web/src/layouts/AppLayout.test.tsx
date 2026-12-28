@@ -301,16 +301,20 @@ describe('navItemsByRole', () => {
     }
   });
 
-  it('el admin del colegio ve su inicio y sus cinco secciones y el estudiante, sus campañas', () => {
+  it('el admin del colegio ve su inicio y sus seis secciones y el estudiante, sus campañas y trámites', () => {
     expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
       'Inicio',
       'Estudiantes',
+      'Traslados y retiros',
       'Carga masiva',
       'Política de datos',
       'Campañas',
       'Logo del colegio',
     ]);
-    expect(navItemsByRole.STUDENT.map((item) => item.label)).toEqual(['Mis campañas']);
+    expect(navItemsByRole.STUDENT.map((item) => item.label)).toEqual([
+      'Mis campañas',
+      'Mis trámites',
+    ]);
   });
 });
 

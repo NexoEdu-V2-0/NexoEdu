@@ -9,6 +9,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StudentDetailPage } from './StudentDetailPage';
 
+let withdrawnAt: string | null = null;
 const student: StudentDetail = {
   id: 's1',
   documentTypeCode: 'TI',
@@ -52,9 +53,18 @@ vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({ data: catalogs, isPending: false, isError: false, error: null }),
 }));
 vi.mock('@/features/students/api', () => ({
-  useStudent: () => ({ data: student, isPending: false, isError: false, error: null }),
+  useStudent: () => ({
+    data: { ...student, withdrawnAt },
+    isPending: false,
+    isError: false,
+    error: null,
+  }),
   useStudentHistory: (id: string, query: unknown) => useStudentHistory(id, query),
   useUpdateStudent: () => ({ mutateAsync, isPending: false }),
+}));
+const withdrawAsync = vi.fn();
+vi.mock('@/features/exit-requests/api', () => ({
+  useWithdrawStudent: () => ({ mutateAsync: withdrawAsync, isPending: false }),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -76,6 +86,8 @@ function renderPage(url = '/admin/students/s1') {
 describe('StudentDetailPage', () => {
   afterEach(() => {
     cleanup();
+    withdrawnAt = null;
+    withdrawAsync.mockReset();
     mutateAsync.mockReset();
     useStudentHistory.mockReset();
   });
@@ -86,6 +98,30 @@ describe('StudentDetailPage', () => {
     expect(screen.getByText('Tarjeta de identidad')).toBeTruthy();
     expect(screen.getByText('El Prado')).toBeTruthy();
     expect(screen.getByText('Nunca se han actualizado.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('retira al estudiante con el trámite y el motivo', async () => {
+    withdrawAsync.mockResolvedValue(undefined);
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirar estudiante' }));
+    expect(await screen.findByText('Escribe el motivo.')).toBeTruthy();
+    expect(withdrawAsync).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: 'Se muda' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Retirar estudiante' }));
+    await waitFor(() =>
+      expect(withdrawAsync).toHaveBeenCalledWith({ kind: 'TRANSFER', reason: 'Se muda' }),
+    );
+  });
+
+  it('un retirado queda solo para consulta', () => {
+    withdrawnAt = '2026-12-27T15:00:00Z';
+    renderPage('/admin/students/s1?edit=1');
+    expect(screen.getByText('Retirado')).toBeTruthy();
+    expect(screen.getByText('27/12/2026')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Retirar|Editar/ })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

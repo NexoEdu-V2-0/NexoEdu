@@ -61,6 +61,17 @@
       <acceptance source="Jira HU-17">TOTP requerido tras la contraseña; código errado deniega.</acceptance>
       <cut-rule>Se corta junto con HU-17 si el martes 5 el back no está mergeado.</cut-rule>
     </task>
+    <task order="7" id="T4.19" type="review" requested-by="Habith" requested-on="2026-12-27">
+      <summary>Revisar y auditar las pantallas de traslado y retiro. No las construyes: ya están hechas con tu estilo.</summary>
+      <read>docs/decisions/0017-traslado-y-retiro-de-estudiantes.md; guia-frontend.md 5.8; contratos.md §6.2</read>
+      <steps>
+        <step>Recorrer /student/requests (menor y mayor de edad), /admin/exit-requests y el botón "Retirar" de /admin/students/:id, en 360 px y en escritorio.</step>
+        <step>Comparar con tus pantallas: PageHeader, tablas y tarjetas, diálogos, textos, y estados de carga, vacío y error.</step>
+        <step>Probar teclado y foco en los diálogos y en el selector Traslado/Retiro.</step>
+        <step>Confirmar que /consent sigue igual: sus campos del acudiente pasaron a features/consents/components/GuardianFields.tsx.</step>
+        <step>Dejar los hallazgos en la revisión del PR; lo que cambie el flujo se pregunta a Habith.</step>
+      </steps>
+    </task>
   </tasks>
   <risk>Tienes 21 puntos y el freeze es el miércoles 6 (Habith lo aceptó el 14 dic). Para llegar: desde el lunes 28 de S3, cuando Jorge publica SchoolIndicators y DistrictIndicators, puedes adelantar HU-54 y HU-55 con datos simulados si ya cerraste lo de S3. Orden si vas tarde: HU-54 y HU-55 (nunca se cortan), HU-21F, HU-17F, HU-61 y al final HU-56 (Could; si no llega, se corta o queda como tabla de calor). Avisa a Habith el lunes 4 si no vas a llegar.</risk>
   <after-freeze>Corregir los hallazgos de la revisión de seguridad, accesibilidad y ensayos que te asignen.</after-freeze>

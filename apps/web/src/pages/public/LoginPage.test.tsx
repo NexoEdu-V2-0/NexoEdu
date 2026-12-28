@@ -89,6 +89,23 @@ describe('LoginPage', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Correo o contraseña incorrectos.');
   });
 
+  it('al estudiante retirado le explica por qué no entra', async () => {
+    const message =
+      'Tu colegio registró tu retiro. Podrás entrar cuando tu nuevo colegio te matricule.';
+    login.mockRejectedValue(
+      new ApiError(401, {
+        statusCode: 401,
+        code: 'ACCOUNT_WITHDRAWN',
+        message,
+        correlationId: 'c-1',
+      }),
+    );
+    renderAt('/login');
+    fill('ana@demo.edu.co', 'secreta-123');
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+  });
+
   it('con verificación activa pide el código', async () => {
     login.mockResolvedValue({ mfaRequired: true, mfaToken: 'reto-1', expiresIn: 300 });
     renderAt('/login');

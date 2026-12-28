@@ -7,7 +7,8 @@ const DOCUMENT_NUMBER = /^[A-Za-z0-9]+$/;
 
 const accepted = z.boolean().refine((value) => value, 'Debes aceptar la política para continuar.');
 
-const guardianSchema = z.object({
+/** Datos obligatorios del acudiente de un menor (autorización de datos y "Mis trámites"). */
+export const guardianSchema = z.object({
   fullName: z.string().trim().min(1, 'Escribe el nombre completo del acudiente.'),
   documentTypeCode: z.string().min(1, 'Elige el tipo de documento.'),
   documentNumber: z
@@ -19,7 +20,7 @@ const guardianSchema = z.object({
 });
 
 // Para un mayor de edad los campos del acudiente no se muestran ni se validan.
-const looseGuardian = z.object({
+export const looseGuardian = z.object({
   fullName: z.string(),
   documentTypeCode: z.string(),
   documentNumber: z.string(),

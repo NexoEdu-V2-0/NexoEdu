@@ -63,7 +63,8 @@ export function LoginPage() {
       navigate(pathAfterLogin(redirectTo, result.role), { replace: true });
     } catch (error) {
       // La API manda el mismo mensaje para correo o clave malos, para no
-      // revelar qué correos existen. Lo mostramos tal cual.
+      // revelar qué correos existen. Al estudiante retirado, si su clave es
+      // correcta, le explica por qué no entra. Lo mostramos tal cual.
       const message =
         error instanceof ApiError
           ? error.message
