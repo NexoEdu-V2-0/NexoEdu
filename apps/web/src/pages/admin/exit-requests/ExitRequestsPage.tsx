@@ -70,7 +70,7 @@ export function ExitRequestsPage() {
           </span>
         }
       />
-      <section className="flex w-full flex-col gap-4 rounded-2xl border border-border-subtle bg-white p-5 text-[15px]">
+      <div className="flex w-full flex-col gap-4 text-[15px]">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
           <h2 className="font-brand text-xl font-semibold text-baq-blue-600">Solicitudes</h2>
           {requests.data ? (
@@ -159,7 +159,7 @@ export function ExitRequestsPage() {
             />
           </>
         )}
-      </section>
+      </div>
 
       {openRequest ? (
         <ExitRequestDialog request={openRequest} onClose={() => setOpenRequest(null)} />
