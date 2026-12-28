@@ -29,6 +29,7 @@ o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
 | Render | `MAIL_PROVIDER` | `console` hasta tener Brevo listo; luego `brevo` (ver [`mail.md`](mail.md)) |
 | Render | `MAIL_FROM` y `BREVO_API_KEY` | Remitente verificado en Brevo y su API key (secreta) |
 | Render | `MAIL_DAILY_LIMIT` | `300` (ya viene en `render.yaml`) |
+| Render y Vercel | `PROXY_SHARED_SECRET` | La misma clave en los dos (ver [IP real del usuario](#ip-real-del-usuario)) |
 | GitHub, environment `pruebas` | `DIRECT_URL` | Supabase, *Session pooler* (puerto 5432) |
 | GitHub, environment `pruebas` | `RENDER_DEPLOY_HOOK_URL` | Deploy Hook del servicio en Render |
 
@@ -112,8 +113,19 @@ La API publica su documentación OpenAPI en `/docs` (interfaz interactiva) y
 
 1. *Add New → Project* e importar el repositorio.
 2. *Root Directory*: `apps/web`. *Framework Preset*: Vite (también lo dice `apps/web/vercel.json`). Vercel detecta pnpm solo.
-3. No hace falta ninguna variable. `apps/web/vercel.json` reenvía `/api/*` a la URL de Render y manda el resto de rutas a `index.html`. Si cambia la URL de la API, se cambia ahí con un commit.
+3. Agregar `PROXY_SHARED_SECRET` en *Settings → Environment Variables* (*Production*), con el mismo valor que en Render. `apps/web/vercel.json` reenvía `/api/*` a la URL de Render y manda el resto de rutas a `index.html`. Si cambia la URL de la API, se cambia ahí con un commit.
 4. *Settings → Environments → Production*: rama `develop`.
+
+#### IP real del usuario
+
+La auditoría y el límite de peticiones necesitan la IP de quien hace la petición, y hay dos caminos hasta la API:
+
+- **Directo a `onrender.com`:** la resuelve `TRUST_PROXY=3`, que cuenta los intermediarios de Render.
+- **Por la web en Vercel:** hay un salto más, así que no sirve el mismo número. Vercel manda la IP en `x-real-ip` y, junto a ella, la clave `PROXY_SHARED_SECRET`. La API solo cree en esa IP si la clave coincide, para que nadie la invente llamando directo.
+
+Para crear la clave: `openssl rand -hex 32`. Se guarda solo en Vercel y en Render, nunca en el repo. Vercel lee la variable al desplegar, así que después de crearla o cambiarla hay que volver a desplegar la web.
+
+Para comprobarlo, iniciar sesión en la web y abrir **Auditoría**: la IP del registro debe ser la misma que muestra una página como `whatismyip.com`.
 
 ### 5. Rol de la API con mínimo privilegio (HU-73, ADR 0009)
 

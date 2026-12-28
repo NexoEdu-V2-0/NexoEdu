@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { createValidationPipe } from './common/pipes/validation.pipe';
+import { proxyClientIp } from './common/proxy/proxy-client-ip';
 import { isOriginAllowed, type AppConfig } from './config/env';
 
 /**
@@ -20,6 +21,10 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   // Detrás de Render, Vercel o Nginx la IP que ve Express es la del proxy.
   // Con esto lee la del usuario, que es la que usan el límite de peticiones y la auditoría.
   app.set('trust proxy', config.trustProxy);
+  // Por Vercel no basta con contar proxies: ahí la IP llega junto con una clave.
+  if (config.proxySecret) {
+    app.use(proxyClientIp(config.proxySecret));
+  }
 
   // CORS: solo los orígenes configurados pueden llamar a la API desde el navegador.
   app.enableCors({

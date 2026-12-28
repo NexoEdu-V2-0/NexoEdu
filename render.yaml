@@ -27,9 +27,14 @@ services:
         sync: false
       - key: SWAGGER_PASSWORD
         sync: false
-      # Render pone un proxy delante de la API: con 1 se lee la IP real del usuario.
+      # En Render hay varios intermediarios antes de la API: con 3 se lee la IP de
+      # quien llama directo (medido el 28 dic).
       - key: TRUST_PROXY
-        value: '1'
+        value: '3'
+      # La misma clave que la variable de Vercel, para leer la IP de quien entra
+      # por la web (docs/deploy.md).
+      - key: PROXY_SHARED_SECRET
+        sync: false
       # Nivel de los logs (HU-67). Salen en JSON, una línea por evento.
       - key: LOG_LEVEL
         value: info
