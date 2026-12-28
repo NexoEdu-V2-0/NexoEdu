@@ -125,7 +125,8 @@ export class CampaignsRepository {
   }
 }
 
-function campaignOrder(
+/** Orden de las listas de campañas; lo comparte la vista de distritales del colegio. */
+export function campaignOrder(
   sort: PageQuery['sort'],
 ): Pick<TenantPrisma.CampaignOrderByWithRelationInput, 'title' | 'startsAt' | 'createdAt'> {
   switch (sort) {

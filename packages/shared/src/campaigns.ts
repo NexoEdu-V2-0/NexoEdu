@@ -147,6 +147,29 @@ export type CampaignDetail = CampaignDetails &
   );
 
 /**
+ * Campaña distrital vista por el admin de un colegio: solo lectura y con el
+ * avance de sus propios estudiantes (HU-98). A propósito no trae el alcance,
+ * porque la lista de colegios incluidos no es asunto de un colegio.
+ */
+export interface SchoolDistrictCampaign {
+  id: string;
+  title: string;
+  description: string;
+  /** ISO 8601 en UTC. */
+  startsAt: string;
+  /** ISO 8601 en UTC. */
+  endsAt: string;
+  /** Nunca llega un borrador: solo `ACTIVE` o `CLOSED`. */
+  status: CampaignStatus;
+  /** URL firmada de la portada, que vence; `null` si no tiene. */
+  imageUrl: string | null;
+  /** Estudiantes de este colegio que hoy cumplen los criterios. */
+  eligible: number;
+  /** De esos, cuántos ya actualizaron sus datos en la campaña. */
+  updated: number;
+}
+
+/**
  * Filtro del seguimiento de una campaña. Los tres se cuentan sobre los
  * estudiantes que hoy cumplen los criterios:
  * - `updated`: ya actualizaron sus datos en la campaña.

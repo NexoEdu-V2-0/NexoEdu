@@ -1741,6 +1741,47 @@ describe('Gestión de campañas (HU-43)', () => {
     expect(stored.logoKey).toBeNull();
   });
 
+  it('en una distrital, cada colegio ve solo sus propios estudiantes y conteos', async () => {
+    const campaign = await ctx.db.districtCampaign.create({
+      data: {
+        title: 'Distrital para A y B',
+        description: 'Aislamiento',
+        status: 'ACTIVE',
+        scope: 'TENANTS',
+        scopeTenantIds: [schoolA.id, schoolB.id],
+        startsAt: new Date(Date.now() - 86_400_000),
+        endsAt: new Date(Date.now() + 86_400_000),
+        fieldsToUpdate: ['phone'],
+        emailMessage: 'Gracias',
+        createdByUserId: superAdmin.userId,
+      },
+    });
+    try {
+      const url = `/school/district-campaigns/${campaign.id}/follow-up`;
+      for (const [auth, school] of [
+        [adminA, schoolA],
+        [adminB, schoolB],
+      ] as const) {
+        const { body } = await ctx
+          .api()
+          .get(`${url}?pageSize=100`)
+          .set('Authorization', auth)
+          .expect(200);
+        // Otras pruebas de la suite agregan estudiantes, así que comparamos con
+        // lo que hay hoy en el schema de ese colegio (los inactivos no cuentan).
+        const own = await ctx.tenants.forSchema(school.schemaName).student.findMany({
+          where: { status: { not: StudentStatus.INACTIVE } },
+          select: { id: true },
+        });
+        const ids = body.students.items.map((s: { studentId: string }) => s.studentId);
+        expect(ids.sort()).toEqual(own.map((s) => s.id).sort());
+        expect(body.eligible).toBe(own.length);
+      }
+    } finally {
+      await ctx.db.districtCampaign.delete({ where: { id: campaign.id } });
+    }
+  });
+
   it('restringe el CRUD distrital al superadmin y bloquea criterios y alcance al iniciar', async () => {
     const token = await loginAs(ctx, superAdmin);
     await ctx.api().get('/district-campaigns').set('Authorization', adminA).expect(403);

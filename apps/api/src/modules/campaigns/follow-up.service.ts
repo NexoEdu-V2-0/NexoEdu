@@ -8,7 +8,8 @@ import {
 } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
 import { buildXlsxSheet } from '../../common/utils/xlsx-sheet';
-import { toCampaignDetail } from './campaigns.rules';
+import type { DistrictCampaign } from '../../generated/core/client';
+import { readCriteria, toCampaignDetail } from './campaigns.rules';
 import { bogotaToday, toStudentFilter } from './eligibility.rules';
 import { EligibilityService } from './eligibility.service';
 import {
@@ -70,8 +71,39 @@ export class FollowUpService {
     id: string,
     query: CampaignFollowUpQuery,
   ): Promise<CampaignFollowUp> {
+    return this.summarize(await this.resolve(origin, id), query);
+  }
+
+  /**
+   * Seguimiento de una distrital contando solo el colegio de la sesión (HU-98).
+   * Quien llama ya verificó que la campaña está publicada y alcanza a ese colegio.
+   * @param campaign Fila de la campaña distrital.
+   * @param query Página, búsqueda por nombre y estado.
+   * @returns los conteos y estudiantes de este colegio; `schoolName` va en `null`.
+   */
+  getSchoolDistrictFollowUp(
+    campaign: DistrictCampaign,
+    query: CampaignFollowUpQuery,
+  ): Promise<CampaignFollowUp> {
+    const { schemaName } = RequestContext.getTenantOrThrow();
+    return this.summarize(
+      {
+        ref: { origin: CampaignOrigin.DISTRICT, id: campaign.id },
+        criteria: readCriteria(campaign),
+        title: campaign.title,
+        endsAt: campaign.endsAt,
+        schools: [{ schemaName, name: null }],
+      },
+      query,
+    );
+  }
+
+  /** Suma los conteos de los colegios pedidos y arma la página de estudiantes. */
+  private async summarize(
+    target: FollowUpTarget,
+    query: CampaignFollowUpQuery,
+  ): Promise<CampaignFollowUp> {
     const now = new Date();
-    const target = await this.resolve(origin, id);
     const criteria = toStudentFilter(target.criteria, bogotaToday(now));
     const filter: FollowUpFilter = { criteria, state: query.state, search: query.search };
 
