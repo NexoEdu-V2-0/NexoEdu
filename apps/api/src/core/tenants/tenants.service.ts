@@ -5,6 +5,7 @@ import {
   type TenantDetail,
   type TenantSummary,
 } from '@nexoedu/shared';
+import { StorageService } from '../../infrastructure/storage/storage.service';
 import { AuditService } from '../audit/audit.service';
 import { CatalogService } from '../catalogs/catalog.service';
 import { ProvisioningService } from '../../tenant-platform/provisioning/provisioning.service';
@@ -21,6 +22,7 @@ import {
   parseTenantSort,
   toTenantDetail,
   toTenantSummary,
+  type TenantWithLocality,
 } from './tenants.rules';
 
 /**
@@ -35,6 +37,7 @@ export class TenantsService {
     private readonly catalogs: CatalogService,
     private readonly provisioning: ProvisioningService,
     private readonly audit: AuditService,
+    private readonly storage: StorageService,
   ) {}
 
   /**
@@ -74,7 +77,7 @@ export class TenantsService {
     // Sin await a propósito: crear el schema y migrarlo toma unos segundos, y
     // el front consulta el estado mientras tanto. provision() nunca lanza.
     void this.provisioning.provision(tenant.id);
-    return toTenantSummary(tenant);
+    return this.toSummary(tenant);
   }
 
   /**
@@ -93,7 +96,7 @@ export class TenantsService {
     if (!tenant) throw conflict('Este colegio no tiene nada pendiente por preparar.');
 
     void this.provisioning.provision(tenant.id);
-    return toTenantSummary(tenant);
+    return this.toSummary(tenant);
   }
 
   /**
@@ -109,7 +112,13 @@ export class TenantsService {
       localityId: query.localityId,
       sort: parseTenantSort(query.sort),
     });
-    return { items: items.map(toTenantSummary), total, page: query.page, pageSize: query.pageSize };
+    return {
+      // Firmar puede tardar (S3), así que se firman todos a la vez.
+      items: await Promise.all(items.map((item) => this.toSummary(item))),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
   }
 
   /**
@@ -123,7 +132,7 @@ export class TenantsService {
     // así que ni lo consultamos.
     const studentCount =
       tenant.status === 'ACTIVE' ? await this.repository.countStudents(tenant.schemaName) : 0;
-    return toTenantDetail(tenant, studentCount);
+    return toTenantDetail(tenant, studentCount, await this.signLogo(tenant.logoKey));
   }
 
   /**
@@ -183,7 +192,7 @@ export class TenantsService {
     if (action === 'CONFLICT') {
       throw conflict('Este colegio todavía no está listo; no se puede activar ni desactivar.');
     }
-    if (action === 'NONE') return toTenantSummary(tenant);
+    if (action === 'NONE') return this.toSummary(tenant);
 
     const deactivating = requested === 'INACTIVE';
     const changed = deactivating
@@ -198,6 +207,16 @@ export class TenantsService {
         tenantId: id,
       });
     }
-    return toTenantSummary({ ...tenant, status: requested });
+    return this.toSummary({ ...tenant, status: requested });
+  }
+
+  /** Arma el resumen con el logo ya firmado. */
+  private async toSummary(tenant: TenantWithLocality): Promise<TenantSummary> {
+    return toTenantSummary(tenant, await this.signLogo(tenant.logoKey));
+  }
+
+  /** En la base solo está la clave; al cliente le llega una URL firmada que vence. */
+  private async signLogo(key: string | null): Promise<string | null> {
+    return key ? this.storage.getSignedUrl(key) : null;
   }
 }
