@@ -123,7 +123,7 @@ describe('FollowUpService', () => {
   it('responde 404 si la distrital no existe', async () => {
     const { service, repository } = setup();
     repository.findDistrict.mockResolvedValue(null);
-    await expect(service.getFollowUpCsv(CampaignOrigin.DISTRICT, 'x', {})).rejects.toBeInstanceOf(
+    await expect(service.getFollowUpXlsx(CampaignOrigin.DISTRICT, 'x', {})).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });

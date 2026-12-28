@@ -99,7 +99,7 @@ const taken = await this.identity.findTakenDocuments(numbers);]]></good>
     <rule>Nunca subas .env, secretos, tokens, contraseñas ni datos reales de personas. Datos de prueba siempre ficticios.</rule>
     <rule>SQL crudo solo con $queryRaw / $executeRaw con plantilla etiquetada. Prohibido $queryRawUnsafe y concatenar texto en SQL. El nombre de schema solo entra por el helper validado de tenant-platform.</rule>
     <rule>Tokens aleatorios de 32 bytes con crypto.randomBytes; en la BD solo su hash SHA-256.</rule>
-    <rule>CSV exportados con csvEscape (celdas que empiezan por = + - @ se escapan).</rule>
+    <rule>Exportaciones en Excel (.xlsx) con exceljs y buildXlsxSheet: el texto va como celda de texto, nunca como fórmula. Un CSV exportado pasa sus celdas por csvEscape (celdas que empiezan por = + - @ se escapan).</rule>
     <rule>Todo PR que toque datos de colegio agrega su caso en apps/api/test/isolation.e2e-spec.ts.</rule>
   </security>
 

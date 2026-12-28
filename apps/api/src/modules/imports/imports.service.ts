@@ -16,11 +16,13 @@ import {
   type ImportRowError,
   type ImportTemplateFormat,
   type ListImportsQuery,
+  IMPORT_ERRORS_CSV_HEADERS,
   NOTIFICATION_TITLE_MAX_LENGTH,
   type PageResult,
   type RetryImportInvitationsResponse,
 } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
+import { buildXlsxSheet } from '../../common/utils/xlsx-sheet';
 import { loadImportsConfig } from '../../config/env';
 import { AuditService } from '../../core/audit/audit.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
@@ -34,7 +36,7 @@ import { isReleased } from '../students/student-reenrollment.rules';
 import { StudentReenrollmentWriter } from '../students/student-reenrollment.writer';
 import {
   assertTemplateHeaders,
-  buildErrorsCsv,
+  buildErrorsRows,
   classifyRowsAgainstDatabase,
   findDuplicatesInFile,
   normalizeRow,
@@ -88,8 +90,8 @@ export interface UploadedImportFile {
 }
 
 /** Archivo de errores listo para descargar. */
-export interface ErrorsCsvFile {
-  content: string;
+export interface ErrorsXlsxFile {
+  content: Buffer;
   fileName: string;
 }
 
@@ -98,9 +100,6 @@ interface PreparedRow {
   rowNumber: number;
   row: NormalizedImportRow;
 }
-
-/** Marca de orden de bytes UTF-8: sin ella Excel muestra mal las tildes de un CSV. */
-const UTF8_BOM = '\uFEFF';
 
 /** Archivo listo para descargar. */
 export interface TemplateFile {
@@ -482,16 +481,16 @@ export class ImportsService {
   }
 
   /**
-   * Reporte de errores de un lote en CSV.
+   * Reporte de errores de un lote en Excel.
    * @throws NotFoundException (404) si el lote no existe en este colegio.
    */
-  async getErrorsCsv(id: string): Promise<ErrorsCsvFile> {
+  async getErrorsXlsx(id: string): Promise<ErrorsXlsxFile> {
     const batch = await this.repository.findById(id);
     if (!batch) throw batchNotFound();
     const errors = toRowErrors(await this.repository.findErrors(id));
     return {
-      content: UTF8_BOM + buildErrorsCsv(errors),
-      fileName: `errores-carga-${id.slice(0, 8)}.csv`,
+      content: await buildXlsxSheet('Errores', IMPORT_ERRORS_CSV_HEADERS, buildErrorsRows(errors)),
+      fileName: `errores-carga-${id.slice(0, 8)}.xlsx`,
     };
   }
 

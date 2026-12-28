@@ -11,6 +11,7 @@ import {
   type TestSchool,
 } from './helpers/fixtures';
 import { cleanUp } from './helpers/db';
+import { asBinary, readRows } from './helpers/xlsx';
 import { buildFakeXlsx, buildImportCsv, validImportRow } from './fixtures/imports/import-files';
 
 /**
@@ -323,7 +324,7 @@ describe('POST /imports', () => {
   });
 });
 
-describe('GET /imports, /imports/:id y errors.csv', () => {
+describe('GET /imports, /imports/:id y errors.xlsx', () => {
   it('lista el lote subido, el más reciente primero, con paginación', async () => {
     const first = (await upload(buildImportCsv([validImportRow(newDocument(), newEmail())])))
       .body as ImportBatchDetail;
@@ -438,13 +439,13 @@ describe('GET /imports, /imports/:id y errors.csv', () => {
     expect(missing.body.code).toBe('NOT_FOUND');
     await ctx
       .api()
-      .get(`/imports/${randomUUID()}/errors.csv`)
+      .get(`/imports/${randomUUID()}/errors.xlsx`)
       .set('Authorization', adminAuth)
       .expect(404);
     await ctx.api().get('/imports/no-es-un-uuid').set('Authorization', adminAuth).expect(400);
   });
 
-  it('errors.csv trae los encabezados, el BOM y escapa las celdas que empiezan con =', async () => {
+  it('errors.xlsx trae los encabezados y deja como texto lo que empieza con =', async () => {
     const uploaded = (
       await upload(
         buildImportCsv([validImportRow(newDocument(), newEmail(), { grade: '99' })]),
@@ -462,22 +463,26 @@ describe('GET /imports, /imports/:id y errors.csv', () => {
       },
     });
 
-    const response = await ctx
-      .api()
-      .get(`/imports/${uploaded.id}/errors.csv`)
-      .set('Authorization', adminAuth)
-      .expect(200);
+    const response = await asBinary(
+      ctx.api().get(`/imports/${uploaded.id}/errors.xlsx`).set('Authorization', adminAuth),
+    ).expect(200);
 
-    expect(response.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(response.headers['content-type']).toBe(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     expect(response.headers['content-disposition']).toBe(
-      `attachment; filename="errores-carga-${uploaded.id.slice(0, 8)}.csv"`,
+      `attachment; filename="errores-carga-${uploaded.id.slice(0, 8)}.xlsx"`,
     );
     expect(response.headers['cache-control']).toBe('no-store');
-    expect(response.text.startsWith('\uFEFFfila,columna,codigo,mensaje\r\n')).toBe(true);
-    expect(response.text).toContain('2,grado,NOT_IN_CATALOG,');
-    expect(response.text).toContain(
-      `9,nombres,INVALID_FORMAT,"'=HYPERLINK(""http://example.test"")"`,
-    );
+    const rows = await readRows(response);
+    expect(rows[0]).toEqual(['fila', 'columna', 'codigo', 'mensaje']);
+    expect(rows.map((row) => row.slice(0, 3))).toContainEqual([2, 'grado', 'NOT_IN_CATALOG']);
+    expect(rows).toContainEqual([
+      9,
+      'nombres',
+      'INVALID_FORMAT',
+      '=HYPERLINK("http://example.test")',
+    ]);
   });
 
   it('rechaza a un estudiante con 403 y sin sesión con 401', async () => {
