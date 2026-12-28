@@ -139,6 +139,27 @@ export interface SchoolLogo {
 }
 
 /**
+ * Respuesta de `GET /school` (HU-89): los datos públicos de contacto del colegio
+ * del estudiante. No lleva datos internos como el DANE, el schema o el estado.
+ */
+export interface SchoolInfo {
+  /** Nombre del colegio. */
+  name: string;
+  /** Dirección; `null` si el colegio no la ha registrado. */
+  address: string | null;
+  /** Barrio donde queda el colegio. */
+  neighborhood: { id: number; name: string };
+  /** Teléfono de contacto; `null` si no se ha registrado. */
+  phone: string | null;
+  /** Correo de contacto del colegio (no es el de ningún usuario); `null` si no hay. */
+  email: string | null;
+  /** Sitio web; `null` si no se ha registrado. */
+  website: string | null;
+  /** URL firmada del logo, que vence; `null` si el colegio no tiene logo. */
+  logoUrl: string | null;
+}
+
+/**
  * Cabecera que manda el front mientras dura el modo soporte (HU-21). La API solo
  * la acepta de un superadmin con una sesión vigente, y solo en peticiones GET.
  */
