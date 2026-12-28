@@ -92,7 +92,7 @@ export interface AppConfig {
    */
   trustProxy: number;
   /**
-   * Clave que comparten la API y el proxy que manda la IP real en `x-real-ip`
+   * Clave que comparten la API y el proxy que pasa la IP real del usuario
    * (Vercel en las pruebas). Con `null` solo cuenta `trustProxy`.
    */
   proxySecret: string | null;

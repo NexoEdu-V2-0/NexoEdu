@@ -630,7 +630,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `REFRESH_TOKEN_TTL_DAYS` | api | S1 | `7` | |
 | `COOKIE_SECURE` | api | S1 | `true` (solo `false` en local http) | |
 | `TRUST_PROXY` | api | S1 · HU-12 | `3` en Render, `2` en la Alcaldía | Cuántos proxies hay delante de la API, para leer la IP real. En la Alcaldía son dos nginx: el proxy y el de la web (ADR 0010) |
-| `PROXY_SHARED_SECRET` | api y Vercel | S4 · HU-12 | ≥32 caracteres, igual en ambos | Opcional, solo en pruebas. Vercel la manda en `x-nexoedu-proxy-secret` y la API solo entonces toma la IP de `x-real-ip`. Vacía en local y en la Alcaldía |
+| `PROXY_SHARED_SECRET` | api y Vercel | S4 · HU-12 | ≥32 caracteres, igual en ambos | Opcional, solo en pruebas. Vercel la manda en `x-nexoedu-proxy-secret` y la API solo entonces toma la primera IP de `x-forwarded-for`. Vacía en local y en la Alcaldía |
 | `THROTTLE_LOGIN_PER_MINUTE` | api | S1 · HU-12 | `5` | Intentos de login por minuto para una misma IP y correo |
 | `THROTTLE_SENSITIVE_PER_MINUTE` | api | S1 · HU-12 | `10` | Por IP, para recuperación, activación, inscripción, importación y exportación (`@SensitiveThrottle()`). Además hay un límite global fijo de 100/min por IP |
 | `TENANT_DB_POOL_MAX` | api | S1 · HU-19 | `2` | Conexiones por cliente de colegio. Ojo con el total: `TENANT_DB_POOL_MAX × TENANT_CLIENT_CACHE_SIZE` (40 con los valores por defecto) tiene que caber en el pooler de transacciones |

@@ -51,7 +51,7 @@ describe('IP real detrás de Vercel (PROXY_SHARED_SECRET)', () => {
       .api()
       .get('/health')
       .set('x-nexoedu-proxy-secret', sentSecret)
-      .set('x-real-ip', clientIp)
+      .set('x-forwarded-for', `${clientIp}, 198.51.100.20`)
       .expect(200);
     return Number(response.headers['x-ratelimit-remaining']);
   }
