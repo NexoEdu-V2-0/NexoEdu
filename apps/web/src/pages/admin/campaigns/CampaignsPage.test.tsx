@@ -74,7 +74,9 @@ describe('CampaignsPage', () => {
       target: { value: '2099-03-15' },
     });
     fireEvent.click(submit);
-    expect(mutateAsync).toHaveBeenCalledWith([{ endsAt: '2099-03-16T04:59:59.000Z' }]);
+    expect(mutateAsync).toHaveBeenCalledWith([
+      { endsAt: '2099-03-16T04:59:59.000Z', status: 'ACTIVE' },
+    ]);
   });
 
   it('Graduados va fija arriba, fuera del tope, y envía el recordatorio', async () => {
