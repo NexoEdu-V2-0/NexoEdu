@@ -211,7 +211,7 @@ Algunos scripts aún no existen: nacen en la tarea que indica `contratos.md §10
 - SQL crudo solo con `$queryRaw` / `$executeRaw` y plantilla etiquetada. **Prohibido `$queryRawUnsafe`** y concatenar texto en SQL. El nombre de schema solo entra por el helper validado de `tenant-platform`.
 - Un id no es autorización: verifica que el registro pertenece al colegio y al usuario.
 - Tokens aleatorios de 32 bytes con `crypto.randomBytes`; en la base solo su hash SHA-256. Contraseñas con Argon2id.
-- CSV exportados con `csvEscape` (las celdas que empiezan por `=`, `+`, `-` o `@` se escapan).
+- Las exportaciones son Excel (.xlsx) con `exceljs`, armadas con `buildXlsxSheet` (`src/common/utils/xlsx-sheet.ts`): el texto de usuarios se escribe como celda de texto, nunca como fórmula. Si algún día se exporta un CSV, sus celdas pasan por `csvEscape` (las que empiezan por `=`, `+`, `-` o `@` se escapan).
 - Todo PR que toque datos de un colegio agrega su caso en `apps/api/test/isolation.e2e-spec.ts` (HU-20).
 - Errores sin detalles internos; ante una falla, se deniega el acceso.
 - Datos de menores (Ley 1581 de 2012): mínimos campos necesarios, auditoría de accesos y cambios, claves de caché siempre con el id del colegio.
