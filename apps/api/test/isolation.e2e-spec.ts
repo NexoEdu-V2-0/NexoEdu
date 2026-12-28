@@ -1810,3 +1810,47 @@ describe('Gestión de campañas (HU-43)', () => {
     ).toBe(20);
   });
 });
+
+describe('Datos del colegio para el estudiante (HU-89)', () => {
+  it('un estudiante de A recibe los datos de A aunque pida el colegio B', async () => {
+    const password = `Prueba-${randomUUID()}`;
+    const email = `colegio-${randomUUID()}@example.test`;
+    const account = await ctx.db.user.create({
+      data: {
+        email,
+        status: 'ACTIVE',
+        passwordHash: await ctx.app.get(PasswordHasher).hash(password),
+        memberships: { create: { tenantId: schoolA.id, role: 'STUDENT' } },
+      },
+    });
+    const id = await createStudent(ctx, schoolA);
+    await ctx.tenants.forSchema(schoolA.schemaName).student.update({
+      where: { id },
+      data: { userId: account.id },
+    });
+    const authorization = await loginAs(ctx, { userId: account.id, email, password });
+    await ctx
+      .api()
+      .post('/consents')
+      .set('Authorization', authorization)
+      .send({
+        givenBy: 'GUARDIAN',
+        guardian: {
+          fullName: 'Acudiente de prueba',
+          documentTypeCode: 'CC',
+          documentNumber: '123FAKE',
+          relationship: 'Madre',
+        },
+      })
+      .expect(201);
+    const get = () => ctx.api().get('/school').set('Authorization', authorization);
+
+    expect((await get().expect(200)).body.name).toBe(schoolA.name);
+    // La ruta no lee parámetros: `tenantId` se ignora (200, no 400).
+    const withQuery = await get().query({ tenantId: schoolB.id }).expect(200);
+    expect(withQuery.body.name).toBe(schoolA.name);
+    // La cabecera solo se mira para el superadmin; la de un estudiante se ignora.
+    const withHeader = await get().set('X-Tenant-Id', schoolB.id).expect(200);
+    expect(withHeader.body.name).toBe(schoolA.name);
+  });
+});

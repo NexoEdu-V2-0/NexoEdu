@@ -1,0 +1,35 @@
+import { ApiProperty } from '@nestjs/swagger';
+import type { SchoolInfo } from '@nexoedu/shared';
+
+/** Barrio del colegio (solo para Swagger). */
+class SchoolNeighborhoodDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  name!: string;
+}
+
+/** Datos de contacto del colegio en la respuesta (solo para Swagger). */
+export class SchoolInfoDto implements SchoolInfo {
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  address!: string | null;
+
+  @ApiProperty({ type: SchoolNeighborhoodDto })
+  neighborhood!: SchoolNeighborhoodDto;
+
+  @ApiProperty({ type: String, nullable: true })
+  phone!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  email!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  website!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'URL firmada o null.' })
+  logoUrl!: string | null;
+}
