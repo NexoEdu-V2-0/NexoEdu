@@ -8,7 +8,9 @@ import { DistrictDashboardPage } from './DistrictDashboardPage';
 
 const useDistrictIndicators = vi.fn<(query: DistrictIndicatorsQuery) => unknown>();
 const downloadDistrictXlsx = vi.fn<(query: DistrictIndicatorsQuery) => Promise<void>>();
+const recalculate = vi.fn();
 vi.mock('@/features/indicators/api', () => ({
+  useRecalculateIndicators: () => ({ mutate: recalculate, isPending: false }),
   useDistrictIndicators: (query: DistrictIndicatorsQuery) => useDistrictIndicators(query),
   downloadDistrictXlsx: (query: DistrictIndicatorsQuery) => downloadDistrictXlsx(query),
 }));
@@ -119,6 +121,12 @@ describe('DistrictDashboardPage', () => {
     expect(screen.getByText('52 % del distrito actualizó (104 de 200)')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Ordenar por participación' })).toBeDefined();
     expect(screen.getByText('37 %')).toBeDefined();
+  });
+
+  it('deja actualizar los indicadores incluso si todavía no hay cortes', () => {
+    renderPage(buildDistrictIndicators({ lastMetricDate: null }));
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
+    expect(recalculate).toHaveBeenCalledOnce();
   });
 
   it('sin cortes muestra el estado vacío, y con error permite reintentar', () => {

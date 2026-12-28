@@ -1,9 +1,12 @@
-import { CalendarDays, Download, TriangleAlert } from 'lucide-react';
+import { CalendarDays, Download, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toastApiError } from '@/lib/api/errors';
+import { cn } from '@/lib/utils';
+import { useRecalculateIndicators } from '../api';
 import { cutoffDelayDays, formatDay, PERIODS, type Period } from '../indicators.rules';
 
 /**
@@ -66,6 +69,34 @@ export function ExportExcelButton({ download }: { download: () => Promise<void> 
     <Button variant="outline" size="lg" disabled={exporting} onClick={exportExcel}>
       <Download aria-hidden="true" />
       {exporting ? 'Exportando…' : 'Exportar Excel'}
+    </Button>
+  );
+}
+
+/**
+ * Botón "Actualizar" del tablero distrital: recalcula sin esperar a la medianoche.
+ * Se bloquea mientras trabaja para no pedir dos cálculos a la vez.
+ */
+export function RecalculateButton() {
+  const recalculate = useRecalculateIndicators();
+
+  return (
+    <Button
+      variant="outline"
+      size="lg"
+      disabled={recalculate.isPending}
+      onClick={() =>
+        recalculate.mutate(undefined, {
+          onSuccess: () =>
+            toast.success('Tablero recargado', {
+              description: 'Si algún número no cambió, recarga la página en un momento.',
+            }),
+          onError: toastApiError,
+        })
+      }
+    >
+      <RefreshCw className={cn(recalculate.isPending && 'animate-spin')} aria-hidden="true" />
+      {recalculate.isPending ? 'Actualizando…' : 'Actualizar'}
     </Button>
   );
 }

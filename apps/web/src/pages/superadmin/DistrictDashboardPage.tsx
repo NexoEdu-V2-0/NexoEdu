@@ -14,6 +14,7 @@ import {
   DashboardSkeleton,
   ExportExcelButton,
   PeriodFilter,
+  RecalculateButton,
 } from '@/features/indicators/components/DashboardParts';
 import { DistrictFilters } from '@/features/indicators/components/DistrictFilters';
 import {
@@ -84,6 +85,7 @@ export function DistrictDashboardPage() {
             {data?.lastMetricDate ? (
               <ExportExcelButton download={() => downloadDistrictXlsx(query)} />
             ) : null}
+            <RecalculateButton />
           </>
         }
       />
