@@ -112,7 +112,9 @@ export function toCampaignDataUpdate(
   fields: CampaignFieldToUpdate[],
 ): CampaignDataUpdate {
   const neither = values.occupationStatus === OccupationStatus.NEITHER;
-  const all: Required<CampaignDataUpdate> = {
+  // TODO(mejora 15): José pasa el diálogo a studyPlace/workPlace. Mientras, los nuevos quedan
+  // sin valor y no viajan: con `null` la API dejaría de repartir los viejos.
+  const all: CampaignDataUpdate = {
     email: values.email,
     phone: values.phone || null,
     address: values.address || null,

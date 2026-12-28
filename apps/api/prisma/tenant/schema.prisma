@@ -66,6 +66,11 @@ model Student {
   occupationStatus OccupationStatus?   @map("occupation_status")
   occupationPlace  String?             @map("occupation_place")
   occupationSince  DateTime?           @map("occupation_since") @db.Date
+  /// Estudio y trabajo van por separado. Las dos columnas de arriba quedan obsoletas (expand-contract).
+  studyPlace       String?             @map("study_place")
+  studySince       DateTime?           @map("study_since") @db.Date
+  workPlace        String?             @map("work_place")
+  workSince        DateTime?           @map("work_since") @db.Date
   /// Última vez que se actualizaron los datos. Alimenta el semáforo de vigencia (null = nunca).
   dataUpdatedAt    DateTime?           @map("data_updated_at") @db.Timestamptz(3)
   createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)

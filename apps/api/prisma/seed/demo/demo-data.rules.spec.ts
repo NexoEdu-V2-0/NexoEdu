@@ -57,8 +57,14 @@ describe('generateDemoData', () => {
       expect(alumni.length / school.students.length).toBeLessThanOrEqual(0.25);
       expect(school.students.some((s) => s.readyToGraduate)).toBe(true);
       for (const student of alumni) {
-        const hasPlace = !['NEITHER', null].includes(student.occupationStatus);
-        expect(student.occupationPlace !== null).toBe(hasPlace);
+        const status = student.occupationStatus;
+        const studies = status === 'STUDYING' || status === 'BOTH';
+        const works = status === 'WORKING' || status === 'BOTH';
+        expect(student.studyPlace !== null).toBe(studies);
+        expect(student.studySince !== null).toBe(studies);
+        expect(student.workPlace !== null).toBe(works);
+        expect(student.workSince !== null).toBe(works);
+        expect(student.occupationPlace).toBeNull();
       }
     }
   });

@@ -116,6 +116,8 @@ async function createStudentAccount(school: TestSchool): Promise<string> {
 }
 
 beforeAll(async () => {
+  // Las pruebas hacen más PUT por minuto de los que deja el límite de producción.
+  vi.stubEnv('THROTTLE_SENSITIVE_PER_MINUTE', '100');
   ctx = await createTestApp();
   superAdmin = await createSuperAdmin(ctx);
   const sa = await loginAs(ctx, superAdmin);
@@ -291,6 +293,45 @@ describe('Mis campañas', () => {
         schoolName: expect.any(String),
         emailMessage: CONFIRMATION_MESSAGE,
       },
+    });
+  });
+
+  it('guarda estudio y trabajo, y reparte los campos del formulario viejo', async () => {
+    const campaign = await addCampaign(schoolA, 'Ocupación de A', [
+      'occupationStatus',
+      'occupationPlace',
+      'occupationSince',
+      'studyPlace',
+      'studySince',
+      'workPlace',
+      'workSince',
+    ]);
+    const send = (body: object) =>
+      api().put(dataUrl('INSTITUTIONAL', campaign)).set('Authorization', student).send(body);
+    const row = () =>
+      ctx.tenants
+        .forSchema(schoolA.schemaName)
+        .student.findUniqueOrThrow({ where: { id: studentId } });
+
+    await send({
+      occupationStatus: 'BOTH',
+      occupationPlace: 'SENA',
+      occupationSince: '2026-03-01',
+    }).expect(200);
+    expect(await row()).toMatchObject({ studyPlace: 'SENA', workPlace: 'SENA' });
+
+    const response = await send({ workPlace: 'Puerto', studyPlace: 'Universidad' }).expect(200);
+    expect(response.body.enrollmentStatus).toBe('UPDATED');
+    expect(await row()).toMatchObject({ studyPlace: 'Universidad', workPlace: 'Puerto' });
+
+    const wrong = await send({ occupationStatus: 'STUDYING', workPlace: 'Puerto' }).expect(400);
+    expect(wrong.body.details).toEqual([expect.objectContaining({ field: 'workPlace' })]);
+
+    await send({ occupationStatus: 'STUDYING' }).expect(200);
+    expect(await row()).toMatchObject({
+      studyPlace: 'Universidad',
+      workPlace: null,
+      workSince: null,
     });
   });
 

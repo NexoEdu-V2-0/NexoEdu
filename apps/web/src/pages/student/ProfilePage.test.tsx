@@ -27,6 +27,10 @@ const alumni: StudentDetail = {
   freshness: 'RED',
   occupationStatus: null,
   occupationPlace: null,
+  studyPlace: null,
+  studySince: null,
+  workPlace: null,
+  workSince: null,
   occupationSince: null,
 };
 

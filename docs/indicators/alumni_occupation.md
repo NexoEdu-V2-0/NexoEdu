@@ -72,4 +72,4 @@ Distrito: suma por llave.
 ## Ojo con
 
 - La respuesta de ocupación puede ser vieja. `occupation_since` dice desde cuándo, pero no cuándo respondió. Para saber si la respuesta está al día se usa el semáforo del egresado ([`freshness_by_light`](freshness_by_light.md), corte `grade = alumni`).
-- `occupation_place` es texto libre y **no** se agrega: puede traer nombres de empresas o datos que identifican a la persona.
+- `occupation_place`, `study_place` y `work_place` son texto libre y **no** se agregan: pueden traer nombres de empresas o datos que identifican a la persona.

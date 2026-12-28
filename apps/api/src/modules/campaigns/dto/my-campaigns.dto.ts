@@ -66,13 +66,69 @@ export class CampaignDataUpdateDto implements CampaignDataUpdate {
   @IsIn(Object.values(OccupationStatus), { message: 'La ocupación no es válida.' })
   occupationStatus?: OccupationStatus | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 150 })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: 150,
+    description: 'Dónde estudia. Solo con STUDYING o BOTH.',
+  })
+  @ValidateIf(sentWithValue)
+  @IsString({ message: 'El lugar debe ser texto.' })
+  @MaxLength(150, { message: 'El lugar debe tener como máximo 150 caracteres.' })
+  studyPlace?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'Desde cuándo estudia; no puede ser futura.',
+  })
+  @ValidateIf(sentWithValue)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Usa el formato AAAA-MM-DD.' })
+  @IsDateString({ strict: true }, { message: 'La fecha no es válida.' })
+  studySince?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: 150,
+    description: 'Dónde trabaja. Solo con WORKING o BOTH.',
+  })
+  @ValidateIf(sentWithValue)
+  @IsString({ message: 'El lugar debe ser texto.' })
+  @MaxLength(150, { message: 'El lugar debe tener como máximo 150 caracteres.' })
+  workPlace?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'Desde cuándo trabaja; no puede ser futura.',
+  })
+  @ValidateIf(sentWithValue)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Usa el formato AAAA-MM-DD.' })
+  @IsDateString({ strict: true }, { message: 'La fecha no es válida.' })
+  workSince?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: 150,
+    description: 'Obsoleto: usa studyPlace y workPlace.',
+    deprecated: true,
+  })
   @ValidateIf(sentWithValue)
   @IsString({ message: 'El lugar debe ser texto.' })
   @MaxLength(150, { message: 'El lugar debe tener como máximo 150 caracteres.' })
   occupationPlace?: string | null;
 
-  @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'Obsoleto: usa studySince y workSince.',
+    deprecated: true,
+  })
   @ValidateIf(sentWithValue)
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Usa el formato AAAA-MM-DD.' })
   @IsDateString({ strict: true }, { message: 'La fecha no es válida.' })

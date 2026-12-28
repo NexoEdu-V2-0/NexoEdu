@@ -23,8 +23,10 @@ const STUDENT_SELECT = {
   localityId: true,
   neighborhoodId: true,
   occupationStatus: true,
-  occupationPlace: true,
-  occupationSince: true,
+  studyPlace: true,
+  studySince: true,
+  workPlace: true,
+  workSince: true,
 } as const;
 
 /** Persistencia de Mis campañas: inscripción y actualización de datos (HU-44). */

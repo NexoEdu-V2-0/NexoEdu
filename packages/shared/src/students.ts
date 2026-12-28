@@ -24,14 +24,34 @@ export type OccupationStatus = (typeof OccupationStatus)[keyof typeof Occupation
 
 /**
  * Cuerpo de `PUT /me/student/occupation` (HU-35, solo egresados). Los límites
- * son los mismos de `CampaignDataUpdate` (HU-44). Con `NEITHER`, `place` y
- * `since` van vacíos (`null` o sin enviar).
+ * son los mismos de `CampaignDataUpdate` (HU-44).
+ *
+ * Estudio y trabajo van por separado y `status` decide qué pareja se acepta:
+ * `STUDYING` solo la de estudio, `WORKING` solo la de trabajo, `BOTH` las dos y
+ * `NEITHER` ninguna. Lo que no corresponde va vacío (`null` o sin enviar). Todos
+ * son opcionales.
  */
 export interface OccupationRequest {
   status: OccupationStatus;
-  /** Dónde estudia o trabaja: máximo 150 caracteres. */
+  /** Dónde estudia: máximo 150 caracteres. */
+  studyPlace?: string | null;
+  /** Desde cuándo estudia: `YYYY-MM-DD`, no puede ser futura. */
+  studySince?: string | null;
+  /** Dónde trabaja: máximo 150 caracteres. */
+  workPlace?: string | null;
+  /** Desde cuándo trabaja: `YYYY-MM-DD`, no puede ser futura. */
+  workSince?: string | null;
+  /**
+   * @deprecated Usa `studyPlace` y `workPlace`. Mientras el front cambia, la API
+   * todavía lo acepta y, solo si no llega ninguno de los campos nuevos, lo
+   * reparte según `status`: `STUDYING` a estudio, `WORKING` a trabajo y `BOTH` el
+   * mismo valor a las dos parejas. Se quita cuando el front use los nuevos.
+   */
   place?: string | null;
-  /** Desde cuándo: `YYYY-MM-DD`, no puede ser futura. */
+  /**
+   * @deprecated Usa `studySince` y `workSince`. Se reparte igual que `place` y se
+   * quita junto con él.
+   */
   since?: string | null;
 }
 
@@ -135,8 +155,23 @@ export interface StudentDetail {
   freshness: FreshnessLight;
   /** Ocupación reportada; `null` si nunca la ha reportado. */
   occupationStatus: OccupationStatus | null;
+  studyPlace: string | null;
+  /** Desde cuándo estudia, en formato YYYY-MM-DD. */
+  studySince: string | null;
+  workPlace: string | null;
+  /** Desde cuándo trabaja, en formato YYYY-MM-DD. */
+  workSince: string | null;
+  /**
+   * @deprecated Usa `studyPlace` y `workPlace`. La API lo sigue mandando
+   * calculado (lo de estudio y, si no hay, lo de trabajo) mientras el front cambia.
+   */
   occupationPlace: string | null;
-  /** Desde cuándo, en formato YYYY-MM-DD. */
+  /**
+   * Desde cuándo, en formato YYYY-MM-DD.
+   *
+   * @deprecated Usa `studySince` y `workSince`. Se calcula igual que
+   * `occupationPlace`.
+   */
   occupationSince: string | null;
 }
 

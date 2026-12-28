@@ -27,8 +27,10 @@ const alumni: StudentDetailRow = {
   graduatedAt: new Date('2025-11-28T22:00:00Z'),
   dataUpdatedAt: null,
   occupationStatus: null,
-  occupationPlace: null,
-  occupationSince: null,
+  studyPlace: null,
+  studySince: null,
+  workPlace: null,
+  workSince: null,
 };
 
 function setup() {
@@ -77,11 +79,13 @@ describe('StudentProfileService', () => {
 });
 
 describe('StudentProfileService.updateOwnOccupation (HU-35)', () => {
-  const working = { status: 'WORKING', place: 'Empresa', since: '2026-02-01' } as const;
+  const working = { status: 'WORKING', workPlace: 'Empresa', workSince: '2026-02-01' } as const;
   const saved = {
     occupationStatus: 'WORKING',
-    occupationPlace: 'Empresa',
-    occupationSince: new Date('2026-02-01'),
+    studyPlace: null,
+    studySince: null,
+    workPlace: 'Empresa',
+    workSince: new Date('2026-02-01'),
   } as const;
 
   it.each([
@@ -113,6 +117,7 @@ describe('StudentProfileService.updateOwnOccupation (HU-35)', () => {
 
     await expect(service.updateOwnOccupation('user-id', working)).resolves.toMatchObject({
       occupationStatus: 'WORKING',
+      workSince: '2026-02-01',
       occupationSince: '2026-02-01',
     });
     expect(repository.updateOccupation).not.toHaveBeenCalled();
@@ -129,6 +134,7 @@ describe('StudentProfileService.updateOwnOccupation (HU-35)', () => {
     });
 
     await expect(service.updateOwnOccupation('user-id', working)).resolves.toMatchObject({
+      workPlace: 'Empresa',
       occupationPlace: 'Empresa',
     });
     expect(repository.updateOccupation).toHaveBeenCalledWith(
@@ -142,14 +148,14 @@ describe('StudentProfileService.updateOwnOccupation (HU-35)', () => {
         studentId: 'student-id',
         source: 'STUDENT_PROFILE',
         changedByUserId: 'user-id',
-        fields: ['occupationStatus', 'occupationPlace', 'occupationSince'],
+        fields: ['occupationStatus', 'studyPlace', 'studySince', 'workPlace', 'workSince'],
       }),
     );
     expect(audit.log).toHaveBeenCalledExactlyOnceWith({
       action: 'STUDENT_UPDATED',
       entityType: 'student',
       entityId: 'student-id',
-      metadata: { fields: ['occupationStatus', 'occupationPlace', 'occupationSince'] },
+      metadata: { fields: ['occupationStatus', 'workPlace', 'workSince'] },
     });
   });
 });

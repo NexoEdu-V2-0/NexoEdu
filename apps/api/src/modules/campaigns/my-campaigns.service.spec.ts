@@ -18,8 +18,10 @@ const student: CampaignStudentRow = {
   localityId: 1,
   neighborhoodId: 10,
   occupationStatus: null,
-  occupationPlace: null,
-  occupationSince: null,
+  studyPlace: null,
+  studySince: null,
+  workPlace: null,
+  workSince: null,
 };
 
 const campaign: EligibleCampaignRow = {

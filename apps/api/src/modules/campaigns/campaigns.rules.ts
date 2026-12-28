@@ -7,6 +7,7 @@ import {
   MAX_OPEN_CAMPAIGNS_PER_SCHOOL,
   NOTIFICATION_TITLE_MAX_LENGTH,
   type CampaignDetail,
+  type CampaignFieldToUpdate,
   type CampaignInput,
   type CampaignPatch,
   type DistrictCampaignInput,
@@ -21,6 +22,36 @@ const bogotaDate = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
   day: '2-digit',
 });
+
+const LEGACY_OCCUPATION_FIELDS: CampaignFieldToUpdate[] = ['occupationPlace', 'occupationSince'];
+const STUDY_WORK_CAMPAIGN_FIELDS: CampaignFieldToUpdate[] = [
+  'studyPlace',
+  'studySince',
+  'workPlace',
+  'workSince',
+];
+
+/**
+ * Deja completo el grupo de ocupación de una campaña. Los nombres viejos arrastran
+ * los de estudio y trabajo, y sin `occupationStatus` no queda ningún lugar ni
+ * fecha: así el front viejo, al desmarcar ocupación, no deja campos sueltos.
+ * @param fields Campos que mandó quien crea o edita la campaña.
+ * @returns los campos sin repetidos, en el orden de `CAMPAIGN_FIELDS_TO_UPDATE`.
+ */
+export function normalizeOccupationFields(
+  fields: readonly CampaignFieldToUpdate[],
+): CampaignFieldToUpdate[] {
+  const next = new Set(fields);
+  if (LEGACY_OCCUPATION_FIELDS.some((field) => next.has(field))) {
+    for (const field of STUDY_WORK_CAMPAIGN_FIELDS) next.add(field);
+  }
+  if (!next.has('occupationStatus')) {
+    for (const field of [...LEGACY_OCCUPATION_FIELDS, ...STUDY_WORK_CAMPAIGN_FIELDS]) {
+      next.delete(field);
+    }
+  }
+  return CAMPAIGN_FIELDS_TO_UPDATE.filter((field) => next.has(field));
+}
 
 function criteriaColumns(criteria: EligibilityCriteria = {}) {
   return {
@@ -98,6 +129,11 @@ export function invalidCampaign(field: string, message: string): never {
   });
 }
 
+// Puede pasar si solo se mandan lugar o fecha de ocupación sin `occupationStatus`.
+function emptyFields(): never {
+  invalidCampaign('fieldsToUpdate', 'Para pedir la ocupación incluye occupationStatus.');
+}
+
 function assertCriteria(criteria?: EligibilityCriteria): void {
   if (
     criteria?.minAge !== undefined &&
@@ -161,7 +197,9 @@ export function newCampaign(input: CampaignInput, actorId: string, now: Date) {
   if (startsAt < now) invalidCampaign('startsAt', 'El inicio no puede quedar en el pasado.');
   if (endsAt <= startsAt) invalidCampaign('endsAt', 'El cierre debe ser posterior al inicio.');
   assertCriteria(input.criteria);
-  const { title, description, emailMessage, fieldsToUpdate, status } = input;
+  const { title, description, emailMessage, status } = input;
+  const fieldsToUpdate = normalizeOccupationFields(input.fieldsToUpdate);
+  if (fieldsToUpdate.length === 0) emptyFields();
   return {
     title,
     description,
@@ -177,7 +215,9 @@ export function newCampaign(input: CampaignInput, actorId: string, now: Date) {
 
 /** Valida una edición frente al estado actual, incluida la reapertura por fecha de Bogotá. */
 export function campaignChanges(row: CampaignRow, input: CampaignPatch, now: Date) {
-  const { title, description, emailMessage, fieldsToUpdate, criteria } = input;
+  const { title, description, emailMessage, criteria } = input;
+  const fieldsToUpdate = input.fieldsToUpdate && normalizeOccupationFields(input.fieldsToUpdate);
+  if (fieldsToUpdate?.length === 0) emptyFields();
   const startsAt = input.startsAt === undefined ? undefined : new Date(input.startsAt);
   const endsAt = input.endsAt === undefined ? undefined : new Date(input.endsAt);
   const changesStart = startsAt !== undefined && startsAt.getTime() !== row.startsAt.getTime();

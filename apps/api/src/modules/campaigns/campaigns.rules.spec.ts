@@ -6,6 +6,7 @@ import {
   newCampaign,
   isAnnounceable,
   newCampaignNoticeTitle,
+  normalizeOccupationFields,
 } from './campaigns.rules';
 
 describe('Tope de campañas abiertas', () => {
@@ -68,5 +69,24 @@ describe('aviso de campaña nueva', () => {
     const long = newCampaignNoticeTitle('a'.repeat(200));
     expect(long).toHaveLength(120);
     expect(long.endsWith('…')).toBe(true);
+  });
+});
+
+describe('normalizeOccupationFields', () => {
+  const study = ['studyPlace', 'studySince', 'workPlace', 'workSince'] as const;
+
+  it('agrega los campos nuevos a quien pide lugar o fecha, en el orden del contrato', () => {
+    expect(
+      normalizeOccupationFields(['occupationSince', 'occupationStatus', 'email', 'studyPlace']),
+    ).toEqual(['email', 'occupationStatus', 'occupationSince', ...study]);
+  });
+
+  it('sin occupationStatus no deja lugares ni fechas sueltos', () => {
+    expect(normalizeOccupationFields(['phone', 'occupationPlace', ...study])).toEqual(['phone']);
+  });
+
+  it('no agrega nada a quien solo pide el estado o no pide ocupación', () => {
+    expect(normalizeOccupationFields(['occupationStatus'])).toEqual(['occupationStatus']);
+    expect(normalizeOccupationFields(['email', 'phone'])).toEqual(['email', 'phone']);
   });
 });
