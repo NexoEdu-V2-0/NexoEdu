@@ -1,6 +1,6 @@
 # 0017 — Traslado y retiro de estudiantes: lo resuelven los colegios
 
-- **Estado:** Propuesta (la acepta Habith al aprobar el PR)
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-27
 - **Decide:** Habith (Scrum Master)
 - **¿Se aparta del PDF de arquitectura?:** No. Completa el traslado que el ADR 0005 dejó representado y sin flujo.
@@ -23,12 +23,12 @@ La opción 4.
 - El admin también puede retirarlo desde su ficha.
 - El superadmin no interviene; solo lo ve en la auditoría.
 
-**Propuesto al construirlo, para que Habith lo confirme:**
+**Reglas propuestas al construirlo y aceptadas por Habith (27 dic):**
 - Si es menor, la petición lleva los datos del acudiente, igual que el consentimiento.
 - Hay una sola petición abierta a la vez (índice único parcial). Mientras está pendiente, el estudiante sigue activo y puede cancelarla.
 - El rechazo lleva una respuesta escrita y se puede volver a pedir.
 - Al retirarlo queda `INACTIVE` con `withdrawn_at`, pierde el acceso y sus datos se conservan. Un egresado no se retira.
-- Al iniciar sesión con su contraseña correcta ve que su colegio registró su retiro y que entrará cuando otro lo matricule (aprobado por Habith el 27 dic). Con la contraseña errada ve el mensaje genérico, para no revelar el retiro.
+- Al iniciar sesión con su contraseña correcta ve que su colegio registró su retiro y que entrará cuando otro lo matricule. Con la contraseña errada ve el mensaje genérico, para no revelar el retiro.
 - `end_reason` suma `WITHDRAWN`, para distinguir un retiro de un traslado.
 - **El colegio nuevo lo matricula con su documento**, a mano o por carga masiva. Conserva su usuario, correo y contraseña; el colegio nuevo le pide su propia autorización de datos.
 - Si sigue activo en otro colegio, se rechaza **sin decir cuál**, porque es un dato de un menor.
