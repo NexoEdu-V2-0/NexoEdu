@@ -19,14 +19,14 @@ export function useSchoolIndicators(query: IndicatorsQuery) {
 }
 
 /**
- * Descarga el tablero del colegio en CSV, con el mismo periodo que se ve.
+ * Descarga el tablero del colegio en Excel, con el mismo periodo que se ve.
  *
  * @throws {ApiError} Si la API responde con un error (por ejemplo 429 por límite de descargas).
  */
-export function downloadSchoolCsv(query: IndicatorsQuery): Promise<void> {
+export function downloadSchoolXlsx(query: IndicatorsQuery): Promise<void> {
   return apiDownload(
-    `/indicators/school.csv?${toIndicatorsSearch(query)}`,
-    'indicadores-colegio.csv',
+    `/indicators/school.xlsx?${toIndicatorsSearch(query)}`,
+    'indicadores-colegio.xlsx',
   );
 }
 
@@ -41,13 +41,13 @@ export function useDistrictIndicators(query: DistrictIndicatorsQuery) {
 }
 
 /**
- * Descarga el tablero distrital en CSV, con los mismos filtros que se ven.
+ * Descarga el tablero distrital en Excel, con los mismos filtros que se ven.
  *
  * @throws {ApiError} Si la API responde con un error.
  */
-export function downloadDistrictCsv(query: DistrictIndicatorsQuery): Promise<void> {
+export function downloadDistrictXlsx(query: DistrictIndicatorsQuery): Promise<void> {
   return apiDownload(
-    `/indicators/district.csv?${toIndicatorsSearch(query)}`,
-    'indicadores-distrito.csv',
+    `/indicators/district.xlsx?${toIndicatorsSearch(query)}`,
+    'indicadores-distrito.xlsx',
   );
 }

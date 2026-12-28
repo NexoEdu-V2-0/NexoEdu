@@ -104,14 +104,14 @@ export function useCampaignFollowUp(
   });
 }
 
-/** Descarga el seguimiento en CSV con el mismo filtro de la tabla. */
-export function downloadFollowUpCsv(
+/** Descarga el seguimiento en Excel con el mismo filtro de la tabla. */
+export function downloadFollowUpXlsx(
   origin: CampaignOrigin,
   id: string,
   state: FollowUpFilters['state'],
 ): Promise<void> {
   const query = state ? `?state=${state}` : '';
-  return apiDownload(`${followUpPath(origin, id)}.csv${query}`, 'seguimiento.csv');
+  return apiDownload(`${followUpPath(origin, id)}.xlsx${query}`, 'seguimiento.xlsx');
 }
 
 /**

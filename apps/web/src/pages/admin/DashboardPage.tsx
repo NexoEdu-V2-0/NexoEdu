@@ -7,11 +7,11 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { useCampaigns } from '@/features/campaigns/api';
-import { downloadSchoolCsv, useSchoolIndicators } from '@/features/indicators/api';
+import { downloadSchoolXlsx, useSchoolIndicators } from '@/features/indicators/api';
 import {
   CutoffDate,
   DashboardSkeleton,
-  ExportCsvButton,
+  ExportExcelButton,
   PeriodFilter,
 } from '@/features/indicators/components/DashboardParts';
 import { FreshnessBar } from '@/features/indicators/components/FreshnessBar';
@@ -75,7 +75,7 @@ export function DashboardPage() {
           <>
             <PeriodFilter value={period} onChange={changePeriod} />
             {data?.lastMetricDate ? (
-              <ExportCsvButton download={() => downloadSchoolCsv(range)} />
+              <ExportExcelButton download={() => downloadSchoolXlsx(range)} />
             ) : null}
           </>
         }
