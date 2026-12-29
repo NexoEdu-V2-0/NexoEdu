@@ -18,6 +18,9 @@ import { FollowUpService } from './follow-up.service';
 import { MyCampaignsController } from './my-campaigns.controller';
 import { MyCampaignsRepository } from './my-campaigns.repository';
 import { MyCampaignsService } from './my-campaigns.service';
+import { SchoolDistrictCampaignsController } from './school-district-campaigns.controller';
+import { SchoolDistrictCampaignsRepository } from './school-district-campaigns.repository';
+import { SchoolDistrictCampaignsService } from './school-district-campaigns.service';
 import { WeeklyRemindersRepository } from './weekly-reminders.repository';
 import { WeeklyRemindersScheduler } from './weekly-reminders.scheduler';
 import { WeeklyRemindersService } from './weekly-reminders.service';
@@ -39,6 +42,7 @@ import { WeeklyRemindersService } from './weekly-reminders.service';
     CampaignsController,
     DistrictCampaignsController,
     MyCampaignsController,
+    SchoolDistrictCampaignsController,
   ],
   providers: [
     CampaignNotifier,
@@ -52,6 +56,8 @@ import { WeeklyRemindersService } from './weekly-reminders.service';
     FollowUpService,
     MyCampaignsRepository,
     MyCampaignsService,
+    SchoolDistrictCampaignsRepository,
+    SchoolDistrictCampaignsService,
     WeeklyRemindersRepository,
     WeeklyRemindersScheduler,
     WeeklyRemindersService,
