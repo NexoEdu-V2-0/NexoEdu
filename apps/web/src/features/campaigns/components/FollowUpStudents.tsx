@@ -34,6 +34,8 @@ export interface FollowUpStudentsProps {
   grades: CatalogItem[] | undefined;
   filters: FollowUpFilters;
   onChange: (filters: FollowUpFilters) => void;
+  /** El colegio mirando una distrital: sin columna de colegio y sin Excel. */
+  schoolView?: boolean;
 }
 
 /** Estudiantes de la campaña con su estado, el filtro y la exportación a Excel. */
@@ -44,10 +46,11 @@ export function FollowUpStudents({
   grades,
   filters,
   onChange,
+  schoolView = false,
 }: FollowUpStudentsProps) {
   const [exporting, setExporting] = useState(false);
   const readOnly = useReadOnly();
-  const district = origin === CampaignOrigin.DISTRICT;
+  const district = origin === CampaignOrigin.DISTRICT && !schoolView;
   // Sin nadie en la lista (o en el filtro elegido) el Excel saldría solo con los títulos.
   // Mientras carga tampoco se sabe aún, así que también queda apagado.
   const noStudents = !students || students.items.length === 0;
@@ -90,7 +93,7 @@ export function FollowUpStudents({
             </Button>
           ))}
         </div>
-        {readOnly ? (
+        {schoolView ? null : readOnly ? (
           // La API responde 403 a este archivo en modo soporte.
           <DownloadLockedNote>
             La descarga no está disponible en modo soporte porque trae datos personales de

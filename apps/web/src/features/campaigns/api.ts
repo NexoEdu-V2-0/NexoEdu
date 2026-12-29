@@ -8,12 +8,13 @@ import type {
   DistrictCampaignInput,
   DistrictCampaignPatch,
   PageResult,
+  SchoolDistrictCampaign,
   TenantSummary,
 } from '@nexoedu/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchTenants } from '@/features/tenants/api';
 import { apiDownload, apiFetch } from '@/lib/api/client';
-import { campaignsEndpoint } from './campaigns.rules';
+import { campaignsEndpoint, CAMPAIGNS_PAGE_SIZE } from './campaigns.rules';
 import type { FollowUpFilters } from './follow-up.rules';
 
 // El máximo que acepta la API por página.
@@ -171,5 +172,46 @@ export function useUpdateCampaign(origin: CampaignOrigin, id: string) {
     },
     // También si falla: el primer cambio pudo quedar guardado.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+  });
+}
+
+const SCHOOL_DISTRICT_PATH = '/school/district-campaigns';
+
+/** Una página de las distritales que alcanzan al colegio del admin. */
+export function useSchoolDistrictCampaigns(page: number) {
+  return useQuery({
+    queryKey: ['campaigns', 'school-district', 'list', page],
+    queryFn: () =>
+      apiFetch<PageResult<SchoolDistrictCampaign>>(
+        `${SCHOOL_DISTRICT_PATH}?page=${page}&pageSize=${CAMPAIGNS_PAGE_SIZE}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Una distrital con el avance del colegio. */
+export function useSchoolDistrictCampaign(id: string) {
+  return useQuery({
+    queryKey: ['campaigns', 'school-district', 'detail', id],
+    queryFn: () =>
+      apiFetch<SchoolDistrictCampaign>(`${SCHOOL_DISTRICT_PATH}/${encodeURIComponent(id)}`),
+  });
+}
+
+/** Estudiantes del colegio en una distrital, con sus cifras. */
+export function useSchoolDistrictFollowUp(id: string, { state, page, pageSize }: FollowUpFilters) {
+  return useQuery({
+    queryKey: ['campaigns', 'school-district', 'follow-up', id, state, page, pageSize],
+    queryFn: () => {
+      const query = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+        ...(state ? { state } : {}),
+      });
+      return apiFetch<CampaignFollowUp>(
+        `${SCHOOL_DISTRICT_PATH}/${encodeURIComponent(id)}/follow-up?${query}`,
+      );
+    },
+    placeholderData: keepPreviousData,
   });
 }

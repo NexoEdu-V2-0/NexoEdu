@@ -87,7 +87,7 @@ export function FollowUpSection({
 }
 
 /** Las cuatro cifras. Cada una coincide con el total de su filtro en la tabla. */
-function FollowUpStats({ data }: { data: CampaignFollowUp | undefined }) {
+export function FollowUpStats({ data }: { data: CampaignFollowUp | undefined }) {
   const value = (count: number | undefined) =>
     count === undefined ? undefined : formatCount(count);
   return (

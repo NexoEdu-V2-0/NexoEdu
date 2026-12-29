@@ -49,7 +49,7 @@ import { GraduatesCard } from './GraduatesCard';
 const TEXTS = {
   INSTITUTIONAL: {
     title: 'Campañas',
-    meta: 'Las que publica tu colegio. Las distritales de la Secretaría llegan a tus estudiantes sin pasar por aquí.',
+    meta: 'Las que publica tu colegio y las distritales de la Alcaldía que llegan a tus estudiantes.',
     list: 'Campañas del colegio',
     create: 'Nueva campaña',
   },
@@ -64,6 +64,33 @@ const TEXTS = {
 /** Lista de campañas del admin o del superadmin. Los filtros viven en la URL. */
 export function CampaignListView({ origin }: { origin: CampaignOrigin }) {
   const texts = TEXTS[origin];
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={texts.title}
+        meta={<span>{texts.meta}</span>}
+        actions={<CreateCampaignLink origin={origin} />}
+      />
+      <CampaignListContent origin={origin} />
+    </div>
+  );
+}
+
+/** Botón de alta; en modo soporte no aparece. */
+export function CreateCampaignLink({ origin }: { origin: CampaignOrigin }) {
+  return (
+    <HideInSupport>
+      <Link to={`${campaignsPath(origin)}/new`} className={buttonVariants({ size: 'lg' })}>
+        <Plus aria-hidden="true" />
+        {TEXTS[origin].create}
+      </Link>
+    </HideInSupport>
+  );
+}
+
+/** La lista sin el título de la página, para ponerla dentro de una pestaña. */
+export function CampaignListContent({ origin }: { origin: CampaignOrigin }) {
+  const texts = TEXTS[origin];
   const campaigns = useCampaigns(origin);
   const graduates = campaigns.data?.find((campaign) => campaign.isSystemCampaign);
 
@@ -71,47 +98,39 @@ export function CampaignListView({ origin }: { origin: CampaignOrigin }) {
     if (campaigns.error) toastApiError(campaigns.error);
   }, [campaigns.error]);
 
-  return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        title={texts.title}
-        meta={<span>{texts.meta}</span>}
-        actions={
-          <HideInSupport>
-            <Link to={`${campaignsPath(origin)}/new`} className={buttonVariants({ size: 'lg' })}>
-              <Plus aria-hidden="true" />
-              {texts.create}
-            </Link>
-          </HideInSupport>
+  if (campaigns.isPending) {
+    return (
+      <CampaignCardGrid aria-label="Cargando campañas">
+        {[1, 2, 3].map((item) => (
+          <li key={item}>
+            <Skeleton className="h-96 w-full" />
+          </li>
+        ))}
+      </CampaignCardGrid>
+    );
+  }
+
+  if (campaigns.isError) {
+    return (
+      <EmptyState
+        title="No pudimos cargar las campañas"
+        description="Revisa tu conexión e intenta de nuevo."
+        action={
+          <Button variant="outline" size="lg" onClick={() => campaigns.refetch()}>
+            Reintentar
+          </Button>
         }
       />
-      {campaigns.isPending ? (
-        <CampaignCardGrid aria-label="Cargando campañas">
-          {[1, 2, 3].map((item) => (
-            <li key={item}>
-              <Skeleton className="h-96 w-full" />
-            </li>
-          ))}
-        </CampaignCardGrid>
-      ) : campaigns.isError ? (
-        <EmptyState
-          title="No pudimos cargar las campañas"
-          description="Revisa tu conexión e intenta de nuevo."
-          action={
-            <Button variant="outline" size="lg" onClick={() => campaigns.refetch()}>
-              Reintentar
-            </Button>
-          }
-        />
-      ) : (
-        <>
-          {origin === CampaignOrigin.INSTITUTIONAL ? (
-            <OpenCampaigns count={countOpenCampaigns(campaigns.data)} />
-          ) : null}
-          {graduates ? <GraduatesCard campaign={graduates} /> : null}
-          <CampaignGrid title={texts.list} origin={origin} campaigns={campaigns.data} />
-        </>
-      )}
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      {origin === CampaignOrigin.INSTITUTIONAL ? (
+        <OpenCampaigns count={countOpenCampaigns(campaigns.data)} />
+      ) : null}
+      {graduates ? <GraduatesCard campaign={graduates} /> : null}
+      <CampaignGrid title={texts.list} origin={origin} campaigns={campaigns.data} />
     </div>
   );
 }

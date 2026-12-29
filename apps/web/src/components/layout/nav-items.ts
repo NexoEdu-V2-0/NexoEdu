@@ -143,6 +143,14 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
   { pattern: /^\/admin\/exit-requests\/?$/, build: () => [{ label: 'Traslados y retiros' }] },
   { pattern: /^\/admin\/consent-policy\/?$/, build: () => [{ label: 'Política de datos' }] },
   { pattern: /^\/admin\/school\/?$/, build: () => [{ label: 'Mi institución' }] },
+  {
+    // Distrital vista por el colegio: vuelve a su pestaña, no a la lista propia.
+    pattern: /^\/admin\/campaigns\/district\/[^/]+\/?$/,
+    build: (entityLabel) => [
+      { label: 'Campañas', to: '/admin/campaigns?tab=distritales' },
+      { label: entityLabel ?? 'Campaña distrital' },
+    ],
+  },
   // Las campañas son iguales para el admin y el superadmin; solo cambia la carpeta.
   ...['/admin/campaigns', '/superadmin/campaigns'].flatMap(campaignBreadcrumbs),
   { pattern: /^\/student\/campaigns\/?$/, build: () => [{ label: 'Mis campañas' }] },

@@ -5,6 +5,7 @@ import { AuthLayout } from '@/layouts/AuthLayout';
 import { CampaignDetailPage } from '@/pages/admin/campaigns/CampaignDetailPage';
 import { CampaignFormPage } from '@/pages/admin/campaigns/CampaignFormPage';
 import { CampaignsPage } from '@/pages/admin/campaigns/CampaignsPage';
+import { SchoolDistrictCampaignPage } from '@/pages/admin/campaigns/SchoolDistrictCampaignPage';
 import { DashboardPage } from '@/pages/admin/DashboardPage';
 import { ConsentPolicyPage } from '@/pages/admin/ConsentPolicyPage';
 import { MySchoolPage } from '@/pages/admin/MySchoolPage';
@@ -104,6 +105,7 @@ export const router = createBrowserRouter([
               { path: '/admin/imports/:id', element: <ImportDetailPage /> },
               { path: '/admin/campaigns', element: <CampaignsPage /> },
               { path: '/admin/campaigns/:id', element: <CampaignDetailPage /> },
+              { path: '/admin/campaigns/district/:id', element: <SchoolDistrictCampaignPage /> },
               {
                 element: <RequireWriteAccess />,
                 children: [
