@@ -5,6 +5,7 @@ import type { StatIllustrationProps } from './stat-illustrations';
 
 const TONES = {
   blue: 'bg-baq-blue-500 text-white',
+  azure: 'bg-data-blue-5 text-white',
   yellow: 'bg-baq-yellow-400 text-baq-blue-600',
   green: 'bg-baq-green-600 text-white',
   red: 'bg-danger-700 text-white',
@@ -41,7 +42,8 @@ export function StatTile({ label, value, hint, tone, illustration: Illustration 
             {value}
           </span>
         )}
-        {hint ? <span className="mt-1 block text-[13px]">{hint}</span> : null}
+        {/* Angosta, para que no pise la ilustración. */}
+        {hint ? <span className="mt-1 block max-w-32 text-[13px] leading-snug">{hint}</span> : null}
       </dd>
     </div>
   );

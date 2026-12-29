@@ -1,4 +1,4 @@
-import { CalendarDays, Download, RefreshCw, TriangleAlert } from 'lucide-react';
+import { CalendarDays, FileSpreadsheet, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -50,7 +50,7 @@ export function PeriodFilter({
   return <SegmentedControl label="Periodo" options={PERIODS} value={value} onChange={onChange} />;
 }
 
-/** Botón "Exportar Excel"; se bloquea mientras descarga para no pedirlo dos veces. */
+/** Botón "Exportar a Excel"; se bloquea mientras descarga para no pedirlo dos veces. */
 export function ExportExcelButton({ download }: { download: () => Promise<void> }) {
   const [exporting, setExporting] = useState(false);
 
@@ -66,9 +66,9 @@ export function ExportExcelButton({ download }: { download: () => Promise<void> 
   }
 
   return (
-    <Button variant="outline" size="lg" disabled={exporting} onClick={exportExcel}>
-      <Download aria-hidden="true" />
-      {exporting ? 'Exportando…' : 'Exportar Excel'}
+    <Button variant="accent" size="lg" disabled={exporting} onClick={exportExcel}>
+      <FileSpreadsheet aria-hidden="true" />
+      {exporting ? 'Exportando…' : 'Exportar a Excel'}
     </Button>
   );
 }
@@ -105,14 +105,14 @@ export function RecalculateButton() {
 export function DashboardSkeleton() {
   return (
     <div aria-label="Cargando indicadores" className="flex flex-col gap-5">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[1, 2, 3, 4].map((item) => (
-          <Skeleton key={item} className="h-38 rounded-2xl" />
+          <Skeleton key={item} className="h-34 rounded-[20px]" />
         ))}
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Skeleton className="h-80 rounded-2xl" />
-        <Skeleton className="h-80 rounded-2xl" />
+      <div className="grid gap-5 xl:grid-cols-12">
+        <Skeleton className="h-96 rounded-2xl xl:col-span-7" />
+        <Skeleton className="h-96 rounded-2xl xl:col-span-5" />
       </div>
     </div>
   );
