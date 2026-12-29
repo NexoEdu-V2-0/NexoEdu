@@ -165,6 +165,29 @@ export interface SchoolInfo {
 }
 
 /**
+ * Respuesta de `GET /school` para el admin del colegio y de `PATCH /school`
+ * (HU-99): lo mismo que ve el estudiante más los datos oficiales.
+ */
+export interface MySchool extends SchoolInfo {
+  daneCode: string;
+  status: TenantStatus;
+  /** Localidad calculada desde el barrio; solo para mostrar. */
+  locality: { id: number; name: string };
+  /** Fecha de creación en ISO 8601 (UTC). */
+  createdAt: string;
+}
+
+/**
+ * Cuerpo de `PATCH /school` (HU-99, solo admin del colegio). Solo cambia lo que
+ * llegue; `null` borra el dato. El nombre, el DANE y el barrio los edita el
+ * superadmin con `PATCH /tenants/:id`.
+ */
+export type UpdateSchoolContactRequest = Pick<
+  UpdateTenantRequest,
+  'address' | 'phone' | 'email' | 'website'
+>;
+
+/**
  * Cabecera que manda el front mientras dura el modo soporte (HU-21). La API solo
  * la acepta de un superadmin con una sesión vigente, y solo en peticiones GET.
  */

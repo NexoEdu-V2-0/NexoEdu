@@ -1854,3 +1854,22 @@ describe('Datos del colegio para el estudiante (HU-89)', () => {
     expect(withHeader.body.name).toBe(schoolA.name);
   });
 });
+
+describe('Contacto del colegio que edita el admin (HU-99)', () => {
+  it('lo que guarda el admin de A no toca al colegio B aunque lo pida', async () => {
+    const before = await ctx.db.tenant.findUniqueOrThrow({ where: { id: schoolB.id } });
+    // La ruta no recibe ids: `tenantId` en la URL se ignora y la cabecera no le sirve a un admin.
+    const response = await ctx
+      .api()
+      .patch('/school')
+      .query({ tenantId: schoolB.id })
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .send({ address: 'Calle de A # 1-1' })
+      .expect(200);
+
+    expect(response.body.name).toBe(schoolA.name);
+    const after = await ctx.db.tenant.findUniqueOrThrow({ where: { id: schoolB.id } });
+    expect(after.address).toBe(before.address);
+  });
+});
