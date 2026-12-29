@@ -119,3 +119,64 @@ export function ClockIllustration({ className }: StatIllustrationProps) {
     </Illustration>
   );
 }
+
+/** Fachada de un colegio con bandera, para la cifra de colegios activos. */
+export function SchoolIllustration({ className }: StatIllustrationProps) {
+  return (
+    <Illustration className={className}>
+      <path d="M50 120V62l40-28 40 28v58z" opacity=".22" />
+      <path d="M44 62l46-32 46 32-4 6-42-29-42 29z" opacity=".35" />
+      <path d="M88 8h4v26h-4zM92 9h18l-5 7 5 7H92z" opacity=".35" />
+      <path
+        d="M62 74h14v14H62zM104 74h14v14h-14zM62 98h14v14H62zM104 98h14v14h-14zM82 92h16v28H82z"
+        opacity=".3"
+      />
+      <circle cx="90" cy="60" r="8" opacity=".35" />
+      <circle cx="30" cy="40" r="4" opacity=".25" />
+    </Illustration>
+  );
+}
+
+/** Birrete y diploma, para la cifra de graduados. */
+export function GraduationIllustration({ className }: StatIllustrationProps) {
+  return (
+    <Illustration className={className}>
+      <path d="M32 52l58-24 58 24-58 24z" opacity=".42" />
+      <path d="M58 68v22c0 8 14 15 32 15s32-7 32-15V68L90 82z" opacity=".3" />
+      <path d="M134 58v32h-4V60zM127 90h10l3 18h-16z" opacity=".42" />
+      <rect
+        x="32"
+        y="98"
+        width="76"
+        height="14"
+        rx="7"
+        transform="rotate(-18 70 105)"
+        opacity=".22"
+      />
+      <circle cx="22" cy="30" r="3" opacity=".3" />
+      <circle cx="14" cy="78" r="2.5" opacity=".3" />
+    </Illustration>
+  );
+}
+
+/** Megáfono con ondas, para la cifra de campañas activas. */
+export function MegaphoneIllustration({ className }: StatIllustrationProps) {
+  return (
+    <Illustration className={className}>
+      <path d="M62 54l50-32v82L62 78z" opacity=".3" />
+      <rect x="40" y="52" width="24" height="28" rx="6" opacity=".4" />
+      <rect x="108" y="18" width="12" height="90" rx="6" opacity=".4" />
+      <path d="M54 82h16l10 34H66z" opacity=".22" />
+      <path
+        d="M130 46c10 9 10 25 0 34M140 34c18 16 18 42 0 58"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="5"
+        strokeLinecap="round"
+        opacity=".3"
+      />
+      <circle cx="30" cy="30" r="4" opacity=".3" />
+      <circle cx="24" cy="100" r="3" opacity=".25" />
+    </Illustration>
+  );
+}

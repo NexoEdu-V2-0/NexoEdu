@@ -70,7 +70,7 @@ describe('semáforo y campañas', () => {
     const empty = { date: '2026-09-01', counts: { GREEN: 0, YELLOW: 0, RED: 0 } };
     const points = freshnessTrend([empty, ...buildSchoolIndicators().freshness.series]);
     expect(points.map((point) => point.percent)).toEqual([61, 68]);
-    expect(trendChange(points)).toBe('+7 pts');
+    expect(trendChange(points)).toBe('+7 puntos');
     expect(trendChange(points.slice(1))).toBeNull();
   });
 

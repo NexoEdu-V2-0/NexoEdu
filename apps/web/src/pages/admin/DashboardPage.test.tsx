@@ -42,9 +42,9 @@ describe('DashboardPage', () => {
 
   it('muestra las tarjetas y el semáforo con texto, no solo con color', () => {
     renderPage(buildSchoolIndicators());
-    expect(screen.getByText('de ellos 310 egresados')).toBeDefined();
+    expect(screen.getByText('310 son egresados')).toBeDefined();
     expect(screen.getByText('843 de 1.240')).toBeDefined();
-    expect(screen.getByText('85 de 120 · faltan 35')).toBeDefined();
+    expect(screen.getByText('85 de 120, faltan 35')).toBeDefined();
     expect(screen.getByText('1 distrital · 0 institucionales')).toBeDefined();
     expect(screen.getAllByText('Desactualizado').length).toBeGreaterThan(0);
     expect(screen.queryByText(/hace \d+ días/)).toBeNull();
@@ -57,10 +57,10 @@ describe('DashboardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '30 días' }));
     const range = { from: '2026-11-23', to: '2026-12-22' };
     expect(useSchoolIndicators).toHaveBeenLastCalledWith(range);
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar a Excel' }));
     expect(downloadSchoolXlsx).toHaveBeenCalledWith(range);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Exportar Excel' })).toHaveProperty(
+      expect(screen.getByRole('button', { name: 'Exportar a Excel' })).toHaveProperty(
         'disabled',
         false,
       ),
@@ -77,7 +77,7 @@ describe('DashboardPage', () => {
       }),
     );
     renderPage(buildSchoolIndicators());
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar a Excel' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Espera un momento.'));
   });
 
@@ -89,7 +89,9 @@ describe('DashboardPage', () => {
   it('sin cortes muestra el estado vacío y no ofrece exportar', () => {
     renderPage(buildSchoolIndicators({ lastMetricDate: null }));
     expect(screen.getByText('Todavía no hay indicadores')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Exportar Excel' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Exportar a Excel' })).toBeNull();
+    // Desde aquí también se puede mirar un periodo más largo.
+    expect(screen.getByRole('button', { name: '1 año' })).toBeDefined();
   });
 
   it('enlaza las institucionales y el seguimiento de Graduados, pero no las distritales', () => {

@@ -131,7 +131,7 @@ function areaStyle(row: NeighborhoodRow, indicator: MapIndicator, selected: bool
         : `var(--color-data-${scale}-${shade + 1})`;
   return {
     fillColor,
-    fillOpacity: shade === 'empty' ? 0.4 : 0.75,
+    fillOpacity: shade === 'empty' ? 0.4 : 0.88,
     color: selected ? 'var(--color-baq-blue-600)' : 'var(--color-baq-blue-500)',
     weight: selected ? 3.5 : 1,
     dashArray: shade === 'empty' && !selected ? '3 3' : undefined,

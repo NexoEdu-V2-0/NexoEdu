@@ -2,6 +2,8 @@
 
 Bocetos de baja fidelidad para acordar **qué va y dónde** antes de S4. Los colores, la tipografía y los componentes salen del sistema de diseño (HU-58); las gráficas son de Recharts (`contratos.md`, S4). Si alguien prefiere pasarlos a Excalidraw, se guardan como `tablero-admin.excalidraw.png` y `tablero-distrital.excalidraw.png` en esta misma carpeta y se enlazan aquí.
 
+> El 28 dic se rediseñó la distribución de los dos tableros (artifact «NexoEdu web: vistas actuales», tableros «Inicio»). Estos bocetos siguen valiendo para saber qué ficha alimenta cada bloque, no para la posición: el periodo va encima de las cifras (en el distrito, junto a la localidad) y la campaña en la comparación por colegio.
+
 Cada bloque dice de qué ficha sale entre corchetes, por ejemplo `[freshness_by_light]`.
 
 ## Reglas para los dos tableros
@@ -11,7 +13,7 @@ Cada bloque dice de qué ficha sale entre corchetes, por ejemplo `[freshness_by_
 - Filtro de periodo: 30, 90 o 365 días. Las tarjetas muestran el último corte del periodo; las líneas muestran la serie.
 - Cada gráfica tiene estado de carga (`Skeleton`), vacío (`EmptyState`) y error (`toastApiError`).
 - Los colores del semáforo siempre llevan el texto al lado ("Al día", "Por vencer", "Desactualizado"), no solo el color.
-- En 360 px las tarjetas pasan a una columna y las gráficas se apilan; la tabla de colegios hace scroll horizontal.
+- En 360 px las tarjetas pasan a una columna y las gráficas se apilan; la comparación por colegio pasa a ser una lista con «Ordenar por».
 - Botón "Exportar CSV" (HU-57) con los mismos filtros.
 - Solo en el tablero distrital y el mapa: los conteos de 1 a 4 se ven como "menos de 5" ([regla de conteos pequeños](README.md#regla-de-conteos-pequeños)).
 
@@ -63,7 +65,7 @@ Notas para José:
 
 - Las cuatro tarjetas de arriba son las de T4.1 (`sprint-4.md`).
 - "Ver quiénes faltan" navega al seguimiento de Graduados (HU-46), que es una lista en vivo; el tablero no muestra nombres.
-- En 360 px el orden de apilado es: tarjetas → semáforo → Graduados → campañas → ocupación → vigencia por grado.
+- En 360 px el orden de apilado es: tarjetas → semáforo → Graduados → campañas → vigencia por grado → ocupación.
 
 ---
 
