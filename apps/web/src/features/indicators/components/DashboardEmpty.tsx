@@ -25,9 +25,9 @@ export function DashboardEmpty() {
   return (
     <Card className="items-center gap-3 px-6 py-14 text-center">
       <ChartsIllustration />
-      <h3 className="mt-2 font-brand text-xl font-semibold text-baq-blue-600">
+      <h2 className="mt-2 font-brand text-xl font-semibold text-baq-blue-600">
         Todavía no hay indicadores
-      </h3>
+      </h2>
       <p className="max-w-lg text-[15px] leading-normal text-text-secondary">
         Los números se calculan una vez al día con los datos de tus estudiantes. Cuando pase el
         primer cálculo, aquí verás el semáforo, las campañas y los egresados.
