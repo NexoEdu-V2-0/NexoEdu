@@ -13,8 +13,9 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { SCHOOL_NAME_MESSAGE, SCHOOL_NAME_PATTERN } from '../../../common/utils/format-name';
 import { normalizeEmail } from '../../../common/utils/normalize-email';
-import { cleanText } from './clean-text';
+import { cleanText, schoolName } from './clean-text';
 
 // IsOptional también deja pasar null, y el nombre y el barrio no se pueden
 // borrar: se validan siempre que lleguen, para que un null responda 400.
@@ -28,9 +29,10 @@ const isPresent = (_: object, value: unknown) => value !== undefined;
 export class UpdateTenantDto implements UpdateTenantRequest {
   @ApiPropertyOptional({ example: 'IED Simón Bolívar', minLength: 3, maxLength: 150 })
   @ValidateIf(isPresent)
-  @Transform(cleanText)
+  @Transform(schoolName)
   @IsString()
   @Length(3, 150, { message: 'El nombre debe tener entre 3 y 150 caracteres.' })
+  @Matches(SCHOOL_NAME_PATTERN, { message: SCHOOL_NAME_MESSAGE })
   name?: string;
 
   @ApiPropertyOptional({ example: 1, description: 'Id del barrio (catálogo de GET /catalogs).' })

@@ -2,15 +2,17 @@ import { ApiProperty } from '@nestjs/swagger';
 import type { CreateTenantRequest } from '@nexoedu/shared';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsInt, IsString, Length, Matches, MaxLength, Min } from 'class-validator';
+import { SCHOOL_NAME_MESSAGE, SCHOOL_NAME_PATTERN } from '../../../common/utils/format-name';
 import { normalizeEmail } from '../../../common/utils/normalize-email';
-import { cleanText } from './clean-text';
+import { schoolName } from './clean-text';
 
 /** Cuerpo de `POST /tenants`: alta de un colegio por el superadmin. */
 export class CreateTenantDto implements CreateTenantRequest {
   @ApiProperty({ example: 'IED Simón Bolívar', minLength: 3, maxLength: 150 })
-  @Transform(cleanText)
+  @Transform(schoolName)
   @IsString()
   @Length(3, 150, { message: 'El nombre debe tener entre 3 y 150 caracteres.' })
+  @Matches(SCHOOL_NAME_PATTERN, { message: SCHOOL_NAME_MESSAGE })
   name!: string;
 
   @ApiProperty({ example: '108001000001', description: 'Código DANE: 12 dígitos.' })
