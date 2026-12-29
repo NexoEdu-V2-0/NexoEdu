@@ -7,7 +7,7 @@ Antes de abrir el servicio, registra el responsable, la versión aprobada, el do
 ## 1. Preparar el servidor
 
 - Confirma que la Alcaldía admite Docker. Parte de 4 GB de RAM y dimensiona el disco para base, imágenes, archivos de campañas, logs y dos versiones de la aplicación. Mide el consumo durante el ensayo.
-- Instala Docker Engine con Compose v2, Git, Bash, OpenSSL, curl, cron y age. Sincroniza el reloj para MFA. Comprueba DNS IPv4, salida a GitHub, registros de imágenes y paquetes, y Brevo por HTTPS. Si el servidor no tiene salida, prepara las imágenes fuera con la misma arquitectura y transfiérelas con `docker save` y `docker load`. Resuelve el envío de correo antes de habilitar usuarios.
+- Instala Docker Engine con Compose v2, Git, Bash, OpenSSL, curl, jq, cron y age. Sincroniza el reloj para MFA. Comprueba DNS IPv4, salida a GitHub, registros de imágenes y paquetes, y Brevo por HTTPS. Si el servidor no tiene salida, prepara las imágenes fuera con la misma arquitectura y transfiérelas con `docker save` y `docker load`. Resuelve el envío de correo antes de habilitar usuarios.
 - Permite SSH por llave solo desde las IP administrativas. Prueba una segunda sesión antes de desactivar contraseñas y acceso directo de root. Abre al público únicamente TCP 80 y 443. Verifica las reglas también desde fuera del servidor y revisa IPv6. No publiques 3000, 3001, 5432 ni 6379.
 - En Debian o Ubuntu, un administrador prepara la cuenta de servicio una sola vez. El acceso al grupo Docker permite controlar el servidor. Resérvalo al personal autorizado.
 
@@ -97,11 +97,23 @@ En un volumen vacío, Postgres crea el migrador al inicializarse. El servicio `m
 read -rp 'Dominio sin protocolo: ' domain
 curl -sSI "http://$domain/"
 curl -fsSI "https://$domain/"
-curl -fsS "https://$domain/api/health"
-docker compose exec -T api node -e "fetch('http://127.0.0.1:3001/health').then(r => r.json()).then(console.log)"
+(
+  set -e
+  body=$(mktemp)
+  trap 'rm -f "$body"' EXIT
+  status=$(curl -sS -o "$body" -w '%{http_code}' "https://$domain/api/health")
+  test "$status" = 200
+  jq -es '. == [{"status":"ok","db":"up"}]' "$body" >/dev/null
+  docker compose exec -T api node --input-type=module -e '
+    import assert from "node:assert/strict";
+    const response = await fetch("http://127.0.0.1:3001/health", { redirect: "manual" });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: "ok", db: "up" });
+  '
+)
 ```
 
-1. Espera redirección 301 a HTTPS, certificado válido y HSTS. Comprueba que solo el proxy publica puertos. Lee el JSON de las dos consultas de salud. En ambas exige HTTP 200 y `{ "status": "ok", "db": "up" }` según [el contrato de salud](plans/contratos.md#62-catálogo-de-endpoints). Si falta alguno de los resultados o se informa un error, mantén el servicio fuera de tráfico aunque recibas HTTP 200 y Docker lo marque como saludable.
+1. Comprueba la redirección 301 a HTTPS, el certificado válido, HSTS y que solo el proxy publique puertos. El bloque entre paréntesis termina con código cero cuando tanto el proxy como la API interna devuelven HTTP 200 y el JSON del [contrato de salud](plans/contratos.md#62-catálogo-de-endpoints). Si falla, mantén el servicio fuera de tráfico.
 2. Entra como superadmin, completa MFA si corresponde y verifica el acceso al panel. Vacía los dos valores `SEED_SUPERADMIN_*` y actualiza la copia protegida del entorno.
 3. En el ensayo usa un colegio ficticio, DANE único, barrio del catálogo y un buzón controlado. En producción usa únicamente un alta autorizada. Comprueba que el colegio pase de `PROVISIONING` a `ACTIVE`, que llegue la invitación y que el administrador pueda entrar. Si queda en `ERROR`, revisa el aprovisionamiento antes de reintentar sobre el mismo registro.
 4. Registra fecha, versión, tiempos, resultado y problemas. Excluye datos personales, enlaces de activación, tokens y credenciales de la evidencia.
