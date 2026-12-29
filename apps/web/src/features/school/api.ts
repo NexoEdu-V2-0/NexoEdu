@@ -46,7 +46,7 @@ export function useUploadSchoolLogo(tenantId: string | null) {
 const schoolKey = (tenantId: string | null) => ['my-school', tenantId];
 
 /**
- * Datos del colegio para "Mi colegio".
+ * Datos del colegio para "Mi institución".
  *
  * En modo soporte salen de `GET /tenants/:id`, que el superadmin ya puede leer.
  * Para el admin se piden a `GET /school`, que hoy solo admite estudiantes: el

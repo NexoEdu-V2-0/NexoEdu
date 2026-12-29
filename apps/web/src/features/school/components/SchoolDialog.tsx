@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-/** Marco de los diálogos de "Mi colegio": título, subtítulo y botón de cerrar. */
+/** Marco de los diálogos de "Mi institución": título, subtítulo y botón de cerrar. */
 export function SchoolDialog({
   title,
   description,

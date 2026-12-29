@@ -309,7 +309,7 @@ describe('navItemsByRole', () => {
       'Carga masiva',
       'Política de datos',
       'Campañas',
-      'Mi colegio',
+      'Mi institución',
     ]);
     expect(navItemsByRole.STUDENT.map((item) => item.label)).toEqual([
       'Mis campañas',

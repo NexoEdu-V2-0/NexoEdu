@@ -1,7 +1,7 @@
 import type { SchoolInfo, TenantStatus } from '@nexoedu/shared';
 
 /**
- * Datos de "Mi colegio". PROPUESTA: la API todavía no le entrega esto al admin
+ * Datos de "Mi institución". PROPUESTA: la API todavía no le entrega esto al admin
  * (ver docs/context/DEBT.md). Parte de `SchoolInfo`, que hoy solo ve el
  * estudiante, y le suma los datos oficiales. Cuando exista, el tipo se muda a
  * `@nexoedu/shared`.

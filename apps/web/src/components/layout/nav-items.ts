@@ -56,7 +56,7 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
     { label: 'Carga masiva', href: '/admin/imports', icon: FileUp },
     { label: 'Política de datos', href: '/admin/consent-policy', icon: ShieldCheck },
     { label: 'Campañas', href: '/admin/campaigns', icon: Megaphone },
-    { label: 'Mi colegio', href: '/admin/school', icon: School },
+    { label: 'Mi institución', href: '/admin/school', icon: School },
   ],
   [Role.STUDENT]: [
     { label: 'Mis campañas', href: '/student/campaigns', icon: Megaphone },
@@ -142,7 +142,7 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
   },
   { pattern: /^\/admin\/exit-requests\/?$/, build: () => [{ label: 'Traslados y retiros' }] },
   { pattern: /^\/admin\/consent-policy\/?$/, build: () => [{ label: 'Política de datos' }] },
-  { pattern: /^\/admin\/school\/?$/, build: () => [{ label: 'Mi colegio' }] },
+  { pattern: /^\/admin\/school\/?$/, build: () => [{ label: 'Mi institución' }] },
   // Las campañas son iguales para el admin y el superadmin; solo cambia la carpeta.
   ...['/admin/campaigns', '/superadmin/campaigns'].flatMap(campaignBreadcrumbs),
   { pattern: /^\/student\/campaigns\/?$/, build: () => [{ label: 'Mis campañas' }] },

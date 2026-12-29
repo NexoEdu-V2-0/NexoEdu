@@ -15,7 +15,7 @@ import { TenantStatusBadge } from '@/features/tenants/TenantStatusBadge';
 import { useReadOnly, useViewedUser } from '@/lib/support/use-support-mode';
 
 /**
- * "Mi colegio" (`/admin/school`): el admin ve los datos de su colegio, edita el
+ * "Mi institución" (`/admin/school`): el admin ve los datos de su colegio, edita el
  * contacto y sube el logo. El superadmin en modo soporte solo mira.
  */
 export function MySchoolPage() {
@@ -33,7 +33,7 @@ export function MySchoolPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Mi colegio"
+        title="Mi institución"
         meta={<p>Los datos con los que aparece tu colegio en NexoEdu.</p>}
       />
 

@@ -71,7 +71,7 @@ const CONTACT_SHAPE = {
 };
 
 /**
- * Contacto del colegio, para "Mi colegio" (lo edita el admin). Tiene los mismos
+ * Contacto del colegio, para "Mi institución" (lo edita el admin). Tiene los mismos
  * límites que la edición del superadmin.
  */
 export const schoolContactSchema: z.ZodType<SchoolContactValues, SchoolContactValues> =
