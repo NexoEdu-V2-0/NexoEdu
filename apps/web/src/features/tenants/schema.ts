@@ -1,5 +1,6 @@
 import type { CreateTenantAdminRequest, CreateTenantRequest } from '@nexoedu/shared';
 import { z } from 'zod';
+import type { SchoolContactValues } from '@/features/school/types';
 import type { SchoolFormValues } from './tenants.rules';
 
 /**
@@ -50,19 +51,7 @@ function optionalText(isValid: (value: string) => boolean, message: string) {
     .refine((value) => value === '' || isValid(value), message);
 }
 
-/**
- * Validación de "Editar datos del colegio" (HU-25F). Repite los límites de
- * `PATCH /tenants/:id` para avisar antes de enviar.
- */
-export const schoolFormSchema: z.ZodType<SchoolFormValues, SchoolFormValues> = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(3, 'Escribe entre 3 y 150 caracteres.')
-    .max(150, 'Escribe entre 3 y 150 caracteres.'),
-  neighborhoodId: z.number({ message: 'Elige el barrio del colegio.' }).int().positive({
-    message: 'Elige el barrio del colegio.',
-  }),
+const CONTACT_SHAPE = {
   address: optionalText(
     (value) => value.length >= 3 && value.length <= 200,
     'Escribe entre 3 y 200 caracteres.',
@@ -79,4 +68,27 @@ export const schoolFormSchema: z.ZodType<SchoolFormValues, SchoolFormValues> = z
     (value) => WEBSITE.safeParse(value).success,
     'Escribe la dirección completa, empezando por https://',
   ),
+};
+
+/**
+ * Contacto del colegio, para "Mi colegio" (lo edita el admin). Tiene los mismos
+ * límites que la edición del superadmin.
+ */
+export const schoolContactSchema: z.ZodType<SchoolContactValues, SchoolContactValues> =
+  z.object(CONTACT_SHAPE);
+
+/**
+ * Validación de "Editar datos del colegio" (HU-25F). Repite los límites de
+ * `PATCH /tenants/:id` para avisar antes de enviar.
+ */
+export const schoolFormSchema: z.ZodType<SchoolFormValues, SchoolFormValues> = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(3, 'Escribe entre 3 y 150 caracteres.')
+    .max(150, 'Escribe entre 3 y 150 caracteres.'),
+  neighborhoodId: z.number({ message: 'Elige el barrio del colegio.' }).int().positive({
+    message: 'Elige el barrio del colegio.',
+  }),
+  ...CONTACT_SHAPE,
 });
