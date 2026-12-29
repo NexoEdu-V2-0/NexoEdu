@@ -15,7 +15,6 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { DataTable, DataTablePagination, type DataTableColumn } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
-import { InitialsAvatar } from '@/components/ui/initials-avatar';
 import { Input } from '@/components/ui/input';
 import { ListCard, ListCardDivider, ListCardGrid, ListCardRow } from '@/components/ui/list-card';
 import { ListViewToggle, type ListView } from '@/components/ui/list-view-toggle';
@@ -30,6 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { useTenants } from '@/features/tenants/api';
 import { NewSchoolDialog } from '@/features/tenants/components/NewSchoolDialog';
+import { SchoolMark } from '@/features/tenants/components/SchoolMark';
 import { TenantStatusBadge } from '@/features/tenants/TenantStatusBadge';
 import {
   TENANT_STATUS_LABELS,
@@ -41,7 +41,6 @@ import {
   updateListSearch,
 } from '@/features/tenants/tenants.rules';
 import { toastApiError } from '@/lib/api/errors';
-import { schoolInitials } from '@/lib/initials';
 import { useMediaQuery } from '@/lib/use-media-query';
 
 // Esperamos a que la persona deje de escribir antes de buscar, para no
@@ -52,7 +51,11 @@ const SEARCH_DEBOUNCE_MS = 300;
 const detailLinkClass =
   'inline-flex min-h-8 items-center gap-1 rounded-sm font-semibold whitespace-nowrap text-baq-green-700 underline-offset-4 outline-none hover:text-baq-green-600 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50';
 
-const columns: DataTableColumn<TenantSummary>[] = [
+// El logo lo sube cada colegio desde su vista; aquí solo se muestra. Es opcional para
+// que la pantalla compile antes y después de que la API lo publique (HU-86).
+type SchoolRow = TenantSummary & { logoUrl?: string | null };
+
+const columns: DataTableColumn<SchoolRow>[] = [
   {
     key: 'name',
     header: 'Colegio',
@@ -61,12 +64,7 @@ const columns: DataTableColumn<TenantSummary>[] = [
     // queda fuera de la vista y hay que deslizar la tabla para verla.
     render: (tenant) => (
       <div className="flex items-center gap-3">
-        <InitialsAvatar
-          initials={schoolInitials(tenant.name)}
-          shape="square"
-          size="sm"
-          tone="neutral"
-        />
+        <SchoolMark name={tenant.name} logoUrl={tenant.logoUrl} size="sm" />
         <div className="min-w-0">
           <Link
             to={`/superadmin/schools/${tenant.id}`}
@@ -116,13 +114,13 @@ const columns: DataTableColumn<TenantSummary>[] = [
 ];
 
 /** Una tarjeta por colegio: es la lista del celular y la vista "Tarjetas" del escritorio. */
-function SchoolCards({ tenants }: { tenants: TenantSummary[] }) {
+function SchoolCards({ tenants }: { tenants: SchoolRow[] }) {
   return (
     <ListCardGrid label="Colegios">
       {tenants.map((tenant) => (
         <ListCard key={tenant.id}>
           <div className="flex items-start justify-between gap-3">
-            <InitialsAvatar initials={schoolInitials(tenant.name)} shape="square" tone="neutral" />
+            <SchoolMark name={tenant.name} logoUrl={tenant.logoUrl} />
             <TenantStatusBadge status={tenant.status} />
           </div>
           <div className="flex flex-col gap-1.5">
