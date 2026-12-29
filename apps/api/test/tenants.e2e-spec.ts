@@ -467,6 +467,7 @@ describe('GET /tenants y GET /tenants/:id (HU-23)', () => {
       status: 'ACTIVE',
       locality: { id: rows[0]?.localityId, name: expect.any(String) },
       createdAt: expect.any(String),
+      logoUrl: null,
     });
 
     const second = await list({ search: tag, pageSize: 2, page: 2 }).expect(200);
@@ -492,6 +493,20 @@ describe('GET /tenants y GET /tenants/:id (HU-23)', () => {
       rows[0]?.id,
       rows[2]?.id,
     ]);
+  });
+
+  it('trae la URL firmada del logo y null en los colegios sin logo (HU-86)', async () => {
+    const id = rows[0]?.id ?? '';
+    const logoKey = `logos/${id}/${randomUUID()}.webp`;
+    await db.tenant.update({ where: { id }, data: { logoKey } });
+
+    const response = await list({ search: tag, sort: 'name' }).expect(200);
+    const [withLogo, ...others] = response.body.items as { logoUrl: string | null }[];
+    // Solo aparece la clave dentro de la URL firmada, nunca como campo aparte.
+    expect(withLogo?.logoUrl).toContain(logoKey);
+    expect(withLogo?.logoUrl).not.toBe(logoKey);
+    expect(withLogo).not.toHaveProperty('logoKey');
+    expect(others.map((t) => t.logoUrl)).toEqual([null, null]);
   });
 
   it('rechaza filtros inválidos o desconocidos (400)', async () => {

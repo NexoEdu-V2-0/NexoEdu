@@ -54,15 +54,18 @@ describe('buildSlug', () => {
 });
 
 describe('toTenantSummary', () => {
+  const row = {
+    id: 't-1',
+    name: 'IED Prueba',
+    daneCode: '108001000001',
+    status: 'PROVISIONING' as const,
+    createdAt: new Date('2026-12-11T10:00:00Z'),
+    logoKey: null,
+    neighborhood: { locality: { id: 3, name: 'Norte-Centro Histórico' } },
+  };
+
   it('arma la localidad desde el barrio y la fecha en ISO', () => {
-    const summary = toTenantSummary({
-      id: 't-1',
-      name: 'IED Prueba',
-      daneCode: '108001000001',
-      status: 'PROVISIONING',
-      createdAt: new Date('2026-12-11T10:00:00Z'),
-      neighborhood: { locality: { id: 3, name: 'Norte-Centro Histórico' } },
-    });
+    const summary = toTenantSummary(row, null);
     expect(summary).toEqual({
       id: 't-1',
       name: 'IED Prueba',
@@ -70,7 +73,15 @@ describe('toTenantSummary', () => {
       status: 'PROVISIONING',
       locality: { id: 3, name: 'Norte-Centro Histórico' },
       createdAt: '2026-12-11T10:00:00.000Z',
+      logoUrl: null,
     });
+  });
+
+  it('pone la URL firmada que recibe y nunca la clave', () => {
+    const key = 'logos/t-1/imagen.webp';
+    const summary = toTenantSummary({ ...row, logoKey: key }, '/api/files/firmada');
+    expect(summary.logoUrl).toBe('/api/files/firmada');
+    expect(summary).not.toHaveProperty('logoKey');
   });
 });
 
@@ -99,6 +110,7 @@ describe('toTenantDetail', () => {
     daneCode: '108001000001',
     status: 'ACTIVE' as const,
     createdAt: new Date('2026-12-11T10:00:00Z'),
+    logoKey: null,
     neighborhood: { id: 12, name: 'Altos de Riomar', locality: { id: 1, name: 'Riomar' } },
     address: 'Calle 1 # 2-3',
     phone: '6050000000',
@@ -113,7 +125,7 @@ describe('toTenantDetail', () => {
   };
 
   it('arma el detalle sin exponer el nombre del schema', () => {
-    const detail = toTenantDetail(tenant, 42);
+    const detail = toTenantDetail(tenant, 42, null);
     expect(detail).toEqual({
       id: 't-1',
       name: 'IED Prueba',
@@ -121,6 +133,7 @@ describe('toTenantDetail', () => {
       status: 'ACTIVE',
       locality: { id: 1, name: 'Riomar' },
       createdAt: '2026-12-11T10:00:00.000Z',
+      logoUrl: null,
       neighborhood: { id: 12, name: 'Altos de Riomar' },
       address: 'Calle 1 # 2-3',
       phone: '6050000000',
@@ -135,7 +148,7 @@ describe('toTenantDetail', () => {
   });
 
   it('solo muestra el error de preparación si el colegio está en ERROR', () => {
-    const detail = toTenantDetail({ ...tenant, status: 'ERROR' }, 0);
+    const detail = toTenantDetail({ ...tenant, status: 'ERROR' }, 0, null);
     expect(detail.provisioningError).toBe('Mensaje viejo de un intento anterior.');
   });
 });

@@ -46,11 +46,16 @@ export interface TenantWithLocality {
   daneCode: string;
   status: TenantStatus;
   createdAt: Date;
+  /** Clave del logo en el almacenamiento; nunca sale en las respuestas. */
+  logoKey: string | null;
   neighborhood: { locality: { id: number; name: string } };
 }
 
-/** Convierte la fila del repositorio en el `TenantSummary` del contrato. */
-export function toTenantSummary(tenant: TenantWithLocality): TenantSummary {
+/**
+ * Convierte la fila del repositorio en el `TenantSummary` del contrato.
+ * @param logoUrl URL ya firmada por el servicio; `null` si el colegio no tiene logo.
+ */
+export function toTenantSummary(tenant: TenantWithLocality, logoUrl: string | null): TenantSummary {
   return {
     id: tenant.id,
     name: tenant.name,
@@ -58,6 +63,7 @@ export function toTenantSummary(tenant: TenantWithLocality): TenantSummary {
     status: tenant.status,
     locality: { id: tenant.neighborhood.locality.id, name: tenant.neighborhood.locality.name },
     createdAt: tenant.createdAt.toISOString(),
+    logoUrl,
   };
 }
 
@@ -146,10 +152,15 @@ export function statusOnReactivation(hasPassword: boolean): 'ACTIVE' | 'PENDING_
 /**
  * Convierte la fila del repositorio en el `TenantDetail` del contrato.
  * @param studentCount estudiantes del schema; el servicio pasa 0 si no está ACTIVE.
+ * @param logoUrl URL ya firmada del logo; `null` si el colegio no tiene.
  */
-export function toTenantDetail(tenant: TenantWithDetail, studentCount: number): TenantDetail {
+export function toTenantDetail(
+  tenant: TenantWithDetail,
+  studentCount: number,
+  logoUrl: string | null,
+): TenantDetail {
   return {
-    ...toTenantSummary(tenant),
+    ...toTenantSummary(tenant, logoUrl),
     neighborhood: { id: tenant.neighborhood.id, name: tenant.neighborhood.name },
     address: tenant.address,
     phone: tenant.phone,

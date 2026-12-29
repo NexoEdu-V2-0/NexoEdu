@@ -29,4 +29,11 @@ export class TenantSummaryDto implements TenantSummary {
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'URL firmada del logo del colegio, que vence; `null` si no tiene.',
+  })
+  logoUrl!: string | null;
 }
