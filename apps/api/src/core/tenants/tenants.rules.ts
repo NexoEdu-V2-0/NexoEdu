@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type {
+  SchoolInfo,
   TenantAdmin,
   TenantDetail,
   TenantStatus,
@@ -219,4 +220,33 @@ export function decideTenantStatusAction(
 ): TenantStatusAction {
   if (current === requested) return 'NONE';
   return current === 'ACTIVE' || current === 'INACTIVE' ? 'CHANGE' : 'CONFLICT';
+}
+
+/** Datos del colegio para el estudiante, tal como los trae el repositorio. */
+export interface SchoolInfoRow {
+  name: string;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  logoKey: string | null;
+  neighborhood: { id: number; name: string };
+}
+
+/**
+ * Convierte la fila del repositorio en el `SchoolInfo` del contrato.
+ * Arma el objeto campo por campo para que no salga la clave del logo ni nada
+ * que se agregue luego a la fila.
+ * @param logoUrl URL ya firmada del logo, o `null` si no tiene.
+ */
+export function toSchoolInfo(school: SchoolInfoRow, logoUrl: string | null): SchoolInfo {
+  return {
+    name: school.name,
+    address: school.address,
+    neighborhood: { id: school.neighborhood.id, name: school.neighborhood.name },
+    phone: school.phone,
+    email: school.email,
+    website: school.website,
+    logoUrl,
+  };
 }

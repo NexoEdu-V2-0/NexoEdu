@@ -11,6 +11,7 @@ import {
   parseTenantSort,
   toTenantDetail,
   toTenantSummary,
+  toSchoolInfo,
 } from './tenants.rules';
 
 describe('newSchemaName', () => {
@@ -258,5 +259,28 @@ describe('decideTenantStatusAction', () => {
   it.each(['PROVISIONING', 'ERROR'] as const)('un colegio en %s se rechaza', (status) => {
     expect(decideTenantStatusAction(status, 'ACTIVE')).toBe('CONFLICT');
     expect(decideTenantStatusAction(status, 'INACTIVE')).toBe('CONFLICT');
+  });
+});
+
+describe('toSchoolInfo', () => {
+  it('devuelve solo los campos del contrato, sin la clave del logo ni datos internos', () => {
+    const contact = {
+      name: 'IED Ficticia',
+      address: null,
+      phone: '3000000000',
+      email: null,
+      website: null,
+    };
+    const row = {
+      ...contact,
+      logoKey: 'logos/t1/abc.webp',
+      daneCode: '108001000001',
+      neighborhood: { id: 7, name: 'Barrio de prueba' },
+    };
+    expect(toSchoolInfo(row, 'url-firmada')).toStrictEqual({
+      ...contact,
+      neighborhood: { id: 7, name: 'Barrio de prueba' },
+      logoUrl: 'url-firmada',
+    });
   });
 });

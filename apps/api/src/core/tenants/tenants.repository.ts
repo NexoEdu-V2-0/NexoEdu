@@ -3,7 +3,12 @@ import type { TenantAdmin, TenantStatus, UpdateTenantRequest, UserStatus } from 
 import type { Prisma } from '../../generated/core/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { CorePrismaService } from '../prisma/core-prisma.service';
-import type { TenantSort, TenantWithDetail, TenantWithLocality } from './tenants.rules';
+import type {
+  SchoolInfoRow,
+  TenantSort,
+  TenantWithDetail,
+  TenantWithLocality,
+} from './tenants.rules';
 
 /** Datos que se guardan al dar de alta un colegio con su primer admin. */
 export interface NewTenantWithAdmin {
@@ -326,6 +331,23 @@ export class TenantsRepository {
       }),
       this.prisma.user.update({ where: { id: userId }, data: { status } }),
     ]);
+  }
+
+  /** Datos de contacto del colegio y la clave de su logo; null si no existe. */
+  findSchoolInfo(tenantId: string): Promise<SchoolInfoRow | null> {
+    // Se piden campo por campo: esto lo ve un estudiante y no debe colarse nada interno.
+    return this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: {
+        name: true,
+        address: true,
+        phone: true,
+        email: true,
+        website: true,
+        logoKey: true,
+        neighborhood: { select: { id: true, name: true } },
+      },
+    });
   }
 
   /** Clave del logo del colegio; null si no tiene. */

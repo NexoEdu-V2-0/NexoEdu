@@ -1,0 +1,104 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PasswordHasher } from '../src/core/auth/password-hasher';
+import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
+import { cleanUp } from './helpers/db';
+import {
+  createSchoolWithAdmin,
+  createStudent,
+  createSuperAdmin,
+  loginAs,
+  type TestAccount,
+  type TestSchool,
+} from './helpers/fixtures';
+
+let ctx: TestApp;
+let superAdmin: TestAccount;
+let superToken: string;
+let school: TestSchool;
+let admin: string;
+let student: string;
+
+beforeAll(async () => {
+  ctx = await createTestApp();
+  superAdmin = await createSuperAdmin(ctx);
+  superToken = await loginAs(ctx, superAdmin);
+  school = await createSchoolWithAdmin(ctx, superToken, 'INFO');
+  admin = await loginAs(ctx, school.admin);
+
+  const email = `info-${randomUUID()}@example.test`;
+  const password = `Prueba-${randomUUID()}`;
+  const account = await ctx.db.user.create({
+    data: {
+      email,
+      status: 'ACTIVE',
+      passwordHash: await ctx.app.get(PasswordHasher).hash(password),
+      memberships: { create: { tenantId: school.id, role: 'STUDENT' } },
+    },
+  });
+  const studentId = await createStudent(ctx, school);
+  await ctx.tenants.forSchema(school.schemaName).student.update({
+    where: { id: studentId },
+    data: { userId: account.id },
+  });
+  student = await loginAs(ctx, { userId: account.id, email, password });
+}, 120_000);
+
+afterAll(async () => {
+  try {
+    if (ctx) await cleanUp(ctx, [school?.id].filter(Boolean), [superAdmin?.userId]);
+  } finally {
+    await closeTestApp(ctx);
+  }
+});
+
+const get = (token: string) => ctx.api().get('/school').set('Authorization', token);
+
+describe('Datos del colegio para el estudiante (HU-89)', () => {
+  it('antes de aceptar la política responde 403 CONSENT_REQUIRED', async () => {
+    const response = await get(student).expect(403);
+    expect(response.body.code).toBe('CONSENT_REQUIRED');
+  });
+
+  it('con consentimiento recibe solo los datos públicos de su colegio', async () => {
+    await ctx
+      .api()
+      .post('/consents')
+      .set('Authorization', student)
+      .send({
+        givenBy: 'GUARDIAN',
+        guardian: {
+          fullName: 'Acudiente de prueba',
+          documentTypeCode: 'CC',
+          documentNumber: '123FAKE',
+          relationship: 'Madre',
+        },
+      })
+      .expect(201);
+    const tenant = await ctx.db.tenant.update({
+      where: { id: school.id },
+      data: { address: 'Calle 1 # 2-3', phone: '3000000000' },
+      select: { neighborhood: { select: { id: true, name: true } } },
+    });
+
+    const response = await get(student).expect(200);
+    expect(response.body).toStrictEqual({
+      name: school.name,
+      address: 'Calle 1 # 2-3',
+      neighborhood: tenant.neighborhood,
+      phone: '3000000000',
+      email: null,
+      website: null,
+      logoUrl: null,
+    });
+  });
+
+  it('el admin del colegio y el superadmin reciben 403', async () => {
+    await get(admin).expect(403);
+    await get(superToken).expect(403);
+  });
+
+  it('sin sesión responde 401', async () => {
+    await ctx.api().get('/school').expect(401);
+  });
+});
