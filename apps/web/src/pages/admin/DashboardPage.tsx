@@ -82,6 +82,12 @@ export function DashboardPage() {
           ) : undefined
         }
       />
+      {/* Fuera del contenido: el periodo cambia todo lo de abajo y el Excel, y se puede
+          cambiar aunque no haya datos o falle la consulta. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-brand text-xl font-semibold text-baq-blue-600">Cifras del colegio</h2>
+        <PeriodFilter value={period} onChange={changePeriod} />
+      </div>
       {indicators.isPending ? (
         <DashboardSkeleton />
       ) : !data ? (
@@ -95,35 +101,16 @@ export function DashboardPage() {
           }
         />
       ) : !data.lastMetricDate ? (
-        <>
-          {/* Sin cortes en este periodo puede haberlos en otro, así que el selector se queda. */}
-          <PeriodFilter value={period} onChange={changePeriod} />
-          <DashboardEmpty />
-        </>
+        <DashboardEmpty />
       ) : (
-        <DashboardContent
-          data={data}
-          loading={indicators.isPlaceholderData}
-          period={period}
-          onPeriodChange={changePeriod}
-        />
+        <DashboardContent data={data} loading={indicators.isPlaceholderData} />
       )}
     </div>
   );
 }
 
 /** Tarjetas y gráficas, cuando ya hay al menos un corte. */
-function DashboardContent({
-  data,
-  loading,
-  period,
-  onPeriodChange,
-}: {
-  data: SchoolIndicators;
-  loading: boolean;
-  period: Period;
-  onPeriodChange: (period: Period) => void;
-}) {
+function DashboardContent({ data, loading }: { data: SchoolIndicators; loading: boolean }) {
   // El tablero no trae el id de Graduados; sale de la lista de campañas.
   const campaigns = useCampaigns(CampaignOrigin.INSTITUTIONAL);
   const graduatesId = campaigns.data?.find((campaign) => campaign.isSystemCampaign)?.id;
@@ -168,8 +155,6 @@ function DashboardContent({
           latest={freshness.latest}
           total={freshnessTotal(freshness.latest)}
           series={freshness.series}
-          period={period}
-          onPeriodChange={onPeriodChange}
           className="xl:col-span-7"
         />
         <GraduatesGroupsCard

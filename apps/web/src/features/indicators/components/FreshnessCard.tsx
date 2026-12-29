@@ -13,9 +13,7 @@ import {
   ratioOf,
   ratioText,
   trendChange,
-  type Period,
 } from '../indicators.rules';
-import { PeriodFilter } from './DashboardParts';
 import { DashboardSection } from './DashboardSection';
 import { Ring } from './Ring';
 
@@ -37,20 +35,11 @@ export interface FreshnessCardProps {
   /** Total de estudiantes, con el que salen los porcentajes. */
   total: MaskedCount;
   series: SchoolIndicators['freshness']['series'];
-  period: Period;
-  onPeriodChange: (period: Period) => void;
   className?: string;
 }
 
 /** Semáforo de vigencia: anillo con sus números y la evolución del periodo. */
-export function FreshnessCard({
-  latest,
-  total,
-  series,
-  period,
-  onPeriodChange,
-  className,
-}: FreshnessCardProps) {
+export function FreshnessCard({ latest, total, series, className }: FreshnessCardProps) {
   const points = freshnessTrend(series);
   const change = trendChange(points);
   const first = points[0];
@@ -90,15 +79,10 @@ export function FreshnessCard({
         </ul>
       </div>
       <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            Datos actualizados
-            {change ? <Badge variant="green">{change}</Badge> : null}
-          </p>
-          <PeriodFilter value={period} onChange={onPeriodChange} />
-        </div>
-        {/* Está en esta tarjeta por diseño, pero no filtra solo el semáforo. */}
-        <p className="text-[13px] text-text-muted">El periodo cambia todo el tablero y el Excel.</p>
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          Datos actualizados
+          {change ? <Badge variant="green">{change}</Badge> : null}
+        </p>
         {change && first && last ? (
           <div
             role="img"
