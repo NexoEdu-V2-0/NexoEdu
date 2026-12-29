@@ -41,7 +41,9 @@ export function LogoDialog({
     // Misma revisión rápida que la portada de campaña; la API vuelve a mirar el contenido.
     const problem = campaignImageError(file);
     setError(problem);
-    setPicked(problem ? null : { file, url: URL.createObjectURL(file) });
+    // La URL `blob:` la crea el navegador; `encodeURI` no la cambia, pero deja claro
+    // (también a CodeQL) que entra en `src` como dirección y no como HTML.
+    setPicked(problem ? null : { file, url: encodeURI(URL.createObjectURL(file)) });
   }
 
   function save() {
