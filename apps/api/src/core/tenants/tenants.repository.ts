@@ -4,7 +4,7 @@ import type { Prisma } from '../../generated/core/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { CorePrismaService } from '../prisma/core-prisma.service';
 import type {
-  SchoolInfoRow,
+  MySchoolRow,
   TenantSort,
   TenantWithDetail,
   TenantWithLocality,
@@ -334,8 +334,8 @@ export class TenantsRepository {
   }
 
   /** Datos de contacto del colegio y la clave de su logo; null si no existe. */
-  findSchoolInfo(tenantId: string): Promise<SchoolInfoRow | null> {
-    // Se piden campo por campo: esto lo ve un estudiante y no debe colarse nada interno.
+  findSchoolInfo(tenantId: string): Promise<MySchoolRow | null> {
+    // Se piden campo por campo: también lo consulta un estudiante y no debe colarse nada interno.
     return this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: {
@@ -345,7 +345,12 @@ export class TenantsRepository {
         email: true,
         website: true,
         logoKey: true,
-        neighborhood: { select: { id: true, name: true } },
+        daneCode: true,
+        status: true,
+        createdAt: true,
+        neighborhood: {
+          select: { id: true, name: true, locality: { select: { id: true, name: true } } },
+        },
       },
     });
   }

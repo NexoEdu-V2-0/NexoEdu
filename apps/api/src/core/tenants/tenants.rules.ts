@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type {
+  MySchool,
   SchoolInfo,
   TenantAdmin,
   TenantDetail,
@@ -248,5 +249,29 @@ export function toSchoolInfo(school: SchoolInfoRow, logoUrl: string | null): Sch
     email: school.email,
     website: school.website,
     logoUrl,
+  };
+}
+
+/** La fila de `SchoolInfoRow` con lo que además ve el admin del colegio. */
+export interface MySchoolRow extends SchoolInfoRow {
+  daneCode: string;
+  status: TenantStatus;
+  createdAt: Date;
+  neighborhood: { id: number; name: string; locality: { id: number; name: string } };
+}
+
+/**
+ * Convierte la fila del repositorio en el `MySchool` del contrato: lo mismo que
+ * ve el estudiante más los datos oficiales del colegio.
+ * @param logoUrl URL ya firmada del logo, o `null` si no tiene.
+ */
+export function toMySchool(school: MySchoolRow, logoUrl: string | null): MySchool {
+  const { locality } = school.neighborhood;
+  return {
+    ...toSchoolInfo(school, logoUrl),
+    daneCode: school.daneCode,
+    status: school.status,
+    locality: { id: locality.id, name: locality.name },
+    createdAt: school.createdAt.toISOString(),
   };
 }
