@@ -96,8 +96,8 @@ export function DashboardPage() {
         />
       ) : !data.lastMetricDate ? (
         <>
-          {/* Con otro periodo sin datos, hay que poder volver sin editar la URL. */}
-          {period === '90' ? null : <PeriodFilter value={period} onChange={changePeriod} />}
+          {/* Sin cortes en este periodo puede haberlos en otro, así que el selector se queda. */}
+          <PeriodFilter value={period} onChange={changePeriod} />
           <DashboardEmpty />
         </>
       ) : (

@@ -97,6 +97,8 @@ export function FreshnessCard({
           </p>
           <PeriodFilter value={period} onChange={onPeriodChange} />
         </div>
+        {/* Está en esta tarjeta por diseño, pero no filtra solo el semáforo. */}
+        <p className="text-[13px] text-text-muted">El periodo cambia todo el tablero y el Excel.</p>
         {change && first && last ? (
           <div
             role="img"

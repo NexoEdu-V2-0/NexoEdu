@@ -90,6 +90,8 @@ describe('DashboardPage', () => {
     renderPage(buildSchoolIndicators({ lastMetricDate: null }));
     expect(screen.getByText('Todavía no hay indicadores')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Exportar a Excel' })).toBeNull();
+    // Desde aquí también se puede mirar un periodo más largo.
+    expect(screen.getByRole('button', { name: '1 año' })).toBeDefined();
   });
 
   it('enlaza las institucionales y el seguimiento de Graduados, pero no las distritales', () => {

@@ -36,8 +36,6 @@ export function Ring({
   className = 'size-42',
 }: RingProps) {
   const visible = segments.filter((segment) => segment.ratio > 0);
-  // Las puntas redondas se salen medio trazo a cada lado; con 2 más queda un hueco visible.
-  const gap = visible.length > 1 ? thickness + 2 : 0;
   return (
     <div aria-hidden="true" className={cn('relative shrink-0', className)}>
       <svg viewBox="0 0 150 150" className="size-full">
@@ -45,16 +43,20 @@ export function Ring({
           <circle cx="75" cy="75" r={RADIUS} className="stroke-baq-blue-50" />
           {visible.map((segment, index) => {
             const start = visible.slice(0, index).reduce((sum, item) => sum + item.ratio, 0);
-            const length = Math.max(0.1, segment.ratio * CIRCUMFERENCE - gap);
+            // Las puntas redondas se salen medio trazo a cada lado: se descuenta para
+            // no dibujar de más. Entre varios tramos, 2 extra dejan un hueco visible.
+            const round = segment.ratio < 1;
+            const trim = round ? thickness + (visible.length > 1 ? 2 : 0) : 0;
+            const length = Math.max(0.1, segment.ratio * CIRCUMFERENCE - trim);
             return (
               <circle
                 key={segment.key}
                 cx="75"
                 cy="75"
                 r={RADIUS}
-                strokeLinecap={segment.ratio < 1 ? 'round' : 'butt'}
+                strokeLinecap={round ? 'round' : 'butt'}
                 strokeDasharray={`${length} ${CIRCUMFERENCE}`}
-                strokeDashoffset={-(start * CIRCUMFERENCE + gap / 2)}
+                strokeDashoffset={-(start * CIRCUMFERENCE + trim / 2)}
                 className={segment.className}
               />
             );

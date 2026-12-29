@@ -28,13 +28,15 @@ export function StatTile({ label, value, hint, tone, illustration: Illustration 
   return (
     <div
       className={cn(
-        'relative min-h-29 min-w-0 overflow-hidden rounded-[20px] px-5 py-4.5',
+        '@container relative min-h-29 min-w-0 overflow-hidden rounded-[20px] px-5 py-4.5',
         TONES[tone],
       )}
     >
-      <Illustration className="absolute -right-2 -bottom-1.5 h-24 w-32" />
+      {/* En tarjetas angostas (dos por fila en el celular) va más pequeña y el texto
+          le deja sitio abajo, para que no quede encima de ella. */}
+      <Illustration className="absolute -right-2 -bottom-1.5 h-24 w-32 @max-[10rem]:h-14 @max-[10rem]:w-19" />
       <dt className="relative text-sm font-semibold">{label}</dt>
-      <dd className="relative">
+      <dd className="relative @max-[10rem]:pb-9">
         {value === undefined ? (
           <Skeleton className="mt-2 h-8 w-16 bg-white/30" />
         ) : (
