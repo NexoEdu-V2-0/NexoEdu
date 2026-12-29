@@ -93,12 +93,51 @@ describe('Datos del colegio para el estudiante (HU-89)', () => {
     });
   });
 
-  it('el admin del colegio y el superadmin reciben 403', async () => {
-    await get(admin).expect(403);
+  it('el superadmin sin modo soporte recibe 403', async () => {
     await get(superToken).expect(403);
   });
 
   it('sin sesión responde 401', async () => {
     await ctx.api().get('/school').expect(401);
+  });
+});
+
+const patch = (token: string, body: object) =>
+  ctx.api().patch('/school').set('Authorization', token).send(body);
+
+describe('Datos del colegio para el admin (HU-99)', () => {
+  it('recibe además los datos oficiales', async () => {
+    const response = await get(admin).expect(200);
+    expect(response.body).toMatchObject({
+      name: school.name,
+      status: 'ACTIVE',
+      daneCode: expect.any(String),
+      createdAt: expect.any(String),
+      locality: { id: expect.any(Number), name: expect.any(String) },
+    });
+  });
+
+  it('cambia solo lo que manda, borra con null y lo deja en la auditoría', async () => {
+    const response = await patch(admin, { email: 'CONTACTO@example.test', phone: null }).expect(
+      200,
+    );
+    expect(response.body).toMatchObject({ email: 'contacto@example.test', phone: null });
+    expect((await get(admin)).body).toStrictEqual(response.body);
+
+    const log = await ctx.db.auditLog.findFirstOrThrow({
+      where: { tenantId: school.id, action: 'TENANT_UPDATED', actorRole: 'INSTITUTION_ADMIN' },
+    });
+    expect(log.metadata).toStrictEqual({ fields: ['phone', 'email'] });
+  });
+
+  it('rechaza datos inválidos y campos que el admin no puede editar', async () => {
+    await patch(admin, { website: 'javascript:alert(1)' }).expect(400);
+    await patch(admin, { name: 'Otro nombre' }).expect(400);
+    await patch(admin, { daneCode: '000000000000' }).expect(400);
+  });
+
+  it('el estudiante y el superadmin no pueden editar', async () => {
+    await patch(student, { phone: '3000000000' }).expect(403);
+    await patch(superToken, { phone: '3000000000' }).expect(403);
   });
 });
