@@ -1,6 +1,8 @@
 import type { SchoolLogo } from '@nexoedu/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch } from '@/lib/api/client';
+import { fetchTenant } from '@/features/tenants/api';
+import { apiFetch, ApiError } from '@/lib/api/client';
+import type { MySchool, UpdateSchoolContactRequest } from './types';
 
 // La URL del logo viene firmada y vence a la hora: se pide otra antes de eso.
 const REFRESH_MS = 30 * 60 * 1000;
@@ -38,5 +40,51 @@ export function useUploadSchoolLogo(tenantId: string | null) {
       return apiFetch<SchoolLogo>('/school/logo', { method: 'PUT', body });
     },
     onSuccess: (logo) => queryClient.setQueryData(logoKey(tenantId), logo),
+  });
+}
+
+const schoolKey = (tenantId: string | null) => ['my-school', tenantId];
+
+/**
+ * Datos del colegio para "Mi institución".
+ *
+ * En modo soporte salen de `GET /tenants/:id`, que el superadmin ya puede leer.
+ * Para el admin se piden a `GET /school`, que hoy solo admite estudiantes: el
+ * 403 se toma como "todavía no disponible" y devuelve `null`.
+ *
+ * @param tenantId Colegio que se está viendo.
+ * @param inSupport Si quien mira es el superadmin en modo soporte.
+ */
+export function useMySchool(tenantId: string | null, inSupport: boolean) {
+  return useQuery({
+    queryKey: schoolKey(tenantId),
+    queryFn: async (): Promise<MySchool | null> => {
+      if (inSupport) return fetchTenant(tenantId as string);
+      try {
+        return await apiFetch<MySchool>('/school');
+      } catch (error) {
+        // TODO(backend-mi-colegio): quitar cuando la API admita al admin (DEBT.md).
+        if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    enabled: tenantId !== null,
+  });
+}
+
+/**
+ * Guarda los datos de contacto (`PATCH /school`, propuesto).
+ *
+ * @param tenantId Colegio de la sesión.
+ * @throws {ApiError} 400 si algún dato no pasa la validación.
+ */
+export function useUpdateSchoolContact(tenantId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: UpdateSchoolContactRequest) =>
+      apiFetch<MySchool>('/school', { method: 'PATCH', json: changes }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: schoolKey(tenantId) }),
   });
 }
