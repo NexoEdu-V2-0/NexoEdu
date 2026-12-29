@@ -1,6 +1,7 @@
+import { Map as MapIcon, Table2, X } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
-import { Card } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import {
   Select,
@@ -12,6 +13,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { INDICATOR_SCALES, type MapIndicator, type NeighborhoodRow } from '../district.rules';
 import { useNeighborhoodShapes } from '../neighborhood-shapes';
+import { DashboardSection } from './DashboardSection';
 import { MapLegend } from './MapLegend';
 import { NeighborhoodSummary } from './NeighborhoodSummary';
 import { NeighborhoodTable } from './NeighborhoodTable';
@@ -22,8 +24,24 @@ const NeighborhoodMap = lazy(() =>
 );
 
 const VIEWS = [
-  { value: 'map', label: 'Mapa' },
-  { value: 'table', label: 'Tabla' },
+  {
+    value: 'map',
+    label: (
+      <>
+        <MapIcon aria-hidden="true" />
+        Mapa
+      </>
+    ),
+  },
+  {
+    value: 'table',
+    label: (
+      <>
+        <Table2 aria-hidden="true" />
+        Tabla
+      </>
+    ),
+  },
 ] as const;
 
 const INDICATORS = (Object.keys(INDICATOR_SCALES) as MapIndicator[]).map((value) => ({
@@ -42,25 +60,26 @@ export function NeighborhoodsCard({
 }) {
   const [view, setView] = useState<'map' | 'table'>('map');
   return (
-    <Card className="gap-0 py-0 text-[15px]">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle p-5">
-        <div>
-          <h2 className="font-brand text-xl font-semibold text-baq-blue-600">Mapa por barrio</h2>
-          <p className="mt-1 text-text-secondary">Según el barrio donde vive cada estudiante.</p>
-        </div>
-        <SegmentedControl label="Ver como" options={VIEWS} value={view} onChange={setView} />
+    <DashboardSection
+      title="Mapa por barrio"
+      icon={MapIcon}
+      description="Según el barrio donde vive cada estudiante. Pasa el cursor por un barrio o tócalo para ver sus números."
+      action={<SegmentedControl label="Ver como" options={VIEWS} value={view} onChange={setView} />}
+    >
+      {/* El mapa y la tabla van de borde a borde de la tarjeta. */}
+      <div className="-mx-5 flex flex-col md:-mx-6">
+        {view === 'map' ? (
+          // key: con otra localidad, el barrio elegido puede ya no estar.
+          <MapView key={localityId} rows={rows} />
+        ) : (
+          <NeighborhoodTable rows={rows} />
+        )}
       </div>
-      {view === 'map' ? (
-        // key: con otra localidad, el barrio elegido puede ya no estar.
-        <MapView key={localityId} rows={rows} />
-      ) : (
-        <NeighborhoodTable rows={rows} />
-      )}
-      <p className="border-t border-border-subtle px-5 py-3 text-[13px] text-text-secondary">
+      <p className="text-[13px] text-text-secondary">
         Los conteos de 1 a 4 salen como «menos de 5» y su porcentaje como «—», para proteger los
         datos de menores.
       </p>
-    </Card>
+    </DashboardSection>
   );
 }
 
@@ -93,32 +112,39 @@ function MapView({ rows }: { rows: NeighborhoodRow[] }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 px-5 py-4">
-        <SegmentedControl
-          label="Indicador"
-          options={INDICATORS}
-          value={indicator}
-          onChange={setIndicator}
-          className="flex-wrap"
-        />
-        <Select value={selected ?? ''} onValueChange={(value) => goTo(value ?? '')}>
-          <SelectTrigger
-            aria-label="Ir a un barrio"
-            className="w-full data-[size=default]:h-11 sm:w-60"
-          >
-            <SelectValue>{row?.name ?? 'Ir a un barrio'}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="">Todos los barrios</SelectItem>
-            {rows.map(({ code, name }) => (
-              <SelectItem key={code} value={code}>
-                {name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="flex flex-wrap items-end gap-4 px-5 pb-4 md:px-6">
+        <div className="flex w-full flex-col gap-1.5 sm:w-auto">
+          <span aria-hidden="true" className="text-[13px] font-semibold text-text-secondary">
+            Indicador
+          </span>
+          <SegmentedControl
+            label="Indicador"
+            options={INDICATORS}
+            value={indicator}
+            onChange={setIndicator}
+            className="flex-wrap"
+          />
+        </div>
+        <div className="flex w-full flex-col gap-1.5 sm:w-52">
+          <span aria-hidden="true" className="text-[13px] font-semibold text-text-secondary">
+            Ir a un barrio
+          </span>
+          <Select value={selected ?? ''} onValueChange={(value) => goTo(value ?? '')}>
+            <SelectTrigger aria-label="Ir a un barrio" className="w-full data-[size=default]:h-11">
+              <SelectValue>{row?.name ?? 'Todos los barrios'}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Todos los barrios</SelectItem>
+              {rows.map(({ code, name }) => (
+                <SelectItem key={code} value={code}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="relative border-y border-border-subtle">
         <Suspense fallback={<Skeleton className="h-85 w-full rounded-none sm:h-130" />}>
           {shapes.data ? (
             <NeighborhoodMap
@@ -133,17 +159,30 @@ function MapView({ rows }: { rows: NeighborhoodRow[] }) {
             <Skeleton className="h-85 w-full rounded-none sm:h-130" aria-label="Cargando el mapa" />
           )}
         </Suspense>
-        <div className="flex flex-col gap-3 border-t border-border-subtle p-5 lg:border-t-0 lg:border-l">
-          <NeighborhoodSummary row={row} />
-          {withoutShape ? (
-            <p className="text-[13px] text-text-secondary">
-              La Alcaldía todavía no publica los límites de este barrio, así que no sale en el mapa.
-            </p>
-          ) : null}
+        {/* En pantalla ancha flotan sobre el mapa; en el celular van debajo, para no taparlo. */}
+        <div className="border-t border-border-subtle px-5 py-4 md:absolute md:bottom-3 md:left-3 md:z-10 md:rounded-xl md:border md:bg-white md:p-3.5 md:shadow-card">
+          <MapLegend indicator={indicator} />
         </div>
-      </div>
-      <div className="border-t border-border-subtle px-5 py-4">
-        <MapLegend indicator={indicator} />
+        {row ? (
+          <div className="relative border-t border-border-subtle p-5 md:absolute md:top-3 md:right-3 md:z-10 md:w-72 md:rounded-xl md:border md:bg-white md:shadow-card">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="absolute top-2 right-2"
+              aria-label="Cerrar la ficha del barrio"
+              onClick={() => goTo('')}
+            >
+              <X aria-hidden="true" />
+            </Button>
+            <NeighborhoodSummary row={row} />
+            {withoutShape ? (
+              <p className="mt-3 text-[13px] text-text-secondary">
+                La Alcaldía todavía no publica los límites de este barrio, así que no sale en el
+                mapa.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </>
   );

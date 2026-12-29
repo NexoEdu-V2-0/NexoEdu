@@ -7,7 +7,7 @@ import { CampaignFormPage } from '@/pages/admin/campaigns/CampaignFormPage';
 import { CampaignsPage } from '@/pages/admin/campaigns/CampaignsPage';
 import { DashboardPage } from '@/pages/admin/DashboardPage';
 import { ConsentPolicyPage } from '@/pages/admin/ConsentPolicyPage';
-import { SchoolLogoPage } from '@/pages/admin/SchoolLogoPage';
+import { MySchoolPage } from '@/pages/admin/MySchoolPage';
 import { ExitRequestsPage } from '@/pages/admin/exit-requests/ExitRequestsPage';
 import { ImportDetailPage } from '@/pages/admin/imports/ImportDetailPage';
 import { ImportNewPage } from '@/pages/admin/imports/ImportNewPage';
@@ -115,7 +115,7 @@ export const router = createBrowserRouter([
                 ],
               },
               { path: '/admin/consent-policy', element: <ConsentPolicyPage /> },
-              { path: '/admin/school-logo', element: <SchoolLogoPage /> },
+              { path: '/admin/school', element: <MySchoolPage /> },
             ],
           },
           {

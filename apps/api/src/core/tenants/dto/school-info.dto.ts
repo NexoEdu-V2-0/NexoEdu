@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { SchoolInfo } from '@nexoedu/shared';
+import type { MySchool, SchoolInfo, TenantStatus } from '@nexoedu/shared';
 
 /** Barrio del colegio (solo para Swagger). */
 class SchoolNeighborhoodDto {
@@ -32,4 +32,28 @@ export class SchoolInfoDto implements SchoolInfo {
 
   @ApiProperty({ type: String, nullable: true, description: 'URL firmada o null.' })
   logoUrl!: string | null;
+}
+
+/** Localidad del colegio (solo para Swagger). */
+class SchoolLocalityDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  name!: string;
+}
+
+/** Lo que recibe el admin del colegio (solo para Swagger). */
+export class MySchoolDto extends SchoolInfoDto implements MySchool {
+  @ApiProperty()
+  daneCode!: string;
+
+  @ApiProperty({ enum: ['PROVISIONING', 'ACTIVE', 'INACTIVE', 'ERROR'] })
+  status!: TenantStatus;
+
+  @ApiProperty({ type: SchoolLocalityDto })
+  locality!: SchoolLocalityDto;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
 }

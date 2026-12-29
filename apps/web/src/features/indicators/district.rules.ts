@@ -6,6 +6,7 @@ import type {
   Neighborhood,
   OccupationCategory,
   SchoolComparisonRow,
+  SchoolIndicators,
 } from '@nexoedu/shared';
 import {
   countText,
@@ -45,6 +46,21 @@ export function occupationRatio(
 ): number | null {
   const respondents = missingOf(alumni, counts.UNKNOWN);
   return respondents === null ? null : ratioOf(counts[occupation], respondents);
+}
+
+/**
+ * Serie del semáforo sin los cortes que traen un conteo oculto: sin los tres
+ * números no se puede sacar el porcentaje de ese día.
+ */
+export function numericSeries(
+  series: DistrictIndicators['freshness']['series'],
+): SchoolIndicators['freshness']['series'] {
+  return series.flatMap(({ date, counts }) => {
+    const { GREEN, YELLOW, RED } = counts;
+    return typeof GREEN === 'number' && typeof YELLOW === 'number' && typeof RED === 'number'
+      ? [{ date, counts: { GREEN, YELLOW, RED } }]
+      : [];
+  });
 }
 
 /** Indicadores que se pueden pintar por barrio. */

@@ -80,9 +80,9 @@ describe('DistrictDashboardPage', () => {
     await choose('Campaña distrital', 'Actualiza tus datos 2027');
     const query = { from: '2026-09-24', to: '2026-12-22', localityId: 5, campaignId: 'd1' };
     expect(useDistrictIndicators).toHaveBeenLastCalledWith(query);
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar a Excel' }));
     expect(downloadDistrictXlsx).toHaveBeenCalledWith(query);
-    expect(await screen.findByRole('button', { name: 'Exportar Excel' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Exportar a Excel' })).toBeDefined();
   });
 
   it('no ofrece las campañas en borrador', async () => {
@@ -132,6 +132,7 @@ describe('DistrictDashboardPage', () => {
   it('sin cortes muestra el estado vacío, y con error permite reintentar', () => {
     renderPage(buildDistrictIndicators({ lastMetricDate: null }));
     expect(screen.getByText('Todavía no hay indicadores')).toBeDefined();
+    expect(screen.getByRole('button', { name: '1 año' })).toBeDefined();
     cleanup();
     renderPage(undefined);
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeDefined();

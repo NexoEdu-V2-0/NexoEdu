@@ -42,10 +42,14 @@
 - **Fotos del login (HU-15F) · pendiente antes de producción.** El fondo del login usa fotos de `apps/web/public/branding/auth/` en las que aparecen estudiantes menores que se pueden identificar, en un repositorio y una página públicos. Falta la autorización de uso de imagen de sus acudientes, que la Alcaldía debe confirmar (Ley 1581); si no existe, hay que cambiarlas por fotos sin personas identificables y sacar las actuales del repositorio. Se dejan de momento para la presentación (decidido por Habith, 22 dic).
 - **Mapa del tablero distrital (HU-56).**
   - Teselas: usa las públicas de OpenStreetMap, que no garantizan el servicio. Antes de producción se revisa con la Alcaldía si las sirve ella o un proveedor.
-  - Colegios: el diseño tiene un marcador por colegio y los colegios de cada barrio, pero `SchoolComparisonRow` no trae coordenadas, dirección ni barrio. Falta decidir con Jorge si la API los agrega.
+  - Colegios: el diseño tiene un marcador por colegio con su ficha (dirección, barrio, estudiantes, actualizados, graduados), la casilla «Colegios» y los colegios de cada barrio. `public.tenants` ya guarda `address`, `latitude` y `longitude`, pero `SchoolComparisonRow` no los devuelve ni el barrio. Falta decidir con Jorge si la API los agrega; en el rediseño del inicio (28 dic) la web se hizo sin marcadores.
   - Barrios: 20 de los 187 del catálogo no tienen polígono en la fuente o no es claro cuál es (por ejemplo, El Edén y Universal I y II). Salen en la tabla y en el selector, no en el mapa. La correspondencia está en `apps/web/public/geo/README.md`; falta que la Alcaldía confirme los dudosos y que «Altos del Prado» sea «Alto Prado».
 - **Campaña distrital en el tablero (HU-55).** El bloque de participación no estaba en el diseño: se hizo siguiendo `docs/indicators/tableros.md`. Falta que Habith lo apruebe.
 - **Modo soporte (HU-21F).** El acceso vive solo en memoria: al recargar la página se sale y hay que abrir otro con su motivo. Conservarlo pide un endpoint para consultar el acceso vigente o guardarlo en `sessionStorage`; lo decide Habith. Mientras dura no se muestra la campana, porque sus avisos son del superadmin y no del colegio.
+- **«Mi institución» (web): faltan dos cosas en la API.** La vista (`/admin/school`, reemplaza a «Logo del colegio») ya está construida, pero el admin solo puede leer y subir el logo. Los datos de contacto y oficiales salen en cuanto exista lo siguiente (propuesta, falta confirmarla con Habith, también el reparto de qué edita el colegio):
+  - `GET /school` para `INSTITUTION_ADMIN`: lo mismo que hoy recibe el estudiante (`SchoolInfo`) más `daneCode`, `status`, `locality {id, name}` y `createdAt`. Hoy responde 403 y la web muestra un aviso en su lugar.
+  - `PATCH /school` para `INSTITUTION_ADMIN`: `{address?, phone?, email?, website?}`, `null` borra el dato, con las mismas validaciones de `PATCH /tenants/:id` y auditoría. Sin modo soporte.
+  - Los tipos viven por ahora en `apps/web/src/features/school/types.ts`; al publicar el contrato pasan a `@nexoedu/shared` y a `contratos.md §6.2`.
 
 ## Overrides de dependencias (`pnpm-workspace.yaml`)
 

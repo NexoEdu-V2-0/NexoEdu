@@ -1,7 +1,9 @@
 import { NotFoundException } from '@nestjs/common';
+import { Role } from '@nexoedu/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runWithRequestContext } from '../../common/context/request-context';
 import type { StorageService } from '../../infrastructure/storage/storage.service';
+import type { AuditService } from '../audit/audit.service';
 import { SchoolInfoService } from './school-info.service';
 import type { TenantsRepository } from './tenants.repository';
 
@@ -12,14 +14,19 @@ const row = {
   email: 'contacto@example.test',
   website: null,
   logoKey: 'logos/t1/abc.webp',
-  neighborhood: { id: 7, name: 'Barrio de prueba' },
+  daneCode: '108001000000',
+  status: 'ACTIVE',
+  createdAt: new Date('2026-01-10T12:00:00Z'),
+  neighborhood: { id: 7, name: 'Barrio de prueba', locality: { id: 2, name: 'Localidad' } },
 };
 
-const repository = { findSchoolInfo: vi.fn() };
+const repository = { findSchoolInfo: vi.fn(), update: vi.fn() };
+const audit = { log: vi.fn() };
 const storage = { getSignedUrl: vi.fn() };
 const service = new SchoolInfoService(
   repository as unknown as TenantsRepository,
   storage as unknown as StorageService,
+  audit as unknown as AuditService,
 );
 
 const get = () =>
@@ -27,9 +34,20 @@ const get = () =>
     {
       correlationId: 'c1',
       ip: '127.0.0.1',
+      user: { id: 'u1', role: Role.STUDENT } as never,
       tenant: { id: 't1', schemaName: 'tenant_000000000001', accessMode: 'NORMAL' },
     },
     () => service.get(),
+  );
+
+const runAsAdmin = <T>(work: () => Promise<T>) =>
+  runWithRequestContext(
+    {
+      correlationId: 'c1',
+      ip: '127.0.0.1',
+      tenant: { id: 't1', schemaName: 'tenant_000000000001', accessMode: 'NORMAL' },
+    },
+    work,
   );
 
 beforeEach(() => {
@@ -57,5 +75,11 @@ describe('SchoolInfoService', () => {
   it('si el colegio no existe responde 404', async () => {
     repository.findSchoolInfo.mockResolvedValue(null);
     await expect(get()).rejects.toThrow(NotFoundException);
+  });
+
+  it('guardar sin cambios no escribe ni audita', async () => {
+    await runAsAdmin(() => service.updateContact({ address: row.address, phone: null }));
+    expect(repository.update).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });

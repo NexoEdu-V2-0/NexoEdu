@@ -1,5 +1,11 @@
 import { cn } from '@/lib/utils';
 
+const TONES = {
+  green: 'bg-baq-green-600',
+  blue: 'bg-data-blue-4',
+  yellow: 'bg-baq-yellow-500',
+};
+
 /** Propiedades de {@link ProgressBar}. */
 export interface ProgressBarProps {
   /** Avance de 0 a 100; lo que se salga se recorta. */
@@ -7,7 +13,7 @@ export interface ProgressBarProps {
   /** Qué mide la barra, para el lector de pantalla. */
   label: string;
   /** Azul cuando el verde se podría leer como "va bien" (comparaciones de los tableros). */
-  tone?: 'green' | 'blue';
+  tone?: 'green' | 'blue' | 'yellow';
   className?: string;
 }
 
@@ -23,13 +29,7 @@ export function ProgressBar({ value, label, tone = 'green', className }: Progres
       aria-valuenow={Math.round(percent)}
       className={cn('h-2.5 w-full overflow-hidden rounded-full bg-baq-blue-100', className)}
     >
-      <div
-        className={cn(
-          'h-full rounded-full',
-          tone === 'green' ? 'bg-baq-green-600' : 'bg-baq-blue-500',
-        )}
-        style={{ width: `${percent}%` }}
-      />
+      <div className={cn('h-full rounded-full', TONES[tone])} style={{ width: `${percent}%` }} />
     </div>
   );
 }
