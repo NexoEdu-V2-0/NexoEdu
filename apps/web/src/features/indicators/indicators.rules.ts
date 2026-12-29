@@ -119,6 +119,14 @@ export const OCCUPATION_TEXT: Record<OccupationCategory, string> = {
   UNKNOWN: 'Sin respuesta',
 };
 
+/** Color de cada ocupación, el mismo en los dos tableros. */
+export const OCCUPATION_CLASSES: Record<(typeof OCCUPATIONS)[number], string> = {
+  STUDYING: 'bg-data-blue-5',
+  WORKING: 'bg-data-blue-4',
+  BOTH: 'bg-data-blue-2',
+  NEITHER: 'bg-data-orange-4',
+};
+
 /**
  * Egresados que respondieron su ocupación. Es el total de los porcentajes: si se
  * dividiera por todos los egresados, los que no responden los bajarían.
@@ -155,13 +163,13 @@ export function freshnessTrend(series: SchoolIndicators['freshness']['series']):
   });
 }
 
-/** Cambio entre el primer y el último punto: "+7 pts". Con un solo punto no hay cambio. */
+/** Cambio entre el primer y el último punto: "+7 puntos". Con un solo punto no hay cambio. */
 export function trendChange(points: FreshnessPoint[]): string | null {
   const first = points[0];
   const last = points[points.length - 1];
   if (!first || !last || points.length < 2) return null;
   const change = last.percent - first.percent;
-  return `${change > 0 ? '+' : ''}${change} pts`;
+  return `${change > 0 ? '+' : ''}${change} ${Math.abs(change) === 1 ? 'punto' : 'puntos'}`;
 }
 
 /** Nombre de un grado del desglose: "11°", "Egresados" o "Sin dato". */
