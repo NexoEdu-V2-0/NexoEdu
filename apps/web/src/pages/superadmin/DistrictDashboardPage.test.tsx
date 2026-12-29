@@ -132,6 +132,7 @@ describe('DistrictDashboardPage', () => {
   it('sin cortes muestra el estado vacío, y con error permite reintentar', () => {
     renderPage(buildDistrictIndicators({ lastMetricDate: null }));
     expect(screen.getByText('Todavía no hay indicadores')).toBeDefined();
+    expect(screen.getByRole('button', { name: '1 año' })).toBeDefined();
     cleanup();
     renderPage(undefined);
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeDefined();

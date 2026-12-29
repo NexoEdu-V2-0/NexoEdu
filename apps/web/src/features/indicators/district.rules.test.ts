@@ -8,6 +8,7 @@ import {
   parseDistrictFilters,
   scaleStep,
   visibleSchools,
+  numericSeries,
 } from './district.rules';
 import { buildDistrictIndicators } from './district.testing';
 
@@ -107,5 +108,17 @@ describe('visibleSchools', () => {
   it('ordena por conteo con los "menos de 5" abajo y busca sin tildes', () => {
     expect(ids('', 'students')).toEqual(['t3', 't1', 't2']);
     expect(ids('tecnica', 'name')).toEqual(['t2']);
+  });
+});
+
+describe('numericSeries', () => {
+  it('salta los cortes con algún conteo oculto', () => {
+    const counts = { GREEN: 80, YELLOW: 20, RED: 10 };
+    expect(
+      numericSeries([
+        { date: '2026-12-21', counts: { ...counts, RED: 'LT5' } },
+        { date: '2026-12-22', counts },
+      ]),
+    ).toEqual([{ date: '2026-12-22', counts }]);
   });
 });

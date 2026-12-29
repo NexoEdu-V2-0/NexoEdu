@@ -16,7 +16,7 @@ export function MapLegend({ indicator }: { indicator: MapIndicator }) {
   return (
     <div className="flex flex-col gap-2 text-[13px]">
       <p className="font-semibold">{title}</p>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-text-secondary">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-text-secondary md:flex-col">
         {items.map(({ label, className }) => (
           <li key={label} className="flex items-center gap-1.5">
             <span
