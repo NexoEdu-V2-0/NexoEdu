@@ -1,26 +1,37 @@
 import type { CampaignParticipationItem, DistrictIndicators, MaskedCount } from '@nexoedu/shared';
+import { Briefcase, MapPin, Megaphone } from 'lucide-react';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { SectionCard } from '@/components/ui/section-card';
 import { cn } from '@/lib/utils';
 import { occupationRatio } from '../district.rules';
-import { countText, OCCUPATION_TEXT, OCCUPATIONS, ratioOf, ratioText } from '../indicators.rules';
+import {
+  countText,
+  OCCUPATION_CLASSES,
+  OCCUPATION_TEXT,
+  OCCUPATIONS,
+  ratioOf,
+  ratioText,
+} from '../indicators.rules';
+import { DashboardSection } from './DashboardSection';
 
 type LocalityName = (value: string) => string;
 
-const OCCUPATION_CLASSES: Record<(typeof OCCUPATIONS)[number], string> = {
-  STUDYING: 'bg-data-blue-5',
-  WORKING: 'bg-data-blue-3',
-  BOTH: 'bg-data-blue-2',
-  NEITHER: 'bg-data-orange-4',
+// El texto dentro de cada tramo: blanco solo sobre los dos azules oscuros.
+const SEGMENT_TEXT: Record<(typeof OCCUPATIONS)[number], string> = {
+  STUDYING: 'text-white',
+  WORKING: 'text-white',
+  BOTH: 'text-baq-blue-600',
+  NEITHER: 'text-baq-blue-600',
 };
 
 /** % de datos actualizados de cada localidad, de mayor a menor. */
 export function LocalitiesCard({
   data,
   localityName,
+  className,
 }: {
   data: DistrictIndicators;
   localityName: LocalityName;
+  className?: string;
 }) {
   const totals = new Map(data.studentsTotal.byLocality.map((row) => [row.value, row.count]));
   const rows = data.freshness.byLocality
@@ -31,22 +42,30 @@ export function LocalitiesCard({
     .sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1));
 
   return (
-    <SectionCard
+    <DashboardSection
       title="Por localidad"
-      description="% de datos actualizados, por localidad de residencia."
+      icon={MapPin}
+      description="% de datos actualizados, por localidad de residencia"
+      className={className}
     >
-      <ul className="flex flex-col gap-3.5">
+      {/* La tarjeta queda tan alta como el semáforo: las barras se reparten el alto. */}
+      <ul className="flex flex-1 flex-col justify-between gap-4">
         {rows.map(({ value, ratio }) => (
-          <li key={value} className="flex flex-col gap-1">
-            <span className="flex justify-between gap-2.5 font-semibold tabular-nums">
+          <li key={value} className="flex flex-col gap-2">
+            <span className="flex items-baseline justify-between gap-2.5 font-semibold tabular-nums">
               {localityName(value)}
-              <span>{ratioText(ratio)}</span>
+              <span className="font-brand text-lg">{ratioText(ratio)}</span>
             </span>
-            <ProgressBar value={(ratio ?? 0) * 100} label={localityName(value)} tone="blue" />
+            <ProgressBar
+              value={(ratio ?? 0) * 100}
+              label={localityName(value)}
+              tone="blue"
+              className="h-3"
+            />
           </li>
         ))}
       </ul>
-    </SectionCard>
+    </DashboardSection>
   );
 }
 
@@ -62,18 +81,23 @@ export function LocalityOccupationCard({
     data.studentsByStatus.byLocality.map((row) => [row.value, row.counts.ALUMNI]),
   );
   return (
-    <SectionCard title="Ocupación de egresados por localidad">
-      <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-text-secondary">
-        {OCCUPATIONS.map((key) => (
-          <li key={key} className="flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className={cn('size-2.5 rounded-[3px]', OCCUPATION_CLASSES[key])}
-            />
-            {OCCUPATION_TEXT[key]}
-          </li>
-        ))}
-      </ul>
+    <DashboardSection
+      title="Ocupación de egresados por localidad"
+      icon={Briefcase}
+      action={
+        <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-text-secondary">
+          {OCCUPATIONS.map((key) => (
+            <li key={key} className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={cn('size-2.5 rounded-full', OCCUPATION_CLASSES[key])}
+              />
+              {OCCUPATION_TEXT[key]}
+            </li>
+          ))}
+        </ul>
+      }
+    >
       <ul className="flex flex-col gap-3.5">
         {data.alumniOccupation.byLocality.map(({ value, counts }) => {
           const total: MaskedCount = alumni.get(value) ?? 0;
@@ -81,36 +105,49 @@ export function LocalityOccupationCard({
             key,
             ratio: occupationRatio(counts, key, total),
           }));
-          const neither = parts.find((part) => part.key === 'NEITHER')?.ratio ?? null;
           return (
-            <li key={value} className="flex flex-col gap-1.5">
-              <span className="flex justify-between gap-2">
-                <span className="font-semibold">{localityName(value)}</span>
-                <span className="text-[13px] text-text-secondary">
-                  Ni estudia ni trabaja {ratioText(neither)}
-                </span>
-              </span>
+            <li
+              key={value}
+              className="grid items-center gap-1.5 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4"
+            >
+              <span className="font-semibold">{localityName(value)}</span>
               <div
                 role="img"
                 aria-label={`${localityName(value)}: ${parts
                   .map(({ key, ratio }) => `${OCCUPATION_TEXT[key]} ${ratioText(ratio)}`)
                   .join(', ')}`}
-                className="flex h-3.5 overflow-hidden rounded bg-baq-blue-100"
+                className="flex h-5.5 gap-0.5 overflow-hidden rounded-md bg-baq-blue-50"
               >
-                {parts.map(({ key, ratio }) => (
-                  <span
-                    key={key}
-                    className={OCCUPATION_CLASSES[key]}
-                    style={{ width: `${(ratio ?? 0) * 100}%` }}
-                  />
-                ))}
+                {parts.some(({ ratio }) => ratio) ? null : (
+                  <span className="flex flex-1 items-center px-2 text-xs text-text-secondary">
+                    {parts.some(({ ratio }) => ratio === null)
+                      ? 'No se muestra: hay muy pocos egresados'
+                      : 'Sin respuestas todavía'}
+                  </span>
+                )}
+                {parts.map(({ key, ratio }) =>
+                  ratio ? (
+                    <span
+                      key={key}
+                      className={cn(
+                        'flex min-w-0 items-center justify-center overflow-hidden rounded-md text-xs font-semibold whitespace-nowrap',
+                        OCCUPATION_CLASSES[key],
+                        SEGMENT_TEXT[key],
+                      )}
+                      style={{ flexGrow: ratio, flexBasis: 0 }}
+                    >
+                      {/* En un tramo muy angosto el número no cabe; queda en el aria-label. */}
+                      {ratio >= 0.1 ? ratioText(ratio) : null}
+                    </span>
+                  ) : null,
+                )}
               </div>
             </li>
           );
         })}
       </ul>
       <p className="text-[13px] text-text-secondary">Sobre los egresados que respondieron.</p>
-    </SectionCard>
+    </DashboardSection>
   );
 }
 
@@ -123,8 +160,9 @@ export function DistrictCampaignCard({
   const { eligible, updated } = campaign.latest;
   const ratio = ratioOf(updated, eligible);
   return (
-    <SectionCard
+    <DashboardSection
       title={campaign.title}
+      icon={Megaphone}
       description={`${ratioText(ratio)} del distrito actualizó (${countText(updated)} de ${countText(eligible)})`}
     >
       <ProgressBar value={(ratio ?? 0) * 100} label={campaign.title} tone="blue" />
@@ -132,6 +170,6 @@ export function DistrictCampaignCard({
         Es el total del distrito: las campañas no se dividen por localidad. El detalle de cada
         colegio está en la columna «Participación» de la comparación.
       </p>
-    </SectionCard>
+    </DashboardSection>
   );
 }

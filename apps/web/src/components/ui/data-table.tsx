@@ -28,6 +28,8 @@ export interface DataTableColumn<T> {
   render: (row: T) => ReactNode;
   /** Si el encabezado es un botón para ordenar por esta columna. */
   sortable?: boolean;
+  /** Las cifras van a la derecha para compararlas de un vistazo. */
+  align?: 'right';
 }
 
 export type { DataTableSort } from './data-table.rules';
@@ -55,6 +57,8 @@ export interface DataTableProps<T> {
    * de lado en vez de apretarse, y nunca se aplica un ancho menor que el mínimo global.
    */
   minWidth?: number;
+  /** Celdas más juntas, para tablas con muchas columnas. */
+  compact?: boolean;
 }
 
 /** Texto del encabezado, con su icono delante si la columna lo trae. */
@@ -84,6 +88,7 @@ export function DataTable<T>({
   sort,
   onSortChange,
   minWidth = 320,
+  compact,
 }: DataTableProps<T>) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card">
@@ -93,7 +98,12 @@ export function DataTable<T>({
             {columns.map((column) => (
               <TableHead
                 key={column.key}
-                className="h-auto px-3.5 py-3 text-[15px] font-semibold text-baq-blue-600"
+                className={cn(
+                  'h-auto px-3.5 py-3 text-[15px] font-semibold text-baq-blue-600',
+                  // El título de una cifra puede partirse en dos líneas para no ensanchar la tabla.
+                  column.align === 'right' && 'text-right whitespace-normal',
+                  compact && 'px-2.5',
+                )}
                 aria-sort={ariaSort(sort, column)}
               >
                 {column.sortable && onSortChange ? (
@@ -135,7 +145,14 @@ export function DataTable<T>({
                   ) : null}
                   <TableRow>
                     {columns.map((column) => (
-                      <TableCell key={column.key} className="px-3.5 py-3 align-top text-[15px]">
+                      <TableCell
+                        key={column.key}
+                        className={cn(
+                          'px-3.5 py-3 align-top text-[15px]',
+                          column.align === 'right' && 'text-right tabular-nums',
+                          compact && 'px-2.5',
+                        )}
+                      >
                         {column.render(row)}
                       </TableCell>
                     ))}
@@ -167,9 +184,13 @@ function SortButton<T>({
       type="button"
       onClick={onClick}
       aria-label={`Ordenar por ${column.header.toLowerCase()}`}
-      className="inline-flex min-h-6 items-center gap-1.5 rounded-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className={cn(
+        'inline-flex min-h-6 items-center gap-1.5 rounded-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+        // Sin un mínimo, un título largo se parte palabra por palabra.
+        column.align === 'right' && column.header.length > 16 && 'min-w-36 text-right',
+      )}
     >
-      {column.header}
+      <HeaderLabel column={column} />
       <Icon
         aria-hidden="true"
         className={cn('size-4', active ? 'text-baq-blue-600' : 'text-text-muted')}
