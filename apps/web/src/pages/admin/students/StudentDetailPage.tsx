@@ -26,8 +26,7 @@ import {
 } from '@/features/students/students.rules';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { formatBogotaDate } from '@/lib/dates';
-import { ApiError } from '@/lib/api/client';
-import { toastApiError } from '@/lib/api/errors';
+import { isMissingRecord, toastApiError } from '@/lib/api/errors';
 import { useReadOnly } from '@/lib/support/use-support-mode';
 
 const back = { to: '/admin/students', label: 'Estudiantes' };
@@ -48,7 +47,9 @@ export function StudentDetailPage() {
     student.data ? `${student.data.firstNames} ${student.data.lastNames}` : undefined,
   );
 
-  const error = student.error ?? catalogs.error;
+  // Si el estudiante no existe basta con la pantalla: el toast repetiría lo mismo.
+  const notFound = isMissingRecord(student.error);
+  const error = notFound ? catalogs.error : (student.error ?? catalogs.error);
   useEffect(() => {
     if (error) toastApiError(error);
   }, [error]);
@@ -64,7 +65,6 @@ export function StudentDetailPage() {
   }
 
   if (student.isError || catalogs.isError) {
-    const notFound = student.error instanceof ApiError && student.error.status === 404;
     return (
       <EmptyState
         icon={<UserX aria-hidden="true" />}

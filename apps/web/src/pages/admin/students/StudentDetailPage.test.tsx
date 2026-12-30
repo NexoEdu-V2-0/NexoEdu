@@ -6,7 +6,9 @@ import type {
 } from '@nexoedu/shared';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/api/client';
 import { StudentDetailPage } from './StudentDetailPage';
 
 let withdrawnAt: string | null = null;
@@ -52,16 +54,17 @@ const catalogs: CatalogsResponse = {
 };
 
 const mutateAsync = vi.fn();
+let studentError: Error | null = null;
 const useStudentHistory = vi.fn<(id: string, query: unknown) => unknown>();
 vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({ data: catalogs, isPending: false, isError: false, error: null }),
 }));
 vi.mock('@/features/students/api', () => ({
   useStudent: () => ({
-    data: { ...student, withdrawnAt },
+    data: studentError ? undefined : { ...student, withdrawnAt },
     isPending: false,
-    isError: false,
-    error: null,
+    isError: studentError !== null,
+    error: studentError,
   }),
   useStudentHistory: (id: string, query: unknown) => useStudentHistory(id, query),
   useUpdateStudent: () => ({ mutateAsync, isPending: false }),
@@ -91,6 +94,7 @@ describe('StudentDetailPage', () => {
   afterEach(() => {
     cleanup();
     withdrawnAt = null;
+    studentError = null;
     withdrawAsync.mockReset();
     mutateAsync.mockReset();
     useStudentHistory.mockReset();
@@ -103,6 +107,20 @@ describe('StudentDetailPage', () => {
     expect(screen.getByText('El Prado')).toBeTruthy();
     expect(screen.getByText('Nunca se han actualizado.')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  // 400 es lo que responde la API cuando el id del enlace está mal escrito.
+  it.each([404, 400])('con un %i dice que no existe y deja volver', (status) => {
+    studentError = new ApiError(status, {
+      statusCode: status,
+      code: 'NOT_FOUND',
+      message: 'x',
+      correlationId: 'c',
+    });
+    renderPage();
+    expect(screen.getByText('No encontramos ese estudiante')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Volver a estudiantes' })).toBeTruthy();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('retira al estudiante con el trámite y el motivo', async () => {

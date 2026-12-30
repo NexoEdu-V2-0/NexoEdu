@@ -245,12 +245,13 @@ describe('ImportDetailPage', () => {
     expect(screen.getByText(/2 sin poder enviarse/)).toBeTruthy();
   });
 
-  it('un lote que no es del colegio muestra "No encontramos esta carga"', () => {
+  // 400 es lo que responde la API cuando el id del enlace está mal escrito.
+  it.each([404, 400])('con un %i muestra "No encontramos esta carga"', (status) => {
     useImport.mockReturnValue({
       isPending: false,
       isError: true,
-      error: new ApiError(404, {
-        statusCode: 404,
+      error: new ApiError(status, {
+        statusCode: status,
         code: 'NOT_FOUND',
         message: 'No existe.',
         correlationId: 'c',

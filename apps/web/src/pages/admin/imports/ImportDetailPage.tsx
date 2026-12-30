@@ -35,10 +35,9 @@ import {
   pluralize,
 } from '@/features/imports/imports.rules';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
-import { ApiError } from '@/lib/api/client';
 import { DownloadLockedNote } from '@/features/support/components/DownloadLockedNote';
 import { HideInSupport } from '@/features/support/components/HideInSupport';
-import { toastApiError } from '@/lib/api/errors';
+import { isMissingRecord, toastApiError } from '@/lib/api/errors';
 import { useReadOnly } from '@/lib/support/use-support-mode';
 import type { ImportWizardState } from './ImportNewPage';
 
@@ -66,7 +65,7 @@ export function ImportDetailPage() {
   useBreadcrumbEntity(batch.data?.fileName);
 
   useEffect(() => {
-    if (batch.error && !isNotFound(batch.error)) toastApiError(batch.error);
+    if (batch.error && !isMissingRecord(batch.error)) toastApiError(batch.error);
   }, [batch.error]);
 
   if (batch.isPending) {
@@ -81,9 +80,11 @@ export function ImportDetailPage() {
   if (batch.isError) {
     return (
       <EmptyState
-        title={isNotFound(batch.error) ? 'No encontramos esta carga' : 'No pudimos cargar la carga'}
+        title={
+          isMissingRecord(batch.error) ? 'No encontramos esta carga' : 'No pudimos cargar la carga'
+        }
         description={
-          isNotFound(batch.error)
+          isMissingRecord(batch.error)
             ? 'Puede que el enlace esté mal. Búscala en el historial.'
             : 'Revisa tu conexión e intenta de nuevo.'
         }
@@ -532,8 +533,4 @@ function FailedActions({
 function errorsTitle(batch: ImportBatchDetail): string {
   const rows = countRowsWithErrors(batch.errors);
   return `El archivo tiene ${pluralize(batch.errorCount, 'error', 'errores')} en ${pluralize(rows, 'fila', 'filas')}`;
-}
-
-function isNotFound(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 404;
 }

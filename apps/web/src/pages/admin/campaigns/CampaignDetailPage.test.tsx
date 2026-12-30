@@ -1,6 +1,7 @@
 import type { CampaignDetail, CampaignFollowUp, CampaignOrigin } from '@nexoedu/shared';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FollowUpFilters } from '@/features/campaigns/follow-up.rules';
 import { buildCampaign } from '@/features/campaigns/testing';
@@ -175,24 +176,36 @@ describe('CampaignDetailPage', () => {
     expect(screen.getByText('Todos los colegios')).toBeDefined();
   });
 
-  it('si la campaña no existe lo dice, sin ofrecer reintento', () => {
-    useCampaign.mockReturnValue({
-      isPending: false,
-      isError: true,
-      error: new ApiError(404, {
-        statusCode: 404,
-        code: 'NOT_FOUND',
-        message: 'No encontramos esa campaña.',
-        correlationId: 'x',
-      }),
-    });
+  function renderFailed(error: Error) {
+    useCampaign.mockReturnValue({ isPending: false, isError: true, error, refetch: vi.fn() });
     render(
       <MemoryRouter>
         <CampaignDetailPage />
       </MemoryRouter>,
     );
+  }
+
+  // 400 es lo que responde la API cuando el id del enlace está mal escrito.
+  it.each([404, 400])('con un %i dice que no existe, sin reintento ni toast', (status) => {
+    renderFailed(
+      new ApiError(status, {
+        statusCode: status,
+        code: 'NOT_FOUND',
+        message: 'No encontramos esa campaña.',
+        correlationId: 'x',
+      }),
+    );
     expect(screen.getByText('No encontramos esta campaña')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Campañas' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('si falla la red pide revisar la conexión y deja reintentar', () => {
+    renderFailed(new TypeError('Failed to fetch'));
+    expect(screen.getByText('No pudimos cargar la campaña')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeDefined();
+    expect(toast.error).toHaveBeenCalled();
   });
 
   it('en modo soporte no exporta ni edita', () => {

@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './client';
-import { toastApiError } from './errors';
+import { isMissingRecord, toastApiError } from './errors';
 import { shouldRetry } from './query-retry';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
@@ -28,6 +28,28 @@ describe('toastApiError', () => {
     toastApiError(new TypeError('Failed to fetch'));
 
     expect(toast.error).toHaveBeenCalledWith('Algo salió mal. Intenta de nuevo en un momento.');
+  });
+});
+
+describe('isMissingRecord', () => {
+  const apiError = (status: number) =>
+    new ApiError(status, {
+      statusCode: status,
+      code: 'VALIDATION_FAILED',
+      message: 'x',
+      correlationId: 'c-3',
+    });
+
+  it('cuenta el 404 y el 400 de un id mal escrito', () => {
+    expect(isMissingRecord(apiError(404))).toBe(true);
+    expect(isMissingRecord(apiError(400))).toBe(true);
+  });
+
+  it('no cuenta los fallos de red, de servidor ni de permisos', () => {
+    expect(isMissingRecord(new TypeError('Failed to fetch'))).toBe(false);
+    expect(isMissingRecord(apiError(500))).toBe(false);
+    expect(isMissingRecord(apiError(403))).toBe(false);
+    expect(isMissingRecord(null)).toBe(false);
   });
 });
 
