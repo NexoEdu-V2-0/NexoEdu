@@ -264,9 +264,9 @@ Los puntos ⏳ dependen del runbook del PR #272. Si ese PR cambia antes de merge
 
 | # | Severidad | Categoría | Hallazgo | Dueño | Qué hacer |
 |---|---|---|---|---|---|
-| H1 | Baja | A02 / A06 | `GET /imports/:id/errors.xlsx` es una descarga y no tiene `@SensitiveThrottle()`, aunque HU-12 pide límite en las exportaciones. Solo tiene el límite global. | Jorge (HU-37) | Bug en Jira a su nombre: agregar el decorador. |
+| H1 | Baja | A02 / A06 | `GET /imports/:id/errors.xlsx` es una descarga y no tiene `@SensitiveThrottle()`, aunque HU-12 pide límite en las exportaciones. Solo tiene el límite global. | Jorge (HU-37) | NEXOEDU-497: agregar el decorador. |
 | H2 | Baja | A09 | Con `MAIL_PROVIDER=console`, el adaptador escribe en el log el `data` de cada plantilla (enlaces de invitación con su token y nombres). En producción solo enmascara el destinatario. Es a propósito para probar en Render sin Brevo, y la Alcaldía usa `brevo`, pero si alguien deja `console` en producción los tokens quedarían en los logs. | Jorge (HU-49) | Decide Habith: aceptarlo como riesgo (y anotarlo en el modelo de amenazas) o hacer que en producción `console` solo escriba el nombre de la plantilla. |
-| H3 | Baja | A02 | La CSP no tiene `base-uri` ni `form-action`, y `default-src` no los cubre. Sin ellos, una etiqueta `<base>` inyectada podría cambiar a dónde apuntan las rutas relativas. | José (dueño de `apps/web` desde el 14 dic; HU-13 fue de Oscar) | Bug en Jira: agregar `base-uri 'self'; form-action 'self'; object-src 'none'` en `vercel.json` y en `nginx/default.conf.template`. |
+| H3 | Baja | A02 | La CSP no tiene `base-uri` ni `form-action`, y `default-src` no los cubre. Sin ellos, una etiqueta `<base>` inyectada podría cambiar a dónde apuntan las rutas relativas. | José (dueño de `apps/web` desde el 14 dic; HU-13 fue de Oscar) | NEXOEDU-498: agregar `base-uri 'self'; form-action 'self'; object-src 'none'` en `vercel.json` y en `nginx/default.conf.template`. |
 | H4 | Info | A03 | `minimatch` moderada (solo desarrollo). | — | Ninguna; entra con Dependabot. |
 
 Ninguno es alto ni crítico.
