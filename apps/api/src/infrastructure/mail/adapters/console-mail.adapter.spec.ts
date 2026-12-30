@@ -22,11 +22,14 @@ describe('ConsoleMailAdapter', () => {
     expect(line).toContain('/activate/abc');
   });
 
-  it('en producción no deja el correo completo en el log', async () => {
+  it('en producción solo escribe el nombre de la plantilla', async () => {
     const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     await new ConsoleMailAdapter(true).deliver(delivery);
     const line = String(log.mock.calls[0]?.[0]);
-    expect(line).not.toContain('rectora@colegio.edu.co');
-    expect(line).toContain('r******@c******.edu.co');
+    expect(line).toContain('ADMIN_INVITATION');
+    // Ni destinatario, ni nombres, ni el enlace con su token.
+    expect(line).not.toContain('@');
+    expect(line).not.toContain('IED Prueba');
+    expect(line).not.toContain('/activate/abc');
   });
 });

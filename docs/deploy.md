@@ -26,7 +26,7 @@ o en los secretos de GitHub. Cada app documenta las suyas en su `.env.example`.
 | Render | `NODE_ENV` | `production` (ya viene en `render.yaml`) |
 | Render | `SWAGGER_ENABLED` | `true` en pruebas (ya viene en `render.yaml`); `false` en producción |
 | Render | `SWAGGER_USER` y `SWAGGER_PASSWORD` | Usuario y contraseña para entrar a `/docs`; sin ellos Swagger queda apagado |
-| Render | `MAIL_PROVIDER` | `console` hasta tener Brevo listo; luego `brevo` (ver [`mail.md`](mail.md)) |
+| Render | `MAIL_PROVIDER` | `brevo` (ver [`mail.md`](mail.md)); con `console` no llega ningún correo ni sale el enlace en el log |
 | Render | `MAIL_FROM` y `BREVO_API_KEY` | Remitente verificado en Brevo y su API key (secreta) |
 | Render | `MAIL_DAILY_LIMIT` | `300` (ya viene en `render.yaml`) |
 | Render y Vercel | `PROXY_SHARED_SECRET` | La misma clave en los dos (ver [IP real del usuario](#ip-real-del-usuario)) |

@@ -202,6 +202,7 @@ export class ImportsController {
 
   /** Reporte de errores del lote en Excel, para corregir el archivo. */
   @Get(':id/errors.xlsx')
+  @SensitiveThrottle()
   @NoContextualAccess()
   @ApiOperation({ summary: 'Descargar en Excel los errores de una carga' })
   @ApiProduces(XLSX_CONTENT_TYPE)

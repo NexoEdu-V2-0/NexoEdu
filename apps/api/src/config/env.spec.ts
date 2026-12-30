@@ -223,7 +223,7 @@ describe('loadMailConfig', () => {
       brevoApiKey: undefined,
       dailyLimit: 300,
       webBaseUrl: 'http://localhost:3000',
-      maskRecipients: false,
+      hideConsoleContent: false,
     });
   });
 
@@ -235,7 +235,7 @@ describe('loadMailConfig', () => {
   it('en producción exige WEB_BASE_URL y enmascara los correos', () => {
     expect(() => loadMailConfig({ NODE_ENV: 'production' })).toThrow(/WEB_BASE_URL/);
     const config = loadMailConfig({ NODE_ENV: 'production', WEB_BASE_URL: 'https://a.co' });
-    expect(config.maskRecipients).toBe(true);
+    expect(config.hideConsoleContent).toBe(true);
   });
 
   it('rechaza URLs que no son http(s) y proveedores que aún no existen', () => {
