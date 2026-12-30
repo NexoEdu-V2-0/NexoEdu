@@ -61,6 +61,7 @@ export const navItemsByRole: Record<Role, NavItem[]> = {
   [Role.STUDENT]: [
     { label: 'Mis campañas', href: '/student/campaigns', icon: Megaphone },
     { label: 'Mis trámites', href: '/student/requests', icon: FileText },
+    { label: 'Mi institución', href: '/student/school', icon: School },
   ],
 };
 
@@ -155,6 +156,7 @@ const BREADCRUMB_RULES: BreadcrumbRule[] = [
   ...['/admin/campaigns', '/superadmin/campaigns'].flatMap(campaignBreadcrumbs),
   { pattern: /^\/student\/campaigns\/?$/, build: () => [{ label: 'Mis campañas' }] },
   { pattern: /^\/student\/requests\/?$/, build: () => [{ label: 'Mis trámites' }] },
+  { pattern: /^\/student\/school\/?$/, build: () => [{ label: 'Mi institución' }] },
   { pattern: /^\/student\/profile\/?$/, build: () => [{ label: 'Mi perfil' }] },
   { pattern: /^\/consent\/?$/, build: () => [{ label: 'Autorización de datos' }] },
   { pattern: /^\/account\/password\/?$/, build: () => [{ label: 'Cambiar contraseña' }] },

@@ -1,4 +1,4 @@
-import type { SchoolLogo } from '@nexoedu/shared';
+import type { SchoolInfo, SchoolLogo } from '@nexoedu/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchTenant } from '@/features/tenants/api';
 import { apiFetch, ApiError } from '@/lib/api/client';
@@ -40,6 +40,21 @@ export function useUploadSchoolLogo(tenantId: string | null) {
       return apiFetch<SchoolLogo>('/school/logo', { method: 'PUT', body });
     },
     onSuccess: (logo) => queryClient.setQueryData(logoKey(tenantId), logo),
+  });
+}
+
+/**
+ * Datos del colegio del estudiante (`GET /school`), con el logo incluido.
+ *
+ * @param tenantId Colegio de la sesión; va en la llave para no mostrar otro colegio.
+ */
+export function useSchoolInfo(tenantId: string | null) {
+  return useQuery({
+    queryKey: ['school-info', tenantId],
+    queryFn: () => apiFetch<SchoolInfo>('/school'),
+    // La respuesta trae la URL firmada del logo, que vence.
+    staleTime: REFRESH_MS,
+    refetchInterval: REFRESH_MS,
   });
 }
 

@@ -30,6 +30,7 @@ import { ConsentPage } from '@/pages/student/ConsentPage';
 import { MyCampaignsPage } from '@/pages/student/MyCampaignsPage';
 import { MyRequestsPage } from '@/pages/student/MyRequestsPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
+import { StudentSchoolPage } from '@/pages/student/StudentSchoolPage';
 import { AuditPage } from '@/pages/superadmin/audit/AuditPage';
 import { DistrictCampaignDetailPage } from '@/pages/superadmin/campaigns/DistrictCampaignDetailPage';
 import { DistrictCampaignFormPage } from '@/pages/superadmin/campaigns/DistrictCampaignFormPage';
@@ -126,6 +127,7 @@ export const router = createBrowserRouter([
               { path: '/student/profile', element: <ProfilePage /> },
               { path: '/student/campaigns', element: <MyCampaignsPage /> },
               { path: '/student/requests', element: <MyRequestsPage /> },
+              { path: '/student/school', element: <StudentSchoolPage /> },
               { path: '/consent', element: <ConsentPage /> },
             ],
           },
