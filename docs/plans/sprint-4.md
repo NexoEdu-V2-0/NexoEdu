@@ -15,9 +15,9 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 | Persona | Trabajo | Historias |
 |---|---|---|
 | Daniel | Runbook y hardening para la Alcaldía | HU-66, HU-75 |
-| Jorge | Acceso contextual (back), MFA del superadmin (back, desde el 14 dic), logs estructurados, revisión de seguridad | HU-21, HU-17, HU-67, HU-64 |
+| Jorge | Acceso contextual (back), MFA del superadmin (back, desde el 14 dic), logs estructurados | HU-21, HU-17, HU-67 |
 | Habith | Backups, credenciales v1, demo y pitch, release `v2.0.0`, logo del colegio | HU-65, HU-69, HU-68, HU-26, release |
-| Oscar | Endpoints CSV de exportación y recordatorios (desde el 14 dic); validación de las cifras de los tableros con los datos demo | HU-57, HU-51 |
+| Oscar | Endpoints CSV de exportación y recordatorios (desde el 14 dic); validación de las cifras de los tableros con los datos demo; revisión de seguridad (desde el 30 dic, era de Jorge) | HU-57, HU-51, HU-64 |
 | José | **Todo el frontend del sprint** (desde el 14 dic): tablero del colegio y tablero distrital (cada uno con su botón de exportar), mapa, banner del modo soporte, pantallas de MFA (QR y código), responsive y accesibilidad | HU-54, HU-55, HU-56, HU-21F, HU-17F, HU-61 |
 
 > **Reparto S2-S4 del 14 dic (Habith):** todo el frontend es de José, incluidos HU-55, HU-56 (mapa) y HU-17F, que eran de Oscar. Habith aceptó la carga de José (21 puntos). HU-17 (back del MFA) pasa de Daniel a Jorge, que lleva la seguridad, y para no cargar a Jorge, HU-57 (solo endpoints CSV) y HU-51 (recordatorios) pasan a Oscar. Daniel se queda con la cadena HU-75 → HU-66 (despliegue en la Alcaldía). Los botones de exportar van dentro de HU-54 y HU-55. **Lunes 4:** Jorge publica `LoginResponse` con `mfaRequired` y José consigue el GeoJSON. Los puntos de entrega están en [Traspasos](#traspasos-quién-entrega-qué-y-desde-dónde-arranca-el-siguiente).
@@ -77,7 +77,7 @@ Cada historia y todas sus subtareas son de una sola persona. Las HU mixtas se pa
 
 - **No se construye.** Habith descartó la landing pública el 10 dic; la historia y su subtarea se eliminaron de Jira. La ruta `/` solo redirige (sin sesión a `/login`, con sesión al inicio del rol) y eso ya lo deja T1.11 en S1 (`contratos.md §5`). No crees `LandingPage.tsx`. El número T4.10 queda libre para no mover los demás.
 
-### T4.11 — HU-64 Revisión de seguridad OWASP (Jorge, con Habith) · NEXOEDU-76 · 3 pts
+### T4.11 — HU-64 Revisión de seguridad OWASP (Oscar, con Habith; era de Jorge) · NEXOEDU-76 · 3 pts
 
 - **Jueves 7 y viernes 8 (después del freeze).** `docs/security/owasp-review.md`: tabla A01–A10 de OWASP Top 10:2025 con cada criterio de seguridad cargado en las historias (HU-02, 10, 11, 12, 13, 15, 16, 22, 25, 37, 48, 49, 53, 57, 64, 65, 66, 71–75), cómo se verificó en pruebas (comando, captura o prueba automática) y resultado. `pnpm audit --audit-level high` limpio, CodeQL sin altos, búsqueda de secretos en el historial (`gitleaks` o el escaneo de GitHub), revisión de que no haya `dangerouslySetInnerHTML` ni `innerHTML` (el XSS de la v1). Checklist de HU-75 marcado como hecho o "pendiente de la Alcaldía". Los hallazgos se corrigen como `fix/` antes del sábado.
 
@@ -145,7 +145,7 @@ Cada HU tiene un solo dueño, pero estas tocan código o pantallas de otros. Se 
 
 | HU | Dueño | Por qué no es de una sola persona | Cómo se maneja |
 |---|---|---|---|
-| HU-64 Revisión de seguridad | Jorge | Los hallazgos caen en código de todos | Jorge revisa y abre un bug por hallazgo a nombre del dueño de la HU afectada. |
+| HU-64 Revisión de seguridad | Oscar (era de Jorge) | Los hallazgos caen en código de todos | Oscar revisa y abre un bug por hallazgo a nombre del dueño de la HU afectada. |
 | HU-61 Responsive y accesibilidad | José | Recorre pantallas que hicieron Oscar en S1 y otros antes del 14 dic | Desde el 14 dic todo el frontend es de José: corrige él; lo que no alcance antes del freeze queda como bug para después. |
 | HU-17 MFA | Jorge | El módulo auth es de Daniel | Jorge agrega el paso de MFA sin cambiar el login de los demás roles; Daniel revisa el PR. |
 | HU-57 y HU-51 | Oscar | Leen indicadores (Jorge), elegibilidad y seguimiento (Habith) y correo (Jorge) | Solo llaman a los servicios exportados (`contratos.md §7`); no copian consultas. |
