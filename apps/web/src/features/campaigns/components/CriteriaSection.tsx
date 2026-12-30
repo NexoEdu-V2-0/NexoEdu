@@ -58,6 +58,7 @@ export function CriteriaSection({
         selected={values.grades}
         onChange={(grades) => setValue('grades', grades, change)}
         disabled={locked}
+        selectAll
       />
       <ToggleChips
         label="Estado del estudiante"

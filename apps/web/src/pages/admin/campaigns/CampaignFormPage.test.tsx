@@ -22,7 +22,10 @@ vi.mock('@/features/campaigns/api', () => ({
 vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({
     data: {
-      grades: [{ code: '11', name: '11°' }],
+      grades: [
+        { code: '10', name: '10°' },
+        { code: '11', name: '11°' },
+      ],
       localities: [{ id: 1, code: 'RIO', name: 'Riomar' }],
       neighborhoods: [],
     },
@@ -80,6 +83,22 @@ describe('CampaignFormPage', () => {
       criteria: { grades: ['11'] },
       fieldsToUpdate: ['email', 'phone', 'address'],
     });
+  });
+
+  it('selecciona y quita todos los grados de una vez', async () => {
+    create.mockResolvedValue(buildCampaign({ id: 'nueva' }));
+    renderAt('/c/new', <CampaignFormPage />);
+    fillRequired();
+    // Con uno ya marcado, el atajo completa los que faltan sin repetirlo.
+    fireEvent.click(screen.getByRole('button', { name: '11°' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar todos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar todos' }));
+    expect(screen.getByRole('button', { name: '11°' }).getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar todos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar campaña' }));
+    expect(await screen.findByText('Otra página')).toBeDefined();
+    expect(create.mock.calls[0]?.[0]).toMatchObject({ criteria: { grades: ['10', '11'] } });
   });
 
   it('guarda el borrador y muestra junto al campo el error de la API', async () => {
