@@ -15,8 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { HideInSupport } from '@/features/support/components/HideInSupport';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
-import { ApiError } from '@/lib/api/client';
-import { toastApiError } from '@/lib/api/errors';
+import { isMissingRecord, toastApiError } from '@/lib/api/errors';
 import { useCampaign, useCampaignFollowUp } from '../api';
 import { campaignDates, campaignsPath } from '../campaigns.rules';
 import { CampaignOriginBadge, CampaignStatusBadge, SystemCampaignBadge } from './CampaignBadges';
@@ -32,9 +31,11 @@ export function CampaignDetailView({ origin, id }: { origin: CampaignOrigin; id:
   const back = { to: campaignsPath(origin), label: 'Campañas' };
   useBreadcrumbEntity(campaign.data?.title);
 
+  // Si no existe basta con la pantalla: el toast repetiría lo mismo.
+  const missing = isMissingRecord(campaign.error);
   useEffect(() => {
-    if (campaign.error) toastApiError(campaign.error);
-  }, [campaign.error]);
+    if (campaign.error && !missing) toastApiError(campaign.error);
+  }, [campaign.error, missing]);
 
   if (campaign.isPending) {
     return (
@@ -46,7 +47,6 @@ export function CampaignDetailView({ origin, id }: { origin: CampaignOrigin; id:
   }
 
   if (campaign.isError) {
-    const missing = campaign.error instanceof ApiError && campaign.error.status === 404;
     return (
       <div className="flex flex-col gap-5">
         <PageHeader title="Campaña" back={back} />
