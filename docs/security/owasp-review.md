@@ -2,6 +2,7 @@
 
 - **Historia:** HU-64 · NEXOEDU-76. Responsable: Oscar (la recibió de Jorge el 30 de diciembre de 2026).
 - **Fecha de la revisión:** 30 de diciembre de 2026, sobre `develop` en `58e90c3`.
+- **Actualización del 30 de diciembre de 2026:** se confirmaron las alertas de CodeQL y se corrigieron H1, H2 y H3 (PR #325 y #326, que se mergean antes que este documento).
 - **Alcance:** los criterios de seguridad de HU-02, 10, 11, 12, 13, 15, 16, 22, 25, 37, 49, 53, 57, 64, 65, 66 y 71 a 75 (HU-48 se cerró en Jira el 12 de diciembre y no tiene criterios). Además se revisaron HU-17 (MFA), HU-21 (acceso contextual) y HU-67 (logs) porque cierran riesgos de A01, A07 y A09.
 - **Cómo se verificó:** con las pruebas automáticas que corre el CI en cada PR (unitarias y e2e contra PostgreSQL 17 real), leyendo el código y la configuración, y con escaneos (`pnpm audit`, CodeQL, gitleaks y secret scanning de GitHub). La evidencia de cada criterio dice qué archivo de prueba o qué comando lo demuestra.
 
@@ -19,14 +20,14 @@ Evidencia del CI sobre `58e90c3`, todo en verde:
 | Categoría (2025) | Qué la cubre en NexoEdu | Resultado |
 |---|---|---|
 | A01 Control de acceso roto | Todo endpoint es privado salvo `@Public()` (10 rutas: login, activación, recuperación, salud, catálogos y archivos firmados). Roles con `RolesGuard`, colegio solo desde la membresía (`TenantGuard`), 404 en vez de 403 entre estudiantes y entre colegios, acceso contextual del superadmin de solo lectura y auditado. Suite `isolation.e2e-spec.ts` con 64 casos. | Cumple |
-| A02 Configuración insegura | `helmet`, CORS con orígenes exactos, Swagger apagado o con clave en producción, CSP con `frame-ancestors 'none'`, la API no arranca con secretos de ejemplo, `COOKIE_SECURE` obligatorio en producción, nginx de la Alcaldía con TLS 1.2+ y HSTS. | Cumple, con el hallazgo H3 |
+| A02 Configuración insegura | `helmet`, CORS con orígenes exactos, Swagger apagado o con clave en producción, CSP con `frame-ancestors 'none'`, `base-uri`, `form-action` y `object-src`, la API no arranca con secretos de ejemplo, `COOKIE_SECURE` obligatorio en producción, nginx de la Alcaldía con TLS 1.2+ y HSTS. | Cumple (H3 corregido) |
 | A03 Cadena de suministro | `pnpm audit --audit-level high` en CI, dependency review que bloquea `high`, CodeQL, `minimumReleaseAge: 4320` (3 días), imágenes con versión fija, Trivy que falla con `CRITICAL`, Dependabot activo. | Cumple (ver §3) |
 | A04 Fallas criptográficas | Argon2id para contraseñas, tokens de 32 bytes con `crypto.randomBytes` y solo su SHA-256 en la base, secreto JWT de 32 caracteres o más, secreto MFA cifrado con AES-256-GCM, URLs de archivos firmadas con HMAC. | Cumple |
 | A05 Inyección | Prisma en todo; SQL crudo solo con `$queryRaw` etiquetado. No hay `$queryRawUnsafe` ni `$executeRawUnsafe`. El único `Prisma.raw` es `tenantSql()`, que valida `^tenant_[0-9a-f]{12}$` antes. Correos con `escapeHtml`. Exportaciones con `buildXlsxSheet` (texto como texto, nunca fórmula). | Cumple |
 | A06 Diseño inseguro | Modelo de amenazas (`docs/security/threat-model.md`), carga masiva todo o nada, una membresía activa, documento único, límites de filas y tamaño antes de leer el archivo. | Cumple |
 | A07 Fallas de autenticación | JWT corto (900 s) con algoritmo, emisor y audiencia fijos; refresh rotatorio con detección de reuso; login con mensaje genérico y límite de 5 por minuto por IP y correo; MFA TOTP del superadmin; contraseña de 10 caracteres o más y fuera de la lista de comunes. | Cumple |
 | A08 Integridad de software y datos | Auditoría y consentimientos de solo agregar (la base rechaza `UPDATE`, `DELETE` y `TRUNCATE`), migraciones tenant envueltas en `DO` y probadas antes (ADR 0015), cookie `SameSite=Strict`. | Cumple |
-| A09 Fallas de registro y alertas | Logs JSON con `correlationId`, sin contraseñas, correos, tokens ni búsquedas (`logs.e2e-spec.ts`); auditoría de acciones sensibles y de accesos denegados; alertas por correo al pasar umbrales (HU-74). | Cumple, con el hallazgo H2 |
+| A09 Fallas de registro y alertas | Logs JSON con `correlationId`, sin contraseñas, correos, tokens ni búsquedas (`logs.e2e-spec.ts`); auditoría de acciones sensibles y de accesos denegados; alertas por correo al pasar umbrales (HU-74). | Cumple (H2 corregido) |
 | A10 Manejo indebido de condiciones excepcionales | Filtro global que responde `ApiErrorBody` sin stack ni nombres de tablas; errores de Prisma mapeados a 4xx genéricos; los guards fallan cerrado; `/health` sin detalles de conexión. | Cumple |
 
 ## 2. Criterios de seguridad por historia
@@ -73,7 +74,7 @@ Leyenda: ✅ verificado · ⚠️ verificado con observación · ⏳ pendiente d
 | 3. Campos inesperados se rechazan | `app.setup.spec.ts` "rechaza un campo que el DTO no declara"; `tenants.e2e-spec.ts` "campos extra → 400". | ✅ |
 | 4. Error interno sin stack | `app.setup.spec.ts` "un error interno sale como 500 genérico, sin stack ni detalles". | ✅ |
 | 5. CORS exacto y comodín limitado; otro equipo de Vercel se rechaza | `app.setup.spec.ts` "no permite un proyecto de otro equipo de Vercel". | ✅ |
-| 6. Recuperación, activación, inscripción, carga y exportación con 429 | `@SensitiveThrottle()` en esas rutas; `app.setup.spec.ts` "@SensitiveThrottle responde 429". Falta en `GET /imports/:id/errors.xlsx` (hallazgo H1). | ⚠️ |
+| 6. Recuperación, activación, inscripción, carga y exportación con 429 | `@SensitiveThrottle()` en esas rutas, incluida `GET /imports/:id/errors.xlsx` desde el PR #325 (`imports.controller.spec.ts`); `app.setup.spec.ts` "@SensitiveThrottle responde 429". | ✅ |
 | 7. Sin colegio o sesión por error, se deniega | `tenant-context.e2e-spec.ts` "responde 403 ante un fallo de Core"; `app.setup.spec.ts` "deniega el acceso si no se resuelve un colegio". | ✅ |
 | 8. Error de Prisma sin nombres de tablas | `app.setup.spec.ts` "Prisma P2002 sale como 409 sin nombres de tablas ni columnas". | ✅ |
 
@@ -83,7 +84,7 @@ Leyenda: ✅ verificado · ⚠️ verificado con observación · ⏳ pendiente d
 |---|---|---|
 | 3. Ruta privada sin sesión manda al login | `RequireAuth` en `src/routes/`; `redirect.rules.ts` solo acepta `redirectTo` interno (sin `//` ni `/\`), con pruebas. | ✅ |
 | 4. La API se llama por `/api` en el mismo dominio | `apiFetch` en `src/lib/api/client.ts`; proxy en `vite.config.ts`, `vercel.json` y `nginx/default.conf.template`. | ✅ |
-| 5. CSP, `frame-ancestors 'none'` y sin scripts inline | `vercel.json` y `nginx/default.conf.template` con `script-src 'self'`; `index.html` solo carga `/src/main.tsx` como módulo. Falta `base-uri` y `form-action` (hallazgo H3). | ⚠️ |
+| 5. CSP, `frame-ancestors 'none'` y sin scripts inline | `vercel.json` y `nginx/default.conf.template` con `script-src 'self'`, `base-uri 'self'`, `form-action 'self'` y `object-src 'none'` (PR #326, `security-headers.test.ts`); `index.html` solo carga `/src/main.tsx` como módulo. | ✅ |
 | Extra: el access token no se guarda en el navegador | `src/lib/api/token-store.ts` lo deja solo en memoria; no hay `localStorage` con datos de sesión. | ✅ |
 
 ### HU-15 Recuperación y cambio de contraseña (Daniel)
@@ -135,7 +136,7 @@ Leyenda: ✅ verificado · ⚠️ verificado con observación · ⏳ pendiente d
 | Criterio | Cómo se verificó | Resultado |
 |---|---|---|
 | 5. Datos de usuario escapados en HTML; timeout y reintentos limitados | `templates/escape-html.ts` (y `safeHref` solo deja `http`/`https`); `brevo-mail.adapter.ts` con `AbortSignal.timeout` (probado en su spec); cola con `attempts: 3`. | ✅ |
-| Extra: el adaptador `console` escribe los datos de la plantilla en el log | Ver hallazgo H2. | ⚠️ |
+| Extra: el adaptador `console` no deja datos ni enlaces en el log de producción | PR #325; `console-mail.adapter.spec.ts` "en producción solo escribe el nombre de la plantilla". | ✅ |
 
 ### HU-53 Métricas (Jorge)
 
@@ -170,7 +171,7 @@ Leyenda: ✅ verificado · ⚠️ verificado con observación · ⏳ pendiente d
 
 | Criterio | Cómo se verificó | Resultado |
 |---|---|---|
-| 1-3. Montar un servidor nuevo, migraciones, backups y hardening | `docs/runbook-alcaldia.md` del PR #272, que aún no está mergeado. Cubre firewall, SSH, TLS, secretos con modo 600, parches mensuales, logs y alertas. | ⏳ hasta que entre #272 |
+| 1-3. Montar un servidor nuevo, migraciones, backups y hardening | `docs/runbook-alcaldia.md` del PR #272, que no está mergeado: queda en pausa hasta cerrar el proyecto. Cubre firewall, SSH, TLS, secretos con modo 600, parches mensuales, logs y alertas. | ⏳ en pausa (#272) |
 
 ### HU-71 Cadena de suministro en CI (Habith)
 
@@ -221,7 +222,7 @@ Ver §5.
 |---|---|---|
 | Dependencias | `pnpm audit --audit-level high` | Limpio. Queda 1 `moderate` (`minimatch` 11.0.x, por `eslint`, solo de desarrollo; arreglado en 11.0.25). No bloquea y Dependabot lo va a proponer. |
 | Dependabot | API de GitHub | 1 alerta abierta, la misma `minimatch` (medium). |
-| Análisis estático | CodeQL `security-extended` en `develop` | El job pasa en cada push. ⏳ La lista de alertas abiertas solo se ve en la pestaña *Security → Code scanning* con permisos de administrador; Habith debe confirmar que no hay ninguna `high` o `critical`. |
+| Análisis estático | CodeQL `security-extended` en `develop` | El job pasa en cada push. Habith revisó *Security → Code scanning* el 30 de diciembre: no hay alertas abiertas. |
 | Secretos en el historial | `gitleaks git --log-opts="--all"` (v8.28.0) sobre las 321 confirmaciones de todas las ramas | 0 hallazgos. |
 | Secretos al hacer push | Secret scanning + push protection | Activos. |
 | Archivos sensibles | `git ls-files` buscando `.env`, `.pem`, `.key` y dumps | Solo los tres `.env.example`. |
@@ -258,15 +259,15 @@ Resultado: ✅, no se repite el XSS de la v1.
 | 8 | Retención de logs y alertas al equipo de la Alcaldía | Rotación de 10 archivos de 20 MB por servicio; `ALERT_EMAIL_TO`. | ⏳ La Alcaldía define el plazo y el buzón (runbook §9). |
 | 9 | Parches mensuales y reconstruir imágenes ante una crítica | Runbook §9 "Parches". | ⏳ Lo hace la Alcaldía cada mes. |
 
-Los puntos ⏳ dependen del runbook del PR #272. Si ese PR cambia antes de mergearse, hay que revisar esta tabla.
+Los puntos ⏳ dependen del runbook del PR #272. Ese PR está en pausa hasta cerrar el proyecto; si cambia antes de mergearse, hay que revisar esta tabla.
 
 ## 6. Hallazgos
 
-| # | Severidad | Categoría | Hallazgo | Dueño | Qué hacer |
-|---|---|---|---|---|---|
-| H1 | Baja | A02 / A06 | `GET /imports/:id/errors.xlsx` es una descarga y no tiene `@SensitiveThrottle()`, aunque HU-12 pide límite en las exportaciones. Solo tiene el límite global. | Jorge (HU-37) | NEXOEDU-497: agregar el decorador. |
-| H2 | Baja | A09 | Con `MAIL_PROVIDER=console`, el adaptador escribe en el log el `data` de cada plantilla (enlaces de invitación con su token y nombres). En producción solo enmascara el destinatario. Es a propósito para probar en Render sin Brevo, y la Alcaldía usa `brevo`, pero si alguien deja `console` en producción los tokens quedarían en los logs. | Jorge (HU-49) | Decide Habith: aceptarlo como riesgo (y anotarlo en el modelo de amenazas) o hacer que en producción `console` solo escriba el nombre de la plantilla. |
-| H3 | Baja | A02 | La CSP no tiene `base-uri` ni `form-action`, y `default-src` no los cubre. Sin ellos, una etiqueta `<base>` inyectada podría cambiar a dónde apuntan las rutas relativas. | José (dueño de `apps/web` desde el 14 dic; HU-13 fue de Oscar) | NEXOEDU-498: agregar `base-uri 'self'; form-action 'self'; object-src 'none'` en `vercel.json` y en `nginx/default.conf.template`. |
-| H4 | Info | A03 | `minimatch` moderada (solo desarrollo). | — | Ninguna; entra con Dependabot. |
+| # | Severidad | Categoría | Hallazgo | Dueño | Qué hacer | Estado |
+|---|---|---|---|---|---|---|
+| H1 | Baja | A02 / A06 | `GET /imports/:id/errors.xlsx` es una descarga y no tiene `@SensitiveThrottle()`, aunque HU-12 pide límite en las exportaciones. Solo tiene el límite global. | Jorge (HU-37) | NEXOEDU-497: agregar el decorador. | Corregido en el PR #325. |
+| H2 | Baja | A09 | Con `MAIL_PROVIDER=console`, el adaptador escribe en el log el `data` de cada plantilla (enlaces de invitación con su token y nombres). En producción solo enmascara el destinatario. Es a propósito para probar en Render sin Brevo, y la Alcaldía usa `brevo`, pero si alguien deja `console` en producción los tokens quedarían en los logs. | Jorge (HU-49) | Habith decidió que en producción `console` solo escriba el nombre de la plantilla. | Corregido en el PR #325. |
+| H3 | Baja | A02 | La CSP no tiene `base-uri` ni `form-action`, y `default-src` no los cubre. Sin ellos, una etiqueta `<base>` inyectada podría cambiar a dónde apuntan las rutas relativas. | José (dueño de `apps/web` desde el 14 dic; HU-13 fue de Oscar) | NEXOEDU-498: agregar `base-uri 'self'; form-action 'self'; object-src 'none'` en `vercel.json` y en `nginx/default.conf.template`. | Corregido en el PR #326. |
+| H4 | Info | A03 | `minimatch` moderada (solo desarrollo). | — | Ninguna; entra con Dependabot. | Abierto (solo desarrollo). |
 
-Ninguno es alto ni crítico.
+Ninguno era alto ni crítico. H1, H2 y H3 ya están corregidos; la tabla describe cómo estaban al revisar.
