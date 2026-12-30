@@ -84,7 +84,8 @@ services:
       # URL interna del Key Value en Virginia. Se puede omitir para arrancar sin colas.
       - key: REDIS_URL
         sync: false
-      # Correo (HU-22, HU-49): "console" (la invitación sale en el log) o "brevo".
+      # Correo (HU-22, HU-49): aquí va "brevo". Con "console" y NODE_ENV=production
+      # el log solo trae el nombre de la plantilla y la invitación no llega a nadie.
       # Se maneja desde el panel de Render: primero BREVO_API_KEY y MAIL_FROM,
       # después MAIL_PROVIDER=brevo (pasos en docs/mail.md).
       - key: MAIL_PROVIDER

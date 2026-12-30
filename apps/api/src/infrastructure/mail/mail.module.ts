@@ -23,7 +23,7 @@ function createAdapter(config = loadMailConfig()): MailAdapter {
       // loadMailConfig ya garantiza que la clave existe cuando el proveedor es brevo.
       return new BrevoMailAdapter(config.brevoApiKey ?? '', parseMailFrom(config.from));
     default:
-      return new ConsoleMailAdapter(config.maskRecipients);
+      return new ConsoleMailAdapter(config.hideConsoleContent);
   }
 }
 
