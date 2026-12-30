@@ -69,7 +69,7 @@ export function NeighborhoodMap({
       <MapContainer
         center={CENTER}
         zoom={12}
-        // Con la rueda se baja por la página; para acercar están los botones.
+        // Empieza apagado para que la rueda baje por la página; lo enciende un clic.
         scrollWheelZoom={false}
         // isolate: las capas de Leaflet usan z-index altos y taparían la cabecera.
         className="isolate h-85 w-full sm:h-130"
@@ -81,6 +81,7 @@ export function NeighborhoodMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Barrios: <a href="https://www.datos.gov.co/d/qui6-qeux">Alcaldía de Barranquilla</a> (CC BY-SA 4.0)'
         />
         <FitTo areas={framed.length > 0 ? framed : drawn} />
+        <WheelZoomOnClick />
         {drawn.map(({ key, row, positions }) =>
           row ? (
             <Polygon
@@ -100,6 +101,25 @@ export function NeighborhoodMap({
       </MapContainer>
     </>
   );
+}
+
+/** La rueda acerca el mapa solo después de un clic, y vuelve a bajar la página al salir. */
+function WheelZoomOnClick() {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    const enable = () => map.scrollWheelZoom.enable();
+    const disable = () => map.scrollWheelZoom.disable();
+    map.on('click', enable);
+    // Se usa el evento del navegador: el `mouseout` de Leaflet no siempre llega al
+    // mapa si el puntero sale justo desde encima de un barrio.
+    container.addEventListener('mouseleave', disable);
+    return () => {
+      map.off('click', enable);
+      container.removeEventListener('mouseleave', disable);
+    };
+  }, [map]);
+  return null;
 }
 
 /** Mueve el mapa cuando cambia lo que hay que encuadrar (localidad o barrio elegido). */
