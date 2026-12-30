@@ -16,6 +16,7 @@
     "db:check:tenant-migrations": "tsx scripts/check-tenant-migrations.ts",
     "db:seed": "tsx prisma/seed/seed.ts",
     "db:seed:demo": "tsx prisma/seed/demo/demo-seed.ts",
+    "names:format": "tsx scripts/format-stored-names.ts",
     "metrics:run": "tsx scripts/run-metrics.ts",
     "reminders:run": "pnpm build && node dist/scripts/run-reminders.js",
     "mfa:disable": "pnpm build && node dist/scripts/disable-mfa.js",

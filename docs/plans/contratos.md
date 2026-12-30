@@ -698,6 +698,7 @@ Toda variable nueva: se lee **solo** en `src/config/env.ts` (API) o, en la web, 
 | `pnpm --filter api db:seed` | api | S0 · HU-07 |
 | `pnpm --filter api db:seed:demo` | api | S3 · HU-09 |
 | `pnpm --filter api metrics:run` | api | S3 · HU-53 |
+| `pnpm --filter api names:format [--apply]` (una vez: arregla las mayúsculas de los nombres guardados antes de HU-80; sin `--apply` solo cuenta) | api | S5 · HU-80 |
 | `pnpm --filter api reminders:run` (compila y corre `src/scripts/run-reminders.ts`; en la imagen: `node dist/scripts/run-reminders.js`) | api | S4 · HU-51 |
 | `pnpm --filter api mfa:disable <correo>` (soporte: quita el MFA de un superadmin; en la imagen: `node dist/scripts/disable-mfa.js <correo>`) | api | S4 · HU-17 |
 
