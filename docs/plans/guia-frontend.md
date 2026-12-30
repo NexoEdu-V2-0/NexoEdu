@@ -130,6 +130,8 @@ Resumen corto, para José y su IA, de las decisiones de backend que afectan al f
 - **Colegio nuevo:** no hay pantalla aparte. Se matricula con "Nuevo estudiante" o la carga masiva; si sigue activo en otro colegio, llega el 409 con el mensaje listo para mostrar.
 - **Por qué:** el trámite es entre la familia y los colegios; el superadmin no interviene (Habith, 27 dic).
 
+**5.9 Mi institución del estudiante (HU-89F, `/student/school`).** `GET /school` devuelve `SchoolInfo` del colegio de la sesión, con el logo. Es de solo lectura; los datos vacíos no se muestran.
+
 ## 6. Carga masiva (HU-40, S2; barra de progreso HU-39F en S3)
 
 - **Todo o nada:** si **una** fila tiene error no se guarda ninguna. **Por qué:** evita colegios con la mitad de los estudiantes cargados y es lo que pidió Habith (ADR 0004).
