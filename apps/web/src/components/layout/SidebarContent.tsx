@@ -1,11 +1,12 @@
 import { School } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import { AccountCard, AccountIsland } from '@/components/layout/AccountMenu';
 import { navItemsByRole } from '@/components/layout/nav-items';
+import { MenuStudentCard } from '@/features/students/components/MenuStudentCard';
 import { useReadOnly } from '@/lib/support/use-support-mode';
 import { cn } from '@/lib/utils';
-import type { SessionUser } from '@nexoedu/shared';
+import { Role, type SessionUser } from '@nexoedu/shared';
 
 /** Datos que comparten el sidebar de escritorio y el menú del celular. */
 export type SidebarContentProps = {
@@ -63,8 +64,13 @@ export function SidebarContent({
   const items = navItemsByRole[user.role].filter((item) => !(readOnly && item.hideInSupport));
   const isMobile = variant === 'mobile';
 
-  const entityCard = (
-    <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-baq-blue-700/80 px-3 py-2.5">
+  const isStudent = user.role === Role.STUDENT;
+  // El admin entra a "Mi institución" desde la tarjeta de su colegio.
+  const schoolPath = user.role === Role.INSTITUTION_ADMIN && !readOnly ? '/admin/school' : null;
+  const entityClass =
+    'flex items-center gap-2.5 rounded-xl border border-white/10 bg-baq-blue-700/80 px-3 py-2.5';
+  const entityContent = (
+    <>
       <OrganizationMark src={organizationIsotipo} alt={organizationName} />
       <div className="min-w-0 leading-tight">
         <p className="line-clamp-2 font-brand text-[10px] font-bold tracking-wider text-white uppercase">
@@ -74,7 +80,20 @@ export function SidebarContent({
           {organizationSubtitle}
         </p>
       </div>
-    </div>
+    </>
+  );
+  const schoolCard = schoolPath ? (
+    <Link to={schoolPath} onClick={onNavigate} className={cn(entityClass, 'hover:bg-white/10')}>
+      {entityContent}
+    </Link>
+  ) : (
+    <div className={entityClass}>{entityContent}</div>
+  );
+  // El estudiante ve su propio estado; sin aceptar la política la API no se lo da.
+  const entityCard = !isStudent ? (
+    schoolCard
+  ) : user.mustConsent ? null : (
+    <MenuStudentCard onNavigate={onNavigate} />
   );
 
   return (
@@ -101,7 +120,9 @@ export function SidebarContent({
               className="pointer-events-none absolute inset-0 transition-colors group-hover/expand:bg-white/10"
             />
             <img src={nexoIsotipo} alt="Isotipo NexoEdu" className="relative h-11 w-11 shrink-0" />
-            <OrganizationMark src={organizationIsotipo} alt={`Isotipo ${organizationName}`} />
+            {!isStudent && (
+              <OrganizationMark src={organizationIsotipo} alt={`Isotipo ${organizationName}`} />
+            )}
           </button>
         ) : (
           <div className="min-w-0 text-left">
@@ -122,6 +143,8 @@ export function SidebarContent({
             </div>
           </div>
         )}
+
+        {collapsed && isStudent && !user.mustConsent && <MenuStudentCard collapsed />}
 
         {cornerAction}
       </div>

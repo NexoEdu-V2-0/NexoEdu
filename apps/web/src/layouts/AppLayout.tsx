@@ -1,3 +1,4 @@
+import { Role } from '@nexoedu/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Outlet,
@@ -72,7 +73,10 @@ export function AppLayout() {
   const school = user.tenantName;
   const institutionLabel = school ?? 'Alcaldía de Barranquilla';
   const currentEntity = entity.path === pathname ? entity.label : undefined;
-  const breadcrumbs = breadcrumbsFor(user.role, pathname, institutionLabel, currentEntity);
+  // El estudiante ve su nombre arriba: la vista es personal, no del colegio.
+  const ownerLabel =
+    user.role === Role.STUDENT ? (user.displayName ?? institutionLabel) : institutionLabel;
+  const breadcrumbs = breadcrumbsFor(user.role, pathname, ownerLabel, currentEntity);
 
   async function handleLogout() {
     await logout();
