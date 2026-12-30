@@ -1,4 +1,5 @@
 import { Globe, Lock, Mail, MapPin, Pencil, Phone, type LucideIcon } from 'lucide-react';
+import type { SchoolInfo } from '@nexoedu/shared';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
@@ -10,9 +11,46 @@ import type { MySchool } from '../types';
 /**
  * Datos de contacto del colegio.
  *
- * @param props.onEdit Abre la edición; sin él (modo soporte) no hay botón.
+ * @param props.onEdit Abre la edición; sin él (modo soporte o estudiante) no hay botón.
+ * @param props.hideMissing Oculta los datos vacíos en vez de mostrar "Sin registrar".
  */
-export function ContactCard({ school, onEdit }: { school: MySchool; onEdit?: () => void }) {
+export function ContactCard({
+  school,
+  onEdit,
+  hideMissing = false,
+}: {
+  school: Pick<SchoolInfo, 'address' | 'phone' | 'email' | 'website'>;
+  onEdit?: () => void;
+  hideMissing?: boolean;
+}) {
+  const rows = [
+    {
+      icon: MapPin,
+      tone: 'bg-baq-green-50 text-baq-green-700',
+      label: 'Dirección',
+      value: school.address,
+    },
+    {
+      icon: Phone,
+      tone: 'bg-baq-yellow-100 text-baq-yellow-800',
+      label: 'Teléfono',
+      value: school.phone,
+    },
+    {
+      icon: Mail,
+      tone: 'bg-baq-blue-50 text-baq-blue-500',
+      label: 'Correo de contacto',
+      value: school.email,
+    },
+    {
+      icon: Globe,
+      tone: 'bg-baq-green-50 text-baq-green-700',
+      label: 'Sitio web',
+      value: school.website,
+      link: true,
+    },
+  ];
+
   return (
     <Card className="gap-4 rounded-2xl p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -25,31 +63,11 @@ export function ContactCard({ school, onEdit }: { school: MySchool; onEdit?: () 
         ) : null}
       </div>
       <dl className="divide-y divide-border-subtle">
-        <ContactRow
-          icon={MapPin}
-          tone="bg-baq-green-50 text-baq-green-700"
-          label="Dirección"
-          value={school.address}
-        />
-        <ContactRow
-          icon={Phone}
-          tone="bg-baq-yellow-100 text-baq-yellow-800"
-          label="Teléfono"
-          value={school.phone}
-        />
-        <ContactRow
-          icon={Mail}
-          tone="bg-baq-blue-50 text-baq-blue-500"
-          label="Correo de contacto"
-          value={school.email}
-        />
-        <ContactRow
-          icon={Globe}
-          tone="bg-baq-green-50 text-baq-green-700"
-          label="Sitio web"
-          value={school.website}
-          link
-        />
+        {rows
+          .filter((row) => !hideMissing || row.value)
+          .map((row) => (
+            <ContactRow key={row.label} {...row} />
+          ))}
       </dl>
     </Card>
   );
