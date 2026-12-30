@@ -24,8 +24,7 @@ import {
 import { useCatalogs } from '@/features/catalogs/api';
 import { updateListPageSize, updateListSearch } from '@/features/tenants/tenants.rules';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
-import { ApiError } from '@/lib/api/client';
-import { toastApiError } from '@/lib/api/errors';
+import { isMissingRecord, toastApiError } from '@/lib/api/errors';
 
 const BACK = { to: '/admin/campaigns?tab=distritales', label: 'Campañas' };
 
@@ -35,9 +34,11 @@ export function SchoolDistrictCampaignPage() {
   const campaign = useSchoolDistrictCampaign(id);
   useBreadcrumbEntity(campaign.data?.title);
 
+  // Si no existe basta con la pantalla: el toast repetiría lo mismo.
+  const missing = isMissingRecord(campaign.error);
   useEffect(() => {
-    if (campaign.error) toastApiError(campaign.error);
-  }, [campaign.error]);
+    if (campaign.error && !missing) toastApiError(campaign.error);
+  }, [campaign.error, missing]);
 
   if (campaign.isPending) {
     return (
@@ -49,7 +50,6 @@ export function SchoolDistrictCampaignPage() {
   }
 
   if (campaign.isError) {
-    const missing = campaign.error instanceof ApiError && campaign.error.status === 404;
     return (
       <div className="flex flex-col gap-5">
         <PageHeader title="Campaña distrital" back={BACK} />

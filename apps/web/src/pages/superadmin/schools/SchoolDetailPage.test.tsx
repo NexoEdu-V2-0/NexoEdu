@@ -363,9 +363,10 @@ describe('SchoolDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 
-  it('si el colegio no existe muestra un aviso y el enlace de vuelta', () => {
-    const error = new ApiError(404, {
-      statusCode: 404,
+  // 400 es lo que responde la API cuando el id del enlace está mal escrito.
+  it.each([404, 400])('con un %i avisa que no existe y deja volver', (status) => {
+    const error = new ApiError(status, {
+      statusCode: status,
       code: 'NOT_FOUND',
       message: 'No encontramos ese colegio.',
       correlationId: 'c-1',
@@ -375,5 +376,13 @@ describe('SchoolDetailPage', () => {
 
     expect(screen.getByText('No encontramos este colegio')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Volver a colegios' })).toBeDefined();
+  });
+
+  it('si falla la red pide intentar de nuevo', () => {
+    const error = new TypeError('Failed to fetch');
+    useTenant.mockReturnValue({ isPending: false, isError: true, error, data: undefined });
+    renderPage();
+
+    expect(screen.getByText('No pudimos cargar el colegio')).toBeDefined();
   });
 });

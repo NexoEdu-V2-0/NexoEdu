@@ -16,8 +16,7 @@ import { SchoolAdminsSection } from '@/features/tenants/components/SchoolAdminsS
 import { SchoolStatusSection } from '@/features/tenants/components/SchoolStatusSection';
 import { TenantStatusBadge } from '@/features/tenants/TenantStatusBadge';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
-import { ApiError } from '@/lib/api/client';
-import { toastApiError } from '@/lib/api/errors';
+import { isMissingRecord, toastApiError } from '@/lib/api/errors';
 import { formatBogotaDate } from '@/lib/dates';
 
 /**
@@ -37,8 +36,8 @@ export function SchoolDetailPage() {
 
   useBreadcrumbEntity(tenant.data?.name);
 
-  // Un 404 tiene su propia pantalla; los demás errores van como toast.
-  const notFound = tenant.error instanceof ApiError && tenant.error.status === 404;
+  // Si el colegio no existe hay pantalla propia; los demás errores van como toast.
+  const notFound = isMissingRecord(tenant.error);
   useEffect(() => {
     if (tenant.error && !notFound) toastApiError(tenant.error);
   }, [tenant.error, notFound]);

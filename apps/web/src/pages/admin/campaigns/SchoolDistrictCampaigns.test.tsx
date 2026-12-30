@@ -2,6 +2,7 @@ import type { CampaignFollowUp, SchoolDistrictCampaign } from '@nexoedu/shared';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/api/client';
 import { CampaignsPage } from './CampaignsPage';
 import { SchoolDistrictCampaignPage } from './SchoolDistrictCampaignPage';
 
@@ -43,6 +44,12 @@ const followUp: CampaignFollowUp = {
   },
 };
 
+const useSchoolDistrictCampaign = vi.fn<() => unknown>(() => ({
+  data: campaign,
+  isPending: false,
+  isError: false,
+}));
+
 vi.mock('@/features/campaigns/api', () => ({
   useCampaigns: () => ({ data: [], isPending: false, isError: false }),
   useSchoolDistrictCampaigns: () => ({
@@ -50,7 +57,7 @@ vi.mock('@/features/campaigns/api', () => ({
     isPending: false,
     isError: false,
   }),
-  useSchoolDistrictCampaign: () => ({ data: campaign, isPending: false, isError: false }),
+  useSchoolDistrictCampaign: () => useSchoolDistrictCampaign(),
   useSchoolDistrictFollowUp: () => ({ data: followUp, isError: false }),
   downloadFollowUpXlsx: vi.fn(),
 }));
@@ -82,6 +89,23 @@ describe('Distritales del colegio', () => {
         .getAttribute('href'),
     ).toBe('/admin/campaigns/district/d1');
     expect(screen.queryByRole('link', { name: 'Nueva campaña' })).toBeNull();
+  });
+
+  it('un enlace mal escrito dice que no existe y deja volver', () => {
+    useSchoolDistrictCampaign.mockReturnValueOnce({
+      isPending: false,
+      isError: true,
+      error: new ApiError(400, {
+        statusCode: 400,
+        code: 'VALIDATION_FAILED',
+        message: 'x',
+        correlationId: 'c-1',
+      }),
+    });
+    renderAt('/admin/campaigns/district/no-es-un-id');
+    expect(screen.getByText('No encontramos esta campaña')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Campañas' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 
   it('abre en Mi colegio, con su botón de alta', () => {
