@@ -413,8 +413,8 @@ export interface MailConfig {
   dailyLimit: number;
   /** URL del front sin `/` final, para armar enlaces como `/activate/<token>`. */
   webBaseUrl: string;
-  /** En producción el adaptador `console` oculta el correo del destinatario. */
-  maskRecipients: boolean;
+  /** En producción el adaptador `console` solo escribe el nombre de la plantilla. */
+  hideConsoleContent: boolean;
 }
 
 const MAIL_PROVIDERS: readonly MailConfig['provider'][] = ['console', 'smtp', 'brevo'];
@@ -467,7 +467,7 @@ export function loadMailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig
     brevoApiKey,
     dailyLimit: readInteger(env, 'MAIL_DAILY_LIMIT', 300, 1),
     webBaseUrl: rawUrl.replace(/\/+$/, ''),
-    maskRecipients: isProduction,
+    hideConsoleContent: isProduction,
   };
 }
 
