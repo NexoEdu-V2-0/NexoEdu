@@ -1,4 +1,5 @@
 import { CampaignOrigin } from '@nexoedu/shared';
+import { Megaphone } from 'lucide-react';
 import { useEffect } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalogs } from '@/features/catalogs/api';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
-import { toastApiError } from '@/lib/api/errors';
+import { isMissingRecord, toastApiError } from '@/lib/api/errors';
 import { useCampaign } from '../api';
 import { hasStarted } from '../campaign-form.rules';
 import { campaignsPath } from '../campaigns.rules';
@@ -22,11 +23,13 @@ export function CampaignFormView({ origin, id = '' }: { origin: CampaignOrigin; 
   const editing = id !== '';
   useBreadcrumbEntity(campaign.data?.title);
   const district = origin === CampaignOrigin.DISTRICT;
+  // Solo mira la carga de la campaña; los errores al guardar los maneja el formulario.
+  const missing = isMissingRecord(campaign.error);
   const error = catalogs.error ?? campaign.error;
 
   useEffect(() => {
-    if (error) toastApiError(error);
-  }, [error]);
+    if (error && !missing) toastApiError(error);
+  }, [error, missing]);
 
   const title = editing ? 'Editar campaña' : district ? 'Nueva campaña distrital' : 'Nueva campaña';
   const intro = district
@@ -39,8 +42,9 @@ export function CampaignFormView({ origin, id = '' }: { origin: CampaignOrigin; 
       <PageHeader
         title={title}
         // Quien edita viene del detalle y vuelve a él; quien crea vuelve a la lista.
+        // Si la campaña no existe no hay detalle al cual volver.
         back={
-          editing
+          editing && !missing
             ? { to: `${campaignsPath(origin)}/${id}`, label: 'Volver a la campaña' }
             : { to: campaignsPath(origin), label: 'Campañas' }
         }
@@ -50,7 +54,13 @@ export function CampaignFormView({ origin, id = '' }: { origin: CampaignOrigin; 
           </span>
         }
       />
-      {error ? (
+      {missing ? (
+        <EmptyState
+          icon={<Megaphone />}
+          title="No encontramos esta campaña"
+          description="Puede que el enlace esté mal."
+        />
+      ) : error ? (
         <EmptyState
           title="No pudimos abrir el formulario"
           description="Revisa tu conexión e intenta de nuevo."

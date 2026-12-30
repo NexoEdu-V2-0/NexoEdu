@@ -2,6 +2,7 @@ import type { CampaignDetail, CampaignOrigin } from '@nexoedu/shared';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCampaign } from '@/features/campaigns/testing';
 import { ApiError } from '@/lib/api/client';
@@ -61,6 +62,39 @@ describe('CampaignFormPage', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  function renderEditFailed(error: Error) {
+    useCampaign.mockReturnValue({ data: undefined, isError: true, error, refetch: vi.fn() });
+    render(
+      <MemoryRouter initialEntries={['/c/abc/edit']}>
+        <Routes>
+          <Route path="/c/:id/edit" element={<CampaignFormPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it.each([404, 400])('al editar, con un %i dice que no existe y lleva a la lista', (status) => {
+    renderEditFailed(
+      new ApiError(status, {
+        statusCode: status,
+        code: 'NOT_FOUND',
+        message: 'x',
+        correlationId: 'c',
+      }),
+    );
+    expect(screen.getByText('No encontramos esta campaña')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Campañas' })).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Volver a la campaña' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('al editar, si falla la red deja reintentar', () => {
+    renderEditFailed(new TypeError('Failed to fetch'));
+    expect(screen.getByText('No pudimos abrir el formulario')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeDefined();
   });
 
   it('no envía si faltan datos y lo dice en cada campo', async () => {
