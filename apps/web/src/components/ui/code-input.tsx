@@ -22,7 +22,7 @@ const CELL_TONES = {
     invalid: 'border-destructive',
   },
   glass: {
-    cell: 'bg-white/17 text-white backdrop-blur-[14px]',
+    cell: 'bg-white/17 text-white backdrop-blur-[14px] wide:h-16 wide:w-13',
     active:
       'group-focus-within/code:bg-white/25 group-focus-within/code:ring-3 group-focus-within/code:ring-white/55',
     invalid: 'bg-status-danger/25 ring-2 ring-danger-200/90',

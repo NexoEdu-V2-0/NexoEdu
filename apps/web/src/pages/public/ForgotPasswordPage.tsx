@@ -141,7 +141,9 @@ function EmailSent({ sent, onBack }: { sent: SentRequest; onBack: () => void }) 
       description={sent.message}
       onBack={onBack}
     >
-      <p className="text-sm text-white/80">El enlace sirve una sola vez y vence en 1 hora.</p>
+      <p className="text-sm text-white/80 wide:text-base">
+        El enlace sirve una sola vez y vence en 1 hora.
+      </p>
       <Link
         to="/login"
         state={BACK_STATE}

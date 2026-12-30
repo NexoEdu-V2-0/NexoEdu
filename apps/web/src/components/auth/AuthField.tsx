@@ -36,14 +36,14 @@ export function AuthField({
 }: AuthFieldProps) {
   return (
     <div className="flex flex-col gap-2 short:gap-1.5">
-      <Label htmlFor={id} className="font-semibold text-white/95">
+      <Label htmlFor={id} className="font-semibold text-white/95 wide:text-base">
         {label}
       </Label>
       <div className="relative">
         {children}
         <Icon
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-[17px] z-1 size-5 -translate-y-1/2 text-white/80"
+          className="pointer-events-none absolute top-1/2 left-[17px] z-1 size-5 -translate-y-1/2 text-white/80 wide:size-[22px]"
         />
         {TrailingIcon ? (
           <TrailingIcon
@@ -53,17 +53,21 @@ export function AuthField({
         ) : null}
       </div>
       {error ? (
-        <p id={`${id}-message`} role="alert" className="flex gap-1.5 text-sm text-danger-200">
+        <p
+          id={`${id}-message`}
+          role="alert"
+          className="flex gap-1.5 text-sm text-danger-200 wide:text-base"
+        >
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {error}
         </p>
       ) : success ? (
-        <p id={`${id}-message`} className="flex gap-1.5 text-sm text-baq-green-300">
+        <p id={`${id}-message`} className="flex gap-1.5 text-sm text-baq-green-300 wide:text-base">
           <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {success}
         </p>
       ) : hint ? (
-        <p id={`${id}-message`} className="text-sm text-white/80">
+        <p id={`${id}-message`} className="text-sm text-white/80 wide:text-base">
           {hint}
         </p>
       ) : null}

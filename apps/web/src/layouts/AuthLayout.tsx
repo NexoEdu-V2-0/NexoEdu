@@ -46,7 +46,7 @@ export function AuthLayout() {
         </div>
       </aside>
 
-      <div className="flex w-full min-w-0 flex-col px-6 pt-4 pb-4 lg:w-[470px] lg:py-10 lg:pr-18 lg:pl-0">
+      <div className="flex w-full min-w-0 flex-col px-6 pt-4 pb-4 lg:w-[470px] lg:py-10 lg:pr-18 lg:pl-0 wide:w-[600px] wide:pr-30">
         <header
           className={cn(
             'flex min-h-12 items-center justify-center pt-2 lg:hidden',

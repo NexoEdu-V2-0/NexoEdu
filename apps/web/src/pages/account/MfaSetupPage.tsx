@@ -177,7 +177,7 @@ export function MfaSetupPage() {
           <QrCode
             value={otpauthUrl}
             label="Código QR para la app de autenticación"
-            className="size-58 self-center rounded-3xl shadow-[0_18px_44px_rgb(0_0_0/0.32)] shorter:size-48"
+            className="size-58 self-center rounded-3xl shadow-[0_18px_44px_rgb(0_0_0/0.32)] shorter:size-48 wide:size-64"
           />
           <Button type="button" variant="brand" size="xl" onClick={() => goTo('code')}>
             Ya lo escaneé
