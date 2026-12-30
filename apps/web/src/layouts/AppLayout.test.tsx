@@ -314,6 +314,7 @@ describe('navItemsByRole', () => {
     expect(navItemsByRole.STUDENT.map((item) => item.label)).toEqual([
       'Mis campañas',
       'Mis trámites',
+      'Mi institución',
     ]);
   });
 });

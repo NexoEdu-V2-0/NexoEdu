@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { InitialsAvatar, type InitialsAvatarProps } from '@/components/ui/initials-avatar';
+import {
+  AVATAR_SIZES,
+  InitialsAvatar,
+  type InitialsAvatarProps,
+} from '@/components/ui/initials-avatar';
 import { schoolInitials } from '@/lib/initials';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +33,7 @@ export function SchoolMark({
       onError={() => setFailedUrl(logoUrl)}
       className={cn(
         'shrink-0 rounded-[10px] border border-border-subtle bg-white object-contain p-0.5',
-        size === 'md' ? 'size-12' : 'size-10',
+        AVATAR_SIZES[size],
       )}
     />
   );

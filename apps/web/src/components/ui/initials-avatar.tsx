@@ -6,12 +6,16 @@ export interface InitialsAvatarProps {
   initials: string;
   /** Círculo para personas; cuadrado de esquinas redondeadas para colegios. */
   shape?: 'circle' | 'square';
-  /** `md` (48 px) para tarjetas y `sm` (40 px) para filas de tabla. */
-  size?: 'sm' | 'md';
+  /** `md` (48 px) para tarjetas, `sm` (40 px) para filas de tabla y `lg` (80 px) para encabezados. */
+  size?: 'sm' | 'md' | 'lg';
   /** `green` se usa para egresados. */
   tone?: 'blue' | 'green' | 'neutral';
   className?: string;
 }
+
+/** Tamaño de la caja por `size`; `SchoolMark` usa las mismas medidas para el logo. */
+export const AVATAR_SIZES = { sm: 'size-10', md: 'size-12', lg: 'size-20' } as const;
+const TEXT_SIZES = { sm: 'text-sm', md: 'text-base', lg: 'text-2xl' } as const;
 
 const TONES = {
   blue: 'bg-baq-blue-100 text-baq-blue-600',
@@ -35,7 +39,8 @@ export function InitialsAvatar({
       aria-hidden="true"
       className={cn(
         'inline-flex shrink-0 items-center justify-center font-brand font-semibold',
-        size === 'md' ? 'size-12 text-base' : 'size-10 text-sm',
+        AVATAR_SIZES[size],
+        TEXT_SIZES[size],
         shape === 'circle' ? 'rounded-full' : 'rounded-[10px]',
         TONES[tone],
         className,
