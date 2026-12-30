@@ -392,7 +392,7 @@ describe('Validaciones y conflictos', () => {
     expect(response.status).toBe(400);
   });
 
-  it('un nombre con SQL o HTML se guarda como texto y no rompe nada', async () => {
+  it('un nombre con SQL o HTML responde 400 por tener símbolos (HU-80)', async () => {
     const name = `Robert'); DROP TABLE tenants;-- <script>`;
     const response = await createSchool({
       name,
@@ -400,12 +400,8 @@ describe('Validaciones y conflictos', () => {
       neighborhoodId,
       adminEmail: uniqueEmail(),
     });
-    expect(response.status).toBe(202);
-    const tenant = await waitUntilSettled(response.body.id as string);
-    expect(tenant.name).toBe(name);
-    expect(tenant.status).toBe('ACTIVE');
-    expect(tenant.slug).toMatch(/^[a-z0-9-]+$/);
-  }, 60_000);
+    expect(response.status).toBe(400);
+  });
 });
 
 describe('GET /tenants y GET /tenants/:id (HU-23)', () => {
@@ -616,7 +612,7 @@ describe('Editar, desactivar y reactivar un colegio (HU-25)', () => {
       website: 'https://colegio.edu.co',
     }).expect(200);
     expect(saved.body).toMatchObject({
-      name: 'Colegio renombrado',
+      name: 'Colegio Renombrado',
       address: 'Calle 1 # 2-3',
       phone: '605 339 9999',
       email: 'contacto@colegio.edu.co',
@@ -626,7 +622,7 @@ describe('Editar, desactivar y reactivar un colegio (HU-25)', () => {
     const cleared = await patch({ phone: null }).expect(200);
     expect(cleared.body).toMatchObject({ phone: null, address: 'Calle 1 # 2-3' });
     // Guardar lo mismo no deja otra fila de auditoría.
-    await patch({ phone: null, name: 'Colegio renombrado' }).expect(200);
+    await patch({ phone: null, name: 'Colegio Renombrado' }).expect(200);
 
     const audit = await auditOf('TENANT_UPDATED');
     expect(audit.map((a) => a.metadata)).toEqual(

@@ -5,6 +5,7 @@ import {
   type CatalogsResponse,
   type ImportRowError,
 } from '@nexoedu/shared';
+import { formatPersonName, PERSON_NAME_PATTERN } from '../../common/utils/format-name';
 import { normalizeEmail } from '../../common/utils/normalize-email';
 import type { XlsxCell } from '../../common/utils/xlsx-sheet';
 // Es una función pura, así que la reusamos desde aquí: así el formulario de
@@ -152,8 +153,8 @@ export function normalizeRow(values: Record<string, string>): NormalizedImportRo
     documentNumber: cell(values, 'documentNumber')
       .toUpperCase()
       .replace(/[.\s-]/g, ''),
-    firstNames: cell(values, 'firstNames'),
-    lastNames: cell(values, 'lastNames'),
+    firstNames: formatPersonName(cell(values, 'firstNames')),
+    lastNames: formatPersonName(cell(values, 'lastNames')),
     birthDate: cell(values, 'birthDate'),
     genderCode: cell(values, 'gender').toUpperCase(),
     email: normalizeEmail(cell(values, 'email')),
@@ -255,6 +256,14 @@ function findFormatErrors(row: NormalizedImportRow, rowNumber: number): ImportRo
   const invalid = (key: string, message: string) =>
     errors.push(rowError(rowNumber, key, ImportRowErrorCode.INVALID_FORMAT, message));
 
+  for (const key of ['firstNames', 'lastNames'] as const) {
+    if (row[key] !== '' && !PERSON_NAME_PATTERN.test(row[key])) {
+      invalid(
+        key,
+        `La columna ${headerOf(key)} solo puede tener letras, espacios, apóstrofos y guiones.`,
+      );
+    }
+  }
   if (row.documentNumber !== '' && !/^[A-Z0-9]{3,20}$/.test(row.documentNumber)) {
     invalid(
       'documentNumber',

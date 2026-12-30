@@ -661,3 +661,36 @@ describe('PUT /me/student/occupation (HU-35)', () => {
     await put(admin, working).expect(403);
   });
 });
+
+describe('POST /students: formato del nombre (HU-80)', () => {
+  /** Formulario válido; solo cambian los nombres de cada caso. */
+  async function form(firstNames: string, lastNames: string) {
+    const barrio = await ctx.db.neighborhood.findFirstOrThrow({ where: { isActive: true } });
+    const id = randomUUID();
+    return {
+      documentTypeCode: 'TI',
+      documentNumber: id.replaceAll('-', '').toUpperCase(),
+      firstNames,
+      lastNames,
+      birthDate: '2012-05-10',
+      genderCode: 'F',
+      email: `nombre-${id}@example.test`,
+      localityId: barrio.localityId,
+      neighborhoodId: barrio.id,
+      gradeCode: '9',
+    };
+  }
+
+  const create = (body: object) =>
+    ctx.api().post('/students').set('Authorization', admin).send(body);
+
+  it('guarda con mayúscula inicial lo que llega todo en mayúscula o minúscula', async () => {
+    const response = await create(await form('  MARÍA  josé ', 'DE LA HOZ')).expect(201);
+    expect(response.body).toMatchObject({ firstNames: 'María José', lastNames: 'De la Hoz' });
+  });
+
+  it('responde 400 si el nombre trae números o símbolos', async () => {
+    const response = await create(await form('Ana2', 'Pérez @')).expect(400);
+    expect(response.body.code).toBe('VALIDATION_FAILED');
+  });
+});

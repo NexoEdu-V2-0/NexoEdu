@@ -19,7 +19,7 @@ export function validImportRow(
     documentType: 'TI',
     documentNumber,
     firstNames: 'Prueba',
-    lastNames: `Carga ${documentNumber}`,
+    lastNames: 'Carga',
     birthDate: '2010-05-03',
     gender: 'F',
     email,

@@ -138,6 +138,17 @@ describe('normalizeRow', () => {
     expect(rowWith({ por_graduarse: 'tal vez' }).invalidReadyToGraduate).toBe('tal vez');
   });
 
+  it('arregla las mayúsculas de nombres y apellidos', () => {
+    const row = rowWith({ nombres: 'ANA  MARÍA', apellidos: 'de la cruz' });
+    expect(row.firstNames).toBe('Ana María');
+    expect(row.lastNames).toBe('De la Cruz');
+  });
+
+  it('rechaza nombres con números o símbolos', () => {
+    expect(codesFor({ nombres: 'Ana2' })).toEqual(['INVALID_FORMAT']);
+    expect(codesFor({ apellidos: 'Pérez @' })).toEqual(['INVALID_FORMAT']);
+  });
+
   it('tolera que falte una columna', () => {
     expect(normalizeRow({}).documentNumber).toBe('');
   });

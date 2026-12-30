@@ -151,7 +151,7 @@ const validValues = (n: number, extra: Record<string, string> = {}): Record<stri
   documentType: 'TI',
   documentNumber: `10000000${n}`,
   firstNames: 'Prueba',
-  lastNames: `Estudiante ${n}`,
+  lastNames: 'Estudiante',
   birthDate: '2010-05-03',
   gender: 'F',
   email: `prueba${n}@example.test`,

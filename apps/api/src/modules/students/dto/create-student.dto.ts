@@ -13,10 +13,19 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+import {
+  formatPersonName,
+  PERSON_NAME_MESSAGE,
+  PERSON_NAME_PATTERN,
+} from '../../../common/utils/format-name';
 import { normalizeEmail } from '../../../common/utils/normalize-email';
 
 function trimText({ value }: { value: unknown }): unknown {
   return typeof value === 'string' ? value.trim() : value;
+}
+
+function personName({ value }: { value: unknown }): unknown {
+  return typeof value === 'string' ? formatPersonName(value) : value;
 }
 
 /** Formulario de alta individual de un estudiante. */
@@ -33,15 +42,17 @@ export class CreateStudentDto implements CreateStudentRequest {
   documentNumber!: string;
 
   @ApiProperty()
-  @Transform(trimText)
+  @Transform(personName)
   @IsString({ message: 'Los nombres deben ser texto.' })
   @IsNotEmpty({ message: 'Escribe los nombres del estudiante.' })
+  @Matches(PERSON_NAME_PATTERN, { message: `Los nombres ${PERSON_NAME_MESSAGE}` })
   firstNames!: string;
 
   @ApiProperty()
-  @Transform(trimText)
+  @Transform(personName)
   @IsString({ message: 'Los apellidos deben ser texto.' })
   @IsNotEmpty({ message: 'Escribe los apellidos del estudiante.' })
+  @Matches(PERSON_NAME_PATTERN, { message: `Los apellidos ${PERSON_NAME_MESSAGE}` })
   lastNames!: string;
 
   @ApiProperty({ format: 'date' })

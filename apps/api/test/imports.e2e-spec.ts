@@ -515,7 +515,8 @@ describe('POST /imports/:id/confirm', () => {
 
   /** Un estudiante del colegio con su identidad en public, y la fila de archivo que lo repite igual. */
   async function createExistingStudent() {
-    const studentId = await createStudent(ctx, school);
+    // El apellido va como lo guardaría la API (HU-80); si no, contaría como cambio.
+    const studentId = await createStudent(ctx, school, { lastNames: 'Del Colegio' });
     const identity = await registerIdentity(school, studentId);
     const student = await tenantDb().student.findUniqueOrThrow({ where: { id: studentId } });
     const neighborhood = await ctx.db.neighborhood.findUniqueOrThrow({
