@@ -24,6 +24,10 @@ vi.mock('@/features/school/api', () => ({
 vi.mock('@/lib/auth/session', () => ({
   useSession: () => ({ status: 'authenticated', user: session.user, login: vi.fn(), logout }),
 }));
+// La tarjeta del estudiante consulta la API y tiene sus propias pruebas.
+vi.mock('@/features/students/components/MenuStudentCard', () => ({
+  MenuStudentCard: () => <a href="/student/profile">Tarjeta del estudiante</a>,
+}));
 // La campana consulta la API y tiene sus propias pruebas.
 vi.mock('@/features/notifications/components/NotificationBell', () => ({
   NotificationBell: () => <button type="button">Notificaciones</button>,
@@ -230,8 +234,13 @@ describe('AppLayout · marca del colegio', () => {
     session.user = superadmin;
   });
 
-  it('muestra el colegio de la sesión en vez de la Alcaldía', () => {
-    session.user = { ...superadmin, role: 'STUDENT', tenantId: 't-1', tenantName: 'I.E.D. Prueba' };
+  it('muestra al admin su colegio, que lleva a "Mi institución"', () => {
+    session.user = {
+      ...superadmin,
+      role: 'INSTITUTION_ADMIN',
+      tenantId: 't-1',
+      tenantName: 'I.E.D. Prueba',
+    };
 
     renderAt('/superadmin/schools');
 
@@ -239,10 +248,34 @@ describe('AppLayout · marca del colegio', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Barra lateral de navegación' });
     expect(within(sidebar).getByRole('img', { name: 'I.E.D. Prueba' })).toBeDefined();
     expect(screen.queryByText('Alcaldía de Barranquilla')).toBeNull();
+    const card = within(sidebar).getByRole('link', { name: /I\.E\.D\. Prueba/ });
+    expect(card.getAttribute('href')).toBe('/admin/school');
+  });
+
+  it('al estudiante le muestra su nombre arriba y su tarjeta en vez del colegio', () => {
+    session.user = {
+      ...superadmin,
+      role: 'STUDENT',
+      tenantId: 't-1',
+      tenantName: 'I.E.D. Prueba',
+      displayName: 'Juan Pérez',
+    } as typeof superadmin;
+
+    renderAt('/superadmin/schools');
+
+    expect(within(screen.getByRole('banner')).getByText('Juan Pérez')).toBeDefined();
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral de navegación' });
+    expect(within(sidebar).getByRole('link', { name: 'Tarjeta del estudiante' })).toBeDefined();
+    expect(within(sidebar).queryByText('I.E.D. Prueba')).toBeNull();
   });
 
   it('pinta el logo del colegio cuando tiene uno', () => {
-    session.user = { ...superadmin, role: 'STUDENT', tenantId: 't-1', tenantName: 'I.E.D. Prueba' };
+    session.user = {
+      ...superadmin,
+      role: 'INSTITUTION_ADMIN',
+      tenantId: 't-1',
+      tenantName: 'I.E.D. Prueba',
+    };
     logo.url = '/api/files/logos/a/b.webp';
 
     renderAt('/superadmin/schools');
