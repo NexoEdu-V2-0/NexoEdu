@@ -52,7 +52,7 @@ export function LoginSweep() {
           ))}
         </svg>
         {/* Va fuera del SVG porque las olas se estiran con la pantalla y el logo no debe deformarse. */}
-        <img src={APP_LOGO} alt="" className="login-sweep-logo relative w-56 sm:w-80" />
+        <img src={APP_LOGO} alt="" className="login-sweep-logo relative w-56 sm:w-104" />
       </div>
     </div>
   );
