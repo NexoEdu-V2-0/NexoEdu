@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -14,6 +16,8 @@ import {
 import {
   ApiBearerAuth,
   ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiNoContentResponse,
   ApiBody,
   ApiConsumes,
   ApiCreatedResponse,
@@ -83,6 +87,17 @@ export class CampaignsController {
     return this.campaigns.updateInstitutional(id, input);
   }
 
+  /** Elimina un borrador que ya no se va a publicar. */
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Descartar un borrador de campaña' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: 'La campaña no existe en esta institución.' })
+  @ApiConflictResponse({ description: 'La campaña ya se publicó o es del sistema.' })
+  discard(@Param('id', ParseUUIDPipe) id: string) {
+    return this.campaigns.discard(id);
+  }
+
   /** Cambia la imagen de la tarjeta de una campaña del colegio. */
   @Put(':id/image')
   @SensitiveThrottle()
@@ -140,6 +155,17 @@ export class DistrictCampaignsController {
   @ApiOkResponse({ type: CampaignDetailDto })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() input: DistrictCampaignPatchDto) {
     return this.campaigns.updateDistrict(id, input);
+  }
+
+  /** Elimina un borrador que ya no se va a publicar. */
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Descartar un borrador de campaña distrital' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: 'La campaña no existe.' })
+  @ApiConflictResponse({ description: 'La campaña ya se publicó o es del sistema.' })
+  discard(@Param('id', ParseUUIDPipe) id: string) {
+    return this.campaigns.discard(id, true);
   }
 
   /** Cambia la imagen de la tarjeta de una campaña distrital. */

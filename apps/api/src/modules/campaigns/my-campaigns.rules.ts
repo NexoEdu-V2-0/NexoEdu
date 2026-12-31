@@ -62,6 +62,7 @@ export function toMyCampaignCard(
     id: row.id,
     title: row.title,
     description: row.description,
+    category: row.category,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt ? row.endsAt.toISOString() : null,
     isSystemCampaign: row.isSystemCampaign,

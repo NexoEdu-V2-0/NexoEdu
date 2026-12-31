@@ -39,6 +39,25 @@ export const EnrollmentStatus = {
 /** Indica si el estudiante ya actualizó sus datos en la campaña. */
 export type EnrollmentStatus = (typeof EnrollmentStatus)[keyof typeof EnrollmentStatus];
 
+/** Tema de la campaña. Lista fija (HU-106). */
+export const CampaignCategory = {
+  DATA_UPDATE: 'DATA_UPDATE',
+  HEALTH: 'HEALTH',
+  EDUCATION: 'EDUCATION',
+  EMPLOYMENT: 'EMPLOYMENT',
+  CULTURE_SPORTS: 'CULTURE_SPORTS',
+  OTHER: 'OTHER',
+} as const;
+
+/** De qué trata la campaña; solo sirve para mostrarla y filtrar. */
+export type CampaignCategory = (typeof CampaignCategory)[keyof typeof CampaignCategory];
+
+/** Parámetros de las listas de campañas. */
+export interface CampaignListQuery extends PageQuery {
+  /** Sin filtro trae todos los temas. */
+  category?: CampaignCategory;
+}
+
 /** Máximo de campañas institucionales abiertas por colegio, sin contar Graduados. */
 export const MAX_OPEN_CAMPAIGNS_PER_SCHOOL = 20;
 
@@ -82,6 +101,8 @@ export interface CampaignInput {
   title: string;
   /** Texto plano, máximo 2.000 caracteres. */
   description: string;
+  /** Si no se envía al crear, queda `DATA_UPDATE`. */
+  category?: CampaignCategory;
   /** ISO 8601 en UTC. Al crear no puede quedar en el pasado. */
   startsAt: string;
   /** ISO 8601 en UTC. Debe ser posterior a `startsAt`. */
@@ -124,8 +145,14 @@ interface CampaignDetails {
   id: string;
   title: string;
   description: string;
+  category: CampaignCategory;
   startsAt: string;
   status: CampaignStatus;
+  /**
+   * `true` si es un borrador que nunca se publicó y se puede descartar (HU-107).
+   * Cuenta también el borrador vencido, que se muestra como cerrado.
+   */
+  canDiscard: boolean;
   criteria: EligibilityCriteria;
   fieldsToUpdate: CampaignFieldToUpdate[];
   emailMessage: string;
@@ -157,6 +184,7 @@ export interface SchoolDistrictCampaign {
   id: string;
   title: string;
   description: string;
+  category: CampaignCategory;
   /** ISO 8601 en UTC. */
   startsAt: string;
   /** ISO 8601 en UTC. */
@@ -253,6 +281,7 @@ export interface MyCampaignCard {
   id: string;
   title: string;
   description: string;
+  category: CampaignCategory;
   /** ISO 8601 en UTC. */
   startsAt: string;
   /** ISO 8601 en UTC. Solo Graduados llega en `null` (no cierra). */

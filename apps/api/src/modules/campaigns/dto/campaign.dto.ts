@@ -7,16 +7,17 @@ import {
 } from '@nestjs/swagger';
 import {
   CAMPAIGN_FIELDS_TO_UPDATE,
+  CampaignCategory,
   CampaignScope,
   CampaignStatus,
   StudentStatus,
   type CampaignFieldToUpdate,
   type CampaignInput,
+  type CampaignListQuery,
   type CampaignPatch,
   type DistrictCampaignInput,
   type DistrictCampaignPatch,
   type EligibilityCriteria,
-  type PageQuery,
 } from '@nexoedu/shared';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -46,6 +47,7 @@ const text = { message: 'Debe ser un texto.' };
 const list = { message: 'Debe ser una lista.' };
 const unique = { message: 'La lista no puede tener valores repetidos.' };
 const integer = { message: 'Debe ser un número entero.' };
+const category = { message: 'El tipo de campaña no es válido.' };
 const utcDateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
 const smallIntId = {
@@ -130,6 +132,11 @@ export class CampaignInputDto implements CampaignInput {
   @IsString(text)
   @MaxLength(2000, { message: 'La descripción admite hasta 2.000 caracteres.' })
   description!: string;
+
+  @ApiPropertyOptional({ enum: CampaignCategory, default: CampaignCategory.DATA_UPDATE })
+  @ValidateIf(present)
+  @IsIn(Object.values(CampaignCategory), category)
+  category?: CampaignCategory;
 
   @ApiProperty({ format: 'date-time' })
   @IsISO8601(
@@ -223,8 +230,13 @@ export class DistrictCampaignPatchDto
   )
   implements DistrictCampaignPatch {}
 
-/** Paginación, búsqueda por título y orden de las campañas. */
-export class CampaignQueryDto implements PageQuery {
+/** Paginación, búsqueda por título, tipo y orden de las campañas. */
+export class CampaignQueryDto implements CampaignListQuery {
+  @ApiPropertyOptional({ enum: CampaignCategory })
+  @ValidateIf(present)
+  @IsIn(Object.values(CampaignCategory), category)
+  category?: CampaignCategory;
+
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @Type(() => Number)
   @IsInt(integer)
@@ -256,7 +268,10 @@ export class CampaignDetailDto extends OmitType(CampaignInputDto, [
   'endsAt',
   'status',
   'criteria',
+  'category',
 ]) {
+  @ApiProperty({ enum: CampaignCategory }) category!: CampaignCategory;
+  @ApiProperty() canDiscard!: boolean;
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: ['INSTITUTIONAL', 'DISTRICT'] }) origin!: string;
   @ApiProperty() isSystemCampaign!: boolean;

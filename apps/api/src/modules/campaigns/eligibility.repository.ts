@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { CampaignOrigin, EnrollmentStatus } from '@nexoedu/shared';
+import type { CampaignCategory, CampaignOrigin, EnrollmentStatus } from '@nexoedu/shared';
 import type { Prisma } from '../../generated/tenant/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { tenantSql } from '../../tenant-platform/tenant-sql';
@@ -11,6 +11,7 @@ export interface EligibleCampaignRow {
   id: string;
   title: string;
   description: string;
+  category: CampaignCategory;
   startsAt: Date;
   /** Solo Graduados queda sin cierre. */
   endsAt: Date | null;
@@ -75,8 +76,8 @@ export class EligibilityRepository {
         WHERE t.id = ${school.id}::uuid
       ),
       open_campaigns AS (
-        SELECT 'INSTITUTIONAL' AS origin, c.id, c.title, c.description, c.starts_at, c.ends_at,
-               c.is_system_campaign, c.fields_to_update, c.image_key,
+        SELECT 'INSTITUTIONAL' AS origin, c.id, c.title, c.description, c.category::text AS category,
+               c.starts_at, c.ends_at, c.is_system_campaign, c.fields_to_update, c.image_key,
                c.criteria_grades, c.criteria_statuses::text[] AS criteria_statuses,
                c.criteria_locality_ids, c.criteria_neighborhood_ids, c.criteria_gender_codes,
                c.criteria_min_age, c.criteria_max_age, c.criteria_ready_to_graduate
@@ -85,7 +86,8 @@ export class EligibilityRepository {
           AND c.starts_at <= ${now}
           AND (c.ends_at IS NULL OR c.ends_at >= ${now})
         UNION ALL
-        SELECT 'DISTRICT', d.id, d.title, d.description, d.starts_at, d.ends_at,
+        SELECT 'DISTRICT', d.id, d.title, d.description, d.category::text,
+               d.starts_at, d.ends_at,
                false, d.fields_to_update, d.image_key,
                d.criteria_grades, d.criteria_statuses::text[],
                d.criteria_locality_ids, d.criteria_neighborhood_ids, d.criteria_gender_codes,
@@ -101,7 +103,7 @@ export class EligibilityRepository {
             OR (d.scope = 'TENANTS' AND school.id = ANY (d.scope_tenant_ids))
           )
       )
-      SELECT c.origin, c.id, c.title, c.description,
+      SELECT c.origin, c.id, c.title, c.description, c.category,
              c.starts_at AS "startsAt", c.ends_at AS "endsAt",
              c.is_system_campaign AS "isSystemCampaign",
              COALESCE(c.fields_to_update, ARRAY[]::text[]) AS "fieldsToUpdate",
