@@ -285,7 +285,7 @@ Este es un texto base. El colegio publicará su propia política y te pediremos 
 
 ### 3.4 Criterios de elegibilidad de campañas (mismo formato en `public.district_campaigns` y `tenant.campaigns`) [S2 · HU-41 decide, S3 implementa]
 
-Columnas (todas opcionales; vacío = no filtra): `criteria_grades` text[], `criteria_statuses` StudentStatus[], `criteria_locality_ids` smallint[], `criteria_neighborhood_ids` smallint[], `criteria_min_age` smallint, `criteria_max_age` smallint, `criteria_ready_to_graduate` bool. Distritales además: `scope` (`ALL`, `LOCALITIES`, `TENANTS`), `scope_locality_ids` smallint[], `scope_tenant_ids` uuid[].
+Columnas (todas opcionales; vacío = no filtra): `criteria_grades` text[], `criteria_statuses` StudentStatus[], `criteria_gender_codes` text[] (S5 · HU-104: códigos de `public.genders`; la API rechaza con 400 `VALIDATION_FAILED` uno que no exista), `criteria_locality_ids` smallint[], `criteria_neighborhood_ids` smallint[], `criteria_min_age` smallint, `criteria_max_age` smallint, `criteria_ready_to_graduate` bool. Distritales además: `scope` (`ALL`, `LOCALITIES`, `TENANTS`), `scope_locality_ids` smallint[], `scope_tenant_ids` uuid[].
 
 Tipo compartido: `EligibilityCriteria` en `@nexoedu/shared/campaigns.ts`.
 

@@ -297,6 +297,7 @@ model Campaign {
   systemKey               String?         @map("system_key")
   criteriaGrades          String[]        @default([]) @map("criteria_grades")
   criteriaStatuses        StudentStatus[] @default([]) @map("criteria_statuses")
+  criteriaGenderCodes     String[]        @default([]) @map("criteria_gender_codes")
   criteriaLocalityIds     Int[]           @default([]) @map("criteria_locality_ids") @db.SmallInt
   criteriaNeighborhoodIds Int[]           @default([]) @map("criteria_neighborhood_ids") @db.SmallInt
   criteriaMinAge          Int?            @map("criteria_min_age") @db.SmallInt

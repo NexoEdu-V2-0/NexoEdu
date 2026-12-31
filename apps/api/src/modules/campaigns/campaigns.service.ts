@@ -14,6 +14,7 @@ import {
 import { RequestContext } from '../../common/context/request-context';
 import { createValidationPipe } from '../../common/pipes/validation.pipe';
 import { AuditService } from '../../core/audit/audit.service';
+import { CatalogService } from '../../core/catalogs/catalog.service';
 import { buildCampaignImageKey } from '../../infrastructure/storage/storage.rules';
 import { processImage } from '../../infrastructure/storage/process-image';
 import { StorageService } from '../../infrastructure/storage/storage.service';
@@ -73,6 +74,7 @@ export class CampaignsService {
     private readonly audit: AuditService,
     private readonly storage: StorageService,
     private readonly notifier: CampaignNotifier,
+    private readonly catalogs: CatalogService,
   ) {}
 
   /** Devuelve una página del origen habilitado por la ruta. */
@@ -118,6 +120,7 @@ export class CampaignsService {
 
   /** Crea en el colegio de la sesión y devuelve 409 si se alcanzó el tope. */
   async createInstitutional(input: CampaignInput): Promise<CampaignDetail> {
+    await this.assertGenders(input.criteria);
     const actor = RequestContext.getUserOrThrow().id;
     const row = await this.repository.createInstitutional(
       (now) => newCampaign(input, actor, now),
@@ -128,6 +131,7 @@ export class CampaignsService {
 
   /** Crea en el distrito con el alcance seleccionado por el superadmin. */
   async createDistrict(input: DistrictCampaignInput): Promise<CampaignDetail> {
+    await this.assertGenders(input.criteria);
     const data = newCampaign(input, RequestContext.getUserOrThrow().id, new Date());
     const row = await this.repository.createDistrict({ ...data, ...districtScope(input) });
     return this.record(AuditAction.CAMPAIGN_CREATED, await this.detail(row));
@@ -158,6 +162,7 @@ export class CampaignsService {
         type: 'body',
         metatype: CampaignPatchDto,
       });
+      await this.assertGenders(input.criteria);
       const changes = campaignChanges(before, input, now);
       if (
         campaignStatus(before, now) === CampaignStatus.CLOSED &&
@@ -175,6 +180,7 @@ export class CampaignsService {
     patchFields(
       Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)),
     );
+    await this.assertGenders(input.criteria);
     let wasAnnounceable = false;
     const row = await this.repository.updateDistrict(id, (current, now) => {
       const before = found(current);
@@ -219,6 +225,13 @@ export class CampaignsService {
       metadata: { campaignId: id },
     });
     return this.detail(row);
+  }
+
+  /** Responde 400 si algún género de los criterios no está en el catálogo. */
+  private async assertGenders(criteria: CampaignInput['criteria']): Promise<void> {
+    for (const genderCode of criteria?.genderCodes ?? []) {
+      await this.catalogs.assertValid({ genderCode });
+    }
   }
 
   /** Respuesta de la campaña con la URL firmada de su imagen (o `null` si no tiene). */

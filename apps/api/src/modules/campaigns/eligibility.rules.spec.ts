@@ -16,6 +16,7 @@ const student: EligibilityStudent = {
   birthDate: new Date('2009-05-10'),
   gradeCode: '11',
   status: StudentStatus.ACTIVE,
+  genderCode: 'F',
   localityId: 3,
   neighborhoodId: 12,
   readyToGraduate: true,
@@ -26,6 +27,7 @@ function matchesFilter(s: EligibilityStudent, filter: StudentCriteriaFilter): bo
   return (
     (!filter.gradeCodes || filter.gradeCodes.includes(s.gradeCode)) &&
     filter.statuses.includes(s.status) &&
+    (!filter.genderCodes || filter.genderCodes.includes(s.genderCode)) &&
     (!filter.localityIds || filter.localityIds.includes(s.localityId)) &&
     (!filter.neighborhoodIds || filter.neighborhoodIds.includes(s.neighborhoodId)) &&
     (filter.readyToGraduate === undefined || filter.readyToGraduate === s.readyToGraduate) &&
@@ -67,6 +69,7 @@ describe('isEligible', () => {
   const cases: [string, EligibilityCriteria, EligibilityCriteria][] = [
     ['grado', { grades: ['10', '11'] }, { grades: ['9'] }],
     ['estado', { statuses: [StudentStatus.ACTIVE] }, { statuses: [StudentStatus.ALUMNI] }],
+    ['género', { genderCodes: ['F', 'O'] }, { genderCodes: ['M'] }],
     ['localidad', { localityIds: [3] }, { localityIds: [1, 2] }],
     ['barrio', { neighborhoodIds: [12, 40] }, { neighborhoodIds: [13] }],
     ['edad mínima', { minAge: 17 }, { minAge: 18 }],
@@ -163,6 +166,7 @@ describe('toStudentFilter', () => {
   it('las listas también coinciden con isEligible', () => {
     const criteria = {
       grades: ['11'],
+      genderCodes: ['F'],
       localityIds: [3],
       neighborhoodIds: [12],
       readyToGraduate: true,

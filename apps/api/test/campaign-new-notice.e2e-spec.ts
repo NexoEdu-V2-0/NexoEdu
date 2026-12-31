@@ -142,3 +142,17 @@ it('al reabrir una campaña cerrada vuelve a avisar', async () => {
   await edit(body.id, { endsAt: new Date(Date.now() + 30 * DAY).toISOString() });
   expect(await notified('Reabierta')).toEqual([eligibleA, eligibleA]);
 });
+
+it('guarda el filtro por género y rechaza un código que no existe', async () => {
+  const { body } = await create(campaign('Género', { criteria: { genderCodes: ['F'] } }));
+  expect(body.criteria.genderCodes).toEqual(['F']);
+
+  const invalid = campaign('Género malo', { criteria: { genderCodes: ['X'] } });
+  await ctx.api().post('/campaigns').set('Authorization', adminA).send(invalid).expect(400);
+  await ctx
+    .api()
+    .patch(`/campaigns/${body.id}`)
+    .set('Authorization', adminA)
+    .send({ criteria: { genderCodes: ['X'] } })
+    .expect(400);
+});
