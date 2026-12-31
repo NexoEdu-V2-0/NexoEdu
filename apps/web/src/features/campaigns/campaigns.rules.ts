@@ -1,4 +1,5 @@
 import {
+  CampaignCategory,
   CampaignOrigin,
   CampaignScope,
   CampaignStatus,
@@ -49,6 +50,22 @@ export function endOfBogotaDay(day: string): string {
   return new Date(`${day}T23:59:59-05:00`).toISOString();
 }
 
+/** Nombre de cada tipo de campaña, en el orden en que se ofrecen. */
+export const CAMPAIGN_CATEGORY_LABELS: Record<CampaignCategory, string> = {
+  DATA_UPDATE: 'Actualización de datos',
+  HEALTH: 'Salud',
+  EDUCATION: 'Becas y educación',
+  EMPLOYMENT: 'Empleo',
+  CULTURE_SPORTS: 'Cultura y deporte',
+  OTHER: 'Otro',
+};
+
+/** El tipo que venga en la URL, o `''` si no es uno de la lista. */
+export function parseCampaignCategory(params: URLSearchParams): CampaignCategory | '' {
+  const category = params.get('category') ?? '';
+  return category in CAMPAIGN_CATEGORY_LABELS ? (category as CampaignCategory) : '';
+}
+
 /**
  * Traduce el estado de la base al que se muestra.
  *
@@ -84,6 +101,7 @@ export function countOpenCampaigns(campaigns: CampaignDetail[]): number {
 export interface CampaignListFilters {
   search: string;
   status: CampaignDisplayStatus | '';
+  category: CampaignCategory | '';
   page: number;
 }
 
@@ -94,14 +112,21 @@ export function parseCampaignFilters(params: URLSearchParams): CampaignListFilte
   return {
     search: params.get('search')?.trim() ?? '',
     status: status in CAMPAIGN_STATUS_VIEW ? (status as CampaignDisplayStatus) : '',
+    category: parseCampaignCategory(params),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }
 
-/** Filtra por título y estado. Graduados va aparte, fija arriba. */
+/** Filtra por título, estado y tipo. Graduados va aparte, fija arriba. */
 export function filterCampaigns(
   campaigns: CampaignDetail[],
-  { search, status }: Pick<CampaignListFilters, 'search' | 'status'>,
+  {
+    search,
+    status,
+    category,
+  }: Pick<CampaignListFilters, 'search' | 'status'> & {
+    category?: CampaignListFilters['category'];
+  },
   now: Date,
 ): CampaignDetail[] {
   const text = search.toLowerCase();
@@ -109,7 +134,8 @@ export function filterCampaigns(
     (campaign) =>
       !campaign.isSystemCampaign &&
       campaign.title.toLowerCase().includes(text) &&
-      (!status || campaignDisplayStatus(campaign, now) === status),
+      (!status || campaignDisplayStatus(campaign, now) === status) &&
+      (!category || campaign.category === category),
   );
 }
 

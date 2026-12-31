@@ -41,6 +41,21 @@ describe('fechas', () => {
   });
 });
 
+describe('tipo de campaña', () => {
+  const health = buildCampaign({ id: 'h', category: 'HEALTH' });
+
+  it('filtra por tipo y lee solo tipos válidos de la URL', () => {
+    const filtered = filterCampaigns(
+      [buildCampaign({ id: 'a' }), health],
+      { search: '', status: '', category: 'HEALTH' },
+      NOW,
+    );
+    expect(filtered).toEqual([health]);
+    expect(parseCampaignFilters(new URLSearchParams('category=HEALTH')).category).toBe('HEALTH');
+    expect(parseCampaignFilters(new URLSearchParams('category=otra')).category).toBe('');
+  });
+});
+
 describe('lista', () => {
   const campaigns = [
     buildCampaign({ id: 'a' }),
@@ -65,6 +80,7 @@ describe('lista', () => {
     expect(parseCampaignFilters(new URLSearchParams('status=OTRO&page=-2'))).toEqual({
       search: '',
       status: '',
+      category: '',
       page: 1,
     });
   });

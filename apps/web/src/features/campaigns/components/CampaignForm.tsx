@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  CampaignCategory,
   CampaignOrigin,
   CampaignStatus,
   type CampaignDetail,
@@ -7,7 +8,7 @@ import {
 } from '@nexoedu/shared';
 import { Check } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
+import { Controller, FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +19,13 @@ import { CheckboxField } from '@/components/ui/checkbox';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { SectionCard } from '@/components/ui/section-card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { CharacterCount, Textarea } from '@/components/ui/textarea';
 import { fieldErrorsFrom, formatDate } from '@/features/students/students.rules';
 import { ApiError } from '@/lib/api/client';
@@ -36,8 +44,13 @@ import {
   toCampaignInput,
   type CampaignFormValues,
 } from '../campaign-form.rules';
-import { campaignsPath, FIELD_GROUPS, toggleFieldGroup } from '../campaigns.rules';
-import { CampaignOriginBadge } from './CampaignBadges';
+import {
+  CAMPAIGN_CATEGORY_LABELS,
+  campaignsPath,
+  FIELD_GROUPS,
+  toggleFieldGroup,
+} from '../campaigns.rules';
+import { CampaignCategoryBadge, CampaignOriginBadge } from './CampaignBadges';
 import { CampaignImageSection } from './CampaignImageSection';
 import { CriteriaSection } from './CriteriaSection';
 import { ScopeSection } from './ScopeSection';
@@ -142,7 +155,7 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
             </Callout>
           ) : null}
 
-          <InfoSection />
+          <InfoSection withCategory={!isSystem} />
           {isSystem ? null : (
             <>
               <CampaignImageSection
@@ -197,7 +210,7 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
   );
 }
 
-function InfoSection() {
+function InfoSection({ withCategory }: { withCategory: boolean }) {
   const {
     control,
     register,
@@ -241,6 +254,29 @@ function InfoSection() {
           <CharacterCount count={description.length} max={DESCRIPTION_MAX} />
         </div>
       </div>
+      {/* En Graduados el tipo no se puede cambiar. */}
+      {withCategory ? (
+        <FormField label="Tipo de campaña" htmlFor="category">
+          <Controller
+            control={control}
+            name="category"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="category" className="w-full sm:w-72">
+                  <SelectValue>{CAMPAIGN_CATEGORY_LABELS[field.value]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.values(CampaignCategory).map((category) => (
+                    <SelectItem key={category} value={category}>
+                      {CAMPAIGN_CATEGORY_LABELS[category]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </FormField>
+      ) : null}
     </SectionCard>
   );
 }
@@ -367,9 +403,9 @@ function CampaignPreview({
   imageUrl: string | null;
 }) {
   const { control } = useFormContext<CampaignFormValues>();
-  const [title, description, startsOn, endsOn] = useWatch({
+  const [title, description, category, startsOn, endsOn] = useWatch({
     control,
-    name: ['title', 'description', 'startsOn', 'endsOn'],
+    name: ['title', 'description', 'category', 'startsOn', 'endsOn'],
   });
   const day = (value: string) => (value ? formatDate(value) : 'dd/mm/aaaa');
   return (
@@ -383,6 +419,7 @@ function CampaignPreview({
           badges={
             <>
               <CampaignOriginBadge origin={origin} />
+              <CampaignCategoryBadge category={category} />
               <Badge variant="blue">Nueva</Badge>
             </>
           }
