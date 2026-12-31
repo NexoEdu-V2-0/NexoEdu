@@ -65,11 +65,22 @@ describe('ConsentsService', () => {
     repository.studentConsent
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(student)
-      .mockResolvedValueOnce({ ...student, consentRecords: [{ id: 'record-1' }] });
+      .mockResolvedValueOnce({ ...student, consentRecords: [{ givenBy: 'GUARDIAN' }] });
     await expect(service.mustConsent('user-1')).resolves.toBe(true);
     await expect(service.mustConsent('user-1')).resolves.toBe(true);
     await expect(service.mustConsent('user-1')).resolves.toBe(false);
     expect(repository.studentConsent).toHaveBeenLastCalledWith('user-1');
+  });
+
+  it('si resulta ser menor, la autorización que dio él mismo ya no basta', async () => {
+    const { service, repository } = setup();
+    const consentRecords = [{ givenBy: 'STUDENT' }];
+    const adult = { ...student, birthDate: new Date('2008-12-14T00:00:00Z'), consentRecords };
+    repository.studentConsent.mockResolvedValueOnce(adult);
+    await expect(service.mustConsent('user-1')).resolves.toBe(false);
+
+    repository.studentConsent.mockResolvedValueOnce({ ...student, consentRecords });
+    await expect(service.mustConsent('user-1')).resolves.toBe(true);
   });
 
   it('devuelve 404 cuando falta la política o el perfil', async () => {
@@ -84,7 +95,7 @@ describe('ConsentsService', () => {
     const { service, repository, catalog, audit } = setup();
     repository.studentConsent
       .mockResolvedValueOnce(student)
-      .mockResolvedValueOnce({ ...student, consentRecords: [{ id: 'record-1' }] });
+      .mockResolvedValueOnce({ ...student, consentRecords: [{ givenBy: 'GUARDIAN' }] });
 
     await expect(
       asStudent(() => service.accept({ givenBy: 'GUARDIAN', guardian }, 'Prueba HU-31')),
@@ -116,7 +127,7 @@ describe('ConsentsService', () => {
     vi.setSystemTime(new Date('2026-12-15T05:00:00Z'));
     repository.studentConsent
       .mockResolvedValueOnce(student)
-      .mockResolvedValueOnce({ ...student, consentRecords: [{ id: 'record-1' }] });
+      .mockResolvedValueOnce({ ...student, consentRecords: [{ givenBy: 'GUARDIAN' }] });
 
     await expect(asStudent(() => service.accept({ givenBy: 'STUDENT' }))).resolves.toEqual({
       mustConsent: false,

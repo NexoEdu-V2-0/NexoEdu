@@ -5,10 +5,11 @@ import { Prisma } from '../../generated/tenant/client';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import { GRADUATION_GRADE } from './graduate.rules';
 import type { OccupationData } from './occupation.rules';
-import { PublicIdentityWriter } from './public-identity.writer';
+import { AccountAlreadyActiveError, PublicIdentityWriter } from './public-identity.writer';
 import type { ReleasedDocument } from './student-reenrollment.rules';
 import { StudentReenrollmentWriter } from './student-reenrollment.writer';
 import type { UpdatedAtRange } from './students-list.rules';
+import type { PersonalData } from './student-personal.rules';
 import type { AcademicData } from './student-update.rules';
 
 /**
@@ -30,6 +31,7 @@ const LIST_SELECT = {
 
 const DETAIL_SELECT = {
   id: true,
+  userId: true,
   firstNames: true,
   lastNames: true,
   gradeCode: true,
@@ -262,6 +264,44 @@ export class StudentsRepository {
       // Leemos al final porque el historial mueve data_updated_at.
       return tx.student.findUniqueOrThrow({ where: { id }, select: DETAIL_SELECT });
     });
+  }
+
+  /**
+   * Guarda los datos personales y, en la misma transacción, la cuenta en public y
+   * lo que haga `recordHistory`. Si algo falla, no se guarda nada (ADR 0008).
+   * @param student Estudiante del colegio actual y su cuenta.
+   * @param data Datos personales como deben quedar.
+   * @param changed Qué parte de la cuenta en public cambia.
+   * @param recordHistory Escribe el historial con la misma transacción.
+   * @returns El detalle actualizado o el motivo del choque: el campo repetido, o
+   *   `emailLocked` si el estudiante activó su cuenta mientras tanto.
+   */
+  async updatePersonal(
+    student: { id: string; userId: string },
+    data: PersonalData,
+    changed: { document: boolean; email: boolean },
+    recordHistory: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ) {
+    const { id, userId } = student;
+    try {
+      return await this.tenants.forCurrentTenant().$transaction(async (tx) => {
+        if (changed.document) await this.identities.updateStudentDocument(tx, userId, data);
+        if (changed.email) await this.identities.updatePendingEmail(tx, userId, data.email);
+        await tx.student.update({ where: { id }, data, select: { id: true } });
+        await recordHistory(tx);
+        // Leemos al final porque el historial mueve data_updated_at.
+        const updated = await tx.student.findUniqueOrThrow({
+          where: { id },
+          select: DETAIL_SELECT,
+        });
+        return { student: updated };
+      });
+    } catch (error) {
+      if (error instanceof AccountAlreadyActiveError) return { conflict: 'emailLocked' as const };
+      const conflict = duplicateField(error);
+      if (conflict) return { conflict };
+      throw error;
+    }
   }
 
   /**

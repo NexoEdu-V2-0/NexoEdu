@@ -52,7 +52,8 @@ export class StudentProfileService {
       entityType: 'student',
       entityId: profile.id,
     });
-    return toStudentDetail(profile);
+    // Si está viendo su perfil, su cuenta ya está activa.
+    return toStudentDetail(profile, false);
   }
 
   /**
@@ -86,7 +87,7 @@ export class StudentProfileService {
     const after = applyOccupation(input);
     const changes = diffStudent(profile, { ...profile, ...after }, OCCUPATION_FIELDS);
     // Igual que en HU-29: sin cambios reales no se mueve data_updated_at.
-    if (changes.length === 0) return toStudentDetail(profile);
+    if (changes.length === 0) return toStudentDetail(profile, false);
 
     const updated = await this.students.updateOccupation(profile.id, after, (tx) =>
       this.history.recordChanges(tx, {
@@ -105,6 +106,6 @@ export class StudentProfileService {
       entityId: profile.id,
       metadata: { fields: changes.map((change) => change.field) },
     });
-    return toStudentDetail(updated);
+    return toStudentDetail(updated, false);
   }
 }

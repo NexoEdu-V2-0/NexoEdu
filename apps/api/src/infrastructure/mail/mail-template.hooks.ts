@@ -8,9 +8,10 @@ export type MailData = Record<string, string>;
 export interface MailTemplateHooks {
   /**
    * Completa los datos justo antes de enviar (por ejemplo, el enlace con su token).
+   * @param to Destinatario, tal como quedó cuando se encoló el correo.
    * @returns lo que se suma a los datos, o null si el correo ya no hace falta.
    */
-  prepare?(data: MailData): Promise<MailData | null>;
+  prepare?(data: MailData, to: string): Promise<MailData | null>;
   /** El proveedor aceptó el correo (no quiere decir que llegó al buzón). */
   onSent?(data: MailData): Promise<void>;
   /** `prepare` decidió que el correo ya no hacía falta. */
@@ -54,7 +55,7 @@ export class MailHookRegistry {
     if (message.data.activationUrl) return message;
     const owner = this.hooks.get(message.template)?.find((hooks) => hooks.prepare);
     if (!owner?.prepare) return message;
-    const prepared = await owner.prepare(message.data);
+    const prepared = await owner.prepare(message.data, message.to);
     return prepared === null ? null : { ...message, data: { ...message.data, ...prepared } };
   }
 

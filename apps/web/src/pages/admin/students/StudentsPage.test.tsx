@@ -55,6 +55,7 @@ function detail(overrides: Partial<StudentDetail> = {}): StudentDetail {
     birthDate: '2010-05-14',
     genderCode: 'F',
     email: 'daniela@example.test',
+    pendingActivation: false,
     phone: null,
     address: null,
     localityId: 1,

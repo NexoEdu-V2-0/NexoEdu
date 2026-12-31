@@ -87,18 +87,19 @@ describe('ActivationService: invitación de estudiante', () => {
   it.each([
     ['la cuenta ya está activa', { ...account, status: 'ACTIVE' }, membership],
     ['es de otro colegio', account, { ...membership, tenant: { ...membership.tenant, id: 't2' } }],
+    ['le corrigieron el correo', { ...account, email: 'nuevo@example.test' }, membership],
     ['no es estudiante', account, { ...membership, role: Role.INSTITUTION_ADMIN }],
   ])('prepare devuelve null si %s', async (_case, found, current) => {
     const { users, tokens, hooks } = setup();
     users.findById.mockResolvedValue(found);
     users.findActiveMembershipWithTenant.mockResolvedValue(current);
-    await expect(hooks().prepare?.(data)).resolves.toBeNull();
+    await expect(hooks().prepare?.(data, account.email)).resolves.toBeNull();
     expect(tokens.issue).not.toHaveBeenCalled();
   });
 
   it('prepare emite el token y arma el enlace', async () => {
     const { hooks } = setup();
-    await expect(hooks().prepare?.(data)).resolves.toEqual({
+    await expect(hooks().prepare?.(data, account.email)).resolves.toEqual({
       schoolName: 'IED Prueba',
       activationUrl: 'http://web.test/activate/token-nuevo',
     });

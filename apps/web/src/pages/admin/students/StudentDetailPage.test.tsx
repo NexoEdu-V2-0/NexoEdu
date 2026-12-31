@@ -21,6 +21,7 @@ const student: StudentDetail = {
   birthDate: '2009-03-14',
   genderCode: '1',
   email: 'daniela@ejemplo.edu.co',
+  pendingActivation: false,
   phone: null,
   address: null,
   localityId: 1,

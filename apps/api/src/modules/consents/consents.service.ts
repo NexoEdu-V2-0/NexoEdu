@@ -38,7 +38,7 @@ export class ConsentsService {
   /** Indica si falta una aceptación vigente para la cuenta y el schema resueltos por la API. */
   async mustConsent(userId: string): Promise<boolean> {
     const student = await this.repository.studentConsent(userId);
-    return !student?.consentRecords.length;
+    return !student || this.lacksConsent(student);
   }
 
   /** Devuelve la política vigente del colegio. Lanza 404 si aún no se publicó. */
@@ -65,7 +65,7 @@ export class ConsentsService {
   async status(): Promise<ConsentStatus> {
     const student = await this.requireStudent();
     return {
-      mustConsent: student.consentRecords.length === 0,
+      mustConsent: this.lacksConsent(student),
       requiresGuardianConsent: this.isMinor(student.birthDate),
     };
   }
@@ -134,6 +134,20 @@ export class ConsentsService {
       publishedAt: publishedAt.toISOString(),
       isBaseText: version === BASE_POLICY_VERSION,
     };
+  }
+
+  /**
+   * Si es menor solo vale la autorización del acudiente. Puede tener la suya propia
+   * si autorizó como mayor de edad y después le corrigieron la fecha de nacimiento.
+   */
+  private lacksConsent(student: {
+    birthDate: Date;
+    consentRecords: { givenBy: ConsentGivenBy }[];
+  }): boolean {
+    const minor = this.isMinor(student.birthDate);
+    return !student.consentRecords.some(
+      ({ givenBy }) => !minor || givenBy === ConsentGivenBy.GUARDIAN,
+    );
   }
 
   private isMinor(birthDate: Date): boolean {

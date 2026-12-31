@@ -439,6 +439,20 @@ describe('Aislamiento entre colegios', () => {
     expect(await db.dataChangeHistory.count({ where: { studentId: studentsB[0] } })).toBe(0);
   });
 
+  it('corregir los datos personales de B desde A responde 404 y B queda igual (HU-103)', async () => {
+    const db = ctx.tenants.forSchema(schoolB.schemaName);
+    const before = await db.student.findUniqueOrThrow({ where: { id: studentsB[0] } });
+    await ctx
+      .api()
+      .patch(`/students/${studentsB[0]}/personal-data`)
+      .set('Authorization', adminA)
+      .set('X-Tenant-Id', schoolB.id)
+      .send({ firstNames: 'Otro', documentNumber: randomUUID().replaceAll('-', '') })
+      .expect(404);
+
+    expect(await db.student.findUniqueOrThrow({ where: { id: studentsB[0] } })).toEqual(before);
+  });
+
   it('el historial de un estudiante de A pedido por el admin de B responde 404 (HU-32)', async () => {
     const id = studentsA[0]!;
     await ctx

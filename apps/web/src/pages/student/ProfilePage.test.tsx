@@ -13,6 +13,7 @@ const alumni: StudentDetail = {
   birthDate: '2010-07-22',
   genderCode: '1',
   email: 'valentina@ejemplo.edu.co',
+  pendingActivation: false,
   phone: null,
   address: null,
   localityId: 1,

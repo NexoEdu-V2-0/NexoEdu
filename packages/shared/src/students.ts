@@ -135,6 +135,8 @@ export interface StudentDetail {
   birthDate: string;
   genderCode: string;
   email: string;
+  /** La cuenta aún no se activa. Mientras tanto la institución puede corregir el correo. */
+  pendingActivation: boolean;
   phone: string | null;
   address: string | null;
   localityId: number;
@@ -231,6 +233,15 @@ export interface UpdateStudentAcademicRequest {
    */
   readyToGraduate?: boolean;
 }
+
+/**
+ * Correcciones que el admin hace a los datos personales de un estudiante (HU-103).
+ * Todos los campos son opcionales, pero debe venir al menos uno. El correo solo se
+ * acepta si la cuenta aún no se activa, porque con él se inicia sesión.
+ */
+export type UpdateStudentPersonalRequest = Partial<
+  Omit<CreateStudentRequest, 'gradeCode' | 'groupName' | 'readyToGraduate'>
+>;
 
 /** Máximo de estudiantes que se pueden graduar en una sola petición. */
 export const MAX_GRADUATE_BATCH = 500;
