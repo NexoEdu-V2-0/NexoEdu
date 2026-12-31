@@ -146,7 +146,7 @@ export class StudentsController {
     description:
       'No llegó ningún cambio, un dato no es válido, está retirado o la cuenta ya está activada y quieren cambiar el correo.',
   })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   @ApiConflictResponse({ description: 'El documento o el correo son de otra persona.' })
   updatePersonal(
     @Param('id', ParseUUIDPipe) id: string,
