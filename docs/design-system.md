@@ -53,7 +53,8 @@ Definidos en `@theme` dentro de `apps/web/src/index.css`.
 | Azul institucional (primario) | `--color-baq-blue-600` | `#142334` | Botones primarios, encabezados, sidebar, texto principal. |
 | Verde institucional (acento) | `--color-baq-green-500` | `#279848` | Confirmación/acción positiva, badges activos, acento de marca. |
 | Amarillo institucional (vibrante) | `--color-baq-yellow-400` | `#FFEA00` | Indicadores/llamados de atención, estado programado, franja tricolor. |
-| Lienzo | `--color-bg-canvas` | `#F8F9FA` | Fondo general de la app. |
+| Fondo de página | `--color-bg-subtle` | `#F0F3F7` | Fondo de las páginas con sesión (`AppShell`), para que las tarjetas blancas resalten. |
+| Lienzo | `--color-bg-canvas` | `#F8F9FA` | Zonas suaves dentro de tarjetas y diálogos. |
 | Superficie | `--color-bg-surface` | `#FFFFFF` | Cards, tablas, modales, formularios. |
 | Media fallback | `--color-bg-media` | `#E4E7EC` | Cabecera de cards cuando no hay imagen. |
 | Borde suave | `--color-border-subtle` | `#D9E1EB` | Bordes de contenedores. |
@@ -121,7 +122,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 | `Badge` | `badge.tsx` | Píldora de 13 px con borde. Variantes de shadcn más las institucionales `blue`, `green`, `yellow` (fondo `yellow-200`, texto `yellow-800`, borde `yellow-500`) y `red`. |
 | `Table` y partes | `table.tsx` | Piezas de tabla; para listas usa `DataTable`. |
 | `Dialog` y partes | `dialog.tsx` | Modal accesible (foco atrapado, Escape, botón X). Se controla con `open` y `onOpenChange`. |
-| `Skeleton` | `skeleton.tsx` | Placeholder de carga. |
+| `Skeleton` | `skeleton.tsx` | Placeholder de carga, en `blue-100` para que se vea sobre el fondo gris. |
 | `DropdownMenu` y partes | `dropdown-menu.tsx` | Menú de opciones junto a un botón, con teclado. |
 | `Drawer` y partes | `drawer.tsx` | Panel deslizable sobre el `drawer` de Base UI: se cierra al deslizar o con Escape y atrapa el foco. Tiene añadida la prop `container`. |
 | `Field` y partes, `Label`, `Separator` | `field.tsx`, `label.tsx`, `separator.tsx` | Estructura de formularios (etiqueta, ayuda, error). |
@@ -156,6 +157,7 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 ### Cards
 
 - **Base:** `Card` de shadcn (borde sutil y radio `xl`); el padding se ajusta con `className`.
+- **Tarjetas de una lista** (`CampaignCard` y `ListCard`): borde `border-strong`, sombra `shadow-card-hover` y al menos 24 px entre una y otra. Sin eso no se ve bien dónde termina cada una.
 - **Campaign card:** anatomía de 3 zonas: portada (110 px), cuerpo (título Jost de 17 px + badge + descripción de 14 px) y pie (avatares o texto de 13 px + chevron).
 - **Info card:** layout horizontal compacto para metadatos.
 
@@ -202,6 +204,7 @@ Chrome no recorta bien el desenfoque de la cabecera si hay un recorte redondeado
 - `Dialog` (Base UI): foco atrapado, nombre por `DialogTitle` y cierre con Escape.
 - El layout tiene enlace "Saltar al contenido", foco visible sobre fondo azul y nombres accesibles también con el sidebar colapsado.
 - Evitar `dangerouslySetInnerHTML` e `innerHTML` (regla del proyecto).
+- **Barrido al iniciar sesión** (`LoginSweep`): solo al ingresar (incluidos el segundo paso y la activación de la cuenta), nunca al recargar ni al renovar la sesión. Panel azul con borde de ola verde y amarillo y el logo de NexoEdu (versión para fondo oscuro) en el centro (aparece con un fundido corto), de izquierda a derecha, 1,3 s. Con "reducir movimiento" se entra directo. No se usa para otros cambios de pantalla.
 
 ---
 

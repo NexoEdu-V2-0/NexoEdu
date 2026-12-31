@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/client';
+import { isLoginSweepRunning, subscribeLoginSweep } from '@/lib/auth/login-sweep';
 import { getMfaChallenge, getPendingMfaSetup, setPendingMfaSetup } from '@/lib/auth/mfa-memory';
 import { LoginPage } from './LoginPage';
 
@@ -59,6 +60,20 @@ describe('LoginPage', () => {
     expect(login).toHaveBeenCalledWith({ email: 'ana@demo.edu.co', password: 'secreta-123' });
   });
 
+  it('tapa la pantalla con el barrido antes de entrar', async () => {
+    login.mockResolvedValue({ role: 'INSTITUTION_ADMIN' });
+    const unsubscribe = subscribeLoginSweep(() => {});
+    renderAt('/login');
+    fill('ana@demo.edu.co', 'secreta-123');
+
+    await vi.waitFor(() => expect(isLoginSweepRunning()).toBe(true));
+    expect(screen.queryByText('Inicio admin')).toBeNull();
+    expect(await screen.findByText('Inicio admin')).toBeDefined();
+    // Se espera a que termine para que no quede corriendo en la siguiente prueba.
+    await vi.waitFor(() => expect(isLoginSweepRunning()).toBe(false), { timeout: 2000 });
+    unsubscribe();
+  });
+
   it('lleva a recuperar la contraseña', async () => {
     renderAt('/login');
     fireEvent.click(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' }));
@@ -87,6 +102,7 @@ describe('LoginPage', () => {
     fill('ana@demo.edu.co', 'mala');
 
     expect((await screen.findByRole('alert')).textContent).toBe('Correo o contraseña incorrectos.');
+    expect(isLoginSweepRunning()).toBe(false);
   });
 
   it('al estudiante retirado le explica por qué no entra', async () => {
