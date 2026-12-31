@@ -36,6 +36,9 @@ export class StudentDetailDto implements StudentDetail {
   @ApiProperty({ format: 'email' })
   email!: string;
 
+  @ApiProperty({ description: 'La cuenta aún no se activa; solo así se puede corregir el correo.' })
+  pendingActivation!: boolean;
+
   @ApiProperty({ type: String, nullable: true })
   phone!: string | null;
 

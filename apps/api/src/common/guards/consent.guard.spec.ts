@@ -84,7 +84,7 @@ describe('ConsentGuard', () => {
     const { guard, execution, tenants, repository } = setup();
     repository.studentConsent.mockImplementation(async () => {
       expect(RequestContext.getTenantOrThrow()).toEqual(tenant);
-      return { ...student, consentRecords: [{ id: 'record-1' }] };
+      return { ...student, consentRecords: [{ givenBy: 'GUARDIAN' }] };
     });
     await expect(runWithRequestContext(context, () => guard.canActivate(execution))).resolves.toBe(
       true,

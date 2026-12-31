@@ -8,6 +8,7 @@ import type { StudentDetailRow, StudentsRepository } from './students.repository
 /** Perfil de un egresado que nunca ha reportado ocupación. */
 const alumni: StudentDetailRow = {
   id: 'student-id',
+  userId: 'user-id',
   status: StudentStatus.ALUMNI,
   documentTypeCode: 'TI',
   documentNumber: '123456789',

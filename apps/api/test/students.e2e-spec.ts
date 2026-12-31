@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { StudentDetail } from '@nexoedu/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PasswordHasher } from '../src/core/auth/password-hasher';
 import { closeTestApp, createTestApp, type TestApp } from './helpers/app';
@@ -306,6 +307,206 @@ describe('PATCH /students/:id (HU-29)', () => {
     });
     const response = await patch(id, { status: 'ACTIVE' }).expect(400);
     expect(response.body.details).toEqual([expect.objectContaining({ field: 'status' })]);
+  });
+});
+
+describe('PATCH /students/:id/personal-data (HU-103)', () => {
+  const correct = (id: string, body: object) =>
+    ctx.api().patch(`/students/${id}/personal-data`).set('Authorization', admin).send(body);
+
+  /** Matricula por la API, así queda también su cuenta y su documento en public. */
+  async function enroll(birthDate = '2012-05-10') {
+    const barrio = await ctx.db.neighborhood.findFirstOrThrow({ where: { isActive: true } });
+    const { body } = await ctx
+      .api()
+      .post('/students')
+      .set('Authorization', admin)
+      .send({
+        documentTypeCode: 'TI',
+        documentNumber: randomUUID().replaceAll('-', '').toUpperCase(),
+        firstNames: 'Nora',
+        lastNames: 'Quintero',
+        birthDate,
+        genderCode: 'F',
+        email: `corregir-${randomUUID()}@example.test`,
+        localityId: barrio.localityId,
+        neighborhoodId: barrio.id,
+        gradeCode: '9',
+      })
+      .expect(201);
+    const { userId } = await ctx.db.studentProfile.findUniqueOrThrow({
+      where: { documentNumber: body.documentNumber },
+    });
+    return { student: body as StudentDetail, userId };
+  }
+
+  /** Activa la cuenta directo en la base y abre sesión. */
+  async function activate(userId: string, email: string) {
+    const password = `Prueba-${randomUUID()}`;
+    await ctx.db.user.update({
+      where: { id: userId },
+      data: { status: 'ACTIVE', passwordHash: await new PasswordHasher().hash(password) },
+    });
+    return loginAs(ctx, { userId, email, password });
+  }
+
+  it('corrige el documento en la ficha y en el registro global, con historial', async () => {
+    const { student, userId } = await enroll();
+    const documentNumber = randomUUID().replaceAll('-', '').toUpperCase();
+
+    const { body } = await correct(student.id, {
+      documentTypeCode: 'CC',
+      documentNumber: ` ${documentNumber.toLowerCase()} `,
+      lastNames: 'QUINTERO ríos',
+    }).expect(200);
+    expect(body).toMatchObject({
+      documentTypeCode: 'CC',
+      documentNumber,
+      lastNames: 'Quintero Ríos',
+      pendingActivation: true,
+      freshness: 'GREEN',
+    });
+    expect(await ctx.db.studentProfile.findUniqueOrThrow({ where: { userId } })).toMatchObject({
+      documentTypeCode: 'CC',
+      documentNumber,
+      tenantId: school.id,
+    });
+
+    const history = await ctx.tenants
+      .forSchema(school.schemaName)
+      .dataChangeHistory.findMany({ where: { studentId: student.id }, orderBy: { field: 'asc' } });
+    expect(history.map(({ field, newValue }) => [field, newValue])).toEqual([
+      ['documentNumber', documentNumber],
+      ['documentTypeCode', 'CC'],
+      ['lastNames', 'Quintero Ríos'],
+    ]);
+    const log = await ctx.db.auditLog.findFirstOrThrow({
+      where: { action: 'STUDENT_UPDATED', entityId: student.id },
+    });
+    expect(log.metadata).toEqual({ fields: ['documentTypeCode', 'documentNumber', 'lastNames'] });
+  });
+
+  it('un documento repetido responde 409 y no guarda nada, ni con dos a la vez', async () => {
+    const [first, second] = [await enroll(), await enroll()];
+    const { body } = await correct(first.student.id, {
+      firstNames: 'Otra',
+      documentNumber: second.student.documentNumber,
+    }).expect(409);
+    expect(body).toMatchObject({
+      code: 'STUDENT_DOCUMENT_TAKEN',
+      details: [{ field: 'documentNumber' }],
+    });
+
+    const documentNumber = randomUUID().replaceAll('-', '').toUpperCase();
+    const replies = await Promise.all(
+      [first, second].map(({ student }) => correct(student.id, { documentNumber })),
+    );
+    expect(replies.map(({ status }) => status).sort()).toEqual([200, 409]);
+
+    // La ficha y el registro global siempre dicen lo mismo.
+    for (const { student, userId } of [first, second]) {
+      const row = await ctx.tenants
+        .forSchema(school.schemaName)
+        .student.findUniqueOrThrow({ where: { id: student.id } });
+      const profile = await ctx.db.studentProfile.findUniqueOrThrow({ where: { userId } });
+      expect(row.documentNumber).toBe(profile.documentNumber);
+      expect(row.firstNames).toBe('Nora');
+    }
+  });
+
+  it('corregir el correo sin activar anula el enlace anterior y manda otro', async () => {
+    const { student, userId } = await enroll();
+    const before = await ctx.db.oneTimeToken.findMany({ where: { userId, usedAt: null } });
+    expect(before).toHaveLength(1);
+    const email = `corregido-${randomUUID()}@example.test`;
+
+    await correct(student.id, { email: email.toUpperCase() }).expect(200);
+
+    expect(await ctx.db.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({
+      email,
+      status: 'PENDING_ACTIVATION',
+    });
+    const after = await ctx.db.oneTimeToken.findMany({ where: { userId, usedAt: null } });
+    expect(after).toHaveLength(1);
+    expect(after[0]!.id).not.toBe(before[0]!.id);
+
+    const taken = await correct(student.id, { email: school.admin.email }).expect(409);
+    expect(taken.body.code).toBe('EMAIL_TAKEN');
+  });
+
+  it('con la cuenta activa rechaza el correo, pero deja corregir lo demás', async () => {
+    const { student, userId } = await enroll();
+    await activate(userId, student.email);
+
+    const { body } = await correct(student.id, { email: 'otro@example.test' }).expect(400);
+    expect(body.details).toEqual([expect.objectContaining({ field: 'email' })]);
+    const saved = await correct(student.id, { email: student.email, phone: '3001112233' });
+    expect(saved.body).toMatchObject({ phone: '3001112233', pendingActivation: false });
+    expect((await ctx.db.user.findUniqueOrThrow({ where: { id: userId } })).email).toBe(
+      student.email,
+    );
+  });
+
+  it('si la fecha corregida lo hace menor, pide la autorización del acudiente', async () => {
+    const { student, userId } = await enroll(`${new Date().getUTCFullYear() - 20}-01-10`);
+    const auth = await activate(userId, student.email);
+    const mine = (path: string) => ctx.api().get(path).set('Authorization', auth);
+    await ctx
+      .api()
+      .post('/consents')
+      .set('Authorization', auth)
+      .send({ givenBy: 'STUDENT' })
+      .expect(201);
+    await mine('/me/student').expect(200);
+
+    await correct(student.id, {
+      birthDate: `${new Date().getUTCFullYear() - 15}-01-10`,
+    }).expect(200);
+
+    const blocked = await mine('/me/student').expect(403);
+    expect(blocked.body.code).toBe('CONSENT_REQUIRED');
+    const status = await mine('/consents/me').expect(200);
+    expect(status.body).toEqual({ mustConsent: true, requiresGuardianConsent: true });
+
+    await ctx
+      .api()
+      .post('/consents')
+      .set('Authorization', auth)
+      .send({
+        givenBy: 'GUARDIAN',
+        guardian: {
+          fullName: 'Acudiente De Prueba',
+          documentTypeCode: 'CC',
+          documentNumber: '123PRUEBA',
+          relationship: 'Madre',
+        },
+      })
+      .expect(201);
+    await mine('/me/student').expect(200);
+  });
+
+  it.each([
+    { body: {}, why: 'cuerpo vacío' },
+    { body: { firstNames: null }, why: 'nombre en null' },
+    { body: { firstNames: ' ' }, why: 'nombre vacío' },
+    { body: { birthDate: '1950-01-01' }, why: 'edad fuera de rango' },
+    { body: { genderCode: 'XX' }, why: 'género que no existe' },
+    { body: { neighborhoodId: 999_999 }, why: 'barrio que no existe' },
+    { body: { gradeCode: '10' }, why: 'un dato académico' },
+    { body: { tenantId: randomUUID() }, why: 'campo de colegio' },
+  ])('responde 400 por $why', async ({ body }) => {
+    const id = await createStudent(ctx, school, { firstNames: 'Olga', lastNames: 'Prada' });
+    const response = await correct(id, body).expect(400);
+    expect(response.body.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('la ficha de un retirado no se corrige', async () => {
+    const id = await createStudent(ctx, school, { firstNames: 'Pablo', lastNames: 'Rueda' });
+    await ctx.tenants.forSchema(school.schemaName).student.update({
+      where: { id },
+      data: { status: 'INACTIVE', withdrawnAt: new Date() },
+    });
+    await correct(id, { firstNames: 'Paulo' }).expect(400);
   });
 });
 

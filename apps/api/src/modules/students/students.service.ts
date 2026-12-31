@@ -16,6 +16,7 @@ import {
   type StudentHistoryQuery,
   type StudentListItem,
   type UpdateStudentAcademicRequest,
+  type UpdateStudentPersonalRequest,
 } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
 import { AuditService } from '../../core/audit/audit.service';
@@ -35,7 +36,15 @@ import {
 } from './student-reenrollment.rules';
 import { StudentInvitationsService } from './student-invitations.service';
 import { freshnessToUpdatedAtRange, statusesToList } from './students-list.rules';
-import { StudentsRepository } from './students.repository';
+import {
+  applyPersonalUpdate,
+  EMAIL_LOCKED_MESSAGE,
+  findPersonalUpdateErrors,
+  isEmptyPersonalUpdate,
+  PERSONAL_FIELDS,
+  pickPersonalData,
+} from './student-personal.rules';
+import { StudentsRepository, type StudentDetailRow } from './students.repository';
 import {
   ACADEMIC_FIELDS,
   applyAcademicUpdate,
@@ -119,7 +128,7 @@ export class StudentsService {
       entityId: result.student.id,
     });
     await this.invitations.sendAfterCreation(result.userId);
-    return toStudentDetail(result.student);
+    return this.toDetail(result.student);
   }
 
   /**
@@ -152,7 +161,7 @@ export class StudentsService {
     });
     if (taken.released.pendingActivation) await this.invitations.sendAfterCreation(taken.userId);
     else await this.invitations.sendReenrolled(taken.released.accountEmail);
-    return toStudentDetail(result.student);
+    return this.toDetail(result.student);
   }
 
   /**
@@ -206,7 +215,7 @@ export class StudentsService {
     if (!student) throw studentNotFound();
     // Solo el id: nada personal en metadata.
     await this.audit.log({ action: 'STUDENT_VIEWED', entityType: 'student', entityId: id });
-    return toStudentDetail(student);
+    return this.toDetail(student);
   }
 
   /**
@@ -246,7 +255,7 @@ export class StudentsService {
     const changes = diffStudent(before, after, ACADEMIC_FIELDS);
     // Si no cambió nada no tocamos la fila: así data_updated_at y el historial
     // solo se mueven con cambios reales (la misma regla de la carga masiva).
-    if (changes.length === 0) return toStudentDetail(student);
+    if (changes.length === 0) return this.toDetail(student);
 
     const changedByUserId = RequestContext.getUserOrThrow().id;
     const updated = await this.repository.updateAcademic(id, after, (tx) =>
@@ -266,7 +275,90 @@ export class StudentsService {
       entityId: id,
       metadata: { fields: changes.map((change) => change.field) },
     });
-    return toStudentDetail(updated);
+    return this.toDetail(updated);
+  }
+
+  /**
+   * Corrige los datos personales de un estudiante del colegio (HU-103). El cambio,
+   * la cuenta en public y el historial se guardan juntos.
+   * @param id Estudiante del colegio del usuario.
+   * @param input Campos a corregir (al menos uno).
+   * @returns El detalle como quedó.
+   * @throws BadRequestException (400) si no llega nada, un dato no es válido, está
+   *   retirado, o quieren cambiar el correo de una cuenta ya activada.
+   * @throws NotFoundException (404) si no existe o es de otro colegio.
+   * @throws ConflictException (409) si el documento o el correo son de otra persona.
+   */
+  async updatePersonal(id: string, input: UpdateStudentPersonalRequest): Promise<StudentDetail> {
+    if (isEmptyPersonalUpdate(input)) throw invalidUpdate('Envía al menos un dato para cambiar.');
+    const student = await this.repository.findById(id);
+    if (!student) throw studentNotFound();
+    if (student.withdrawnAt) {
+      throw invalidUpdate('Está retirado de la institución y su ficha es solo de consulta.');
+    }
+
+    const before = pickPersonalData(student);
+    const after = applyPersonalUpdate(before, input);
+    const changed = diffStudent(before, after, PERSONAL_FIELDS).map(({ field }) => field);
+    if (changed.length === 0) return this.toDetail(student);
+
+    const details = findPersonalUpdateErrors(
+      changed,
+      after,
+      await this.isPendingActivation(student.userId),
+      new Date(),
+    );
+    if (details.length > 0) throw invalidUpdate('Revisa los datos personales.', details);
+    const { localityId, neighborhoodId } = after;
+    const newResidence = changed.includes('localityId') || changed.includes('neighborhoodId');
+    await this.catalogs.assertValid({
+      documentTypeCode: input.documentTypeCode,
+      genderCode: input.genderCode,
+      // Van juntos para comprobar que el barrio sea de la localidad.
+      ...(newResidence ? { localityId, neighborhoodId } : {}),
+    });
+
+    const newDocument = changed.includes('documentNumber');
+    const newEmail = changed.includes('email');
+    if (newDocument && (await this.identities.findTakenDocument(after.documentNumber))) {
+      throw studentConflict('documentNumber');
+    }
+    if (newEmail && (await this.identities.isEmailTaken(after.email))) {
+      throw studentConflict('email');
+    }
+
+    const changedByUserId = RequestContext.getUserOrThrow().id;
+    const result = await this.repository.updatePersonal(
+      student,
+      after,
+      { document: newDocument || changed.includes('documentTypeCode'), email: newEmail },
+      (tx) =>
+        this.changeHistory.recordChanges(tx, {
+          studentId: id,
+          before,
+          after,
+          fields: PERSONAL_FIELDS,
+          source: 'ADMIN_EDIT',
+          changedByUserId,
+        }),
+    );
+    if ('conflict' in result) {
+      if (result.conflict !== 'emailLocked') throw studentConflict(result.conflict);
+      throw invalidUpdate('Revisa los datos personales.', [
+        { field: 'email', message: EMAIL_LOCKED_MESSAGE },
+      ]);
+    }
+
+    // Solo los nombres de los campos: los valores viven en el historial, no en la auditoría.
+    await this.audit.log({
+      action: 'STUDENT_UPDATED',
+      entityType: 'student',
+      entityId: id,
+      metadata: { fields: changed },
+    });
+    // La invitación anterior quedó anulada: va una nueva al correo corregido.
+    if (newEmail) await this.invitations.sendAfterCreation(student.userId);
+    return this.toDetail(result.student);
   }
 
   /**
@@ -313,5 +405,14 @@ export class StudentsService {
       metadata: { graduated, skipped: skipped.length },
     });
     return { graduated, skipped };
+  }
+
+  private async isPendingActivation(userId: string): Promise<boolean> {
+    return (await this.identities.findPendingActivation([userId])).has(userId);
+  }
+
+  /** Arma el detalle; si la cuenta está activa se sabe en public, no en el colegio. */
+  private async toDetail(row: StudentDetailRow): Promise<StudentDetail> {
+    return toStudentDetail(row, await this.isPendingActivation(row.userId));
   }
 }

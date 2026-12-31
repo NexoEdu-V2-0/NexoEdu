@@ -11,6 +11,9 @@ export interface StudentIdentityInput {
   documentNumber: string;
 }
 
+/** El estudiante activó su cuenta, así que su correo ya no lo cambia la institución. */
+export class AccountAlreadyActiveError extends Error {}
+
 /**
  * Escribe en public con SQL parametrizado porque el cliente Prisma del colegio
  * solo modela sus propias tablas. Así las escrituras comparten la transacción.
@@ -102,6 +105,52 @@ export class PublicIdentityWriter {
         UPDATE public.users SET email = ${newAccountEmail}, updated_at = now()
         WHERE id = ${userId}::uuid AND status = 'PENDING_ACTIVATION'`;
     }
+  }
+
+  /**
+   * Corrige el documento de un estudiante en el registro global.
+   * @param tx Transacción abierta con el cliente del colegio de la petición.
+   * @param userId Cuenta del estudiante.
+   * @param document Tipo y número ya validados.
+   * @throws Si el documento es de otro estudiante (índice único) o si el registro
+   *   ya no es de este colegio, por ejemplo porque lo acaban de trasladar.
+   */
+  async updateStudentDocument(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    document: { documentTypeCode: string; documentNumber: string },
+  ): Promise<void> {
+    const { id: tenantId } = RequestContext.getTenantOrThrow();
+    const updated = await tx.$executeRaw`
+      UPDATE public.student_profiles
+      SET document_type_code = ${document.documentTypeCode},
+        document_number = ${document.documentNumber}
+      WHERE user_id = ${userId}::uuid AND tenant_id = ${tenantId}::uuid`;
+    if (updated === 0) throw new Error('El estudiante no tiene su documento en este colegio.');
+  }
+
+  /**
+   * Corrige el correo de una cuenta sin activar y cierra los enlaces que ya se
+   * enviaron, para que no sirvan en el buzón equivocado.
+   * @param tx Transacción abierta con el cliente del colegio de la petición.
+   * @param userId Cuenta del estudiante.
+   * @param email Correo ya normalizado.
+   * @throws AccountAlreadyActiveError si la cuenta ya se activó.
+   * @throws Si el correo es de otra cuenta (índice único).
+   */
+  async updatePendingEmail(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    email: string,
+  ): Promise<void> {
+    // El estado se revisa en el mismo UPDATE por si activa la cuenta justo ahora.
+    const updated = await tx.$executeRaw`
+      UPDATE public.users SET email = ${email}, updated_at = now()
+      WHERE id = ${userId}::uuid AND status = 'PENDING_ACTIVATION'`;
+    if (updated === 0) throw new AccountAlreadyActiveError();
+    await tx.$executeRaw`
+      UPDATE public.one_time_tokens SET used_at = now()
+      WHERE user_id = ${userId}::uuid AND used_at IS NULL`;
   }
 
   /**

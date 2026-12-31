@@ -7,13 +7,28 @@ function toDateOnly(date: Date | null): string | null {
   return date?.toISOString().slice(0, 10) ?? null;
 }
 
-/** Convierte las fechas del estudiante al contrato de la API y calcula su semáforo. */
-export function toStudentDetail(row: StudentDetailRow): StudentDetail {
-  const { birthDate, withdrawnAt, graduatedAt, dataUpdatedAt, studySince, workSince, ...details } =
-    row;
+/**
+ * Convierte las fechas del estudiante al contrato de la API y calcula su semáforo.
+ * El `userId` se queda en el servidor.
+ * @param row Fila del colegio.
+ * @param pendingActivation Si la cuenta en public sigue sin activarse.
+ */
+export function toStudentDetail(row: StudentDetailRow, pendingActivation: boolean): StudentDetail {
+  const {
+    userId,
+    birthDate,
+    withdrawnAt,
+    graduatedAt,
+    dataUpdatedAt,
+    studySince,
+    workSince,
+    ...details
+  } = row;
+  void userId;
   const legacy = legacyOccupation(row);
   return {
     ...details,
+    pendingActivation,
     birthDate: birthDate.toISOString().slice(0, 10),
     withdrawnAt: withdrawnAt?.toISOString() ?? null,
     graduatedAt: graduatedAt?.toISOString() ?? null,

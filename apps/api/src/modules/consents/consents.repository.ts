@@ -24,8 +24,7 @@ export class ConsentsRepository {
         birthDate: true,
         consentRecords: {
           where: { userId, policy: current },
-          select: { id: true },
-          take: 1,
+          select: { givenBy: true },
         },
       },
     });

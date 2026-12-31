@@ -40,6 +40,7 @@ import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { StudentDetailDto } from './dto/student-detail.dto';
 import { StudentHistoryQueryDto } from './dto/student-history-query.dto';
 import { UpdateStudentAcademicDto } from './dto/update-student-academic.dto';
+import { UpdateStudentPersonalDto } from './dto/update-student-personal.dto';
 import { StudentPageDto } from './dto/student-list-item.dto';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
 import { StudentInvitationsService } from './student-invitations.service';
@@ -134,6 +135,26 @@ export class StudentsController {
   }
 
   /** Cambia los datos académicos de un estudiante del colegio. */
+  @Patch(':id/personal-data')
+  @ApiOperation({
+    summary: 'Corregir los datos personales de un estudiante',
+    description:
+      'Documento, nombres, nacimiento, género, contacto y residencia. El correo solo cambia si la cuenta no se ha activado, y entonces se envía otra invitación. Cada cambio queda en el historial.',
+  })
+  @ApiOkResponse({ type: StudentDetailDto })
+  @ApiBadRequestResponse({
+    description:
+      'No llegó ningún cambio, un dato no es válido, está retirado o la cuenta ya está activada y quieren cambiar el correo.',
+  })
+  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiConflictResponse({ description: 'El documento o el correo son de otra persona.' })
+  updatePersonal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: UpdateStudentPersonalDto,
+  ): Promise<StudentDetail> {
+    return this.students.updatePersonal(id, input);
+  }
+
   @Patch(':id')
   @ApiOperation({
     summary: 'Editar los datos académicos de un estudiante',

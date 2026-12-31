@@ -24,6 +24,7 @@ const listRow = {
 
 const detailRow = {
   id: 's-1',
+  userId: 'u-1',
   firstNames: 'Ana',
   lastNames: 'Pérez',
   gradeCode: '9',
@@ -60,6 +61,17 @@ function setup() {
       async (_id: string, data: object, recordHistory: (tx: unknown) => Promise<unknown>) => {
         await recordHistory('tx');
         return { ...detailRow, ...data };
+      },
+    ),
+    updatePersonal: vi.fn(
+      async (
+        _student: object,
+        data: object,
+        _changed: object,
+        recordHistory: (tx: unknown) => Promise<unknown>,
+      ): Promise<object> => {
+        await recordHistory('tx');
+        return { student: { ...detailRow, ...data } };
       },
     ),
     findForGraduation: vi.fn<StudentsRepository['findForGraduation']>().mockResolvedValue([]),
@@ -410,6 +422,7 @@ describe('StudentsService.create', () => {
       student: {
         ...input,
         id: detailRow.id,
+        userId: detailRow.userId,
         status: 'ACTIVE',
         birthDate: new Date(input.birthDate),
         phone: null,
@@ -517,6 +530,112 @@ describe('StudentsService.updateAcademic', () => {
       response: { code: ErrorCode.VALIDATION_FAILED, details: [{ field: 'status' }] },
     });
     expect(repository.updateAcademic).not.toHaveBeenCalled();
+  });
+});
+
+describe('StudentsService.updatePersonal', () => {
+  beforeEach(() => {
+    vi.spyOn(RequestContext, 'getUserOrThrow').mockReturnValue({
+      id: 'admin-1',
+      role: 'INSTITUTION_ADMIN',
+      tenantId: 'school-1',
+      sessionId: 'session-1',
+    });
+    vi.spyOn(RequestContext, 'getTenantOrThrow').mockReturnValue({
+      id: 'school-1',
+      schemaName: 'tenant_000000000000',
+      accessMode: 'NORMAL',
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('guarda solo lo que cambió y audita los nombres de los campos, sin valores', async () => {
+    const { service, repository, history, audit, invitations } = setup();
+    await service.updatePersonal('s-1', { firstNames: 'Ana María', lastNames: 'Pérez' });
+
+    expect(repository.updatePersonal).toHaveBeenCalledWith(
+      detailRow,
+      expect.objectContaining({ firstNames: 'Ana María', documentNumber: 'PRUEBA123' }),
+      { document: false, email: false },
+      expect.any(Function),
+    );
+    expect(history.recordChanges).toHaveBeenCalledWith(
+      'tx',
+      expect.objectContaining({ source: 'ADMIN_EDIT', changedByUserId: 'admin-1' }),
+    );
+    expect(audit.log).toHaveBeenCalledWith({
+      action: 'STUDENT_UPDATED',
+      entityType: 'student',
+      entityId: 's-1',
+      metadata: { fields: ['firstNames'] },
+    });
+    expect(invitations.sendAfterCreation).not.toHaveBeenCalled();
+  });
+
+  it('si nada cambió no escribe ni audita', async () => {
+    const { service, repository, audit } = setup();
+    await service.updatePersonal('s-1', { firstNames: 'Ana', birthDate: '2010-05-10' });
+    expect(repository.updatePersonal).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('al corregir el correo de una cuenta sin activar envía otra invitación', async () => {
+    const { service, repository, invitations } = setup();
+    await service.updatePersonal('s-1', { email: 'nuevo@example.test' });
+    expect(repository.updatePersonal.mock.calls[0]?.[2]).toEqual({ document: false, email: true });
+    expect(invitations.sendAfterCreation).toHaveBeenCalledWith('u-1');
+  });
+
+  it('rechaza el correo si la cuenta ya está activa, aunque se active a última hora', async () => {
+    const { service, repository, identities, invitations } = setup();
+    const locked = { status: 400, response: { details: [{ field: 'email' }] } };
+
+    identities.findPendingActivation.mockResolvedValueOnce(new Set());
+    await expect(
+      service.updatePersonal('s-1', { email: 'nuevo@example.test' }),
+    ).rejects.toMatchObject(locked);
+    expect(repository.updatePersonal).not.toHaveBeenCalled();
+
+    repository.updatePersonal.mockResolvedValueOnce({ conflict: 'emailLocked' });
+    await expect(
+      service.updatePersonal('s-1', { email: 'nuevo@example.test' }),
+    ).rejects.toMatchObject(locked);
+    expect(invitations.sendAfterCreation).not.toHaveBeenCalled();
+  });
+
+  it('responde 409 si el documento es de otra persona', async () => {
+    const { service, repository, identities } = setup();
+    const taken = { status: 409, response: { code: ErrorCode.STUDENT_DOCUMENT_TAKEN } };
+
+    identities.findTakenDocument.mockResolvedValueOnce({ userId: 'otro' });
+    await expect(service.updatePersonal('s-1', { documentNumber: 'X1' })).rejects.toMatchObject(
+      taken,
+    );
+    expect(repository.updatePersonal).not.toHaveBeenCalled();
+
+    // Lo registraron entre la revisión y la escritura.
+    repository.updatePersonal.mockResolvedValueOnce({ conflict: 'documentNumber' });
+    await expect(service.updatePersonal('s-1', { documentNumber: 'X1' })).rejects.toMatchObject(
+      taken,
+    );
+  });
+
+  it('un retirado es 400, uno que no está en el colegio 404 y un cuerpo vacío 400', async () => {
+    const { service, repository } = setup();
+    await expect(service.updatePersonal('s-1', {})).rejects.toMatchObject({ status: 400 });
+
+    repository.findById.mockResolvedValueOnce({ ...detailRow, withdrawnAt: new Date() } as never);
+    await expect(service.updatePersonal('s-1', { firstNames: 'Eva' })).rejects.toMatchObject({
+      status: 400,
+    });
+    repository.findById.mockResolvedValueOnce(null);
+    await expect(service.updatePersonal('s-1', { firstNames: 'Eva' })).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(repository.updatePersonal).not.toHaveBeenCalled();
   });
 });
 

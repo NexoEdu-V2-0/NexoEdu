@@ -58,7 +58,7 @@ export class ActivationService implements OnModuleInit {
    */
   onModuleInit(): void {
     this.mail.registerTemplateHooks('STUDENT_INVITATION', {
-      prepare: (data) => this.prepareStudentInvitation(data),
+      prepare: (data, to) => this.prepareStudentInvitation(data, to),
       // El enlace que no salió se cierra; el siguiente intento emite otro.
       onAttemptFailed: ({ userId }) =>
         userId ? this.tokens.revokeAll(userId, 'ACTIVATION') : Promise.resolve(),
@@ -143,12 +143,14 @@ export class ActivationService implements OnModuleInit {
   }
 
   /** Vuelve a revisar la cuenta y, si sigue pendiente en ese colegio, arma el enlace. */
-  private async prepareStudentInvitation({ userId, tenantId }: MailData) {
+  private async prepareStudentInvitation({ userId, tenantId }: MailData, to: string) {
     if (!userId || !tenantId) return null;
     const account = await this.users.findById(userId);
     const membership = await this.users.findActiveMembershipWithTenant(userId);
     if (
       account?.status !== 'PENDING_ACTIVATION' ||
+      // Corrigieron el correo mientras este esperaba en la cola: el enlace ya no va aquí.
+      account.email !== to ||
       membership?.role !== Role.STUDENT ||
       membership.tenant.id !== tenantId ||
       membership.tenant.status !== 'ACTIVE'
