@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import { NotFoundNumber } from './not-found/NotFoundNumber';
 
+const DISTRICT_LOGO = '/branding/alcaldia/alcaldia-logo-horizontal-negative.svg';
+
 // Anillos de fondo (radios del diseño de escritorio). Se dibujan en un SVG centrado
 // que se achica a la mitad en celular, y `non-scaling-stroke` mantiene el grosor.
 const RINGS = [
@@ -50,15 +52,21 @@ export function NotFoundPage() {
         className="pointer-events-none absolute -right-[66px] -bottom-[31px] w-[300px] opacity-[0.03] md:-right-[114px] md:-bottom-[54px] md:w-[520px]"
       />
 
-      <header className="absolute inset-x-5 top-1.5 flex justify-center md:inset-x-auto md:top-3.5 md:left-[46px] md:block">
+      <header className="absolute inset-x-5 top-1.5 flex justify-center md:inset-x-auto md:top-3.5 md:left-[46px] md:items-center md:gap-[22px]">
         <img
           src="/nexoedu-logo-negative-nobg.svg"
           alt="NexoEdu"
           className="block h-[58px] w-auto md:h-[73px]"
         />
+        <span aria-hidden="true" className="hidden h-[46px] w-px bg-white/35 md:block" />
+        <img
+          src={DISTRICT_LOGO}
+          alt="Alcaldía de Barranquilla"
+          className="hidden w-[220px] md:block"
+        />
       </header>
 
-      <main className="relative flex flex-1 flex-col items-center justify-center px-5 pt-20 pb-[60px] text-center md:px-14 md:pb-10">
+      <main className="relative flex flex-1 flex-col items-center justify-center px-5 pt-20 pb-[110px] text-center md:px-14 md:pb-10">
         <p className="sr-only">Error 404.</p>
         <NotFoundNumber />
         {/* Franja tricolor sobre fondo oscuro: el primer tercio va en rojo para que se vea */}
@@ -89,6 +97,12 @@ export function NotFoundPage() {
       </main>
 
       <footer className="absolute inset-x-0 bottom-5 px-4 text-center text-xs text-baq-blue-300 md:bottom-8 md:text-[13px]">
+        {/* En el celular no cabe arriba: va sobre el pie */}
+        <img
+          src={DISTRICT_LOGO}
+          alt="Alcaldía de Barranquilla"
+          className="mx-auto mb-2 w-33 md:hidden"
+        />
         © 2026 Alcaldía de Barranquilla · Secretaría de Educación
       </footer>
     </div>

@@ -15,5 +15,9 @@ describe('NotFoundPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Esta página no existe' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Volver al inicio' }).getAttribute('href')).toBe('/');
+    // Uno para escritorio (arriba) y otro para el celular (al pie).
+    for (const logo of screen.getAllByRole('img', { name: 'Alcaldía de Barranquilla' })) {
+      expect(logo.getAttribute('src')).toContain('alcaldia-logo-horizontal-negative.svg');
+    }
   });
 });
