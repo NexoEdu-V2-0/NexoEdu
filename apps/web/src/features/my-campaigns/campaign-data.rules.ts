@@ -29,11 +29,8 @@ export const OCCUPATION_OPTIONS: { value: OccupationStatus; label: string }[] = 
   { value: OccupationStatus.NEITHER, label: 'Ninguna' },
 ];
 
-// Los dos `occupation...` viejos siguen llegando en campañas que ya existían.
 const OCCUPATION_FIELDS: CampaignFieldToUpdate[] = [
   'occupationStatus',
-  'occupationPlace',
-  'occupationSince',
   ...OCCUPATION_PAIRS.flatMap(({ place, since }) => [place, since]),
 ];
 

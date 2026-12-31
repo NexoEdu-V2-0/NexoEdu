@@ -24,7 +24,6 @@ const bogotaDate = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-const LEGACY_OCCUPATION_FIELDS: CampaignFieldToUpdate[] = ['occupationPlace', 'occupationSince'];
 const STUDY_WORK_CAMPAIGN_FIELDS: CampaignFieldToUpdate[] = [
   'studyPlace',
   'studySince',
@@ -33,9 +32,8 @@ const STUDY_WORK_CAMPAIGN_FIELDS: CampaignFieldToUpdate[] = [
 ];
 
 /**
- * Deja completo el grupo de ocupación de una campaña. Los nombres viejos arrastran
- * los de estudio y trabajo, y sin `occupationStatus` no queda ningún lugar ni
- * fecha: así el front viejo, al desmarcar ocupación, no deja campos sueltos.
+ * Ordena los campos de una campaña. Sin `occupationStatus` no queda ningún lugar
+ * ni fecha, porque no habría cómo saber si corresponden al estudiante.
  * @param fields Campos que mandó quien crea o edita la campaña.
  * @returns los campos sin repetidos, en el orden de `CAMPAIGN_FIELDS_TO_UPDATE`.
  */
@@ -43,11 +41,8 @@ export function normalizeOccupationFields(
   fields: readonly CampaignFieldToUpdate[],
 ): CampaignFieldToUpdate[] {
   const next = new Set(fields);
-  if (LEGACY_OCCUPATION_FIELDS.some((field) => next.has(field))) {
-    for (const field of STUDY_WORK_CAMPAIGN_FIELDS) next.add(field);
-  }
   if (!next.has('occupationStatus')) {
-    for (const field of [...LEGACY_OCCUPATION_FIELDS, ...STUDY_WORK_CAMPAIGN_FIELDS]) {
+    for (const field of STUDY_WORK_CAMPAIGN_FIELDS) {
       next.delete(field);
     }
   }

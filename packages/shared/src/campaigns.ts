@@ -83,10 +83,7 @@ export const CAMPAIGN_FIELDS_TO_UPDATE = [
   'localityId',
   'neighborhoodId',
   'occupationStatus',
-  'occupationPlace',
-  'occupationSince',
-  // `occupationPlace` y `occupationSince` quedan solo por compatibilidad: una campaña
-  // que pide ocupación pide `occupationStatus` y las parejas de estudio y trabajo.
+  // Una campaña que pide ocupación pide `occupationStatus` y las parejas de estudio y trabajo.
   'studyPlace',
   'studySince',
   'workPlace',
@@ -319,18 +316,4 @@ export interface CampaignDataUpdate {
   workPlace?: string | null;
   /** `YYYY-MM-DD`, no puede ser futura. Solo con `WORKING` o `BOTH`. */
   workSince?: string | null;
-  /**
-   * @deprecated Usa `studyPlace` y `workPlace`. Mientras el front cambia, la API
-   * todavía lo acepta y, solo si no llega ninguno de los campos nuevos, lo
-   * reparte según el estado: `STUDYING` a estudio, `WORKING` a trabajo y `BOTH`
-   * el mismo valor a las dos parejas.
-   */
-  occupationPlace?: string | null;
-  /**
-   * `YYYY-MM-DD`, no puede ser futura.
-   *
-   * @deprecated Usa `studySince` y `workSince`. Se reparte igual que
-   * `occupationPlace`.
-   */
-  occupationSince?: string | null;
 }

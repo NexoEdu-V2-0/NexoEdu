@@ -64,9 +64,7 @@ model Student {
   readyToGraduate  Boolean             @default(false) @map("ready_to_graduate")
   graduatedAt      DateTime?           @map("graduated_at") @db.Timestamptz(3)
   occupationStatus OccupationStatus?   @map("occupation_status")
-  occupationPlace  String?             @map("occupation_place")
-  occupationSince  DateTime?           @map("occupation_since") @db.Date
-  /// Estudio y trabajo van por separado. Las dos columnas de arriba quedan obsoletas (expand-contract).
+  /// Estudio y trabajo van por separado.
   studyPlace       String?             @map("study_place")
   studySince       DateTime?           @map("study_since") @db.Date
   workPlace        String?             @map("work_place")

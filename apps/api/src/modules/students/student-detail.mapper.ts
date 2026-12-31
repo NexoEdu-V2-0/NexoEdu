@@ -1,5 +1,4 @@
 import { getFreshnessLight, type StudentDetail, type StudentListItem } from '@nexoedu/shared';
-import { legacyOccupation } from './occupation.rules';
 import type { StudentDetailRow, StudentListRow } from './students.repository';
 
 /** Una columna `date` como `YYYY-MM-DD`. */
@@ -25,7 +24,6 @@ export function toStudentDetail(row: StudentDetailRow, pendingActivation: boolea
     ...details
   } = row;
   void userId;
-  const legacy = legacyOccupation(row);
   return {
     ...details,
     pendingActivation,
@@ -36,8 +34,6 @@ export function toStudentDetail(row: StudentDetailRow, pendingActivation: boolea
     freshness: getFreshnessLight(dataUpdatedAt, new Date()),
     studySince: toDateOnly(studySince),
     workSince: toDateOnly(workSince),
-    occupationPlace: legacy.occupationPlace,
-    occupationSince: toDateOnly(legacy.occupationSince),
   };
 }
 

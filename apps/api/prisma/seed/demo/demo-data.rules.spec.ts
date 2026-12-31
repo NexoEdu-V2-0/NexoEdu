@@ -64,7 +64,6 @@ describe('generateDemoData', () => {
         expect(student.studySince !== null).toBe(studies);
         expect(student.workPlace !== null).toBe(works);
         expect(student.workSince !== null).toBe(works);
-        expect(student.occupationPlace).toBeNull();
       }
     }
   });

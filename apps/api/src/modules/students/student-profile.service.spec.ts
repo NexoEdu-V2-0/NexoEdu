@@ -100,7 +100,7 @@ describe('StudentProfileService.updateOwnOccupation (HU-35)', () => {
     {
       why: 'manda lugar con NEITHER',
       profile: alumni,
-      input: { status: 'NEITHER', place: 'Empresa' },
+      input: { status: 'NEITHER', workPlace: 'Empresa' },
       status: 400,
     },
   ] as const)('responde $status si $why y no escribe nada', async ({ profile, input, status }) => {
@@ -119,7 +119,6 @@ describe('StudentProfileService.updateOwnOccupation (HU-35)', () => {
     await expect(service.updateOwnOccupation('user-id', working)).resolves.toMatchObject({
       occupationStatus: 'WORKING',
       workSince: '2026-02-01',
-      occupationSince: '2026-02-01',
     });
     expect(repository.updateOccupation).not.toHaveBeenCalled();
     expect(history.recordChanges).not.toHaveBeenCalled();
@@ -136,7 +135,6 @@ describe('StudentProfileService.updateOwnOccupation (HU-35)', () => {
 
     await expect(service.updateOwnOccupation('user-id', working)).resolves.toMatchObject({
       workPlace: 'Empresa',
-      occupationPlace: 'Empresa',
     });
     expect(repository.updateOccupation).toHaveBeenCalledWith(
       'student-id',

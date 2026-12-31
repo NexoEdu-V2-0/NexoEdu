@@ -28,6 +28,7 @@ const FIELD_LABELS: Record<string, string> = {
   graduatedAt: 'Graduado el',
   withdrawnAt: 'Retirado el',
   occupationStatus: 'Ocupación',
+  // Los dos `occupation...` ya no existen, pero el historial guardado los sigue nombrando.
   occupationPlace: 'Dónde estudia o trabaja',
   occupationSince: 'Ocupación desde',
   studyPlace: 'Dónde estudia',

@@ -9,12 +9,8 @@ import { normalizeEmail } from '../../common/utils/normalize-email';
 import {
   acceptsStudy,
   acceptsWork,
-  findLegacyOccupationErrors,
   findStudyWorkErrors,
   OCCUPATION_FIELDS,
-  splitLegacyOccupation,
-  usesOnlyLegacyFields,
-  type StudyWorkInput,
 } from '../students/occupation.rules';
 import type { EligibleCampaignRow } from './eligibility.repository';
 
@@ -34,12 +30,8 @@ export interface CampaignStudentData {
   workSince: Date | null;
 }
 
-/** Campos del cuerpo que hablan de la ocupación, incluidos los obsoletos. */
-const OCCUPATION_INPUT_FIELDS: readonly string[] = [
-  ...OCCUPATION_FIELDS,
-  'occupationPlace',
-  'occupationSince',
-];
+/** Campos del cuerpo que hablan de la ocupación. */
+const OCCUPATION_INPUT_FIELDS: readonly string[] = OCCUPATION_FIELDS;
 
 /** Error de un campo, con el mismo formato de `details` de la API. */
 export interface FieldError {
@@ -89,20 +81,9 @@ function resultingStatus(
   return input.occupationStatus !== undefined ? input.occupationStatus : current;
 }
 
-/** Las parejas que trae el cuerpo, repartiendo las del formulario viejo si hace falta. */
-function studyWorkValues(
-  status: OccupationStatus | null,
-  input: CampaignDataUpdate,
-): StudyWorkInput {
-  return usesOnlyLegacyFields(input)
-    ? splitLegacyOccupation(status, input.occupationPlace, input.occupationSince)
-    : input;
-}
-
 /**
- * Campos que se comparan para el historial. Los viejos se cambian por los de
- * estudio y trabajo, y entra toda la ocupación porque cambiar de estado puede
- * borrar una pareja que no se mandó.
+ * Campos que se comparan para el historial. Si llega algo de ocupación entra
+ * toda, porque cambiar de estado puede borrar una pareja que no se mandó.
  * @param input Cuerpo ya validado por el DTO.
  * @returns los campos del estudiante que este cuerpo puede haber cambiado.
  */
@@ -138,17 +119,7 @@ export function findCampaignDataErrors(
     .filter((field) => !allowed.includes(field))
     .map((field) => ({ field, message: 'Esta campaña no pide actualizar este dato.' }));
   const status = resultingStatus(currentStatus, input);
-  const occupationErrors = usesOnlyLegacyFields(input)
-    ? findLegacyOccupationErrors(
-        status,
-        {
-          place: { field: 'occupationPlace', value: input.occupationPlace },
-          since: { field: 'occupationSince', value: input.occupationSince },
-        },
-        today,
-      )
-    : findStudyWorkErrors(status, input, today);
-  return [...errors, ...occupationErrors];
+  return [...errors, ...findStudyWorkErrors(status, input, today)];
 }
 
 /** Un texto vacío se guarda como null, igual que en el alta del estudiante. */
@@ -181,11 +152,10 @@ export function applyCampaignData(
   if (input.neighborhoodId !== undefined) after.neighborhoodId = input.neighborhoodId;
   if (input.occupationStatus !== undefined) after.occupationStatus = input.occupationStatus;
 
-  const values = studyWorkValues(after.occupationStatus, input);
-  if (values.studyPlace !== undefined) after.studyPlace = textOrNull(values.studyPlace);
-  if (values.studySince !== undefined) after.studySince = dateOrNull(values.studySince);
-  if (values.workPlace !== undefined) after.workPlace = textOrNull(values.workPlace);
-  if (values.workSince !== undefined) after.workSince = dateOrNull(values.workSince);
+  if (input.studyPlace !== undefined) after.studyPlace = textOrNull(input.studyPlace);
+  if (input.studySince !== undefined) after.studySince = dateOrNull(input.studySince);
+  if (input.workPlace !== undefined) after.workPlace = textOrNull(input.workPlace);
+  if (input.workSince !== undefined) after.workSince = dateOrNull(input.workSince);
 
   if (input.occupationStatus !== undefined) {
     if (!acceptsStudy(after.occupationStatus)) {
