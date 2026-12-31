@@ -1,8 +1,9 @@
-import type { CampaignFieldToUpdate } from '@nexoedu/shared';
+import type { CampaignFieldToUpdate, StudentDetail } from '@nexoedu/shared';
 import { describe, expect, it } from 'vitest';
 import {
   asksOnlyOccupation,
   campaignDataSchema,
+  toCampaignDataForm,
   toCampaignDataUpdate,
   type CampaignDataForm,
 } from './campaign-data.rules';
@@ -62,6 +63,44 @@ describe('campaignDataSchema', () => {
     const working = { occupationStatus: 'WORKING', workPlace: 'Tienda' } as const;
     expect(errorFields({ ...working, workSince: '2026-12-22' }, OCCUPATION)).toEqual(['workSince']);
     expect(errorFields({ ...working, workSince: '2026-12-21' }, OCCUPATION)).toEqual([]);
+  });
+});
+
+describe('toCampaignDataForm', () => {
+  const student = {
+    email: 'ana@example.test',
+    phone: null,
+    address: null,
+    localityId: 1,
+    neighborhoodId: 2,
+  } as StudentDetail;
+
+  it('llena la ocupación con las dos parejas ya guardadas', () => {
+    const saved = {
+      occupationStatus: 'BOTH',
+      studyPlace: 'SENA',
+      studySince: '2026-02-01',
+      workPlace: 'Tienda',
+      workSince: '2026-06-01',
+    } as const;
+    expect(toCampaignDataForm({ ...student, ...saved })).toMatchObject(saved);
+  });
+
+  it('deja la ocupación vacía si nunca la reportó', () => {
+    const never = {
+      occupationStatus: null,
+      studyPlace: null,
+      studySince: null,
+      workPlace: null,
+      workSince: null,
+    };
+    expect(toCampaignDataForm({ ...student, ...never })).toMatchObject({
+      occupationStatus: '',
+      studyPlace: '',
+      studySince: '',
+      workPlace: '',
+      workSince: '',
+    });
   });
 });
 
