@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import {
   CAMPAIGN_FIELDS_TO_UPDATE,
+  CampaignCategory,
   CampaignScope,
   CampaignStatus,
   ErrorCode,
@@ -71,6 +72,7 @@ export interface CampaignRow extends ReturnType<typeof criteriaColumns> {
   id: string;
   title: string;
   description: string;
+  category: CampaignCategory;
   emailMessage: string;
   fieldsToUpdate: string[];
   status: CampaignStatus;
@@ -169,6 +171,37 @@ export function campaignStatus(
 }
 
 /**
+ * Dice si la campaña se puede descartar (HU-107). Se mira el estado guardado y
+ * no el calculado: un borrador vencido se ve como cerrado, pero nunca se publicó.
+ */
+export function canDiscard(row: { status: CampaignStatus; isSystemCampaign?: boolean }): boolean {
+  return row.status === CampaignStatus.DRAFT && !row.isSystemCampaign;
+}
+
+/**
+ * Valida el descarte de un borrador.
+ * @throws ConflictException 409 `SYSTEM_CAMPAIGN_LOCKED` en Graduados y
+ *   `CAMPAIGN_NOT_DRAFT` si ya se publicó.
+ */
+export function assertDiscardable(row: {
+  status: CampaignStatus;
+  isSystemCampaign?: boolean;
+}): void {
+  if (row.isSystemCampaign) {
+    throw new ConflictException({
+      code: ErrorCode.SYSTEM_CAMPAIGN_LOCKED,
+      message: 'Graduados es una campaña del sistema y no se puede eliminar.',
+    });
+  }
+  if (!canDiscard(row)) {
+    throw new ConflictException({
+      code: ErrorCode.CAMPAIGN_NOT_DRAFT,
+      message: 'Solo se pueden descartar los borradores.',
+    });
+  }
+}
+
+/**
  * Dice si ya se le puede contar a los estudiantes que la campaña existe: está
  * publicada, sin vencer, y empieza hoy o antes (fecha de Bogotá).
  *
@@ -200,11 +233,13 @@ export function newCampaign(input: CampaignInput, actorId: string, now: Date) {
   if (endsAt <= startsAt) invalidCampaign('endsAt', 'El cierre debe ser posterior al inicio.');
   assertCriteria(input.criteria);
   const { title, description, emailMessage, status } = input;
+  const category = input.category ?? CampaignCategory.DATA_UPDATE;
   const fieldsToUpdate = normalizeOccupationFields(input.fieldsToUpdate);
   if (fieldsToUpdate.length === 0) emptyFields();
   return {
     title,
     description,
+    category,
     emailMessage,
     fieldsToUpdate,
     status,
@@ -217,7 +252,12 @@ export function newCampaign(input: CampaignInput, actorId: string, now: Date) {
 
 /** Valida una edición frente al estado actual, incluida la reapertura por fecha de Bogotá. */
 export function campaignChanges(row: CampaignRow, input: CampaignPatch, now: Date) {
-  const { title, description, emailMessage, criteria } = input;
+  const { title, description, category, emailMessage, criteria } = input;
+  // Solo se descarta un borrador que nunca se publicó. Si una publicada pudiera
+  // volver a borrador, se borraría una campaña con estudiantes inscritos.
+  if (input.status === CampaignStatus.DRAFT && row.status !== CampaignStatus.DRAFT) {
+    invalidCampaign('status', 'Una campaña publicada no puede volver a borrador.');
+  }
   const fieldsToUpdate = input.fieldsToUpdate && normalizeOccupationFields(input.fieldsToUpdate);
   if (fieldsToUpdate?.length === 0) emptyFields();
   const startsAt = input.startsAt === undefined ? undefined : new Date(input.startsAt);
@@ -245,6 +285,7 @@ export function campaignChanges(row: CampaignRow, input: CampaignPatch, now: Dat
   return {
     title,
     description,
+    category,
     emailMessage,
     fieldsToUpdate,
     startsAt,
@@ -306,6 +347,8 @@ export function toCampaignDetail(
     id: row.id,
     title: row.title,
     description: row.description,
+    category: row.category,
+    canDiscard: canDiscard(row),
     emailMessage: row.emailMessage,
     fieldsToUpdate: CAMPAIGN_FIELDS_TO_UPDATE.filter((field) => row.fieldsToUpdate.includes(field)),
     criteria: readCriteria(row),

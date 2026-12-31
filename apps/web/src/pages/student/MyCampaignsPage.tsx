@@ -7,7 +7,10 @@ import { Button } from '@/components/ui/button';
 import { CampaignCard, CampaignCardGrid } from '@/components/ui/campaign-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CampaignOriginBadge } from '@/features/campaigns/components/CampaignBadges';
+import {
+  CampaignCategoryBadge,
+  CampaignOriginBadge,
+} from '@/features/campaigns/components/CampaignBadges';
 import { useEnroll, useMyCampaigns } from '@/features/my-campaigns/api';
 import { CampaignDataDialog } from '@/features/my-campaigns/components/CampaignDataDialog';
 import { toastApiError } from '@/lib/api/errors';
@@ -113,6 +116,7 @@ function MyCampaignItem({
       badges={
         <>
           <CampaignOriginBadge origin={campaign.origin} />
+          <CampaignCategoryBadge category={campaign.category} />
           <Badge variant={view.badge}>{view.label}</Badge>
         </>
       }

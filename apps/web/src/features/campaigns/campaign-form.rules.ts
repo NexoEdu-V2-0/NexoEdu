@@ -1,4 +1,5 @@
 import {
+  CampaignCategory,
   CampaignOrigin,
   CampaignScope,
   type CampaignDetail,
@@ -24,6 +25,7 @@ const START_MARGIN_MS = 60_000;
 export interface CampaignFormValues {
   title: string;
   description: string;
+  category: CampaignCategory;
   /** Días de Bogotá, `YYYY-MM-DD`. */
   startsOn: string;
   endsOn: string;
@@ -46,6 +48,7 @@ export interface CampaignFormValues {
 export const EMPTY_CAMPAIGN_FORM: CampaignFormValues = {
   title: '',
   description: '',
+  category: CampaignCategory.DATA_UPDATE,
   startsOn: '',
   endsOn: '',
   grades: [],
@@ -76,6 +79,7 @@ export function toCampaignForm(campaign: CampaignDetail): CampaignFormValues {
   return {
     title: campaign.title,
     description: campaign.description,
+    category: campaign.category,
     startsOn: toBogotaDay(campaign.startsAt),
     endsOn: campaign.endsAt ? toBogotaDay(campaign.endsAt) : '',
     grades: criteria.grades ?? [],
@@ -131,6 +135,7 @@ export function campaignFormSchema(
         .string()
         .trim()
         .max(EMAIL_MESSAGE_MAX, 'El mensaje no puede pasar de 1.000 caracteres.'),
+      category: z.custom<CampaignCategory>(),
       startsOn: z.string(),
       endsOn: z.string(),
       grades: z.array(z.string()),
@@ -212,6 +217,7 @@ export function toCampaignInput(
   const input: CampaignInput = {
     title: values.title,
     description: values.description,
+    category: values.category,
     startsAt: startOfCampaign(values.startsOn, now),
     endsAt: endOfBogotaDay(values.endsOn),
     status,
@@ -264,6 +270,8 @@ export function buildCampaignPatches(
   if (changed('description')) main.description = values.description;
   if (changed('emailMessage')) main.emailMessage = values.emailMessage;
   if (campaign.isSystemCampaign) return Object.keys(main).length > 0 ? [main] : [];
+
+  if (changed('category')) main.category = values.category;
 
   if (changed('fieldsToUpdate')) main.fieldsToUpdate = values.fieldsToUpdate;
   if (publish) main.status = 'ACTIVE';

@@ -29,6 +29,7 @@ const campaign: EligibleCampaignRow = {
   id: 'c1',
   title: 'Contacto',
   description: 'x',
+  category: 'DATA_UPDATE',
   startsAt: new Date('2026-12-01T00:00:00Z'),
   endsAt: new Date('2027-01-01T00:00:00Z'),
   isSystemCampaign: false,

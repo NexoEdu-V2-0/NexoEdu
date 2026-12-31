@@ -7,7 +7,7 @@ import {
   type CampaignInput,
   type DistrictCampaignInput,
   type DistrictCampaignPatch,
-  type PageQuery,
+  type CampaignListQuery,
   type PageResult,
   type CampaignOrigin,
 } from '@nexoedu/shared';
@@ -22,6 +22,7 @@ import { CampaignNotifier } from './campaign-notifier';
 import { CampaignsRepository } from './campaigns.repository';
 import {
   assertCampaignCapacity,
+  assertDiscardable,
   campaignChanges,
   campaignStatus,
   districtScope,
@@ -78,7 +79,7 @@ export class CampaignsService {
   ) {}
 
   /** Devuelve una página del origen habilitado por la ruta. */
-  async list(query: PageQuery, district = false): Promise<PageResult<CampaignDetail>> {
+  async list(query: CampaignListQuery, district = false): Promise<PageResult<CampaignDetail>> {
     const [rows, total] = await this.repository.list(query, district);
     const now = new Date();
     return {
@@ -188,6 +189,25 @@ export class CampaignsService {
       return { ...campaignChanges(before, input, now), ...districtScope(input, before, now) };
     });
     return this.record(AuditAction.CAMPAIGN_UPDATED, await this.detail(row), wasAnnounceable);
+  }
+
+  /**
+   * Elimina para siempre un borrador y su imagen (HU-107, ADR 0018).
+   * @throws 404 si no existe (o es de otro colegio) y 409 si ya se publicó o es Graduados.
+   */
+  async discard(id: string, district = false): Promise<void> {
+    const assert = (row: Parameters<typeof assertDiscardable>[0] | null) =>
+      assertDiscardable(found(row));
+    const deleted = district
+      ? await this.repository.deleteDistrict(id, assert)
+      : await this.repository.deleteInstitutional(id, assert);
+    if (deleted.imageKey) await this.deleteQuietly(deleted.imageKey);
+    await this.audit.log({
+      action: AuditAction.CAMPAIGN_DISCARDED,
+      entityType: 'campaign',
+      entityId: id,
+      metadata: { origin: district ? 'DISTRICT' : 'INSTITUTIONAL' },
+    });
   }
 
   /**

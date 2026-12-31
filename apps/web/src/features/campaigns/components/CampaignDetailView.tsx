@@ -4,7 +4,7 @@ import {
   type CampaignDetail,
   type CampaignOrigin,
 } from '@nexoedu/shared';
-import { CalendarDays, CircleStop, Megaphone, Pencil, RotateCcw, Send } from 'lucide-react';
+import { CalendarDays, CircleStop, Megaphone, Pencil, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -18,7 +18,13 @@ import { useBreadcrumbEntity } from '@/layouts/AppLayout';
 import { isMissingRecord, toastApiError } from '@/lib/api/errors';
 import { useCampaign, useCampaignFollowUp } from '../api';
 import { campaignDates, campaignsPath } from '../campaigns.rules';
-import { CampaignOriginBadge, CampaignStatusBadge, SystemCampaignBadge } from './CampaignBadges';
+import {
+  CampaignCategoryBadge,
+  CampaignOriginBadge,
+  CampaignStatusBadge,
+  SystemCampaignBadge,
+} from './CampaignBadges';
+import { DiscardDraftDialog } from './DiscardDraftDialog';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
 import { FinishCampaignDialog } from './FinishCampaignDialog';
 import { FollowUpSection } from './FollowUpSection';
@@ -81,6 +87,7 @@ function CampaignDetailContent({
   const catalogs = useCatalogs();
   const [extendOpen, setExtendOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const closed = campaign.status === CampaignStatus.CLOSED;
   // Un borrador no está corriendo, y Graduados no se cierra.
   const canFinish = !campaign.isSystemCampaign && campaign.status === CampaignStatus.ACTIVE;
@@ -99,6 +106,7 @@ function CampaignDetailContent({
               <CampaignOriginBadge origin={campaign.origin} />
             )}
             <CampaignStatusBadge campaign={campaign} />
+            <CampaignCategoryBadge category={campaign.category} />
             <span className="inline-flex items-center gap-1.5 text-sm">
               <CalendarDays className="size-4" aria-hidden="true" />
               {campaignDates(campaign.startsAt, campaign.endsAt)}
@@ -108,6 +116,12 @@ function CampaignDetailContent({
         actions={
           <HideInSupport>
             {campaign.isSystemCampaign ? <ReminderButton campaign={campaign} /> : null}
+            {campaign.canDiscard ? (
+              <Button variant="outline" size="lg" onClick={() => setDiscardOpen(true)}>
+                <Trash2 aria-hidden="true" />
+                Descartar borrador
+              </Button>
+            ) : null}
             {canFinish ? (
               <Button variant="outline" size="lg" onClick={() => setFinishOpen(true)}>
                 <CircleStop aria-hidden="true" />
@@ -154,6 +168,7 @@ function CampaignDetailContent({
 
       <FollowUpSection campaign={campaign} catalogs={catalogs.data} />
 
+      <DiscardDraftDialog campaign={campaign} open={discardOpen} onOpenChange={setDiscardOpen} />
       <FinishCampaignDialog campaign={campaign} open={finishOpen} onOpenChange={setFinishOpen} />
       <ExtendCampaignDialog campaign={campaign} open={extendOpen} onOpenChange={setExtendOpen} />
     </div>
