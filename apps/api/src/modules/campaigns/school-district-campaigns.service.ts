@@ -4,7 +4,7 @@ import {
   FollowUpState,
   type CampaignFollowUp,
   type CampaignFollowUpQuery,
-  type PageQuery,
+  type CampaignListQuery,
   type PageResult,
   type SchoolDistrictCampaign,
 } from '@nexoedu/shared';
@@ -36,7 +36,7 @@ export class SchoolDistrictCampaignsService {
    * Distritales que alcanzan al colegio, con el avance de sus estudiantes.
    * @param query Página, búsqueda por título y orden.
    */
-  async list(query: PageQuery): Promise<PageResult<SchoolDistrictCampaign>> {
+  async list(query: CampaignListQuery): Promise<PageResult<SchoolDistrictCampaign>> {
     const [rows, total] = await this.repository.list(await this.currentSchool(), query);
     return {
       items: await Promise.all(rows.map((row) => this.toView(row))),
@@ -90,6 +90,7 @@ export class SchoolDistrictCampaignsService {
       id: row.id,
       title: row.title,
       description: row.description,
+      category: row.category,
       startsAt: row.startsAt.toISOString(),
       endsAt: row.endsAt.toISOString(),
       status: campaignStatus(row, now),

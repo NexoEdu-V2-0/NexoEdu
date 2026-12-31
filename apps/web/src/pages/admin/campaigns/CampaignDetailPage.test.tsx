@@ -15,12 +15,14 @@ const useCampaignFollowUp =
   vi.fn<(origin: CampaignOrigin, id: string, filters: FollowUpFilters) => unknown>();
 const downloadFollowUpXlsx = vi.fn();
 const updateCampaign = vi.fn();
+const discardCampaign = vi.fn();
 vi.mock('@/features/campaigns/api', () => ({
   useRemindCampaign: () => ({ mutate: vi.fn(), isPending: false }),
   useCampaign: (origin: CampaignOrigin, id: string) => useCampaign(origin, id),
   useCampaignFollowUp: (origin: CampaignOrigin, id: string, filters: FollowUpFilters) =>
     useCampaignFollowUp(origin, id, filters),
   useUpdateCampaign: () => ({ mutateAsync: updateCampaign, isPending: false }),
+  useDiscardCampaign: () => ({ mutateAsync: discardCampaign, isPending: false }),
   downloadFollowUpXlsx: (...args: unknown[]) => downloadFollowUpXlsx(...args),
 }));
 vi.mock('@/features/catalogs/api', () => ({
@@ -71,6 +73,20 @@ describe('CampaignDetailPage', () => {
     cleanup();
     localStorage.clear();
     vi.clearAllMocks();
+  });
+
+  it('descarta un borrador solo después de confirmar (HU-107F)', async () => {
+    renderPage(buildCampaign({ status: 'DRAFT', canDiscard: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar borrador' }));
+    expect(discardCampaign).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Descartar borrador' }));
+    await waitFor(() => expect(discardCampaign).toHaveBeenCalledOnce());
+  });
+
+  it('una campaña publicada no ofrece descartarla', () => {
+    renderPage(buildCampaign());
+    expect(screen.queryByRole('button', { name: 'Descartar borrador' })).toBeNull();
   });
 
   it('muestra las cifras y el avance', () => {

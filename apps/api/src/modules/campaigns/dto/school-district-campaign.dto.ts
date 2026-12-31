@@ -1,5 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { CampaignStatus, type PageResult, type SchoolDistrictCampaign } from '@nexoedu/shared';
+import {
+  CampaignCategory,
+  CampaignStatus,
+  type PageResult,
+  type SchoolDistrictCampaign,
+} from '@nexoedu/shared';
 
 /** Campaña distrital vista por el admin de un colegio. */
 export class SchoolDistrictCampaignDto implements SchoolDistrictCampaign {
@@ -11,6 +16,9 @@ export class SchoolDistrictCampaignDto implements SchoolDistrictCampaign {
 
   @ApiProperty()
   description!: string;
+
+  @ApiProperty({ enum: CampaignCategory })
+  category!: CampaignCategory;
 
   @ApiProperty({ format: 'date-time' })
   startsAt!: string;

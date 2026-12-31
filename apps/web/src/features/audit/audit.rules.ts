@@ -69,6 +69,7 @@ const ACTION_GROUPS: AuditActionGroup[] = [
       CAMPAIGN_UPDATED: 'Campaña editada',
       TENANT_LOGO_UPDATED: 'Logo de la institución cambiado',
       CAMPAIGN_IMAGE_UPDATED: 'Imagen de campaña cambiada',
+      CAMPAIGN_DISCARDED: 'Borrador de campaña descartado',
       CAMPAIGN_REMINDER_SENT: 'Recordatorio de campaña enviado',
       MAIL_FAILED: 'Correo no enviado',
       METRICS_RECALCULATED: 'Indicadores recalculados',

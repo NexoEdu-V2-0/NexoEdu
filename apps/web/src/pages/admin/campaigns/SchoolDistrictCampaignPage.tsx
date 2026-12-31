@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSchoolDistrictCampaign, useSchoolDistrictFollowUp } from '@/features/campaigns/api';
 import { campaignDates, formatCount } from '@/features/campaigns/campaigns.rules';
 import {
+  CampaignCategoryBadge,
   CampaignOriginBadge,
   CampaignStatusBadge,
 } from '@/features/campaigns/components/CampaignBadges';
@@ -102,6 +103,7 @@ function DistrictContent({ campaign }: { campaign: SchoolDistrictCampaign }) {
           <>
             <CampaignOriginBadge origin={CampaignOrigin.DISTRICT} />
             <CampaignStatusBadge campaign={campaign} />
+            <CampaignCategoryBadge category={campaign.category} />
             <span className="inline-flex items-center gap-1.5 text-sm">
               <CalendarDays className="size-4" aria-hidden="true" />
               {campaignDates(campaign.startsAt, campaign.endsAt)}

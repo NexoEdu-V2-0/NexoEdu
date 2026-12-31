@@ -123,7 +123,8 @@ it('respeta el origen y el colegio de la sesión', async () => {
   await post('INSTITUTIONAL', graduates, sa).expect(403);
   await post('DISTRICT', district, adminA).expect(403);
   await post('DISTRICT', randomUUID(), sa).expect(404);
-  await ctx.api().delete(`/campaigns/${graduates}`).set('Authorization', adminA).expect(404);
+  // Graduados es del sistema: ni su admin la puede eliminar (HU-107).
+  await ctx.api().delete(`/campaigns/${graduates}`).set('Authorization', adminA).expect(409);
   expect(mail).not.toHaveBeenCalled();
 });
 
