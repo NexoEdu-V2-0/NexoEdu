@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { cn } from '@/lib/utils';
+import { CountUp } from './intro-animation';
 import { Skeleton } from './skeleton';
 import type { StatIllustrationProps } from './stat-illustrations';
 
@@ -41,7 +42,7 @@ export function StatTile({ label, value, hint, tone, illustration: Illustration 
           <Skeleton className="mt-2 h-8 w-16 bg-white/30" />
         ) : (
           <span className="mt-1 block font-brand text-4xl leading-tight font-semibold">
-            {value}
+            <CountUp text={value} />
           </span>
         )}
         {/* Angosta, para que no pise la ilustración. */}

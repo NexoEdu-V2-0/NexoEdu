@@ -26,7 +26,10 @@ const ENROLLMENT_VIEW = {
 export function MyCampaignsPage() {
   const campaigns = useMyCampaigns();
   const enroll = useEnroll();
-  const [editing, setEditing] = useState<MyCampaignCard | null>(null);
+  const [editing, setEditing] = useState<{
+    campaign: MyCampaignCard;
+    justEnrolled?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (campaigns.error) toastApiError(campaigns.error);
@@ -35,7 +38,7 @@ export function MyCampaignsPage() {
   async function enrollIn(campaign: MyCampaignCard) {
     try {
       // Queda inscrito de una vez; si cierra el formulario, lo completa después.
-      setEditing(await enroll.mutateAsync(campaign));
+      setEditing({ campaign: await enroll.mutateAsync(campaign), justEnrolled: true });
     } catch (error) {
       toastApiError(error);
     }
@@ -84,13 +87,13 @@ export function MyCampaignsPage() {
                 campaign={campaign}
                 enrolling={enroll.isPending}
                 onEnroll={() => enrollIn(campaign)}
-                onEdit={() => setEditing(campaign)}
+                onEdit={() => setEditing({ campaign })}
               />
             </li>
           ))}
         </CampaignCardGrid>
       )}
-      {editing ? <CampaignDataDialog campaign={editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? <CampaignDataDialog {...editing} onClose={() => setEditing(null)} /> : null}
     </div>
   );
 }

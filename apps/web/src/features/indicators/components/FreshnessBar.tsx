@@ -19,6 +19,7 @@ export function FreshnessBar({
 }) {
   return (
     <div
+      data-bar
       aria-hidden="true"
       className={cn('flex h-2 overflow-hidden rounded-full bg-baq-blue-100', className)}
     >

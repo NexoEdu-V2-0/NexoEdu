@@ -1,14 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { OccupationStatus, type StudentDetail } from '@nexoedu/shared';
 import { Check } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { SectionCard } from '@/components/ui/section-card';
+import { SuccessConfirmation } from '@/components/ui/success-confirmation';
 import { toBogotaDay } from '@/features/campaigns/campaigns.rules';
 import { RadioCards } from '@/features/campaigns/components/RadioCards';
 import { OCCUPATION_OPTIONS } from '@/features/my-campaigns/campaign-data.rules';
@@ -31,6 +32,8 @@ import { fieldErrorsFrom } from '../students.rules';
  */
 export function OccupationCard({ student }: { student: StudentDetail }) {
   const update = useUpdateOccupation();
+  // Cómo estaban los datos antes de guardar; mientras tenga valor se ve la confirmación.
+  const [before, setBefore] = useState<StudentDetail | null>(null);
   const today = toBogotaDay(new Date());
   const schema = useMemo(() => occupationSchema(today), [today]);
   const {
@@ -58,9 +61,7 @@ export function OccupationCard({ student }: { student: StudentDetail }) {
     try {
       const updated = await update.mutateAsync(toOccupationRequest(values.status, values));
       reset(toOccupationForm(updated));
-      toast.success('Guardamos tu ocupación', {
-        description: 'Gracias por mantener tus datos al día.',
-      });
+      setBefore(student);
     } catch (error) {
       const details = error instanceof ApiError ? fieldErrorsFrom(error.details) : [];
       const known = details.filter(({ field }) => field in values);
@@ -151,6 +152,35 @@ export function OccupationCard({ student }: { student: StudentDetail }) {
           </Button>
         </div>
       </form>
+
+      {before ? (
+        <Dialog open onOpenChange={(open) => (open ? null : setBefore(null))}>
+          <DialogContent
+            showCloseButton={false}
+            className="rounded-2xl text-[15px] sm:max-w-[420px]"
+          >
+            <SuccessConfirmation
+              title={
+                <DialogTitle
+                  className="text-2xl leading-tight font-semibold text-baq-blue-600"
+                  render={<span />}
+                >
+                  ¡Listo, {student.firstNames.split(' ')[0]}!
+                </DialogTitle>
+              }
+              // `student` ya es la respuesta de la API: el hook la deja en caché.
+              freshness={
+                student.dataUpdatedAt !== before.dataUpdatedAt
+                  ? { before: before.freshness, after: student.freshness }
+                  : undefined
+              }
+              onClose={() => setBefore(null)}
+            >
+              Guardamos tu ocupación. Gracias por mantener tus datos al día.
+            </SuccessConfirmation>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </SectionCard>
   );
 }

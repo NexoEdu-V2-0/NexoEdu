@@ -143,6 +143,8 @@ Los componentes base están en `apps/web/src/components/ui/` y son de **shadcn/u
 | `PlainTextViewer` | `plain-text-viewer.tsx` | Texto largo escrito por una persona (la política) con su propio scroll; siempre como texto, nunca HTML. |
 | `SectionCard` | `section-card.tsx` | Card con título para agrupar secciones de un formulario. |
 | `CampaignCard` | `campaign-card.tsx` | Card de campaña (portada, estado, descripción, pie). Recibe `status` con el enum del contrato (`DRAFT`, `ACTIVE`, `CLOSED`) e `isUpcoming`. |
+| `SuccessConfirmation` / `SuccessCheck` | `success-confirmation.tsx` | Confirmación de una acción del estudiante: círculo y chulo que se dibujan (0,5 s + 0,3 s), saludo, mensaje y, solo si la API devolvió datos nuevos, la vigencia que pasa de la anterior a la actual. No bloquea: se cierra cuando la persona quiera. |
+| `IntroAnimation` / `CountUp` | `intro-animation.tsx` | Entrada de los tableros: las cifras suben desde cero y las barras (`data-bar`, o `data-bar="up"` en columnas) y anillos (`data-arc`) se llenan en 0,9 s, una sola vez. «menos de 5» y «—» no se animan. Con «reducir movimiento» no hay animación y el lector de pantalla solo recibe el valor final. |
 
 ### Notas de implementación
 

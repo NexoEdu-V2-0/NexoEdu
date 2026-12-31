@@ -21,6 +21,9 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
+import { CountUp, IntroAnimation } from '@/components/ui/intro-animation';
+import { ProgressBar } from '@/components/ui/progress-bar';
+import { SuccessConfirmation } from '@/components/ui/success-confirmation';
 import { FreshnessChip } from '@/components/ui/freshness-chip';
 import { InfoCard } from '@/components/ui/info-card';
 import { Input } from '@/components/ui/input';
@@ -82,6 +85,37 @@ function ShowcaseContent() {
         <Skeleton className="h-24 w-full" />
       </div>
     </div>
+  );
+}
+
+/** Confirmación y cifras animadas; "Ver otra vez" las vuelve a montar. */
+function AnimationsShowcase() {
+  const [run, setRun] = useState(0);
+  return (
+    <Card className="gap-4 p-5">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-xl font-semibold text-baq-blue-600">Animaciones</h2>
+        <Button variant="outline" onClick={() => setRun(run + 1)}>
+          Ver otra vez
+        </Button>
+      </div>
+      <IntroAnimation key={run} className="grid gap-6 md:grid-cols-2">
+        <SuccessConfirmation
+          title="¡Listo, Ana!"
+          freshness={{ before: 'RED', after: 'GREEN' }}
+          onClose={() => setRun(run + 1)}
+        >
+          Tus datos quedaron actualizados.
+        </SuccessConfirmation>
+        <div className="flex flex-col justify-center gap-3">
+          <p className="font-brand text-4xl font-semibold">
+            <CountUp text="1.280" />
+          </p>
+          <ProgressBar value={72} label="Avance de ejemplo" />
+          <ProgressBar value={45} label="Segundo avance de ejemplo" tone="blue" />
+        </div>
+      </IntroAnimation>
+    </Card>
   );
 }
 
@@ -355,6 +389,8 @@ export function DesignSystemPage() {
             <FreshnessChip status="RED" />
           </div>
         </Card>
+
+        <AnimationsShowcase />
 
         <Card className="gap-4 p-5">
           <div className="flex items-center justify-between gap-4">

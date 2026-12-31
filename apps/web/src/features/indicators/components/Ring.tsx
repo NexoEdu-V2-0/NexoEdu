@@ -1,3 +1,4 @@
+import { CountUp } from '@/components/ui/intro-animation';
 import { cn } from '@/lib/utils';
 
 const RADIUS = 58;
@@ -51,6 +52,7 @@ export function Ring({
             return (
               <circle
                 key={segment.key}
+                data-arc
                 cx="75"
                 cy="75"
                 r={RADIUS}
@@ -70,7 +72,7 @@ export function Ring({
             caption ? 'text-[28px]' : 'text-[15px]',
           )}
         >
-          {value}
+          <CountUp text={value} />
         </span>
         {caption ? <span className="mt-1 text-xs text-text-secondary">{caption}</span> : null}
       </div>
