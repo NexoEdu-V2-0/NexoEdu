@@ -1,4 +1,5 @@
 import type {
+  CampaignCategory,
   CampaignDetail,
   CampaignFollowUp,
   CampaignInput,
@@ -175,16 +176,37 @@ export function useUpdateCampaign(origin: CampaignOrigin, id: string) {
   });
 }
 
+/**
+ * Elimina un borrador (`DELETE /campaigns/:id`).
+ *
+ * @throws {ApiError} 409 `CAMPAIGN_NOT_DRAFT` si alguien ya lo publicó.
+ */
+export function useDiscardCampaign(origin: CampaignOrigin, id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<void>(`${campaignsEndpoint(origin)}/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      }),
+    // Solo las listas: volver a pedir el detalle borrado daría un 404 en pantalla.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['campaigns', origin, 'list'] }),
+  });
+}
+
 const SCHOOL_DISTRICT_PATH = '/school/district-campaigns';
 
 /** Una página de las distritales que alcanzan al colegio del admin. */
-export function useSchoolDistrictCampaigns(page: number) {
+export function useSchoolDistrictCampaigns(page: number, category: CampaignCategory | '') {
   return useQuery({
-    queryKey: ['campaigns', 'school-district', 'list', page],
-    queryFn: () =>
-      apiFetch<PageResult<SchoolDistrictCampaign>>(
-        `${SCHOOL_DISTRICT_PATH}?page=${page}&pageSize=${CAMPAIGNS_PAGE_SIZE}`,
-      ),
+    queryKey: ['campaigns', 'school-district', 'list', page, category],
+    queryFn: () => {
+      const query = new URLSearchParams({
+        page: String(page),
+        pageSize: String(CAMPAIGNS_PAGE_SIZE),
+        ...(category ? { category } : {}),
+      });
+      return apiFetch<PageResult<SchoolDistrictCampaign>>(`${SCHOOL_DISTRICT_PATH}?${query}`);
+    },
     placeholderData: keepPreviousData,
   });
 }

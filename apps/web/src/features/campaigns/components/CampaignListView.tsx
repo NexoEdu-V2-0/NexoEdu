@@ -41,7 +41,8 @@ import {
   scopeLabel,
   type CampaignDisplayStatus,
 } from '../campaigns.rules';
-import { CampaignOriginBadge, CampaignStatusBadge } from './CampaignBadges';
+import { CampaignCategoryBadge, CampaignOriginBadge, CampaignStatusBadge } from './CampaignBadges';
+import { CategoryFilter } from './CategoryFilter';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
 import { GraduatesCard } from './GraduatesCard';
 
@@ -157,7 +158,7 @@ function OpenCampaigns({ count }: { count: number }) {
   );
 }
 
-/** Buscador, filtro por estado, tarjetas y paginador. */
+/** Buscador, filtros por estado y tipo, tarjetas y paginador. */
 function CampaignGrid({
   title,
   origin,
@@ -177,7 +178,7 @@ function CampaignGrid({
   const pages = totalPages(filtered.length, CAMPAIGNS_PAGE_SIZE);
   const page = Math.min(filters.page, pages);
   const visible = filtered.slice((page - 1) * CAMPAIGNS_PAGE_SIZE, page * CAMPAIGNS_PAGE_SIZE);
-  const hasFilters = Boolean(filters.search || filters.status);
+  const hasFilters = Boolean(filters.search || filters.status || filters.category);
 
   // La lista ya está en memoria, así que se filtra mientras escribe, sin espera.
   function changeSearch(text: string) {
@@ -235,6 +236,13 @@ function CampaignGrid({
             ))}
           </SelectContent>
         </Select>
+        <CategoryFilter
+          value={filters.category}
+          onChange={(category) =>
+            setSearchParams((current) => updateListSearch(current, { category }))
+          }
+          className="flex-[1_1_200px]"
+        />
       </div>
 
       {visible.length === 0 ? (
@@ -243,7 +251,7 @@ function CampaignGrid({
           title={hasFilters ? 'No hay campañas con esos filtros' : 'Aún no hay campañas'}
           description={
             hasFilters
-              ? 'Prueba con otro título u otro estado.'
+              ? 'Prueba con otro título, estado o tipo.'
               : 'Las campañas les piden a los estudiantes que actualicen sus datos.'
           }
           action={
@@ -319,6 +327,7 @@ function CampaignItem({
         <>
           <CampaignOriginBadge origin={origin} />
           <CampaignStatusBadge campaign={campaign} />
+          <CampaignCategoryBadge category={campaign.category} />
           {campaign.origin === CampaignOrigin.DISTRICT ? (
             <Badge variant="outline" className="shrink whitespace-normal">
               {scopeLabel(campaign, localities)}

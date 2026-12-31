@@ -1,7 +1,8 @@
-import type { CampaignDetail, CampaignOrigin } from '@nexoedu/shared';
-import { Lock } from 'lucide-react';
+import type { CampaignCategory, CampaignDetail, CampaignOrigin } from '@nexoedu/shared';
+import { Lock, Tag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
+  CAMPAIGN_CATEGORY_LABELS,
   CAMPAIGN_ORIGIN_LABELS,
   CAMPAIGN_STATUS_VIEW,
   campaignDisplayStatus,
@@ -28,6 +29,16 @@ export function CampaignStatusBadge({
     <Badge variant={view.badge} className={status === 'DRAFT' ? 'border-dashed' : undefined}>
       {status === 'CLOSED' ? <Lock aria-hidden="true" /> : null}
       {view.label}
+    </Badge>
+  );
+}
+
+/** Tipo de la campaña: "Salud", "Empleo"… */
+export function CampaignCategoryBadge({ category }: { category: CampaignCategory }) {
+  return (
+    <Badge variant="outline">
+      <Tag aria-hidden="true" />
+      {CAMPAIGN_CATEGORY_LABELS[category]}
     </Badge>
   );
 }

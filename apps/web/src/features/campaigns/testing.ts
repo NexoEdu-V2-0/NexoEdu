@@ -7,6 +7,8 @@ export function buildCampaign(overrides: Partial<CampaignDetail> = {}): Campaign
     origin: 'INSTITUTIONAL',
     title: 'Actualiza tus datos',
     description: 'Confirma tu correo y tu teléfono.',
+    category: 'DATA_UPDATE',
+    canDiscard: false,
     startsAt: '2026-12-12T05:00:00.000Z',
     endsAt: '2027-02-01T04:59:59.000Z',
     status: 'ACTIVE',

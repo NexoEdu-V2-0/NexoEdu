@@ -10,6 +10,7 @@ const campaign: SchoolDistrictCampaign = {
   id: 'd1',
   title: 'Actualización distrital',
   description: 'Confirma tu teléfono.',
+  category: 'DATA_UPDATE',
   startsAt: '2026-12-12T05:00:00.000Z',
   endsAt: '2099-02-01T04:59:59.000Z',
   status: 'ACTIVE',

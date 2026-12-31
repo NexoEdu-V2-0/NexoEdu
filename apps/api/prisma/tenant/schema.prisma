@@ -183,32 +183,32 @@ enum ImportRowAction {
 
 /// Un archivo subido para la carga masiva de estudiantes.
 model ImportBatch {
-  id                String        @id @default(uuid()) @db.Uuid
-  fileName          String        @map("file_name")
+  id                String               @id @default(uuid()) @db.Uuid
+  fileName          String               @map("file_name")
   /// Huella del archivo (hex). Sirve para reconocer el mismo archivo subido dos veces.
-  fileSha256        String        @map("file_sha256")
+  fileSha256        String               @map("file_sha256")
   status            ImportStatus
-  totalRows         Int           @map("total_rows")
-  errorCount        Int           @default(0) @map("error_count")
-  newCount          Int           @default(0) @map("new_count")
-  updateCount       Int           @default(0) @map("update_count")
-  importedCount     Int           @default(0) @map("imported_count")
+  totalRows         Int                  @map("total_rows")
+  errorCount        Int                  @default(0) @map("error_count")
+  newCount          Int                  @default(0) @map("new_count")
+  updateCount       Int                  @default(0) @map("update_count")
+  importedCount     Int                  @default(0) @map("imported_count")
   /// Filas UPDATE que al confirmar no cambiaron nada. Null hasta que se confirma.
-  unchangedCount    Int?          @map("unchanged_count")
+  unchangedCount    Int?                 @map("unchanged_count")
   /// Usuario en public.users (sin FK: está en otro schema).
-  uploadedByUserId  String        @map("uploaded_by_user_id") @db.Uuid
-  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  finishedAt        DateTime?     @map("finished_at") @db.Timestamptz(3)
+  uploadedByUserId  String               @map("uploaded_by_user_id") @db.Uuid
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  finishedAt        DateTime?            @map("finished_at") @db.Timestamptz(3)
   /// Invitaciones que la confirmación le entregó al servicio de correo (HU-40).
   /// Con Redis quedan en cola y salen según el límite diario. Null si el lote no se confirmó.
-  invitationsSent   Int?          @map("invitations_sent")
+  invitationsSent   Int?                 @map("invitations_sent")
   /// Cuándo se entregaron esas invitaciones al servicio de correo.
-  invitationsSentAt DateTime?     @map("invitations_sent_at") @db.Timestamptz(3)
+  invitationsSentAt DateTime?            @map("invitations_sent_at") @db.Timestamptz(3)
   /// Avance de 0 a 100 mientras el lote se valida o se importa.
-  progress          Int           @default(0) @db.SmallInt
+  progress          Int                  @default(0) @db.SmallInt
   /// El archivo subido, solo mientras se valida en la cola (o si esa validación falló
   /// con WORKER_ERROR y se puede reintentar). Son datos de menores: se borra al terminar.
-  fileData          Bytes?        @map("file_data")
+  fileData          Bytes?               @map("file_data")
   failureReason     ImportFailureReason? @map("failure_reason")
   errors            ImportError[]
   rows              ImportRow[]
@@ -274,6 +274,16 @@ enum CampaignOrigin {
   INSTITUTIONAL
 }
 
+/// Tema de la campaña (HU-106). Solo sirve para mostrarla y filtrar.
+enum CampaignCategory {
+  DATA_UPDATE
+  HEALTH
+  EDUCATION
+  EMPLOYMENT
+  CULTURE_SPORTS
+  OTHER
+}
+
 enum CampaignStatus {
   DRAFT
   ACTIVE
@@ -287,30 +297,31 @@ enum EnrollmentStatus {
 
 /// Campaña del colegio. Graduados se crea en la migración de cada schema.
 model Campaign {
-  id                      String          @id @default(uuid()) @db.Uuid
+  id                      String           @id @default(uuid()) @db.Uuid
   title                   String
   description             String
-  startsAt                DateTime        @map("starts_at") @db.Timestamptz(3)
-  endsAt                  DateTime?       @map("ends_at") @db.Timestamptz(3)
+  category                CampaignCategory @default(DATA_UPDATE)
+  startsAt                DateTime         @map("starts_at") @db.Timestamptz(3)
+  endsAt                  DateTime?        @map("ends_at") @db.Timestamptz(3)
   status                  CampaignStatus
-  isSystemCampaign        Boolean         @default(false) @map("is_system_campaign")
-  systemKey               String?         @map("system_key")
-  criteriaGrades          String[]        @default([]) @map("criteria_grades")
-  criteriaStatuses        StudentStatus[] @default([]) @map("criteria_statuses")
-  criteriaGenderCodes     String[]        @default([]) @map("criteria_gender_codes")
-  criteriaLocalityIds     Int[]           @default([]) @map("criteria_locality_ids") @db.SmallInt
-  criteriaNeighborhoodIds Int[]           @default([]) @map("criteria_neighborhood_ids") @db.SmallInt
-  criteriaMinAge          Int?            @map("criteria_min_age") @db.SmallInt
-  criteriaMaxAge          Int?            @map("criteria_max_age") @db.SmallInt
-  criteriaReadyToGraduate Boolean?        @map("criteria_ready_to_graduate")
-  fieldsToUpdate          String[]        @map("fields_to_update")
-  emailMessage            String          @map("email_message")
-  imageKey                String?         @map("image_key")
-  lastReminderAt          DateTime?       @map("last_reminder_at") @db.Timestamptz(3)
+  isSystemCampaign        Boolean          @default(false) @map("is_system_campaign")
+  systemKey               String?          @map("system_key")
+  criteriaGrades          String[]         @default([]) @map("criteria_grades")
+  criteriaStatuses        StudentStatus[]  @default([]) @map("criteria_statuses")
+  criteriaGenderCodes     String[]         @default([]) @map("criteria_gender_codes")
+  criteriaLocalityIds     Int[]            @default([]) @map("criteria_locality_ids") @db.SmallInt
+  criteriaNeighborhoodIds Int[]            @default([]) @map("criteria_neighborhood_ids") @db.SmallInt
+  criteriaMinAge          Int?             @map("criteria_min_age") @db.SmallInt
+  criteriaMaxAge          Int?             @map("criteria_max_age") @db.SmallInt
+  criteriaReadyToGraduate Boolean?         @map("criteria_ready_to_graduate")
+  fieldsToUpdate          String[]         @map("fields_to_update")
+  emailMessage            String           @map("email_message")
+  imageKey                String?          @map("image_key")
+  lastReminderAt          DateTime?        @map("last_reminder_at") @db.Timestamptz(3)
   /// Usuario en public.users, sin FK. Graduados queda sin autor.
-  createdByUserId         String?         @map("created_by_user_id") @db.Uuid
-  createdAt               DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt               DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdByUserId         String?          @map("created_by_user_id") @db.Uuid
+  createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("campaigns")
 }

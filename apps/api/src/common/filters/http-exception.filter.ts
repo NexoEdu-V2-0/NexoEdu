@@ -37,6 +37,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   IMPORT_NOT_RETRYABLE: 'Esta carga no se puede reintentar.',
   CAMPAIGN_LIMIT_REACHED: 'La institución ya tiene 20 campañas abiertas.',
   CAMPAIGN_ALREADY_STARTED: 'La campaña ya empezó.',
+  CAMPAIGN_NOT_DRAFT: 'Solo se pueden descartar los borradores.',
   SYSTEM_CAMPAIGN_LOCKED: 'Este campo de Graduados está protegido.',
   REMINDER_TOO_SOON: 'Espera 24 horas antes de volver a enviar un recordatorio.',
   METRICS_RUN_IN_PROGRESS: 'Ya hay un cálculo de indicadores en curso. Intenta cuando termine.',

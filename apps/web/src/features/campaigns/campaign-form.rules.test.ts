@@ -63,6 +63,18 @@ describe('campaignFormSchema', () => {
   });
 });
 
+describe('tipo de campaña en el formulario', () => {
+  it('viaja al crear y solo se manda al editar si cambió', () => {
+    const input = toCampaignInput({ ...valid, category: 'HEALTH' }, 'INSTITUTIONAL', 'DRAFT', NOW);
+    expect(input.category).toBe('HEALTH');
+    const form = toCampaignForm(upcoming);
+    expect(buildCampaignPatches(upcoming, form, false, NOW)).toEqual([]);
+    expect(buildCampaignPatches(upcoming, { ...form, category: 'EMPLOYMENT' }, false, NOW)).toEqual(
+      [{ category: 'EMPLOYMENT' }],
+    );
+  });
+});
+
 describe('toCampaignInput', () => {
   it('no manda criterios vacíos ni alcance en la institucional', () => {
     const input = toCampaignInput(valid, 'INSTITUTIONAL', 'ACTIVE', NOW);

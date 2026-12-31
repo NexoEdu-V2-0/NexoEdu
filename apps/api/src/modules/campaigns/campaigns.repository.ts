@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CampaignStatus, type PageQuery } from '@nexoedu/shared';
+import { CampaignStatus, type CampaignListQuery, type PageQuery } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
 import { CorePrismaService } from '../../core/prisma/core-prisma.service';
 import type { Campaign, Prisma as TenantPrisma } from '../../generated/tenant/client';
@@ -26,9 +26,12 @@ export class CampaignsRepository {
   ) {}
 
   /** Obtiene la página actual del colegio o del distrito, según el origen. */
-  async list(query: PageQuery, district: boolean) {
-    const { page, pageSize, search, sort } = query;
-    const where = search ? { title: { contains: search, mode: 'insensitive' as const } } : {};
+  async list(query: CampaignListQuery, district: boolean) {
+    const { page, pageSize, search, sort, category } = query;
+    const where = {
+      category,
+      ...(search ? { title: { contains: search, mode: 'insensitive' as const } } : {}),
+    };
     const options = {
       where,
       orderBy: [campaignOrder(sort), { id: 'asc' as const }],
@@ -106,6 +109,27 @@ export class CampaignsRepository {
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${'district-campaign:' + id}, 0))`;
       const before = await tx.districtCampaign.findUnique({ where: { id } });
       return tx.districtCampaign.update({ where: { id }, data: prepare(before, new Date()) });
+    });
+  }
+
+  /**
+   * Borra una campaña del colegio con el mismo candado que la edita, para que
+   * nadie la publique entre la revisión y el borrado.
+   * @param assert Recibe la fila actual y lanza si no se puede borrar.
+   */
+  deleteInstitutional(id: string, assert: (row: Campaign | null) => void) {
+    return this.withSchoolLock(async (tx) => {
+      assert(await tx.campaign.findUnique({ where: { id } }));
+      return tx.campaign.delete({ where: { id } });
+    });
+  }
+
+  /** Igual que `deleteInstitutional`, para una campaña distrital. */
+  deleteDistrict(id: string, assert: (row: DistrictCampaign | null) => void) {
+    return this.core.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${'district-campaign:' + id}, 0))`;
+      assert(await tx.districtCampaign.findUnique({ where: { id } }));
+      return tx.districtCampaign.delete({ where: { id } });
     });
   }
 
