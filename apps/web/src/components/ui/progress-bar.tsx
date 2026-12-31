@@ -29,7 +29,11 @@ export function ProgressBar({ value, label, tone = 'green', className }: Progres
       aria-valuenow={Math.round(percent)}
       className={cn('h-2.5 w-full overflow-hidden rounded-full bg-baq-blue-100', className)}
     >
-      <div className={cn('h-full rounded-full', TONES[tone])} style={{ width: `${percent}%` }} />
+      <div
+        data-bar
+        className={cn('h-full rounded-full', TONES[tone])}
+        style={{ width: `${percent}%` }}
+      />
     </div>
   );
 }

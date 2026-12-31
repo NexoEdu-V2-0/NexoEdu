@@ -267,6 +267,40 @@
     }
   }
 
+  /* Confirmación y tableros. Sin movimiento permitido no hay animación y todo sale
+     en su estado final: por eso la etiqueta de "antes" nace escondida. */
+  .freshness-before {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .success-circle,
+    .success-mark {
+      stroke-dasharray: 100 200;
+      animation: draw 0.5s ease-out backwards;
+    }
+    .success-mark {
+      animation-duration: 0.3s;
+      animation-delay: 0.5s;
+    }
+    .freshness-before {
+      display: inline;
+      animation: fade-away 0.4s 0.9s forwards;
+    }
+    .freshness-after {
+      animation: fade-away 0.4s 0.9s reverse backwards;
+    }
+    /* Lo que dura tiene que ir igual que INTRO_MS (intro-animation.tsx). */
+    [data-intro] [data-bar] {
+      animation: bar-fill 0.9s ease-out backwards;
+    }
+    [data-intro] [data-bar='up'] {
+      animation-name: bar-rise;
+    }
+    [data-intro] [data-arc] {
+      animation: arc-fill 0.9s ease-out backwards;
+    }
+  }
+
   /* Entradas: solo si la persona no pidió reducir el movimiento. `backwards` y no
      `both`: al terminar no queda ningún transform que tape el globo de requisitos. */
   @media (prefers-reduced-motion: no-preference) {
@@ -352,5 +386,38 @@
   40%,
   60% {
     transform: translateX(5px);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 101;
+  }
+}
+@keyframes fade-away {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes bar-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes bar-rise {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes arc-fill {
+  from {
+    stroke-dasharray: 0 400;
   }
 }

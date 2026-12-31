@@ -3,6 +3,7 @@ import { Briefcase, ChartColumn, ChevronRight, GraduationCap, Megaphone } from '
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
+import { CountUp } from '@/components/ui/intro-animation';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import {
   Select,
@@ -88,8 +89,10 @@ export function CampaignsCard({
                     {active ? null : <Badge variant="outline">Cerrada</Badge>}
                   </div>
                   <p className="text-sm text-text-secondary tabular-nums">
-                    <strong className="text-baq-blue-600">{countText(latest.updated)}</strong> de{' '}
-                    {countText(latest.eligible)} actualizaron
+                    <strong className="text-baq-blue-600">
+                      <CountUp text={countText(latest.updated)} />
+                    </strong>{' '}
+                    de {countText(latest.eligible)} actualizaron
                   </p>
                 </div>
               </li>
@@ -108,8 +111,14 @@ function GradeColumn({ grade }: { grade: Grade }) {
   const total = freshnessTotal(grade.counts);
   return (
     <li className="flex min-w-0 flex-1 flex-col items-center gap-2.5 text-[13px] font-semibold">
-      <span className="tabular-nums">{ratioText(ratioOf(grade.counts.GREEN, total))}</span>
-      <div aria-hidden="true" className="flex h-45 w-8.5 max-w-full flex-col-reverse gap-0.5">
+      <span className="tabular-nums">
+        <CountUp text={ratioText(ratioOf(grade.counts.GREEN, total))} />
+      </span>
+      <div
+        data-bar="up"
+        aria-hidden="true"
+        className="flex h-45 w-8.5 max-w-full flex-col-reverse gap-0.5"
+      >
         {LIGHTS.map((light: FreshnessLight) =>
           grade.counts[light] > 0 ? (
             <span
@@ -229,7 +238,10 @@ export function GraduatesGroupsCard({
                 tone="yellow"
               />
               <span className="text-right tabular-nums">
-                <strong>{countText(counts.updated)}</strong> de {countText(counts.eligible)}
+                <strong>
+                  <CountUp text={countText(counts.updated)} />
+                </strong>{' '}
+                de {countText(counts.eligible)}
               </span>
             </li>
           );
@@ -284,7 +296,7 @@ export function OccupationCard({
         ) : undefined
       }
     >
-      <div aria-hidden="true" className="flex h-5 gap-0.5 overflow-hidden rounded-md">
+      <div data-bar aria-hidden="true" className="flex h-5 gap-0.5 overflow-hidden rounded-md">
         {OCCUPATIONS.map((key) =>
           counts[key] > 0 ? (
             <span
@@ -307,7 +319,7 @@ export function OccupationCard({
             </span>
             <span className="mt-1.5 flex flex-wrap items-baseline gap-x-2 tabular-nums">
               <strong className="font-brand text-[28px] leading-tight font-semibold">
-                {ratioText(ratioOf(counts[key], respondents))}
+                <CountUp text={ratioText(ratioOf(counts[key], respondents))} />
               </strong>
               <span className="text-[13px] text-text-secondary">
                 {countText(counts[key])} egresados

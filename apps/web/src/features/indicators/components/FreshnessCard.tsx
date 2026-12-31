@@ -2,6 +2,7 @@ import type { FreshnessLight, MaskedCount, SchoolIndicators } from '@nexoedu/sha
 import { ChartPie } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { CountUp } from '@/components/ui/intro-animation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FRESHNESS_LABELS } from '@/features/students/students.rules';
 import { cn } from '@/lib/utils';
@@ -70,9 +71,11 @@ export function FreshnessCard({ latest, total, series, className }: FreshnessCar
                 className={cn('size-2.5 shrink-0 rounded-full', LIGHT_CLASSES[light])}
               />
               <span className="flex-1 text-text-secondary">{FRESHNESS_LABELS[light]}</span>
-              <strong>{countText(latest[light])}</strong>
+              <strong>
+                <CountUp text={countText(latest[light])} />
+              </strong>
               <span className="w-11 text-right text-text-muted">
-                {ratioText(ratioOf(latest[light], total))}
+                <CountUp text={ratioText(ratioOf(latest[light], total))} />
               </span>
             </li>
           ))}
@@ -85,6 +88,7 @@ export function FreshnessCard({ latest, total, series, className }: FreshnessCar
         </p>
         {change && first && last ? (
           <div
+            data-bar
             role="img"
             aria-label={`De ${first.percent} % a ${last.percent} % actualizados en el periodo`}
           >

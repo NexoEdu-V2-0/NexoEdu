@@ -115,6 +115,10 @@ describe('ProfilePage', () => {
         workSince: null,
       }),
     );
+    // La respuesta no trae una fecha de actualización nueva: se confirma sin vigencia.
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('¡Listo, Valentina!');
+    expect(dialog.querySelector('[aria-label^="Vigencia"]')).toBeNull();
   });
 
   it('sin elegir opción avisa y no envía', async () => {

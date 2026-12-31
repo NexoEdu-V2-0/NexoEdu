@@ -6,9 +6,8 @@ import {
   type StudentDetail,
 } from '@nexoedu/shared';
 import { Check, X } from 'lucide-react';
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DismissibleCallout } from '@/components/ui/dismissible-callout';
 import {
@@ -29,6 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SuccessCheck, SuccessConfirmation } from '@/components/ui/success-confirmation';
 import { CAMPAIGN_ORIGIN_LABELS, toBogotaDay } from '@/features/campaigns/campaigns.rules';
 import { RadioCards } from '@/features/campaigns/components/RadioCards';
 import { useCatalogs } from '@/features/catalogs/api';
@@ -51,12 +51,17 @@ import {
 /** Propiedades del diálogo "Actualizar mis datos". */
 export interface CampaignDataDialogProps {
   campaign: MyCampaignCard;
+  /** Se abrió justo al inscribirse: se le confirma antes de pedirle los datos. */
+  justEnrolled?: boolean;
   onClose: () => void;
 }
 
 /** Pide solo los datos de la campaña, ya llenos con lo que tenemos. */
-export function CampaignDataDialog({ campaign, onClose }: CampaignDataDialogProps) {
+export function CampaignDataDialog({ campaign, justEnrolled, onClose }: CampaignDataDialogProps) {
   const student = useMyStudent();
+  // Cómo estaban los datos antes de guardar; con esto se sabe si de verdad cambiaron.
+  const [before, setBefore] = useState<StudentDetail | null>(null);
+  const firstName = student.data?.firstNames.split(' ')[0];
   const catalogs = useCatalogs();
   const failed = student.isError || catalogs.isError;
 
@@ -68,48 +73,85 @@ export function CampaignDataDialog({ campaign, onClose }: CampaignDataDialogProp
       }}
     >
       <DialogContent showCloseButton={false} className="rounded-2xl text-[15px] sm:max-w-[520px]">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <DialogTitle className="font-brand text-[22px] leading-tight font-semibold text-baq-blue-600">
-              Actualizar mis datos
-            </DialogTitle>
-            <DialogDescription className="mt-1.5 text-[15px] wrap-anywhere text-text-secondary">
-              {campaign.title} · {CAMPAIGN_ORIGIN_LABELS[campaign.origin]}
-            </DialogDescription>
-          </div>
-          <DialogClose
-            aria-label="Cerrar"
-            render={<Button variant="ghost" size="icon-lg" className="-mt-1 -mr-2" />}
-          >
-            <X aria-hidden="true" />
-          </DialogClose>
-        </div>
-        {student.data && catalogs.data ? (
-          <CampaignDataFields
-            campaign={campaign}
-            student={student.data}
-            catalogs={catalogs.data}
-            onClose={onClose}
-          />
-        ) : failed ? (
-          <EmptyState
-            title="No pudimos cargar tus datos"
-            description="Revisa tu conexión e intenta de nuevo."
-            action={
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => {
-                  if (student.isError) void student.refetch();
-                  if (catalogs.isError) void catalogs.refetch();
-                }}
+        {before && student.data ? (
+          <SuccessConfirmation
+            title={
+              <DialogTitle
+                className="text-2xl leading-tight font-semibold text-baq-blue-600"
+                render={<span />}
               >
-                Reintentar
-              </Button>
+                ¡Listo, {firstName}!
+              </DialogTitle>
             }
-          />
+            // Si la API no devolvió una fecha nueva, no afirmamos nada sobre la vigencia.
+            freshness={
+              student.data.dataUpdatedAt !== before.dataUpdatedAt
+                ? { before: before.freshness, after: student.data.freshness }
+                : undefined
+            }
+            onClose={onClose}
+          >
+            Tus datos quedaron actualizados en <strong>{campaign.title}</strong>.
+          </SuccessConfirmation>
         ) : (
-          <Skeleton className="h-48 w-full" aria-label="Cargando tus datos" />
+          <>
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="font-brand text-[22px] leading-tight font-semibold text-baq-blue-600">
+                  Actualizar mis datos
+                </DialogTitle>
+                <DialogDescription className="mt-1.5 text-[15px] wrap-anywhere text-text-secondary">
+                  {campaign.title} · {CAMPAIGN_ORIGIN_LABELS[campaign.origin]}
+                </DialogDescription>
+              </div>
+              <DialogClose
+                aria-label="Cerrar"
+                render={<Button variant="ghost" size="icon-lg" className="-mt-1 -mr-2" />}
+              >
+                <X aria-hidden="true" />
+              </DialogClose>
+            </div>
+            {student.data && catalogs.data ? (
+              <>
+                {justEnrolled ? (
+                  <div role="status" className="flex items-center gap-3">
+                    <SuccessCheck className="size-11" />
+                    <p>
+                      <strong>¡Listo, {firstName}! Quedaste inscrito.</strong>
+                      <br />
+                      Ahora confirma tus datos.
+                    </p>
+                  </div>
+                ) : null}
+                <CampaignDataFields
+                  campaign={campaign}
+                  student={student.data}
+                  catalogs={catalogs.data}
+                  onSaved={setBefore}
+                  onClose={onClose}
+                />
+              </>
+            ) : failed ? (
+              <EmptyState
+                title="No pudimos cargar tus datos"
+                description="Revisa tu conexión e intenta de nuevo."
+                action={
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                      if (student.isError) void student.refetch();
+                      if (catalogs.isError) void catalogs.refetch();
+                    }}
+                  >
+                    Reintentar
+                  </Button>
+                }
+              />
+            ) : (
+              <Skeleton className="h-48 w-full" aria-label="Cargando tus datos" />
+            )}
+          </>
         )}
       </DialogContent>
     </Dialog>
@@ -120,8 +162,14 @@ function CampaignDataFields({
   campaign,
   student,
   catalogs,
+  onSaved,
   onClose,
-}: CampaignDataDialogProps & { student: StudentDetail; catalogs: CatalogsResponse }) {
+}: CampaignDataDialogProps & {
+  student: StudentDetail;
+  catalogs: CatalogsResponse;
+  /** Recibe cómo estaba el estudiante antes de guardar. */
+  onSaved: (before: StudentDetail) => void;
+}) {
   const fields = campaign.fieldsToUpdate;
   const update = useUpdateCampaignData(campaign);
   const today = toBogotaDay(new Date());
@@ -147,9 +195,9 @@ function CampaignDataFields({
 
   async function save(values: CampaignDataForm) {
     try {
+      // Al terminar, el perfil ya se volvió a pedir (ver useUpdateCampaignData).
       await update.mutateAsync(toCampaignDataUpdate(values, fields));
-      toast.success('Listo, tus datos quedaron actualizados');
-      onClose();
+      onSaved(student);
     } catch (error) {
       const details = error instanceof ApiError ? fieldErrorsFrom(error.details) : [];
       const known = details.filter(({ field }) => field in values);
