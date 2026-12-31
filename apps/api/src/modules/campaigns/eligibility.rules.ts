@@ -13,6 +13,7 @@ export interface EligibilityStudent {
   birthDate: Date;
   gradeCode: string;
   status: StudentStatus;
+  genderCode: string;
   /** Localidad de residencia del estudiante, no la del colegio. */
   localityId: number;
   neighborhoodId: number;
@@ -27,6 +28,7 @@ export interface StudentCriteriaFilter {
   gradeCodes?: string[];
   /** Siempre viene: como mínimo saca a los inactivos. Vacía no deja pasar a nadie. */
   statuses: StudentStatus[];
+  genderCodes?: string[];
   localityIds?: number[];
   neighborhoodIds?: number[];
   readyToGraduate?: boolean;
@@ -95,6 +97,7 @@ export function isEligible(
     ELIGIBLE_STATUSES.includes(student.status) &&
     passes(criteria.grades, student.gradeCode) &&
     passes(criteria.statuses, student.status) &&
+    passes(criteria.genderCodes, student.genderCode) &&
     passes(criteria.localityIds, student.localityId) &&
     passes(criteria.neighborhoodIds, student.neighborhoodId) &&
     (criteria.minAge === undefined || age >= criteria.minAge) &&
@@ -139,6 +142,7 @@ export function toStudentFilter(
   return {
     gradeCodes: listFilter(criteria.grades),
     statuses: ELIGIBLE_STATUSES.filter((status) => passes(criteria.statuses, status)),
+    genderCodes: listFilter(criteria.genderCodes),
     localityIds: listFilter(criteria.localityIds),
     neighborhoodIds: listFilter(criteria.neighborhoodIds),
     readyToGraduate: criteria.readyToGraduate,

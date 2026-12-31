@@ -57,6 +57,7 @@ function criteriaColumns(criteria: EligibilityCriteria = {}) {
   return {
     criteriaGrades: [...(criteria.grades ?? [])].sort(),
     criteriaStatuses: [...(criteria.statuses ?? [])].sort(),
+    criteriaGenderCodes: [...(criteria.genderCodes ?? [])].sort(),
     criteriaLocalityIds: [...(criteria.localityIds ?? [])].sort((a, b) => a - b),
     criteriaNeighborhoodIds: [...(criteria.neighborhoodIds ?? [])].sort((a, b) => a - b),
     criteriaMinAge: criteria.minAge ?? null,
@@ -96,6 +97,7 @@ export function readCriteria(row: ReturnType<typeof criteriaColumns>): Eligibili
   return {
     grades: row.criteriaGrades,
     statuses: row.criteriaStatuses,
+    genderCodes: row.criteriaGenderCodes,
     localityIds: row.criteriaLocalityIds,
     neighborhoodIds: row.criteriaNeighborhoodIds,
     minAge: row.criteriaMinAge ?? undefined,

@@ -60,7 +60,7 @@ export class EligibilityRepository {
     const schema = tenantSql(school.schemaName);
     return this.tenants.forSchema(school.schemaName).$queryRaw<EligibleCampaignRow[]>`
       WITH student AS (
-        SELECT id, grade_code, status::text AS status, locality_id, neighborhood_id,
+        SELECT id, grade_code, status::text AS status, gender_code, locality_id, neighborhood_id,
                ready_to_graduate,
                date_part('year', age(${today}::date, birth_date))::int AS age
         FROM ${schema}.students
@@ -78,7 +78,7 @@ export class EligibilityRepository {
         SELECT 'INSTITUTIONAL' AS origin, c.id, c.title, c.description, c.starts_at, c.ends_at,
                c.is_system_campaign, c.fields_to_update, c.image_key,
                c.criteria_grades, c.criteria_statuses::text[] AS criteria_statuses,
-               c.criteria_locality_ids, c.criteria_neighborhood_ids,
+               c.criteria_locality_ids, c.criteria_neighborhood_ids, c.criteria_gender_codes,
                c.criteria_min_age, c.criteria_max_age, c.criteria_ready_to_graduate
         FROM ${schema}.campaigns c
         WHERE c.status = 'ACTIVE'
@@ -88,7 +88,7 @@ export class EligibilityRepository {
         SELECT 'DISTRICT', d.id, d.title, d.description, d.starts_at, d.ends_at,
                false, d.fields_to_update, d.image_key,
                d.criteria_grades, d.criteria_statuses::text[],
-               d.criteria_locality_ids, d.criteria_neighborhood_ids,
+               d.criteria_locality_ids, d.criteria_neighborhood_ids, d.criteria_gender_codes,
                d.criteria_min_age, d.criteria_max_age, d.criteria_ready_to_graduate
         FROM public.district_campaigns d
         CROSS JOIN school
@@ -119,6 +119,8 @@ export class EligibilityRepository {
              OR s.grade_code = ANY (c.criteria_grades))
         AND (COALESCE(cardinality(c.criteria_statuses), 0) = 0
              OR s.status = ANY (c.criteria_statuses))
+        AND (COALESCE(cardinality(c.criteria_gender_codes), 0) = 0
+             OR s.gender_code = ANY (c.criteria_gender_codes))
         AND (COALESCE(cardinality(c.criteria_locality_ids), 0) = 0
              OR s.locality_id = ANY (c.criteria_locality_ids))
         AND (COALESCE(cardinality(c.criteria_neighborhood_ids), 0) = 0
@@ -167,6 +169,7 @@ export function studentWhere(filter: StudentCriteriaFilter): Prisma.StudentWhere
   return {
     gradeCode: filter.gradeCodes && { in: filter.gradeCodes },
     status: { in: filter.statuses },
+    genderCode: filter.genderCodes && { in: filter.genderCodes },
     localityId: filter.localityIds && { in: filter.localityIds },
     neighborhoodId: filter.neighborhoodIds && { in: filter.neighborhoodIds },
     readyToGraduate: filter.readyToGraduate,
