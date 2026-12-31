@@ -75,14 +75,14 @@ describe('aviso de campaña nueva', () => {
 describe('normalizeOccupationFields', () => {
   const study = ['studyPlace', 'studySince', 'workPlace', 'workSince'] as const;
 
-  it('agrega los campos nuevos a quien pide lugar o fecha, en el orden del contrato', () => {
+  it('devuelve los campos sin repetidos y en el orden del contrato', () => {
     expect(
-      normalizeOccupationFields(['occupationSince', 'occupationStatus', 'email', 'studyPlace']),
-    ).toEqual(['email', 'occupationStatus', 'occupationSince', ...study]);
+      normalizeOccupationFields(['studyPlace', 'occupationStatus', 'email', 'studyPlace']),
+    ).toEqual(['email', 'occupationStatus', 'studyPlace']);
   });
 
   it('sin occupationStatus no deja lugares ni fechas sueltos', () => {
-    expect(normalizeOccupationFields(['phone', 'occupationPlace', ...study])).toEqual(['phone']);
+    expect(normalizeOccupationFields(['phone', ...study])).toEqual(['phone']);
   });
 
   it('no agrega nada a quien solo pide el estado o no pide ocupación', () => {

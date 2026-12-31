@@ -27,12 +27,10 @@ const alumni: StudentDetail = {
   dataUpdatedAt: null,
   freshness: 'RED',
   occupationStatus: null,
-  occupationPlace: null,
   studyPlace: null,
   studySince: null,
   workPlace: null,
   workSince: null,
-  occupationSince: null,
 };
 
 let student = alumni;

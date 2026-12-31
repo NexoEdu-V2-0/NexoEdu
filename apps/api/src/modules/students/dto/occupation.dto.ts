@@ -61,29 +61,4 @@ export class OccupationDto implements OccupationRequest {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Usa el formato AAAA-MM-DD.' })
   @IsDateString({ strict: true }, { message: 'La fecha no es válida.' })
   workSince?: string | null;
-
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    maxLength: 150,
-    description: 'Obsoleto: usa studyPlace y workPlace.',
-    deprecated: true,
-  })
-  @IsOptional()
-  @Transform(trimText)
-  @IsString({ message: 'El lugar debe ser texto.' })
-  @MaxLength(150, { message: 'El lugar debe tener como máximo 150 caracteres.' })
-  place?: string | null;
-
-  @ApiPropertyOptional({
-    type: String,
-    format: 'date',
-    nullable: true,
-    description: 'Obsoleto: usa studySince y workSince.',
-    deprecated: true,
-  })
-  @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Usa el formato AAAA-MM-DD.' })
-  @IsDateString({ strict: true }, { message: 'La fecha no es válida.' })
-  since?: string | null;
 }

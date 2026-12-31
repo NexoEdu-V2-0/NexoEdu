@@ -41,18 +41,6 @@ export interface OccupationRequest {
   workPlace?: string | null;
   /** Desde cuándo trabaja: `YYYY-MM-DD`, no puede ser futura. */
   workSince?: string | null;
-  /**
-   * @deprecated Usa `studyPlace` y `workPlace`. Mientras el front cambia, la API
-   * todavía lo acepta y, solo si no llega ninguno de los campos nuevos, lo
-   * reparte según `status`: `STUDYING` a estudio, `WORKING` a trabajo y `BOTH` el
-   * mismo valor a las dos parejas. Se quita cuando el front use los nuevos.
-   */
-  place?: string | null;
-  /**
-   * @deprecated Usa `studySince` y `workSince`. Se reparte igual que `place` y se
-   * quita junto con él.
-   */
-  since?: string | null;
 }
 
 /** Origen de un cambio en los datos de un estudiante (historial de cambios). */
@@ -163,18 +151,6 @@ export interface StudentDetail {
   workPlace: string | null;
   /** Desde cuándo trabaja, en formato YYYY-MM-DD. */
   workSince: string | null;
-  /**
-   * @deprecated Usa `studyPlace` y `workPlace`. La API lo sigue mandando
-   * calculado (lo de estudio y, si no hay, lo de trabajo) mientras el front cambia.
-   */
-  occupationPlace: string | null;
-  /**
-   * Desde cuándo, en formato YYYY-MM-DD.
-   *
-   * @deprecated Usa `studySince` y `workSince`. Se calcula igual que
-   * `occupationPlace`.
-   */
-  occupationSince: string | null;
 }
 
 /**

@@ -154,7 +154,7 @@ Lista para la revisión del ERD (HU-05, Jorge). Casi todo ya está en `contratos
 4. `status` (`ACTIVE`, `ALUMNI`, `INACTIVE`), `grade_code`, `group_name` (opcional), `gender_code`, `locality_id` y `neighborhood_id` (ambos obligatorios y de **residencia** del estudiante, según `contratos.md §3.3`).
 5. `data_updated_at` (`timestamptz`, nulo = nunca actualizó). Alimenta el semáforo.
 6. `ready_to_graduate` (bool) y `graduated_at` (`timestamptz`). **Al graduar no se apaga `ready_to_graduate`**: `graduates_progress` lo usa para seguir contando a la promoción después de que pasa a egresado.
-7. `occupation_status` (nulo mientras el egresado no responda), `occupation_since`.
+7. `occupation_status` (nulo mientras el egresado no responda), `study_since`, `work_since`.
 
 **Campañas (S3)**
 
