@@ -1,10 +1,24 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { CreateTenantRequest } from '@nexoedu/shared';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsInt, IsString, Length, Matches, MaxLength, Min } from 'class-validator';
-import { SCHOOL_NAME_MESSAGE, SCHOOL_NAME_PATTERN } from '../../../common/utils/format-name';
+import {
+  IsEmail,
+  IsInt,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
+import {
+  PERSON_NAME_PATTERN,
+  PRINCIPAL_NAME_MESSAGE,
+  SCHOOL_NAME_MESSAGE,
+  SCHOOL_NAME_PATTERN,
+} from '../../../common/utils/format-name';
 import { normalizeEmail } from '../../../common/utils/normalize-email';
-import { schoolName } from './clean-text';
+import { principalName, schoolName } from './clean-text';
 
 /** Cuerpo de `POST /tenants`: alta de un colegio por el superadmin. */
 export class CreateTenantDto implements CreateTenantRequest {
@@ -24,6 +38,14 @@ export class CreateTenantDto implements CreateTenantRequest {
   @IsInt({ message: 'El barrio no es válido.' })
   @Min(1, { message: 'El barrio no es válido.' })
   neighborhoodId!: number;
+
+  @ApiPropertyOptional({ example: 'Ana María Pérez', minLength: 3, maxLength: 150 })
+  @ValidateIf((_, value) => value !== undefined)
+  @Transform(principalName)
+  @IsString()
+  @Length(3, 150, { message: 'El nombre del rector(a) debe tener entre 3 y 150 caracteres.' })
+  @Matches(PERSON_NAME_PATTERN, { message: PRINCIPAL_NAME_MESSAGE })
+  principalName?: string;
 
   @ApiProperty({ format: 'email', example: 'rectoria@colegio.edu.co' })
   @Transform(({ value }: { value: unknown }) =>

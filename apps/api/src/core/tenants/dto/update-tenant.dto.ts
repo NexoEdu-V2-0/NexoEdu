@@ -13,9 +13,14 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import { SCHOOL_NAME_MESSAGE, SCHOOL_NAME_PATTERN } from '../../../common/utils/format-name';
+import {
+  PERSON_NAME_PATTERN,
+  PRINCIPAL_NAME_MESSAGE,
+  SCHOOL_NAME_MESSAGE,
+  SCHOOL_NAME_PATTERN,
+} from '../../../common/utils/format-name';
 import { normalizeEmail } from '../../../common/utils/normalize-email';
-import { cleanText, schoolName } from './clean-text';
+import { cleanText, principalName, schoolName } from './clean-text';
 
 // IsOptional también deja pasar null, y el nombre y el barrio no se pueden
 // borrar: se validan siempre que lleguen, para que un null responda 400.
@@ -40,6 +45,19 @@ export class UpdateTenantDto implements UpdateTenantRequest {
   @IsInt({ message: 'El barrio no es válido.' })
   @Min(1, { message: 'El barrio no es válido.' })
   neighborhoodId?: number;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'Ana María Pérez',
+    description: 'Nombre del rector o rectora. null lo borra.',
+  })
+  @IsOptional()
+  @Transform(principalName)
+  @IsString({ message: 'El nombre del rector(a) debe ser texto.' })
+  @Length(3, 150, { message: 'El nombre del rector(a) debe tener entre 3 y 150 caracteres.' })
+  @Matches(PERSON_NAME_PATTERN, { message: PRINCIPAL_NAME_MESSAGE })
+  principalName?: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true, description: 'null borra la dirección.' })
   @IsOptional()

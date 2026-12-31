@@ -97,6 +97,7 @@ export function parseTenantSort(sort?: string): TenantSort {
 /** Colegio con lo que pide el detalle, tal como lo trae el repositorio. */
 export interface TenantWithDetail extends TenantWithLocality {
   neighborhood: { id: number; name: string; locality: { id: number; name: string } };
+  principalName: string | null;
   address: string | null;
   phone: string | null;
   email: string | null;
@@ -163,6 +164,7 @@ export function toTenantDetail(
   return {
     ...toTenantSummary(tenant, logoUrl),
     neighborhood: { id: tenant.neighborhood.id, name: tenant.neighborhood.name },
+    principalName: tenant.principalName,
     address: tenant.address,
     phone: tenant.phone,
     email: tenant.email,
@@ -179,7 +181,7 @@ export function toTenantDetail(
 /** Valores actuales de lo que se puede editar de un colegio. */
 export type EditableTenantData = Pick<
   TenantWithDetail,
-  'name' | 'address' | 'phone' | 'email' | 'website'
+  'name' | 'principalName' | 'address' | 'phone' | 'email' | 'website'
 > & { neighborhood: { id: number } };
 
 /**
@@ -194,6 +196,7 @@ export function changedTenantFields(
   const before: Required<UpdateTenantRequest> = {
     name: current.name,
     neighborhoodId: current.neighborhood.id,
+    principalName: current.principalName,
     address: current.address,
     phone: current.phone,
     email: current.email,
@@ -226,6 +229,7 @@ export function decideTenantStatusAction(
 /** Datos del colegio para el estudiante, tal como los trae el repositorio. */
 export interface SchoolInfoRow {
   name: string;
+  principalName: string | null;
   address: string | null;
   phone: string | null;
   email: string | null;
@@ -243,6 +247,7 @@ export interface SchoolInfoRow {
 export function toSchoolInfo(school: SchoolInfoRow, logoUrl: string | null): SchoolInfo {
   return {
     name: school.name,
+    principalName: school.principalName,
     address: school.address,
     neighborhood: { id: school.neighborhood.id, name: school.neighborhood.name },
     phone: school.phone,

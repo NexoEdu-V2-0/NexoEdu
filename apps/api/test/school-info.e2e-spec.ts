@@ -84,6 +84,7 @@ describe('Datos del colegio para el estudiante (HU-89)', () => {
     const response = await get(student).expect(200);
     expect(response.body).toStrictEqual({
       name: school.name,
+      principalName: null,
       address: 'Calle 1 # 2-3',
       neighborhood: tenant.neighborhood,
       phone: '3000000000',
@@ -134,6 +135,16 @@ describe('Datos del colegio para el admin (HU-99)', () => {
     await patch(admin, { website: 'javascript:alert(1)' }).expect(400);
     await patch(admin, { name: 'Otro nombre' }).expect(400);
     await patch(admin, { daneCode: '000000000000' }).expect(400);
+  });
+
+  it('guarda el nombre del rector con formato, lo ve el estudiante y se puede borrar', async () => {
+    const saved = await patch(admin, { principalName: '  ANA   MARÍA DE LA HOZ ' }).expect(200);
+    expect(saved.body.principalName).toBe('Ana María de la Hoz');
+    expect((await get(student)).body.principalName).toBe('Ana María de la Hoz');
+
+    await patch(admin, { principalName: 'Ana 123' }).expect(400);
+    const cleared = await patch(admin, { principalName: null }).expect(200);
+    expect(cleared.body.principalName).toBeNull();
   });
 
   it('el estudiante y el superadmin no pueden editar', async () => {

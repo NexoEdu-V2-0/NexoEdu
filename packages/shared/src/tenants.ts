@@ -31,6 +31,8 @@ export interface CreateTenantRequest {
   daneCode: string;
   /** Id del barrio donde queda el colegio (catálogo de `GET /catalogs`). */
   neighborhoodId: number;
+  /** Nombre del rector o rectora; es opcional y el colegio lo puede llenar después. */
+  principalName?: string;
   /** Correo del primer administrador del colegio; recibe la invitación. */
   adminEmail: string;
 }
@@ -47,6 +49,8 @@ export interface UpdateTenantRequest {
   name?: string;
   /** Id del barrio donde queda el colegio (catálogo de `GET /catalogs`). */
   neighborhoodId?: number;
+  /** Nombre del rector o rectora; `null` lo borra. */
+  principalName?: string | null;
   address?: string | null;
   phone?: string | null;
   /** Correo de contacto del colegio; no es el de ningún usuario. */
@@ -126,6 +130,8 @@ export interface TenantDetail extends TenantSummary {
   provisioningError: string | null;
   /** Barrio del colegio, para la fila "Barrio" de "Datos del colegio" (HU-24F). */
   neighborhood: { id: number; name: string };
+  /** Nombre del rector o rectora; `null` si no se ha registrado. */
+  principalName: string | null;
   /** Dirección del colegio; `null` si no se ha registrado. */
   address: string | null;
   phone: string | null;
@@ -150,6 +156,8 @@ export interface SchoolLogo {
 export interface SchoolInfo {
   /** Nombre del colegio. */
   name: string;
+  /** Nombre del rector o rectora; `null` si el colegio no lo ha registrado. */
+  principalName: string | null;
   /** Dirección; `null` si el colegio no la ha registrado. */
   address: string | null;
   /** Barrio donde queda el colegio. */
@@ -184,7 +192,7 @@ export interface MySchool extends SchoolInfo {
  */
 export type UpdateSchoolContactRequest = Pick<
   UpdateTenantRequest,
-  'address' | 'phone' | 'email' | 'website'
+  'principalName' | 'address' | 'phone' | 'email' | 'website'
 >;
 
 /**

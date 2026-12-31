@@ -111,6 +111,8 @@ model Tenant {
   phone             String?
   email             String?
   website           String?
+  /// Nombre del rector o rectora (HU-108); opcional.
+  principalName     String?      @map("principal_name")
   latitude          Decimal?     @db.Decimal(9, 6)
   longitude         Decimal?     @db.Decimal(9, 6)
   neighborhoodId    Int          @map("neighborhood_id") @db.SmallInt

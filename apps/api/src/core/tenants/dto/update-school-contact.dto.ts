@@ -8,5 +8,11 @@ import { UpdateTenantDto } from './update-tenant.dto';
  * (nombre, DANE, barrio…), `forbidNonWhitelisted` responde 400.
  */
 export class UpdateSchoolContactDto
-  extends PickType(UpdateTenantDto, ['address', 'phone', 'email', 'website'] as const)
+  extends PickType(UpdateTenantDto, [
+    'principalName',
+    'address',
+    'phone',
+    'email',
+    'website',
+  ] as const)
   implements UpdateSchoolContactRequest {}
