@@ -29,6 +29,7 @@ function card(overrides: Partial<MyCampaignCard> = {}): MyCampaignCard {
     id: 'c1',
     title: 'Contacto 2026',
     description: 'Revisa tus datos.',
+    category: 'DATA_UPDATE',
     startsAt: '2026-12-12T05:00:00.000Z',
     endsAt: '2027-02-01T04:59:59.000Z',
     isSystemCampaign: false,

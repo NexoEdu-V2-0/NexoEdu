@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   CAMPAIGN_FIELDS_TO_UPDATE,
+  CampaignCategory,
   CampaignOrigin,
   EnrollmentStatus,
   OccupationStatus,
@@ -148,6 +149,9 @@ export class MyCampaignCardDto implements MyCampaignCard {
 
   @ApiProperty()
   description!: string;
+
+  @ApiProperty({ enum: CampaignCategory })
+  category!: CampaignCategory;
 
   @ApiProperty({ format: 'date-time' })
   startsAt!: string;

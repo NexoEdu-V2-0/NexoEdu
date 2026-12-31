@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CampaignScope, CampaignStatus, type PageQuery } from '@nexoedu/shared';
+import { CampaignScope, CampaignStatus, type CampaignListQuery } from '@nexoedu/shared';
 import { CorePrismaService } from '../../core/prisma/core-prisma.service';
 import type { Prisma } from '../../generated/core/client';
 import { campaignOrder } from './campaigns.repository';
@@ -25,9 +25,10 @@ export class SchoolDistrictCampaignsRepository {
   }
 
   /** Página de distritales visibles para el colegio y su total. */
-  list(school: SchoolPlace, { page, pageSize, search, sort }: PageQuery) {
+  list(school: SchoolPlace, { page, pageSize, search, sort, category }: CampaignListQuery) {
     const where: Prisma.DistrictCampaignWhereInput = {
       ...visibleTo(school),
+      category,
       ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
     };
     return this.core.$transaction([

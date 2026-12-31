@@ -90,9 +90,9 @@ model User {
   createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships   TenantMembership[]
-  refreshTokens RefreshToken[]
-  oneTimeTokens OneTimeToken[]
+  memberships    TenantMembership[]
+  refreshTokens  RefreshToken[]
+  oneTimeTokens  OneTimeToken[]
   studentProfile StudentProfile?
   notifications  Notification[]
   accessSessions TenantAccessSession[]
@@ -123,14 +123,14 @@ model Tenant {
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  neighborhood  Neighborhood         @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  memberships   TenantMembership[]
-  migrationRuns TenantMigrationRun[]
-  studentProfiles StudentProfile[]
-  notifications   Notification[]
+  neighborhood     Neighborhood            @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  memberships      TenantMembership[]
+  migrationRuns    TenantMigrationRun[]
+  studentProfiles  StudentProfile[]
+  notifications    Notification[]
   metrics          SchoolMetricDaily[]
   metricsWatermark SchoolMetricsWatermark?
-  accessSessions  TenantAccessSession[]
+  accessSessions   TenantAccessSession[]
 
   @@map("tenants")
 }
@@ -199,9 +199,9 @@ model RefreshToken {
   userAgent    String?   @map("user_agent")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  user         User           @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  replacedBy   RefreshToken?  @relation("TokenRotation", fields: [replacedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
-  replaces     RefreshToken?  @relation("TokenRotation")
+  user       User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  replacedBy RefreshToken? @relation("TokenRotation", fields: [replacedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  replaces   RefreshToken? @relation("TokenRotation")
 
   @@index([userId])
   @@index([sessionId])
@@ -370,6 +370,16 @@ enum CampaignOrigin {
   INSTITUTIONAL
 }
 
+/// Tema de la campaña (HU-106). Solo sirve para mostrarla y filtrar.
+enum CampaignCategory {
+  DATA_UPDATE
+  HEALTH
+  EDUCATION
+  EMPLOYMENT
+  CULTURE_SPORTS
+  OTHER
+}
+
 enum CampaignStatus {
   DRAFT
   ACTIVE
@@ -391,30 +401,31 @@ enum StudentStatus {
 
 /// Una sola campaña distrital para todos los colegios de su alcance.
 model DistrictCampaign {
-  id                      String          @id @default(uuid()) @db.Uuid
+  id                      String           @id @default(uuid()) @db.Uuid
   title                   String
   description             String
-  startsAt                DateTime        @map("starts_at") @db.Timestamptz(3)
-  endsAt                  DateTime        @map("ends_at") @db.Timestamptz(3)
+  category                CampaignCategory @default(DATA_UPDATE)
+  startsAt                DateTime         @map("starts_at") @db.Timestamptz(3)
+  endsAt                  DateTime         @map("ends_at") @db.Timestamptz(3)
   status                  CampaignStatus
   scope                   CampaignScope
-  scopeLocalityIds        Int[]           @default([]) @map("scope_locality_ids") @db.SmallInt
-  scopeTenantIds          String[]        @default([]) @map("scope_tenant_ids") @db.Uuid
-  criteriaGrades          String[]        @default([]) @map("criteria_grades")
-  criteriaStatuses        StudentStatus[] @default([]) @map("criteria_statuses")
-  criteriaGenderCodes     String[]        @default([]) @map("criteria_gender_codes")
-  criteriaLocalityIds     Int[]           @default([]) @map("criteria_locality_ids") @db.SmallInt
-  criteriaNeighborhoodIds Int[]           @default([]) @map("criteria_neighborhood_ids") @db.SmallInt
-  criteriaMinAge          Int?            @map("criteria_min_age") @db.SmallInt
-  criteriaMaxAge          Int?            @map("criteria_max_age") @db.SmallInt
-  criteriaReadyToGraduate Boolean?        @map("criteria_ready_to_graduate")
-  fieldsToUpdate          String[]        @map("fields_to_update")
-  emailMessage            String          @map("email_message")
-  imageKey                String?         @map("image_key")
-  lastReminderAt          DateTime?       @map("last_reminder_at") @db.Timestamptz(3)
-  createdByUserId         String          @map("created_by_user_id") @db.Uuid
-  createdAt               DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt               DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  scopeLocalityIds        Int[]            @default([]) @map("scope_locality_ids") @db.SmallInt
+  scopeTenantIds          String[]         @default([]) @map("scope_tenant_ids") @db.Uuid
+  criteriaGrades          String[]         @default([]) @map("criteria_grades")
+  criteriaStatuses        StudentStatus[]  @default([]) @map("criteria_statuses")
+  criteriaGenderCodes     String[]         @default([]) @map("criteria_gender_codes")
+  criteriaLocalityIds     Int[]            @default([]) @map("criteria_locality_ids") @db.SmallInt
+  criteriaNeighborhoodIds Int[]            @default([]) @map("criteria_neighborhood_ids") @db.SmallInt
+  criteriaMinAge          Int?             @map("criteria_min_age") @db.SmallInt
+  criteriaMaxAge          Int?             @map("criteria_max_age") @db.SmallInt
+  criteriaReadyToGraduate Boolean?         @map("criteria_ready_to_graduate")
+  fieldsToUpdate          String[]         @map("fields_to_update")
+  emailMessage            String           @map("email_message")
+  imageKey                String?          @map("image_key")
+  lastReminderAt          DateTime?        @map("last_reminder_at") @db.Timestamptz(3)
+  createdByUserId         String           @map("created_by_user_id") @db.Uuid
+  createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("district_campaigns")
 }

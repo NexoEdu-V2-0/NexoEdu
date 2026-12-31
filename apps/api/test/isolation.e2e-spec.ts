@@ -1646,6 +1646,9 @@ describe('Gestión de campañas (HU-43)', () => {
       .set('Authorization', adminB)
       .send({ title: 'Otro colegio' })
       .expect(404);
+    // Ni siquiera descartarla (HU-107): la campaña de A sigue ahí.
+    await ctx.api().delete(url).set('Authorization', adminB).expect(404);
+    await ctx.api().get(url).set('Authorization', adminA).expect(200);
     const patch = await ctx
       .api()
       .patch(url)
