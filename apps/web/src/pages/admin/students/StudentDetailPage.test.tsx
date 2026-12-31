@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api/client';
 import { StudentDetailPage } from './StudentDetailPage';
 
 let withdrawnAt: string | null = null;
+let pendingActivation = false;
 const student: StudentDetail = {
   id: 's1',
   documentTypeCode: 'TI',
@@ -55,6 +56,7 @@ const catalogs: CatalogsResponse = {
 };
 
 const mutateAsync = vi.fn();
+const updatePersonal = vi.fn();
 let studentError: Error | null = null;
 const useStudentHistory = vi.fn<(id: string, query: unknown) => unknown>();
 vi.mock('@/features/catalogs/api', () => ({
@@ -62,13 +64,14 @@ vi.mock('@/features/catalogs/api', () => ({
 }));
 vi.mock('@/features/students/api', () => ({
   useStudent: () => ({
-    data: studentError ? undefined : { ...student, withdrawnAt },
+    data: studentError ? undefined : { ...student, withdrawnAt, pendingActivation },
     isPending: false,
     isError: studentError !== null,
     error: studentError,
   }),
   useStudentHistory: (id: string, query: unknown) => useStudentHistory(id, query),
   useUpdateStudent: () => ({ mutateAsync, isPending: false }),
+  useUpdatePersonalData: () => ({ mutateAsync: updatePersonal, isPending: false }),
 }));
 const withdrawAsync = vi.fn();
 vi.mock('@/features/exit-requests/api', () => ({
@@ -95,6 +98,8 @@ describe('StudentDetailPage', () => {
   afterEach(() => {
     cleanup();
     withdrawnAt = null;
+    pendingActivation = false;
+    updatePersonal.mockReset();
     studentError = null;
     withdrawAsync.mockReset();
     mutateAsync.mockReset();
@@ -161,6 +166,75 @@ describe('StudentDetailPage', () => {
     await waitFor(() =>
       expect(mutateAsync).toHaveBeenCalledWith({ gradeCode: '10', readyToGraduate: false }),
     );
+  });
+
+  it('corrige los datos personales mandando solo lo que cambió', async () => {
+    updatePersonal.mockResolvedValue(student);
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar datos personales' }));
+
+    const names = screen.getByLabelText<HTMLInputElement>('Nombres');
+    expect(names.value).toBe('Daniela');
+    // Cada tarjeta abre solo sus datos.
+    expect(screen.queryByLabelText('Correo electrónico')).toBeNull();
+    fireEvent.change(names, { target: { value: 'Daniela Sofía' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    await waitFor(() =>
+      expect(updatePersonal).toHaveBeenCalledWith({ firstNames: 'Daniela Sofía' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it.each([
+    ['Editar datos académicos', 'Grado'],
+    ['Editar datos personales', 'Nombres'],
+    ['Editar contacto', 'Teléfono'],
+    ['Editar residencia', 'Barrio'],
+  ])('"%s" abre el formulario de su tarjeta', (name, field) => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name }));
+    const dialog = within(screen.getByRole('dialog', { name }));
+    expect(dialog.getByLabelText(new RegExp(`^${field}`))).toBeTruthy();
+  });
+
+  it('con la cuenta activa el correo se ve, pero no se cambia', () => {
+    renderPage('/admin/students/s1?edit=contact');
+    expect(screen.getByLabelText<HTMLInputElement>('Correo electrónico').readOnly).toBe(true);
+  });
+
+  it('con la cuenta sin activar deja corregir el correo', async () => {
+    pendingActivation = true;
+    updatePersonal.mockResolvedValue(student);
+    renderPage('/admin/students/s1?edit=contact');
+    fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+      target: { value: 'Nuevo@Ejemplo.edu.co' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() =>
+      expect(updatePersonal).toHaveBeenCalledWith({ email: 'nuevo@ejemplo.edu.co' }),
+    );
+  });
+
+  it('un documento repetido sale junto al campo y no borra lo escrito', async () => {
+    const message = 'Ya existe un estudiante con ese documento.';
+    updatePersonal.mockRejectedValue(
+      new ApiError(409, {
+        statusCode: 409,
+        code: 'STUDENT_DOCUMENT_TAKEN',
+        message,
+        correlationId: 'c',
+        details: [{ field: 'documentNumber', message }],
+      }),
+    );
+    renderPage('/admin/students/s1?edit=personal');
+    const input = screen.getByLabelText<HTMLInputElement>('Número de documento');
+    fireEvent.change(input, { target: { value: '999' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(input.value).toBe('999');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('la pestaña Historial muestra cada cambio con su autor y origen', () => {

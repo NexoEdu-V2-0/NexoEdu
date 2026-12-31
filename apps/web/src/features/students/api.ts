@@ -10,6 +10,7 @@ import type {
   StudentHistoryQuery,
   StudentListItem,
   UpdateStudentAcademicRequest,
+  UpdateStudentPersonalRequest,
 } from '@nexoedu/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
@@ -103,21 +104,45 @@ export function useStudentHistory(id: string, { page, pageSize }: StudentHistory
 
 /** Hook para cambiar los datos académicos (`PATCH /students/:id`). */
 export function useUpdateStudent(id: string) {
-  const queryClient = useQueryClient();
+  const refresh = useRefreshStudent(id);
   return useMutation({
     mutationFn: (changes: UpdateStudentAcademicRequest) =>
       apiFetch<StudentDetail>(`/students/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         json: changes,
       }),
-    onSuccess: async (student) => {
-      queryClient.setQueryData(['students', 'detail', id], student);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['students', 'list'] }),
-        queryClient.invalidateQueries({ queryKey: ['students', 'history', id] }),
-      ]);
-    },
+    onSuccess: refresh,
   });
+}
+
+/**
+ * Hook para corregir los datos personales (`PATCH /students/:id/personal-data`).
+ *
+ * @throws {ApiError} 400 con el error de cada campo; 409 si el documento o el correo
+ *   son de otra persona.
+ */
+export function useUpdatePersonalData(id: string) {
+  const refresh = useRefreshStudent(id);
+  return useMutation({
+    mutationFn: (changes: UpdateStudentPersonalRequest) =>
+      apiFetch<StudentDetail>(`/students/${encodeURIComponent(id)}/personal-data`, {
+        method: 'PATCH',
+        json: changes,
+      }),
+    onSuccess: refresh,
+  });
+}
+
+/** Deja en caché la ficha que devolvió la API y vuelve a pedir la lista y el historial. */
+function useRefreshStudent(id: string) {
+  const queryClient = useQueryClient();
+  return async (student: StudentDetail) => {
+    queryClient.setQueryData(['students', 'detail', id], student);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['students', 'list'] }),
+      queryClient.invalidateQueries({ queryKey: ['students', 'history', id] }),
+    ]);
+  };
 }
 
 /**

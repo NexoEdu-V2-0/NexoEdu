@@ -126,7 +126,7 @@ export class PublicIdentityWriter {
       SET document_type_code = ${document.documentTypeCode},
         document_number = ${document.documentNumber}
       WHERE user_id = ${userId}::uuid AND tenant_id = ${tenantId}::uuid`;
-    if (updated === 0) throw new Error('El estudiante no tiene su documento en este colegio.');
+    if (updated === 0) throw new Error('El estudiante no tiene su documento en esta institución.');
   }
 
   /**

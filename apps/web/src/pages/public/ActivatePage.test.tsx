@@ -1,6 +1,6 @@
 import type { LoginResponse } from '@nexoedu/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActivatePage } from './ActivatePage';
@@ -160,7 +160,8 @@ describe('ActivatePage', () => {
     fillPasswords('clave-larga-2026', 'clave-larga-2026');
 
     expect(await screen.findByText('Tu cuenta quedó activada')).toBeDefined();
-    expect(startSession).toHaveBeenCalledWith(loginResponse);
+    // La sesión se abre en un efecto, que puede correr un instante después del aviso.
+    await waitFor(() => expect(startSession).toHaveBeenCalledWith(loginResponse));
     expect(
       await screen.findByText('Pantalla de consentimiento', {}, { timeout: 3000 }),
     ).toBeDefined();

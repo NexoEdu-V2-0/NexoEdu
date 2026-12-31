@@ -10,6 +10,8 @@ import { catalogName, formatDate, STUDENT_STATUS_VIEW } from './students.rules';
 
 /** Nombre en español de cada campo que guarda la API en el historial. */
 const FIELD_LABELS: Record<string, string> = {
+  documentTypeCode: 'Tipo de documento',
+  documentNumber: 'Número de documento',
   firstNames: 'Nombres',
   lastNames: 'Apellidos',
   birthDate: 'Fecha de nacimiento',
@@ -68,6 +70,8 @@ export function historyValue(
 ): string | null {
   if (value === null) return null;
   switch (field) {
+    case 'documentTypeCode':
+      return catalogName(catalogs.documentTypes, value);
     case 'genderCode':
       return catalogName(catalogs.genders, value);
     case 'gradeCode':

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createStudentSchema } from './schema';
+import { createStudentSchema, personalDataSchema } from './schema';
 
 const valid = {
   documentTypeCode: 'TI',
@@ -38,5 +38,15 @@ describe('createStudentSchema', () => {
   it('rechaza edades fuera de 4 a 25 años', () => {
     const result = createStudentSchema.safeParse({ ...valid, birthDate: '1980-01-01' });
     expect(result.error?.issues[0]?.message).toBe('Debe tener entre 4 y 25 años.');
+  });
+});
+
+describe('personalDataSchema', () => {
+  it('deja corregir a un egresado mayor de 25 si no cambia su fecha de nacimiento', () => {
+    const older = { ...valid, birthDate: '1996-03-14' };
+    expect(personalDataSchema(older).safeParse(older).success).toBe(true);
+    expect(personalDataSchema(older).safeParse({ ...older, birthDate: '1995-03-14' }).success).toBe(
+      false,
+    );
   });
 });
