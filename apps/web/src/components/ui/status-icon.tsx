@@ -27,12 +27,12 @@ export function StatusIcon({ tone, className }: StatusIconProps) {
     <span
       aria-hidden="true"
       className={cn(
-        'auth-pop inline-flex size-21 items-center justify-center self-center rounded-full border border-white/30 bg-white/15 backdrop-blur-[14px] short:size-16',
+        'auth-pop inline-flex size-21 items-center justify-center self-center rounded-full border border-white/30 bg-white/15 backdrop-blur-[14px] short:size-16 wide:size-24',
         color,
         className,
       )}
     >
-      <Icon className="size-9 short:size-7" />
+      <Icon className="size-9 short:size-7 wide:size-10" />
     </span>
   );
 }

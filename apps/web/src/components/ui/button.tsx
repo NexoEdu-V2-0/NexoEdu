@@ -48,7 +48,7 @@ const buttonClasses = cva(
         // 44 px: el que usan las pantallas con acciones principales (carga masiva).
         lg: 'h-11 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4',
         // 56 px y radio de 18 px: botones de las pantallas de cuenta, iguales a sus campos.
-        xl: 'h-14 gap-2.5 rounded-[18px] px-6 text-[17px] short:h-12 shorter:h-11',
+        xl: 'h-14 gap-2.5 rounded-[18px] px-6 text-[17px] short:h-12 shorter:h-11 wide:h-16 wide:text-lg',
         // Sin relleno a los lados: para las variantes de texto dentro de una fila.
         inline: 'h-8 gap-1.5 px-0',
         icon: 'size-8',

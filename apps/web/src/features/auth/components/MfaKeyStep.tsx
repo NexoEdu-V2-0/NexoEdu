@@ -36,12 +36,14 @@ export function MfaKeyStep({ otpauthUrl, onAdded, onShowQr, ...screen }: MfaKeyS
     >
       <dl className="divide-y divide-white/20 rounded-[18px] border border-white/30 bg-white/13 text-left backdrop-blur-[14px]">
         <div className="px-4 py-3">
-          <dt className="text-[13px] text-white/80">Cuenta</dt>
-          <dd className="mt-0.5 text-[17px] font-semibold break-words">{account}</dd>
+          <dt className="text-[13px] text-white/80 wide:text-[15px]">Cuenta</dt>
+          <dd className="mt-0.5 text-[17px] font-semibold break-words wide:text-[19px]">
+            {account}
+          </dd>
         </div>
         <div className="px-4 py-3">
-          <dt className="text-[13px] text-white/80">Clave</dt>
-          <dd className="mt-0.5 text-[17px] font-semibold tracking-wide break-words select-all">
+          <dt className="text-[13px] text-white/80 wide:text-[15px]">Clave</dt>
+          <dd className="mt-0.5 text-[17px] font-semibold tracking-wide break-words select-all wide:text-[19px]">
             {key}
           </dd>
         </div>

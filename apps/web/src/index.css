@@ -308,6 +308,8 @@
 /* Celulares de poca altura: las pantallas de cuenta se compactan para caber sin scroll. */
 @custom-variant short (@media (width < 64rem) and (height <= 820px));
 @custom-variant shorter (@media (width < 64rem) and (height <= 690px));
+/* Pantallas grandes (Full HD): el formulario de las pantallas de cuenta crece. */
+@custom-variant wide (@media (width >= 100rem) and (height >= 54rem));
 
 @keyframes auth-up {
   from {

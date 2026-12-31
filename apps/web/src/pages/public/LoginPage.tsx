@@ -135,7 +135,7 @@ export function LoginPage() {
           )}
         </Button>
       </form>
-      <p className="text-center text-sm text-white/80">
+      <p className="text-center text-sm text-white/80 wide:text-base">
         ¿Te llegó una invitación de tu colegio? Ábrela desde tu correo para activar tu cuenta.
       </p>
     </AuthScreen>

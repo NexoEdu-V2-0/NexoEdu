@@ -33,13 +33,13 @@ export function PasswordRequirements({ id, password }: { id: string; password: s
         aria-hidden="true"
         className="absolute -top-2 left-[22px] size-3.5 rotate-45 rounded-tl-[3px] border-t border-l border-white/20 bg-baq-blue-500"
       />
-      <p className="text-sm font-bold">Tu contraseña necesita</p>
+      <p className="text-sm font-bold wide:text-base">Tu contraseña necesita</p>
       <ul className="flex flex-col gap-2">
         {requirements.map(({ text, met }) => (
           <li
             key={text}
             className={cn(
-              'flex items-center gap-2.5 text-sm',
+              'flex items-center gap-2.5 text-sm wide:text-base',
               met ? 'text-white' : 'text-white/80',
             )}
           >

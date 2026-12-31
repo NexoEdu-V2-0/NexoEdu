@@ -64,7 +64,8 @@ export function Callout({ tone, title, glass = false, children, className }: Cal
       className={cn(
         'flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm leading-normal',
         box,
-        glass && 'rounded-2xl text-white backdrop-blur-[14px] short:py-2.5 short:text-[13px]',
+        glass &&
+          'rounded-2xl text-white backdrop-blur-[14px] short:py-2.5 short:text-[13px] wide:text-base',
         className,
       )}
     >

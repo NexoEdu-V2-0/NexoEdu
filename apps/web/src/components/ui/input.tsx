@@ -16,7 +16,7 @@ const INPUT_SIZES = {
 const INPUT_TONES = {
   default: '',
   glass:
-    'h-14 rounded-[18px] border-0 bg-white/17 pr-[18px] pl-[50px] text-base text-white backdrop-blur-[14px] short:h-12 shorter:h-11 placeholder:text-white/70 read-only:bg-white/10 read-only:text-white focus-visible:bg-white/25 focus-visible:ring-white/55 aria-invalid:bg-status-danger/25 aria-invalid:ring-2 aria-invalid:ring-danger-200/90 autofill:[-webkit-text-fill-color:#fff] autofill:[transition:background-color_99999s]',
+    'h-14 rounded-[18px] border-0 bg-white/17 pr-[18px] pl-[50px] text-base text-white backdrop-blur-[14px] short:h-12 shorter:h-11 wide:h-16 wide:text-lg placeholder:text-white/70 read-only:bg-white/10 read-only:text-white focus-visible:bg-white/25 focus-visible:ring-white/55 aria-invalid:bg-status-danger/25 aria-invalid:ring-2 aria-invalid:ring-danger-200/90 autofill:[-webkit-text-fill-color:#fff] autofill:[transition:background-color_99999s]',
 } as const;
 
 function Input({

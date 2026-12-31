@@ -195,9 +195,9 @@ function ActivateLoading() {
     <AuthScreen title={TITLE}>
       <span className="sr-only">Revisando el enlace…</span>
       <Skeleton className="h-6 bg-white/17" />
-      <Skeleton className="h-14 rounded-[18px] bg-white/17" />
-      <Skeleton className="h-14 rounded-[18px] bg-white/17" />
-      <Skeleton className="h-14 rounded-[18px] bg-white/17" />
+      <Skeleton className="h-14 rounded-[18px] bg-white/17 wide:h-16" />
+      <Skeleton className="h-14 rounded-[18px] bg-white/17 wide:h-16" />
+      <Skeleton className="h-14 rounded-[18px] bg-white/17 wide:h-16" />
     </AuthScreen>
   );
 }
