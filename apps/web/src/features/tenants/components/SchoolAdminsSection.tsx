@@ -145,7 +145,7 @@ export function SchoolAdminsSection({
   return (
     <SectionCard
       title="Administradores"
-      description="Un colegio puede tener varios. Cada uno entra con una cuenta nueva."
+      description="Una institución puede tener varios. Cada uno entra con una cuenta nueva."
       action={
         tenantActive ? (
           <Button size="lg" className="w-full sm:w-auto" onClick={() => setAddOpen(true)}>
@@ -156,7 +156,7 @@ export function SchoolAdminsSection({
       }
     >
       {admins.length === 0 ? (
-        <p className="text-text-secondary">Este colegio aún no tiene administradores.</p>
+        <p className="text-text-secondary">Esta institución aún no tiene administradores.</p>
       ) : (
         <>
           {/* Escritorio: tabla. */}

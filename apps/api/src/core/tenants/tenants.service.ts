@@ -49,7 +49,7 @@ export class TenantsService {
   async create(input: CreateTenantDto): Promise<TenantSummary> {
     await this.catalogs.assertValid({ neighborhoodId: input.neighborhoodId });
     if (await this.repository.daneCodeExists(input.daneCode)) {
-      throw conflict('Ya hay un colegio registrado con ese código DANE.');
+      throw conflict('Ya hay una institución registrada con ese código DANE.');
     }
     // Una cuenta solo puede tener una membresía activa (contratos.md §3.2.1).
     // Para no tener que decidir aquí qué hacer con la membresía que ya tiene,
@@ -90,10 +90,10 @@ export class TenantsService {
     const current = await this.repository.findSummary(id);
     if (!current) throw tenantNotFound();
     if (this.provisioning.isRunning(id)) {
-      throw conflict('El colegio se está preparando en este momento. Espera a que termine.');
+      throw conflict('La institución se está preparando en este momento. Espera a que termine.');
     }
     const tenant = await this.repository.restartProvisioning(id);
-    if (!tenant) throw conflict('Este colegio no tiene nada pendiente por preparar.');
+    if (!tenant) throw conflict('Esta institución no tiene nada pendiente por preparar.');
 
     void this.provisioning.provision(tenant.id);
     return this.toSummary(tenant);
@@ -190,7 +190,7 @@ export class TenantsService {
 
     const action = decideTenantStatusAction(tenant.status, requested);
     if (action === 'CONFLICT') {
-      throw conflict('Este colegio todavía no está listo; no se puede activar ni desactivar.');
+      throw conflict('Esta institución todavía no está lista; no se puede activar ni desactivar.');
     }
     if (action === 'NONE') return this.toSummary(tenant);
 

@@ -158,7 +158,7 @@ describe('StudentsService', () => {
   });
 
   it.each([true, false])(
-    'con pendingActivation=%s pide las cuentas pendientes del colegio y filtra con ellas',
+    'con pendingActivation=%s pide las cuentas pendientes de la institución y filtra con ellas',
     async (pendingActivation) => {
       vi.spyOn(RequestContext, 'getTenantOrThrow').mockReturnValue({
         id: 'school-1',
@@ -183,7 +183,7 @@ describe('StudentsService', () => {
     },
   );
 
-  it('sin pendingActivation no consulta las cuentas pendientes del colegio', async () => {
+  it('sin pendingActivation no consulta las cuentas pendientes de la institución', async () => {
     const { service, identities } = setup();
     await service.list({ page: 1, pageSize: 20 });
     expect(identities.findPendingActivationUserIdsInSchool).not.toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe('StudentsService', () => {
     });
   });
 
-  it('responde 404 (no 403) si el estudiante no está en el colegio y no audita', async () => {
+  it('responde 404 (no 403) si el estudiante no está en la institución y no audita', async () => {
     const { service, repository, audit } = setup();
     repository.findById.mockResolvedValue(null);
     await expect(service.findOne('s-otro')).rejects.toMatchObject({ status: 404 });
@@ -265,7 +265,7 @@ describe('StudentsService.create', () => {
 
   it.each([
     { tenantId: 'school-1', message: 'Ya existe un estudiante con ese documento.' },
-    { tenantId: 'school-2', message: expect.stringContaining('activo en otro colegio') },
+    { tenantId: 'school-2', message: expect.stringContaining('activo en otra institución') },
   ])('responde 409 si el documento sigue ocupado en $tenantId', async ({ tenantId, message }) => {
     const { service, repository, identities } = setup();
     identities.findTakenDocument.mockResolvedValue({
@@ -363,7 +363,7 @@ describe('StudentsService.create', () => {
       });
     });
 
-    it('responde 409 si otro colegio lo matriculó al mismo tiempo', async () => {
+    it('responde 409 si otra institución lo matriculó al mismo tiempo', async () => {
       const { service, repository, identities, audit } = setup();
       identities.findTakenDocument.mockResolvedValue(released);
       repository.reenroll.mockResolvedValue({ conflict: 'documentNumber' });
@@ -501,7 +501,7 @@ describe('StudentsService.updateAcademic', () => {
     expect(repository.findById).not.toHaveBeenCalled();
   });
 
-  it('responde 404 si el estudiante no es del colegio', async () => {
+  it('responde 404 si el estudiante no es de la institución', async () => {
     const { service, repository } = setup();
     repository.findById.mockResolvedValue(null);
     await expect(service.updateAcademic('s-otro', { gradeCode: '10' })).rejects.toMatchObject({
@@ -521,7 +521,7 @@ describe('StudentsService.updateAcademic', () => {
 });
 
 describe('StudentsService.history', () => {
-  it('responde 404 sin leer el historial si el estudiante no está en el colegio', async () => {
+  it('responde 404 sin leer el historial si el estudiante no está en la institución', async () => {
     const { service, repository, history } = setup();
     repository.findById.mockResolvedValue(null);
     await expect(service.history('s-9', { page: 1, pageSize: 20 })).rejects.toMatchObject({

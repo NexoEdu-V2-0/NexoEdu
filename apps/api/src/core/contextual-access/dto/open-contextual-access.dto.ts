@@ -13,7 +13,7 @@ import { normalizeReason } from '../contextual-access.rules';
 /** Cuerpo de `POST /tenants/:id/contextual-access`. */
 export class OpenContextualAccessDto implements OpenContextualAccessRequest {
   @ApiProperty({
-    example: 'Revisar una carga que el colegio reportó con errores',
+    example: 'Revisar una carga que la institución reportó con errores',
     minLength: CONTEXTUAL_ACCESS_REASON_MIN_LENGTH,
     maxLength: CONTEXTUAL_ACCESS_REASON_MAX_LENGTH,
   })

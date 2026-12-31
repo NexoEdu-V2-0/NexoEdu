@@ -16,7 +16,7 @@ function errorFor(input: unknown, field: string): string | undefined {
 }
 
 describe('createTenantSchema', () => {
-  it('acepta un colegio válido', () => {
+  it('acepta una institución válido', () => {
     expect(createTenantSchema.safeParse(valid).success).toBe(true);
   });
 
@@ -26,7 +26,9 @@ describe('createTenantSchema', () => {
   });
 
   it('pide el nombre', () => {
-    expect(errorFor({ ...valid, name: '   ' }, 'name')).toBe('Escribe el nombre del colegio.');
+    expect(errorFor({ ...valid, name: '   ' }, 'name')).toBe(
+      'Escribe el nombre de la institución.',
+    );
   });
 
   it.each(['10800100000', '1080010000012', '10800100000A'])(
@@ -47,7 +49,9 @@ describe('createTenantSchema', () => {
   it('pide el barrio', () => {
     const withoutNeighborhood: Partial<typeof valid> = { ...valid };
     delete withoutNeighborhood.neighborhoodId;
-    expect(errorFor(withoutNeighborhood, 'neighborhoodId')).toBe('Elige el barrio del colegio.');
+    expect(errorFor(withoutNeighborhood, 'neighborhoodId')).toBe(
+      'Elige el barrio de la institución.',
+    );
   });
 });
 

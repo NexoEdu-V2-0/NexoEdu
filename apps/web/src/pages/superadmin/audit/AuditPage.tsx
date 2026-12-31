@@ -46,7 +46,7 @@ const columns: DataTableColumn<AuditLogItem>[] = [
   { key: 'action', header: 'Acción', render: (item) => <Action item={item} /> },
   {
     key: 'tenant',
-    header: 'Colegio',
+    header: 'Institución',
     render: (item) => <span className="wrap-anywhere whitespace-normal">{schoolName(item)}</span>,
   },
   {
@@ -112,7 +112,7 @@ export function AuditPage() {
       />
       <div className="flex w-full flex-col gap-5">
         <div className="grid items-start gap-3 *:min-w-0 sm:grid-cols-2 xl:grid-cols-4">
-          <FormField label="Colegio" htmlFor="audit-school">
+          <FormField label="Institución" htmlFor="audit-school">
             <Select
               value={params.tenantId ?? ''}
               onValueChange={(value) => changeFilter('tenantId', value ?? '')}
@@ -121,12 +121,12 @@ export function AuditPage() {
                 <SelectValue>
                   {params.tenantId
                     ? (schools.data?.find((school) => school.id === params.tenantId)?.name ??
-                      'Colegio elegido')
-                    : 'Todos los colegios'}
+                      'Institución elegida')
+                    : 'Todas las instituciones'}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos los colegios</SelectItem>
+                <SelectItem value="">Todas las instituciones</SelectItem>
                 {schools.data?.map((school) => (
                   <SelectItem key={school.id} value={school.id}>
                     {school.name}
@@ -296,7 +296,7 @@ function AuditCardList({ items }: { items: AuditLogItem[] }) {
           </div>
           <Actor item={item} />
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
-            <dt className="text-text-muted">Colegio</dt>
+            <dt className="text-text-muted">Institución</dt>
             <dd className="wrap-anywhere">{schoolName(item)}</dd>
             <dt className="text-text-muted">IP</dt>
             <dd>

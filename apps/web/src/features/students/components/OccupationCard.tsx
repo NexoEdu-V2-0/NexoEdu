@@ -74,7 +74,7 @@ export function OccupationCard({ student }: { student: StudentDetail }) {
   return (
     <SectionCard
       title="Mi ocupación"
-      description="Ya te graduaste: cuéntale a tu colegio qué haces ahora. Con esto la Secretaría de Educación sabe cuántos egresados estudian o trabajan."
+      description="Ya te graduaste: cuéntale a tu institución qué haces ahora. Con esto la Secretaría de Educación sabe cuántos egresados estudian o trabajan."
     >
       <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
         {isSubmitted && Object.keys(errors).length > 0 ? (

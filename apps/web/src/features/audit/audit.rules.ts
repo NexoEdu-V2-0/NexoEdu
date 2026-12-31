@@ -24,19 +24,19 @@ const ACTION_GROUPS: AuditActionGroup[] = [
       AUTH_MFA_ENABLED: 'Verificación en dos pasos activada',
       AUTH_MFA_DISABLED: 'Verificación en dos pasos desactivada',
       AUTH_MFA_FAILED: 'Verificación en dos pasos fallida',
-      CROSS_TENANT_DENIED: 'Acceso a otro colegio denegado',
+      CROSS_TENANT_DENIED: 'Acceso a otra institución denegado',
       CONTEXTUAL_ACCESS_OPENED: 'Modo soporte abierto',
       CONTEXTUAL_ACCESS_CLOSED: 'Modo soporte cerrado',
       CONTEXTUAL_ACCESS_REQUEST: 'Consulta en modo soporte',
     },
   },
   {
-    label: 'Colegios',
+    label: 'Instituciones',
     actions: {
-      TENANT_CREATED: 'Colegio registrado',
-      TENANT_UPDATED: 'Colegio editado',
-      TENANT_DEACTIVATED: 'Colegio desactivado',
-      TENANT_REACTIVATED: 'Colegio reactivado',
+      TENANT_CREATED: 'Institución registrada',
+      TENANT_UPDATED: 'Institución editada',
+      TENANT_DEACTIVATED: 'Institución desactivada',
+      TENANT_REACTIVATED: 'Institución reactivada',
       ADMIN_INVITED: 'Administrador invitado',
       ADMIN_DEACTIVATED: 'Administrador desactivado',
       ADMIN_REACTIVATED: 'Administrador reactivado',
@@ -54,7 +54,7 @@ const ACTION_GROUPS: AuditActionGroup[] = [
       EXIT_REQUEST_CREATED: 'Traslado o retiro solicitado',
       EXIT_REQUEST_CANCELLED: 'Solicitud de traslado o retiro cancelada',
       EXIT_REQUEST_REJECTED: 'Solicitud de traslado o retiro rechazada',
-      STUDENT_WITHDRAWN: 'Estudiante retirado del colegio',
+      STUDENT_WITHDRAWN: 'Estudiante retirado de la institución',
       STUDENT_REENROLLED: 'Estudiante matriculado de nuevo',
       IMPORT_CONFIRMED: 'Carga masiva confirmada',
       IMPORT_RETRIED: 'Carga masiva reintentada',
@@ -67,7 +67,7 @@ const ACTION_GROUPS: AuditActionGroup[] = [
     actions: {
       CAMPAIGN_CREATED: 'Campaña creada',
       CAMPAIGN_UPDATED: 'Campaña editada',
-      TENANT_LOGO_UPDATED: 'Logo del colegio cambiado',
+      TENANT_LOGO_UPDATED: 'Logo de la institución cambiado',
       CAMPAIGN_IMAGE_UPDATED: 'Imagen de campaña cambiada',
       CAMPAIGN_REMINDER_SENT: 'Recordatorio de campaña enviado',
       MAIL_FAILED: 'Correo no enviado',
@@ -83,7 +83,7 @@ const ACTION_LABELS: Record<string, string> = Object.assign(
 
 const ROLE_LABELS: Record<string, string> = {
   [Role.SUPER_ADMIN]: 'Superadministrador',
-  [Role.INSTITUTION_ADMIN]: 'Administrador de colegio',
+  [Role.INSTITUTION_ADMIN]: 'Administrador de institución',
   [Role.STUDENT]: 'Estudiante',
 };
 

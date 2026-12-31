@@ -49,13 +49,13 @@ import { GraduatesCard } from './GraduatesCard';
 const TEXTS = {
   INSTITUTIONAL: {
     title: 'Campañas',
-    meta: 'Las que publica tu colegio y las distritales de la Alcaldía que llegan a tus estudiantes.',
-    list: 'Campañas del colegio',
+    meta: 'Las que publica tu institución y las distritales de la Alcaldía que llegan a tus estudiantes.',
+    list: 'Campañas de la institución',
     create: 'Nueva campaña',
   },
   DISTRICT: {
     title: 'Campañas distritales',
-    meta: 'Las publica la Secretaría de Educación y llegan a los estudiantes elegibles de los colegios del alcance.',
+    meta: 'Las publica la Secretaría de Educación y llegan a los estudiantes elegibles de las instituciones del alcance.',
     list: 'Campañas de la Alcaldía',
     create: 'Nueva campaña distrital',
   },

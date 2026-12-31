@@ -22,16 +22,16 @@ export function StudentSchoolPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Mi institución"
-        meta={<span>El colegio al que perteneces y cómo contactarlo.</span>}
+        meta={<span>La institución a la que perteneces y cómo contactarla.</span>}
       />
       {school.isPending ? (
-        <div className="flex flex-col gap-5" aria-label="Cargando tu colegio">
+        <div className="flex flex-col gap-5" aria-label="Cargando tu institución">
           <Skeleton className="h-32 w-full rounded-2xl" />
           <Skeleton className="h-72 w-full rounded-2xl" />
         </div>
       ) : school.isError ? (
         <EmptyState
-          title="No pudimos cargar tu colegio"
+          title="No pudimos cargar tu institución"
           description="Revisa tu conexión e intenta de nuevo."
           action={
             <Button variant="outline" size="lg" onClick={() => void school.refetch()}>
@@ -63,7 +63,7 @@ function SchoolDetails({ school }: { school: SchoolInfo }) {
       {hasContact ? (
         <ContactCard school={school} hideMissing />
       ) : (
-        <Callout tone="info">Tu colegio aún no ha registrado sus datos de contacto.</Callout>
+        <Callout tone="info">Tu institución aún no ha registrado sus datos de contacto.</Callout>
       )}
     </>
   );

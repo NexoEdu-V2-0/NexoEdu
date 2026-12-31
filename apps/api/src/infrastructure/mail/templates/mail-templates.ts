@@ -116,7 +116,7 @@ export function exitRequestRejected(data: TemplateData): RenderedMail {
     paragraphs: [
       `${value(data, 'schoolName')} revisó tu solicitud y respondió:`,
       ...value(data, 'decisionNote').split(/\r?\n/).filter(Boolean),
-      'Sigues activo en tu colegio. Cuando tengas todo listo, puedes enviar otra solicitud.',
+      'Sigues activo en tu institución. Cuando tengas todo listo, puedes enviar otra solicitud.',
     ],
     action: { label: 'Ver mis trámites', url: value(data, 'requestsUrl') },
   });
@@ -128,12 +128,12 @@ export function exitRequestRejected(data: TemplateData): RenderedMail {
  */
 export function studentWithdrawn(data: TemplateData): RenderedMail {
   return buildMail({
-    subject: 'Quedaste retirado de tu colegio en NexoEdu',
+    subject: 'Quedaste retirado de tu institución en NexoEdu',
     heading: 'Tu retiro quedó registrado',
     paragraphs: [
       `${value(data, 'schoolName')} registró tu retiro. Por ahora no podrás entrar a NexoEdu.`,
-      'Cuando tu próximo colegio te matricule con tu documento, volverás a entrar con la misma cuenta.',
-      'Si no esperabas este cambio, comunícate con tu colegio.',
+      'Cuando tu próxima institución te matricule con tu documento, volverás a entrar con la misma cuenta.',
+      'Si no esperabas este cambio, comunícate con tu institución.',
     ],
   });
 }

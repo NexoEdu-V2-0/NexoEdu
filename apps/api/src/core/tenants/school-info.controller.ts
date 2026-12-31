@@ -25,13 +25,13 @@ export class SchoolInfoController {
   /** El estudiante ve cómo contactar a su colegio; el admin ve además los datos oficiales. */
   @Get()
   @Roles(Role.STUDENT, Role.INSTITUTION_ADMIN)
-  @ApiOperation({ summary: 'Ver los datos de mi colegio' })
+  @ApiOperation({ summary: 'Ver los datos de mi institución' })
   @ApiOkResponse({
     type: SchoolInfoDto,
     description: 'El admin recibe además los campos de `MySchoolDto`.',
   })
   @ApiForbiddenResponse({
-    description: 'Estudiantes que no han aceptado la política de su colegio y superadmin.',
+    description: 'Estudiantes que no han aceptado la política de su institución y superadmin.',
   })
   get(): Promise<SchoolInfo | MySchool> {
     return this.schoolInfo.get();
@@ -40,10 +40,10 @@ export class SchoolInfoController {
   /** El admin mantiene al día cómo se contacta a su colegio (HU-99). */
   @Patch()
   @Roles(Role.INSTITUTION_ADMIN)
-  @ApiOperation({ summary: 'Actualizar los datos de contacto de mi colegio' })
+  @ApiOperation({ summary: 'Actualizar los datos de contacto de mi institución' })
   @ApiOkResponse({ type: MySchoolDto })
   @ApiBadRequestResponse({ description: 'Algún dato no es válido o no se puede editar.' })
-  @ApiForbiddenResponse({ description: 'Solo el admin del colegio.' })
+  @ApiForbiddenResponse({ description: 'Solo el admin de la institución.' })
   update(@Body() body: UpdateSchoolContactDto): Promise<MySchool> {
     return this.schoolInfo.updateContact(body);
   }

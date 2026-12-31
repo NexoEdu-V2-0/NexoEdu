@@ -156,7 +156,7 @@ export function ImportsPage() {
           neverImported ? (
             <span>
               {readOnly
-                ? 'El colegio todavía no ha subido archivos.'
+                ? 'La institución todavía no ha subido archivos.'
                 : 'Sube tu primer archivo para agregar estudiantes.'}
             </span>
           ) : lastBatch ? (
@@ -183,7 +183,7 @@ export function ImportsPage() {
             title={readOnly ? 'Aún no hay cargas' : 'Aún no has hecho cargas'}
             description={
               readOnly
-                ? 'Cuando el colegio suba su primer archivo, aquí se verá su estado.'
+                ? 'Cuando la institución suba su primer archivo, aquí se verá su estado.'
                 : 'Cuando subas tu primer archivo, aquí verás su estado, las filas y los errores.'
             }
             action={newImportLink}

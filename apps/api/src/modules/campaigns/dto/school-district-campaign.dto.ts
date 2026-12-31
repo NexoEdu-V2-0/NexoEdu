@@ -24,7 +24,7 @@ export class SchoolDistrictCampaignDto implements SchoolDistrictCampaign {
   @ApiProperty({ type: String, nullable: true })
   imageUrl!: string | null;
 
-  @ApiProperty({ description: 'Estudiantes del colegio que cumplen los criterios.' })
+  @ApiProperty({ description: 'Estudiantes de la institución que cumplen los criterios.' })
   eligible!: number;
 
   @ApiProperty({ description: 'De esos, los que ya actualizaron sus datos.' })

@@ -49,7 +49,7 @@ export function CampaignScopeCard({
     >
       <dl className="grid gap-4 border-t border-border-subtle pt-4 sm:grid-cols-2 lg:grid-cols-4">
         {campaign.origin === CampaignOrigin.DISTRICT ? (
-          <Item icon={School} label="Colegios">
+          <Item icon={School} label="Instituciones">
             <strong>{scopeLabel(campaign, catalogs?.localities)}</strong>
           </Item>
         ) : null}

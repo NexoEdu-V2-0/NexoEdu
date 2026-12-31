@@ -218,7 +218,7 @@ describe('Traslado completo', () => {
     const { input, student, account, auth } = await enrollWithSession();
     // Mientras siga activo en A, B no puede matricularlo y no sabe en cuál está.
     const blocked = await post('/students', adminB, input).expect(409);
-    expect(blocked.body.message).toContain('sigue activo en otro colegio');
+    expect(blocked.body.message).toContain('sigue activo en otra institución');
     expect(JSON.stringify(blocked.body)).not.toContain(schoolA.name);
 
     const created = await post('/me/exit-requests', auth, {

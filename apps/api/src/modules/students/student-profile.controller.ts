@@ -33,7 +33,7 @@ export class StudentProfileController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Consultar mi perfil de estudiante' })
   @ApiOkResponse({ type: StudentDetailDto })
-  @ApiNotFoundResponse({ description: 'El estudiante no tiene un perfil en su colegio.' })
+  @ApiNotFoundResponse({ description: 'El estudiante no tiene un perfil en su institución.' })
   getProfile(@CurrentUser() user: AuthenticatedUser): Promise<StudentDetail> {
     return this.profile.findOwnProfile(user.id);
   }
@@ -47,7 +47,7 @@ export class StudentProfileController {
     description: 'Datos inválidos, fecha futura, o lugar o fecha con NEITHER.',
   })
   @ApiForbiddenResponse({ description: 'El estudiante no es egresado.' })
-  @ApiNotFoundResponse({ description: 'El estudiante no tiene un perfil en su colegio.' })
+  @ApiNotFoundResponse({ description: 'El estudiante no tiene un perfil en su institución.' })
   updateOccupation(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: OccupationDto,

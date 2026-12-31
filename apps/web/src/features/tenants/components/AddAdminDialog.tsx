@@ -97,8 +97,8 @@ export function AddAdminDialog({ open, onOpenChange, tenantId, tenantName }: Add
             />
           </FormField>
           <DismissibleCallout id="new-admin-email" tone="info">
-            Debe ser un correo <strong>sin cuenta</strong> en NexoEdu: cada persona pertenece a un
-            solo colegio.
+            Debe ser un correo <strong>sin cuenta</strong> en NexoEdu: cada persona pertenece a una
+            sola institución.
           </DismissibleCallout>
           <DialogFooter className="m-0 gap-2 border-0 bg-transparent p-0">
             <Button type="button" variant="outline" size="lg" onClick={() => close(false)}>

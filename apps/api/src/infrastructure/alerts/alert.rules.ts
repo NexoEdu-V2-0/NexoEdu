@@ -9,7 +9,7 @@ export const ALERT_COOLDOWN_MINUTES = 30;
 /** Nombre en español de cada evento, para el texto del correo. */
 const EVENT_LABELS: Record<SecurityEventType, string> = {
   LOGIN_FAILED: 'inicios de sesión fallidos',
-  CROSS_TENANT_DENIED: 'accesos denegados entre colegios',
+  CROSS_TENANT_DENIED: 'accesos denegados entre instituciones',
   SERVER_ERROR: 'errores del servidor (5xx)',
   MAIL_FAILED: 'correos que agotaron sus reintentos',
 };

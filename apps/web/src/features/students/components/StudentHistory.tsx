@@ -68,7 +68,7 @@ export function StudentHistory({ studentId, catalogs }: StudentHistoryProps) {
         <EmptyState
           icon={<History />}
           title="Aún no hay cambios"
-          description="Cuando el colegio, el estudiante o una carga masiva cambien un dato, lo verás aquí con quién lo hizo y cuándo."
+          description="Cuando la institución, el estudiante o una carga masiva cambien un dato, lo verás aquí con quién lo hizo y cuándo."
         />
       ) : (
         <>

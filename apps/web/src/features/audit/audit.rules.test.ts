@@ -54,7 +54,10 @@ describe('auditActor', () => {
       actorEmail: 'ana@demo.test',
       actorRole: 'INSTITUTION_ADMIN',
     });
-    expect(auditActor(row)).toEqual({ name: 'ana@demo.test', role: 'Administrador de colegio' });
+    expect(auditActor(row)).toEqual({
+      name: 'ana@demo.test',
+      role: 'Administrador de institución',
+    });
   });
 
   it('explica las acciones sin cuenta', () => {

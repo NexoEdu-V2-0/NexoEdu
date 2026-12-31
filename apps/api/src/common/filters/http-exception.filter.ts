@@ -21,7 +21,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   MFA_ALREADY_ENABLED: 'La verificación en dos pasos ya está activa.',
   MFA_NOT_SET_UP: 'Primero configura la verificación en dos pasos.',
   MFA_CODE_INVALID: 'El código no es válido o ya venció.',
-  CONSENT_REQUIRED: 'Debes aceptar la política vigente del colegio.',
+  CONSENT_REQUIRED: 'Debes aceptar la política vigente de la institución.',
   NOT_FOUND: 'No encontramos lo que buscas.',
   CONFLICT: 'El registro ya existe o choca con otro.',
   STUDENT_DOCUMENT_TAKEN: 'Ya existe un estudiante con ese documento.',
@@ -35,7 +35,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   FILE_TYPE_NOT_ALLOWED: 'Ese tipo de archivo no está permitido.',
   IMPORT_NOT_CONFIRMABLE: 'Esta carga no se puede confirmar en este momento.',
   IMPORT_NOT_RETRYABLE: 'Esta carga no se puede reintentar.',
-  CAMPAIGN_LIMIT_REACHED: 'El colegio ya tiene 20 campañas abiertas.',
+  CAMPAIGN_LIMIT_REACHED: 'La institución ya tiene 20 campañas abiertas.',
   CAMPAIGN_ALREADY_STARTED: 'La campaña ya empezó.',
   SYSTEM_CAMPAIGN_LOCKED: 'Este campo de Graduados está protegido.',
   REMINDER_TOO_SOON: 'Espera 24 horas antes de volver a enviar un recordatorio.',
@@ -44,7 +44,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   EXIT_REQUEST_NOT_PENDING: 'Esta solicitud ya se respondió o se canceló.',
   STUDENT_NOT_WITHDRAWABLE: 'Este estudiante no se puede retirar.',
   ACCOUNT_WITHDRAWN:
-    'Tu colegio registró tu retiro. Podrás entrar cuando tu nuevo colegio te matricule.',
+    'Tu institución registró tu retiro. Podrás entrar cuando tu nueva institución te matricule.',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde.',
 };
 

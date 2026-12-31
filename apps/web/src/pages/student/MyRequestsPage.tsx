@@ -43,7 +43,9 @@ export function MyRequestsPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Mis trámites"
-        meta={<span>Pide aquí tu traslado a otro colegio o tu retiro, y mira la respuesta.</span>}
+        meta={
+          <span>Pide aquí tu traslado a otra institución o tu retiro, y mira la respuesta.</span>
+        }
         // Sin solicitudes, el botón ya sale en el centro de la página.
         actions={
           requests.data?.canRequest && !showForm && requests.data.items.length > 0
@@ -92,7 +94,7 @@ function RequestList({
         title="Aún no tienes trámites"
         description={
           canRequest
-            ? 'Si te vas a cambiar de colegio o a retirar, envía la solicitud desde aquí.'
+            ? 'Si te vas a cambiar de institución o a retirar, envía la solicitud desde aquí.'
             : 'Solo un estudiante activo puede pedir su traslado o retiro.'
         }
         action={canRequest ? newRequestButton : undefined}
@@ -136,14 +138,14 @@ function RequestCard({ request }: { request: MyExitRequestItem }) {
         <p className="mt-0.5 whitespace-pre-line wrap-anywhere">{request.reason}</p>
       </div>
       {request.decisionNote ? (
-        <Callout tone="danger" title="Respuesta de tu colegio:">
+        <Callout tone="danger" title="Respuesta de tu institución:">
           <span className="whitespace-pre-line wrap-anywhere">{request.decisionNote}</span>
         </Callout>
       ) : null}
       {pending ? (
         <>
           <Callout tone="info">
-            Tu colegio la está revisando. Te avisamos aquí y al correo; mientras tanto sigues
+            Tu institución la está revisando. Te avisamos aquí y al correo; mientras tanto sigues
             activo.
           </Callout>
           <div className="flex justify-end">

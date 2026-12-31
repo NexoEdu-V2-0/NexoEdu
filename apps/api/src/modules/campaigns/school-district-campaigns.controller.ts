@@ -18,7 +18,7 @@ import {
 import { SchoolDistrictCampaignsService } from './school-district-campaigns.service';
 
 /** Campañas de la Alcaldía que alcanzan al colegio del administrador. Solo lectura. */
-@ApiTags('Campañas distritales del colegio')
+@ApiTags('Campañas distritales de la institución')
 @ApiBearerAuth()
 @Roles(Role.INSTITUTION_ADMIN)
 @TenantScoped()
@@ -28,7 +28,7 @@ export class SchoolDistrictCampaignsController {
 
   /** Lista las distritales publicadas con el avance del colegio. */
   @Get()
-  @ApiOperation({ summary: 'Listar las campañas distritales que alcanzan al colegio' })
+  @ApiOperation({ summary: 'Listar las campañas distritales que alcanzan a la institución' })
   @ApiOkResponse({ type: SchoolDistrictCampaignPageDto })
   list(@Query() query: CampaignQueryDto) {
     return this.campaigns.list(query);
@@ -36,18 +36,18 @@ export class SchoolDistrictCampaignsController {
 
   /** Información de una distrital y el avance del colegio. */
   @Get(':id')
-  @ApiOperation({ summary: 'Consultar una campaña distrital desde el colegio' })
+  @ApiOperation({ summary: 'Consultar una campaña distrital desde la institución' })
   @ApiOkResponse({ type: SchoolDistrictCampaignDto })
-  @ApiNotFoundResponse({ description: 'La campaña no existe o no alcanza a este colegio.' })
+  @ApiNotFoundResponse({ description: 'La campaña no existe o no alcanza a esta institución.' })
   find(@Param('id', ParseUUIDPipe) id: string) {
     return this.campaigns.find(id);
   }
 
   /** Estudiantes del colegio que participaron y los que faltan. */
   @Get(':id/follow-up')
-  @ApiOperation({ summary: 'Ver el avance de los estudiantes del colegio en una distrital' })
+  @ApiOperation({ summary: 'Ver el avance de los estudiantes de la institución en una distrital' })
   @ApiOkResponse({ type: CampaignFollowUpDto })
-  @ApiNotFoundResponse({ description: 'La campaña no existe o no alcanza a este colegio.' })
+  @ApiNotFoundResponse({ description: 'La campaña no existe o no alcanza a esta institución.' })
   followUp(@Param('id', ParseUUIDPipe) id: string, @Query() query: CampaignFollowUpQueryDto) {
     return this.campaigns.getFollowUp(id, query);
   }

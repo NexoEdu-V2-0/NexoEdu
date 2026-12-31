@@ -97,7 +97,7 @@ describe('buildSchoolIndicatorsRows', () => {
 });
 
 describe('buildDistrictIndicatorsRows', () => {
-  it('escribe "menos de 5" en los conteos ocultos, también por colegio', () => {
+  it('escribe "menos de 5" en los conteos ocultos, también por institución', () => {
     const district: DistrictIndicators = {
       ...range,
       ...blocks(maskCount),
@@ -125,7 +125,7 @@ describe('buildDistrictIndicatorsRows', () => {
     expect(lines).toContainEqual([
       CUT,
       'Estudiantes',
-      'Colegio',
+      'Institución',
       'Colegio, sede norte',
       '',
       'menos de 5',
@@ -133,7 +133,7 @@ describe('buildDistrictIndicatorsRows', () => {
     expect(lines).toContainEqual([
       CUT,
       'Vigencia de los datos',
-      'Colegio',
+      'Institución',
       'Colegio, sede norte',
       'Al día',
       'menos de 5',

@@ -52,7 +52,7 @@ export class IndicatorsController {
   @Get('school')
   @Roles(Role.INSTITUTION_ADMIN)
   @TenantScoped()
-  @ApiOperation({ summary: 'Indicadores del colegio' })
+  @ApiOperation({ summary: 'Indicadores de la institución' })
   @ApiOkResponse({ type: SchoolIndicatorsDto })
   @ApiBadRequestResponse({ description: 'El rango de fechas no es válido.' })
   school(@Query() query: IndicatorsQueryDto): Promise<SchoolIndicators> {
@@ -65,7 +65,7 @@ export class IndicatorsController {
   @ApiOperation({
     summary: 'Indicadores del distrito',
     description:
-      'Los conteos de 1 a 4 llegan como "LT5". Si el cálculo de un colegio falló ese día, ' +
+      'Los conteos de 1 a 4 llegan como "LT5". Si el cálculo de una institución falló ese día, ' +
       'el distrito sale sin él y la respuesta no lo avisa (queda en el log de la API).',
   })
   @ApiOkResponse({ type: DistrictIndicatorsDto })
@@ -81,7 +81,7 @@ export class IndicatorsController {
   @TenantScoped()
   @SensitiveThrottle()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Descargar en Excel los indicadores del colegio' })
+  @ApiOperation({ summary: 'Descargar en Excel los indicadores de la institución' })
   @ApiProduces(XLSX_CONTENT_TYPE)
   @ApiOkResponse({
     description: 'Excel con fecha, indicador, desglose, valor, categoría y cantidad.',
@@ -101,7 +101,7 @@ export class IndicatorsController {
     description: 'Los conteos de 1 a 4 salen como "menos de 5".',
   })
   @ApiProduces(XLSX_CONTENT_TYPE)
-  @ApiOkResponse({ description: 'Excel del distrito, con la comparación por colegio.' })
+  @ApiOkResponse({ description: 'Excel del distrito, con la comparación por institución.' })
   @ApiBadRequestResponse({ description: 'El rango de fechas o un filtro no es válido.' })
   @ApiNotFoundResponse({ description: 'La campaña distrital no existe.' })
   async districtXlsx(@Query() query: DistrictIndicatorsQueryDto): Promise<StreamableFile> {

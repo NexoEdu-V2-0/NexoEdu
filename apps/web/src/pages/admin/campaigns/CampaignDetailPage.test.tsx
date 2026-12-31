@@ -162,7 +162,7 @@ describe('CampaignDetailPage', () => {
     },
   );
 
-  it('la distrital muestra el colegio de cada estudiante', () => {
+  it('la distrital muestra la institución de cada estudiante', () => {
     renderPage(
       {
         ...buildCampaign({ origin: 'DISTRICT' }),
@@ -173,7 +173,7 @@ describe('CampaignDetailPage', () => {
       <DistrictCampaignDetailPage />,
     );
     expect(screen.getAllByText('Colegio El Prado').length).toBeGreaterThan(0);
-    expect(screen.getByText('Todos los colegios')).toBeDefined();
+    expect(screen.getByText('Todas las instituciones')).toBeDefined();
   });
 
   function renderFailed(error: Error) {

@@ -168,7 +168,7 @@ export function DistrictCampaignCard({
       <ProgressBar value={(ratio ?? 0) * 100} label={campaign.title} tone="blue" />
       <p className="text-[13px] text-text-secondary">
         Es el total del distrito: las campañas no se dividen por localidad. El detalle de cada
-        colegio está en la columna «Participación» de la comparación.
+        institución está en la columna «Participación» de la comparación.
       </p>
     </DashboardSection>
   );

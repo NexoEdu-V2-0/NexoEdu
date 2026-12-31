@@ -19,7 +19,7 @@ import { TenantAdminDto } from './dto/tenant-detail.dto';
 import { TenantAdminsService } from './tenant-admins.service';
 
 /** Administradores de un colegio. Todo es solo para el superadmin. */
-@ApiTags('Colegios')
+@ApiTags('Instituciones')
 @ApiBearerAuth()
 @ApiForbiddenResponse({ description: 'Solo el superadmin puede gestionar administradores.' })
 @Roles(Role.SUPER_ADMIN)
@@ -30,14 +30,14 @@ export class TenantAdminsController {
   /** Agrega un administrador al colegio y le manda la invitación. */
   @Post(':id/admins')
   @ApiOperation({
-    summary: 'Agregar un administrador a un colegio',
+    summary: 'Agregar un administrador a una institución',
     description:
-      'Crea una cuenta nueva en PENDING_ACTIVATION y le envía la invitación. Un colegio puede tener varios administradores.',
+      'Crea una cuenta nueva en PENDING_ACTIVATION y le envía la invitación. Una institución puede tener varios administradores.',
   })
   @ApiCreatedResponse({ type: TenantAdminDto })
   @ApiBadRequestResponse({ description: 'Correo inválido o campos desconocidos.' })
-  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
-  @ApiConflictResponse({ description: 'El colegio no está listo o el correo ya tiene cuenta.' })
+  @ApiNotFoundResponse({ description: 'La institución no existe.' })
+  @ApiConflictResponse({ description: 'La institución no está lista o el correo ya tiene cuenta.' })
   create(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() input: CreateTenantAdminDto,
@@ -54,8 +54,8 @@ export class TenantAdminsController {
   })
   @ApiOkResponse({ type: TenantAdminDto })
   @ApiBadRequestResponse({ description: 'Estado inválido o campos desconocidos.' })
-  @ApiNotFoundResponse({ description: 'El colegio no existe o el usuario no es admin de él.' })
-  @ApiConflictResponse({ description: 'Al reactivar, la cuenta ya administra otro colegio.' })
+  @ApiNotFoundResponse({ description: 'La institución no existe o el usuario no es admin de él.' })
+  @ApiConflictResponse({ description: 'Al reactivar, la cuenta ya administra otra institución.' })
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('userId', ParseUUIDPipe) userId: string,
@@ -69,8 +69,10 @@ export class TenantAdminsController {
   @HttpCode(204)
   @ApiOperation({ summary: 'Reenviar la invitación a un administrador' })
   @ApiNoContentResponse({ description: 'Invitación enviada.' })
-  @ApiNotFoundResponse({ description: 'El colegio no existe o el usuario no es su admin activo.' })
-  @ApiConflictResponse({ description: 'El colegio no está listo.' })
+  @ApiNotFoundResponse({
+    description: 'La institución no existe o el usuario no es su admin activo.',
+  })
+  @ApiConflictResponse({ description: 'La institución no está lista.' })
   @ApiGoneResponse({ description: 'La cuenta ya fue activada.' })
   resendInvitation(
     @Param('id', ParseUUIDPipe) id: string,

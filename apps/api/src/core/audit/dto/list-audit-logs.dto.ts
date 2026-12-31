@@ -20,7 +20,7 @@ export class ListAuditLogsQueryDto implements ListAuditLogsQuery {
   @Max(100)
   pageSize: number = 20;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Solo acciones de este colegio.' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'Solo acciones de esta institución.' })
   @IsOptional()
   @IsUUID()
   tenantId?: string;

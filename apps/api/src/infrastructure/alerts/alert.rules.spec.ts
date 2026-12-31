@@ -57,7 +57,7 @@ describe('buildAlertDetail', () => {
 
   it('tiene un texto para cada tipo de evento', () => {
     const now = new Date('2027-01-01T15:00:00Z');
-    expect(buildAlertDetail('CROSS_TENANT_DENIED', 5, 10, now)).toContain('entre colegios');
+    expect(buildAlertDetail('CROSS_TENANT_DENIED', 5, 10, now)).toContain('entre instituciones');
     expect(buildAlertDetail('SERVER_ERROR', 10, 10, now)).toContain('5xx');
     expect(buildAlertDetail('MAIL_FAILED', 3, 10, now)).toContain('correos');
   });

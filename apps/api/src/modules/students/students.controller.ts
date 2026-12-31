@@ -48,7 +48,7 @@ import { StudentsService } from './students.service';
 /** Estudiantes del colegio del administrador que hace la petición. */
 @ApiTags('Estudiantes')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'Solo el administrador de un colegio activo.' })
+@ApiForbiddenResponse({ description: 'Solo el administrador de una institución activa.' })
 @Roles(Role.INSTITUTION_ADMIN)
 @TenantScoped()
 @Controller('students')
@@ -61,7 +61,7 @@ export class StudentsController {
   /** Crea un estudiante en el colegio del administrador e intenta invitarlo. */
   @Post()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Crear un estudiante en el colegio' })
+  @ApiOperation({ summary: 'Crear un estudiante en la institución' })
   @ApiCreatedResponse({ type: StudentDetailDto })
   @ApiBadRequestResponse({ description: 'Los datos del estudiante no son válidos.' })
   @ApiConflictResponse({ description: 'El documento o el correo ya están registrados.' })
@@ -90,7 +90,7 @@ export class StudentsController {
   @SensitiveThrottle()
   @ApiOperation({ summary: 'Reenviar la invitación de un estudiante' })
   @ApiNoContentResponse()
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   @ApiGoneResponse({ description: 'La cuenta ya no está pendiente de activación.' })
   resendInvitation(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.invitations.resend(id);
@@ -99,7 +99,7 @@ export class StudentsController {
   /** Lista paginada y filtrada de los estudiantes del colegio. */
   @Get()
   @ApiOperation({
-    summary: 'Listar estudiantes del colegio',
+    summary: 'Listar estudiantes de la institución',
     description: 'Búsqueda y filtros en el servidor. Egresados al final y luego por apellidos.',
   })
   @ApiOkResponse({ type: StudentPageDto })
@@ -116,7 +116,7 @@ export class StudentsController {
   })
   @ApiOkResponse({ type: ChangeHistoryPageDto })
   @ApiBadRequestResponse({ description: 'El id o la paginación no son válidos.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   history(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: StudentHistoryQueryDto,
@@ -126,9 +126,9 @@ export class StudentsController {
 
   /** Detalle de un estudiante del colegio. */
   @Get(':id')
-  @ApiOperation({ summary: 'Consultar el detalle de un estudiante del colegio' })
+  @ApiOperation({ summary: 'Consultar el detalle de un estudiante de la institución' })
   @ApiOkResponse({ type: StudentDetailDto })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<StudentDetail> {
     return this.students.findOne(id);
   }
@@ -142,9 +142,10 @@ export class StudentsController {
   })
   @ApiOkResponse({ type: StudentDetailDto })
   @ApiBadRequestResponse({
-    description: 'No llegó ningún cambio, un dato no es válido o se intentó cambiar el colegio.',
+    description:
+      'No llegó ningún cambio, un dato no es válido o se intentó cambiar la institución.',
   })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   updateAcademic(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() input: UpdateStudentAcademicDto,

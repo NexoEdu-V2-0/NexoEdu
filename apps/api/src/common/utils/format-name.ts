@@ -17,7 +17,7 @@ export const SCHOOL_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\d .'’-]+$/u;
 
 export const PERSON_NAME_MESSAGE = 'solo pueden tener letras, espacios, apóstrofos y guiones.';
 export const SCHOOL_NAME_MESSAGE =
-  'El nombre del colegio solo puede tener letras, números, espacios, puntos, apóstrofos y guiones.';
+  'El nombre de la institución solo puede tener letras, números, espacios, puntos, apóstrofos y guiones.';
 
 /**
  * Arregla una palabra escrita toda en mayúscula o toda en minúscula. Si mezcla

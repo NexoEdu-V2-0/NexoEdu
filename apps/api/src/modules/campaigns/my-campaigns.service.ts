@@ -25,7 +25,7 @@ import {
 } from './my-campaigns.rules';
 
 function profileNotFound(): never {
-  throw new NotFoundException('No encontramos tu perfil de estudiante en este colegio.');
+  throw new NotFoundException('No encontramos tu perfil de estudiante en esta institución.');
 }
 
 function campaignNotFound(): never {

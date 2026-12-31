@@ -216,7 +216,7 @@ function schoolRows(data: DistrictIndicators): IndicatorRow[] {
   // Solo hay columna de campaña cuando se filtró por una.
   const chosen = data.campaignId ? data.campaigns[0]?.title : undefined;
   return data.schools.flatMap((school) => {
-    const base = { date: school.lastMetricDate, breakdown: 'Colegio', value: school.name };
+    const base = { date: school.lastMetricDate, breakdown: 'Institución', value: school.name };
     return [
       { ...base, indicator: STUDENTS, category: '', count: school.studentsTotal },
       { ...base, indicator: BY_STATUS, category: STATUS_LABELS.ALUMNI, count: school.alumni },

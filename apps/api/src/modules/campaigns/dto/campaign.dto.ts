@@ -192,7 +192,10 @@ export class CampaignScopeDto {
   @ValidateIf(present)
   @IsArray(list)
   @ArrayUnique(unique)
-  @IsUUID('all', { each: true, message: 'Cada identificador de colegio debe ser un UUID válido.' })
+  @IsUUID('all', {
+    each: true,
+    message: 'Cada identificador de institución debe ser un UUID válido.',
+  })
   scopeTenantIds?: string[];
 }
 
