@@ -319,8 +319,6 @@ erDiagram
     timestamptz graduated_at
     timestamptz withdrawn_at
     OccupationStatus occupation_status
-    varchar occupation_place
-    timestamptz occupation_since
     varchar study_place
     date study_since
     varchar work_place
