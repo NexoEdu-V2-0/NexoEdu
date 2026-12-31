@@ -5,6 +5,7 @@ import {
   type StudentDetail,
 } from '@nexoedu/shared';
 import { z } from 'zod';
+import { OCCUPATION_PAIRS, occupationPairs } from '@/features/students/occupation.rules';
 
 /** Valores del formulario; los selects vacíos y las fechas sin llenar van como texto vacío. */
 export interface CampaignDataForm {
@@ -14,8 +15,10 @@ export interface CampaignDataForm {
   localityId: string;
   neighborhoodId: string;
   occupationStatus: OccupationStatus | '';
-  occupationPlace: string;
-  occupationSince: string;
+  studyPlace: string;
+  studySince: string;
+  workPlace: string;
+  workSince: string;
 }
 
 /** Texto de cada situación ocupacional, en primera persona como el diseño. */
@@ -26,9 +29,17 @@ export const OCCUPATION_OPTIONS: { value: OccupationStatus; label: string }[] = 
   { value: OccupationStatus.NEITHER, label: 'Ninguna' },
 ];
 
+// Los dos `occupation...` viejos siguen llegando en campañas que ya existían.
+const OCCUPATION_FIELDS: CampaignFieldToUpdate[] = [
+  'occupationStatus',
+  'occupationPlace',
+  'occupationSince',
+  ...OCCUPATION_PAIRS.flatMap(({ place, since }) => [place, since]),
+];
+
 /** Si pide solo ocupación, el aviso del formulario cambia. */
 export function asksOnlyOccupation(fields: CampaignFieldToUpdate[]): boolean {
-  return fields.length > 0 && fields.every((field) => field.startsWith('occupation'));
+  return fields.length > 0 && fields.every((field) => OCCUPATION_FIELDS.includes(field));
 }
 
 /** Llena el formulario con lo que ya tenemos del estudiante. */
@@ -41,8 +52,10 @@ export function toCampaignDataForm(student: StudentDetail): CampaignDataForm {
     neighborhoodId: String(student.neighborhoodId),
     // GET /me/student no trae la ocupación, así que siempre empieza vacía.
     occupationStatus: '',
-    occupationPlace: '',
-    occupationSince: '',
+    studyPlace: '',
+    studySince: '',
+    workPlace: '',
+    workSince: '',
   };
 }
 
@@ -65,8 +78,10 @@ export function campaignDataSchema(
       localityId: z.string(),
       neighborhoodId: z.string(),
       occupationStatus: z.custom<OccupationStatus | ''>(),
-      occupationPlace: z.string().trim(),
-      occupationSince: z.string(),
+      studyPlace: z.string().trim(),
+      studySince: z.string(),
+      workPlace: z.string().trim(),
+      workSince: z.string(),
     })
     .superRefine((values, context) => {
       const fail = (path: keyof CampaignDataForm, message: string) =>
@@ -86,18 +101,15 @@ export function campaignDataSchema(
       if (asks('occupationStatus') && !values.occupationStatus) {
         fail('occupationStatus', 'Elige una opción.');
       }
-      // Si no estudia ni trabaja no hay lugar ni fecha que pedir.
-      if (values.occupationStatus === OccupationStatus.NEITHER) return;
-      if (asks('occupationPlace')) {
-        if (!values.occupationPlace) fail('occupationPlace', 'Escribe dónde estudias o trabajas.');
-        else if (values.occupationPlace.length > 150) {
-          fail('occupationPlace', 'Máximo 150 caracteres.');
+      // Cada pareja se pide solo si la situación elegida la incluye.
+      for (const { place, since, placeLabel } of occupationPairs(values.occupationStatus)) {
+        if (asks(place)) {
+          if (!values[place]) fail(place, `Escribe ${placeLabel.toLowerCase()}.`);
+          else if (values[place].length > 150) fail(place, 'Máximo 150 caracteres.');
         }
-      }
-      if (asks('occupationSince')) {
-        if (!values.occupationSince) fail('occupationSince', 'Elige la fecha de inicio.');
-        else if (values.occupationSince > today) {
-          fail('occupationSince', 'La fecha no puede ser futura.');
+        if (asks(since)) {
+          if (!values[since]) fail(since, 'Elige la fecha de inicio.');
+          else if (values[since] > today) fail(since, 'La fecha no puede ser futura.');
         }
       }
     });
@@ -111,9 +123,6 @@ export function toCampaignDataUpdate(
   values: CampaignDataForm,
   fields: CampaignFieldToUpdate[],
 ): CampaignDataUpdate {
-  const neither = values.occupationStatus === OccupationStatus.NEITHER;
-  // TODO(mejora 15): José pasa el diálogo a studyPlace/workPlace. Mientras, los nuevos quedan
-  // sin valor y no viajan: con `null` la API dejaría de repartir los viejos.
   const all: CampaignDataUpdate = {
     email: values.email,
     phone: values.phone || null,
@@ -121,8 +130,18 @@ export function toCampaignDataUpdate(
     localityId: Number(values.localityId),
     neighborhoodId: Number(values.neighborhoodId),
     occupationStatus: values.occupationStatus || null,
-    occupationPlace: neither ? null : values.occupationPlace,
-    occupationSince: neither ? null : values.occupationSince,
+    studyPlace: null,
+    studySince: null,
+    workPlace: null,
+    workSince: null,
   };
-  return Object.fromEntries(fields.map((field) => [field, all[field]]));
+  // La pareja que no corresponde a la situación se queda en `null`.
+  for (const { place, since } of occupationPairs(values.occupationStatus)) {
+    all[place] = values[place];
+    all[since] = values[since];
+  }
+  // Los campos viejos de un solo lugar y fecha no se mandan: con los nuevos sobran.
+  return Object.fromEntries(
+    fields.filter((field) => field in all).map((field) => [field, all[field as keyof typeof all]]),
+  );
 }

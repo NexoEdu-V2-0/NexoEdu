@@ -1,6 +1,7 @@
 import type { CampaignFieldToUpdate } from '@nexoedu/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  asksOnlyOccupation,
   campaignDataSchema,
   toCampaignDataUpdate,
   type CampaignDataForm,
@@ -13,13 +14,19 @@ const values: CampaignDataForm = {
   localityId: '1',
   neighborhoodId: '2',
   occupationStatus: '',
-  occupationPlace: '',
-  occupationSince: '',
+  studyPlace: '',
+  studySince: '',
+  workPlace: '',
+  workSince: '',
 };
 const OCCUPATION: CampaignFieldToUpdate[] = [
   'occupationStatus',
   'occupationPlace',
   'occupationSince',
+  'studyPlace',
+  'studySince',
+  'workPlace',
+  'workSince',
 ];
 
 function errorFields(changes: Partial<CampaignDataForm>, fields: CampaignFieldToUpdate[]) {
@@ -36,21 +43,25 @@ describe('campaignDataSchema', () => {
     ]);
   });
 
-  it('pide lugar y fecha si estudia o trabaja, pero no con "Ninguna"', () => {
+  it('pide la pareja de cada situación, y ninguna con "Ninguna"', () => {
     expect(errorFields({}, OCCUPATION)).toContain('occupationStatus');
     expect(errorFields({ occupationStatus: 'WORKING' }, OCCUPATION)).toEqual([
-      'occupationPlace',
-      'occupationSince',
+      'workPlace',
+      'workSince',
+    ]);
+    expect(errorFields({ occupationStatus: 'BOTH' }, OCCUPATION)).toEqual([
+      'studyPlace',
+      'studySince',
+      'workPlace',
+      'workSince',
     ]);
     expect(errorFields({ occupationStatus: 'NEITHER' }, OCCUPATION)).toEqual([]);
   });
 
   it('no acepta una fecha futura', () => {
-    const working = { occupationStatus: 'WORKING', occupationPlace: 'Tienda' } as const;
-    expect(errorFields({ ...working, occupationSince: '2026-12-22' }, OCCUPATION)).toEqual([
-      'occupationSince',
-    ]);
-    expect(errorFields({ ...working, occupationSince: '2026-12-21' }, OCCUPATION)).toEqual([]);
+    const working = { occupationStatus: 'WORKING', workPlace: 'Tienda' } as const;
+    expect(errorFields({ ...working, workSince: '2026-12-22' }, OCCUPATION)).toEqual(['workSince']);
+    expect(errorFields({ ...working, workSince: '2026-12-21' }, OCCUPATION)).toEqual([]);
   });
 });
 
@@ -62,12 +73,28 @@ describe('toCampaignDataUpdate', () => {
     });
   });
 
-  it('con "Ninguna" borra el lugar y la fecha', () => {
-    const neither = { ...values, occupationStatus: 'NEITHER', occupationPlace: 'Viejo' } as const;
-    expect(toCampaignDataUpdate(neither, OCCUPATION)).toEqual({
-      occupationStatus: 'NEITHER',
-      occupationPlace: null,
-      occupationSince: null,
+  it('manda null en la pareja que no corresponde y no manda los campos viejos', () => {
+    const studying = {
+      ...values,
+      occupationStatus: 'STUDYING',
+      studyPlace: 'Uninorte',
+      studySince: '2025-02-01',
+      workPlace: 'Viejo',
+    } as const;
+    expect(toCampaignDataUpdate(studying, OCCUPATION)).toEqual({
+      occupationStatus: 'STUDYING',
+      studyPlace: 'Uninorte',
+      studySince: '2025-02-01',
+      workPlace: null,
+      workSince: null,
     });
+  });
+});
+
+describe('asksOnlyOccupation', () => {
+  it('reconoce los campos de estudio y trabajo', () => {
+    expect(asksOnlyOccupation(OCCUPATION)).toBe(true);
+    expect(asksOnlyOccupation([...OCCUPATION, 'phone'])).toBe(false);
+    expect(asksOnlyOccupation([])).toBe(false);
   });
 });

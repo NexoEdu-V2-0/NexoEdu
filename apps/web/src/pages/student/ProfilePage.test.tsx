@@ -85,14 +85,17 @@ describe('ProfilePage', () => {
   it('precarga la ocupación y con "Ninguna" borra lugar y fecha', async () => {
     student = {
       ...alumni,
-      occupationStatus: 'WORKING',
-      occupationPlace: 'Almacenes Éxito',
-      occupationSince: '2026-03-01',
+      occupationStatus: 'BOTH',
+      studyPlace: 'Uninorte',
+      studySince: '2025-02-01',
+      workPlace: 'Almacenes Éxito',
+      workSince: '2026-03-01',
     };
     saveOccupation.mockResolvedValue({ ...alumni, occupationStatus: 'NEITHER' });
     render(<ProfilePage />);
 
-    expect(screen.getByLabelText<HTMLInputElement>('Trabajo').checked).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>('Estudio y trabajo').checked).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>(/^Dónde estudias/).value).toBe('Uninorte');
     expect(screen.getByLabelText<HTMLInputElement>(/^Dónde trabajas/).value).toBe(
       'Almacenes Éxito',
     );
@@ -103,7 +106,13 @@ describe('ProfilePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar ocupación' }));
 
     await waitFor(() =>
-      expect(saveOccupation).toHaveBeenCalledWith({ status: 'NEITHER', place: null, since: null }),
+      expect(saveOccupation).toHaveBeenCalledWith({
+        status: 'NEITHER',
+        studyPlace: null,
+        studySince: null,
+        workPlace: null,
+        workSince: null,
+      }),
     );
   });
 
@@ -123,7 +132,7 @@ describe('ProfilePage', () => {
         code: 'VALIDATION_FAILED',
         message: 'Revisa los datos.',
         correlationId: 'c',
-        details: [{ field: 'since', message: 'La fecha no es válida.' }],
+        details: [{ field: 'studySince', message: 'La fecha no es válida.' }],
       }),
     );
     render(<ProfilePage />);

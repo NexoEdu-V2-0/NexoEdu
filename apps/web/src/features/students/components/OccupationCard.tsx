@@ -17,7 +17,7 @@ import { toastApiError } from '@/lib/api/errors';
 import { useUpdateOccupation } from '../api';
 import {
   OCCUPATION_PLACE_MAX,
-  occupationPlaceLabel,
+  occupationPairs,
   occupationSchema,
   toOccupationForm,
   toOccupationRequest,
@@ -45,14 +45,12 @@ export function OccupationCard({ student }: { student: StudentDetail }) {
     resolver: zodResolver(schema),
     defaultValues: toOccupationForm(student),
   });
-  const [status, place] = useWatch({ control, name: ['status', 'place'] });
+  const values = useWatch({ control });
+  const status = values.status ?? '';
 
   function changeStatus(value: OccupationStatus) {
+    // Lo escrito en la pareja que se esconde se conserva por si vuelve a elegirla.
     setValue('status', value, { shouldDirty: true, shouldValidate: isSubmitted });
-    if (value === OccupationStatus.NEITHER) {
-      setValue('place', '', { shouldValidate: isSubmitted });
-      setValue('since', '', { shouldValidate: isSubmitted });
-    }
   }
 
   async function onSubmit(values: OccupationForm) {
@@ -102,37 +100,42 @@ export function OccupationCard({ student }: { student: StudentDetail }) {
             o trabajar, vuelve y actualízalo.
           </Callout>
         ) : (
-          <div className="flex flex-wrap items-start gap-4 *:min-w-0 *:flex-[1_1_220px]">
-            <FormField
-              label={occupationPlaceLabel(status)}
-              optional
-              htmlFor="occupation-place"
-              hint={`${place.trim().length}/${OCCUPATION_PLACE_MAX} caracteres`}
-              error={errors.place?.message}
+          occupationPairs(status).map(({ place, since, placeLabel, sinceLabel }) => (
+            <div
+              key={place}
+              className="flex flex-wrap items-start gap-4 *:min-w-0 *:flex-[1_1_220px]"
             >
-              <Input
-                id="occupation-place"
-                autoComplete="organization"
-                aria-invalid={!!errors.place}
-                {...register('place')}
-              />
-            </FormField>
-            <FormField
-              label="Desde cuándo"
-              optional
-              htmlFor="occupation-since"
-              hint="No puede ser una fecha futura."
-              error={errors.since?.message}
-            >
-              <Input
-                id="occupation-since"
-                type="date"
-                max={today}
-                aria-invalid={!!errors.since}
-                {...register('since')}
-              />
-            </FormField>
-          </div>
+              <FormField
+                label={placeLabel}
+                optional
+                htmlFor={`occupation-${place}`}
+                hint={`${(values[place] ?? '').trim().length}/${OCCUPATION_PLACE_MAX} caracteres`}
+                error={errors[place]?.message}
+              >
+                <Input
+                  id={`occupation-${place}`}
+                  autoComplete="organization"
+                  aria-invalid={!!errors[place]}
+                  {...register(place)}
+                />
+              </FormField>
+              <FormField
+                label={sinceLabel}
+                optional
+                htmlFor={`occupation-${since}`}
+                hint="No puede ser una fecha futura."
+                error={errors[since]?.message}
+              >
+                <Input
+                  id={`occupation-${since}`}
+                  type="date"
+                  max={today}
+                  aria-invalid={!!errors[since]}
+                  {...register(since)}
+                />
+              </FormField>
+            </div>
+          ))
         )}
 
         <div className="flex justify-end">
