@@ -11,6 +11,7 @@ const school: MySchool = {
   neighborhood: { id: 1, name: 'El Prado' },
   locality: { id: 1, name: 'Norte - Centro Histórico' },
   createdAt: '2026-12-10T12:00:00.000Z',
+  principalName: null,
   address: 'Cra 1 # 2-3',
   phone: null,
   email: null,

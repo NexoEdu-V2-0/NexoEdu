@@ -11,6 +11,7 @@ vi.mock('@/lib/auth/session', () => ({
 
 const school: SchoolInfo = {
   name: 'IED de Prueba',
+  principalName: 'Ana María Pérez',
   address: 'Cra 1 # 2-3',
   neighborhood: { id: 1, name: 'El Prado' },
   phone: '605 000 0000',

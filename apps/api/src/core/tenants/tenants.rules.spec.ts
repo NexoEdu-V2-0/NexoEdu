@@ -112,6 +112,7 @@ describe('toTenantDetail', () => {
     createdAt: new Date('2026-12-11T10:00:00Z'),
     logoKey: null,
     neighborhood: { id: 12, name: 'Altos de Riomar', locality: { id: 1, name: 'Riomar' } },
+    principalName: null,
     address: 'Calle 1 # 2-3',
     phone: '6050000000',
     email: 'contacto@colegio.edu.co',
@@ -135,6 +136,7 @@ describe('toTenantDetail', () => {
       createdAt: '2026-12-11T10:00:00.000Z',
       logoUrl: null,
       neighborhood: { id: 12, name: 'Altos de Riomar' },
+      principalName: null,
       address: 'Calle 1 # 2-3',
       phone: '6050000000',
       email: 'contacto@colegio.edu.co',
@@ -221,6 +223,7 @@ describe('changedTenantFields', () => {
   const current = {
     name: 'IED Prueba',
     neighborhood: { id: 5 },
+    principalName: null,
     address: 'Calle 1 # 2-3',
     phone: null,
     email: 'contacto@colegio.edu.co',
@@ -266,6 +269,7 @@ describe('toSchoolInfo', () => {
   it('devuelve solo los campos del contrato, sin la clave del logo ni datos internos', () => {
     const contact = {
       name: 'IED Ficticia',
+      principalName: null,
       address: null,
       phone: '3000000000',
       email: null,

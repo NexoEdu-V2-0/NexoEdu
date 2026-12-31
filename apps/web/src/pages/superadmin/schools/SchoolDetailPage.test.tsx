@@ -45,6 +45,7 @@ function school(overrides: Partial<TenantDetail> = {}): TenantDetail {
     status: 'ACTIVE',
     locality: { id: 5, name: 'Riomar' },
     neighborhood: { id: 51, name: 'El Prado' },
+    principalName: null,
     address: null,
     phone: null,
     email: null,

@@ -64,6 +64,7 @@ export class TenantsService {
       slug: buildSlug(input.name, input.daneCode),
       schemaName: newSchemaName(),
       neighborhoodId: input.neighborhoodId,
+      principalName: input.principalName,
       adminEmail: input.adminEmail,
     });
     await this.audit.log({

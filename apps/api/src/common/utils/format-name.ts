@@ -16,6 +16,7 @@ export const PERSON_NAME_PATTERN = /^(?=.*\p{L})[\p{L} '’-]+$/u;
 export const SCHOOL_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\d .'’-]+$/u;
 
 export const PERSON_NAME_MESSAGE = 'solo pueden tener letras, espacios, apóstrofos y guiones.';
+export const PRINCIPAL_NAME_MESSAGE = `El nombre del rector(a) ${PERSON_NAME_MESSAGE.replace('solo pueden', 'solo puede')}`;
 export const SCHOOL_NAME_MESSAGE =
   'El nombre de la institución solo puede tener letras, números, espacios, puntos, apóstrofos y guiones.';
 

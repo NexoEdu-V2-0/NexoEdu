@@ -15,6 +15,9 @@ export class SchoolInfoDto implements SchoolInfo {
   @ApiProperty()
   name!: string;
 
+  @ApiProperty({ type: String, nullable: true, description: 'Nombre del rector o rectora.' })
+  principalName!: string | null;
+
   @ApiProperty({ type: String, nullable: true })
   address!: string | null;
 

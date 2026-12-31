@@ -17,6 +17,7 @@ export interface NewTenantWithAdmin {
   slug: string;
   schemaName: string;
   neighborhoodId: number;
+  principalName?: string;
   adminEmail: string;
 }
 
@@ -87,6 +88,7 @@ export class TenantsRepository {
           slug: data.slug,
           schemaName: data.schemaName,
           neighborhoodId: data.neighborhoodId,
+          principalName: data.principalName,
           status: 'PROVISIONING',
         },
         select: SUMMARY_SELECT,
@@ -215,6 +217,7 @@ export class TenantsRepository {
         neighborhood: {
           select: { id: true, name: true, locality: { select: { id: true, name: true } } },
         },
+        principalName: true,
         address: true,
         phone: true,
         email: true,
@@ -340,6 +343,7 @@ export class TenantsRepository {
       where: { id: tenantId },
       select: {
         name: true,
+        principalName: true,
         address: true,
         phone: true,
         email: true,
