@@ -6,7 +6,7 @@ export function tenantNotFound(): NotFoundException {
   return new NotFoundException({
     statusCode: 404,
     code: ErrorCode.NOT_FOUND,
-    message: 'No encontramos ese colegio.',
+    message: 'No encontramos esa institución.',
   });
 }
 
@@ -15,7 +15,7 @@ export function adminNotFound(): NotFoundException {
   return new NotFoundException({
     statusCode: 404,
     code: ErrorCode.NOT_FOUND,
-    message: 'No encontramos ese administrador en este colegio.',
+    message: 'No encontramos ese administrador en esta institución.',
   });
 }
 

@@ -184,7 +184,9 @@ describe('Endpoints de indicadores', () => {
     expect(school.headers['content-type']).toBe(
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    expect(school.headers['content-disposition']).toContain(`indicadores-colegio-${today}.xlsx`);
+    expect(school.headers['content-disposition']).toContain(
+      `indicadores-institucion-${today}.xlsx`,
+    );
     const schoolRows = await readRows(school);
     expect(schoolRows[0]?.slice(0, 2)).toEqual(['Fecha', 'Indicador']);
     expect(schoolRows).toContainEqual([today, 'Estudiantes', 'Total', '', '', 6]);
@@ -197,7 +199,7 @@ describe('Endpoints de indicadores', () => {
     expect(districtRows).toContainEqual([
       today,
       'Estudiantes',
-      'Colegio',
+      'Institución',
       schoolB.name,
       '',
       'menos de 5',

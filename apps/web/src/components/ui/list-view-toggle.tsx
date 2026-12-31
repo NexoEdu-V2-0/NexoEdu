@@ -60,6 +60,8 @@ export function ListViewToggle({
               <DropdownMenuRadioItem
                 key={optionValue}
                 value={optionValue}
+                // Base UI deja abierto un menú de opciones al elegir; aquí ya no hay nada más que hacer.
+                closeOnClick
                 className="h-10 gap-2.5 rounded-lg px-3 text-[15px] data-checked:bg-bg-subtle data-checked:font-semibold"
               >
                 <Icon className="text-text-muted" aria-hidden="true" />

@@ -40,7 +40,7 @@ export function ConsentPolicyPage() {
         title="Política de datos"
         meta={
           <p>
-            Cada colegio publica su propia política. Tus estudiantes la aceptan antes de usar
+            Cada institución publica su propia política. Tus estudiantes la aceptan antes de usar
             NexoEdu.
           </p>
         }
@@ -82,7 +82,7 @@ function CurrentPolicyCard({ policy }: { policy: CurrentConsentPolicy }) {
       title="Versión vigente"
       description={
         policy.isBaseText
-          ? 'Es la que ven tus estudiantes. El texto base lo puso NexoEdu mientras el colegio publica la suya.'
+          ? 'Es la que ven tus estudiantes. El texto base lo puso NexoEdu mientras la institución publica la suya.'
           : 'Es la que ven tus estudiantes.'
       }
     >
@@ -132,7 +132,7 @@ function PublishPolicyForm({ current }: { current: string }) {
   return (
     <SectionCard
       title="Publicar una versión nueva"
-      description="Parte del texto vigente; edítalo y publícalo cuando el colegio lo apruebe."
+      description="Parte del texto vigente; edítalo y publícalo cuando la institución lo apruebe."
     >
       {/* El botón abre la confirmación solo si el texto pasa la validación. */}
       <form
@@ -190,7 +190,7 @@ function PublishPolicyForm({ current }: { current: string }) {
       <PublishPolicyDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        tenantName={user?.tenantName ?? 'tu colegio'}
+        tenantName={user?.tenantName ?? 'tu institución'}
         pending={publish.isPending}
         onConfirm={() => void handleSubmit(onConfirm)()}
       />

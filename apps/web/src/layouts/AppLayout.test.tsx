@@ -66,7 +66,7 @@ describe('AppLayout', () => {
 
     expect(screen.getByText('Inicio superadmin')).toBeDefined();
     const menu = screen.getByRole('navigation', { name: 'Menú principal' });
-    expect(within(menu).getByRole('link', { name: 'Colegios' }).getAttribute('href')).toBe(
+    expect(within(menu).getByRole('link', { name: 'Instituciones' }).getAttribute('href')).toBe(
       '/superadmin/schools',
     );
     expect(within(menu).queryByRole('link', { name: 'Estudiantes' })).toBeNull();
@@ -89,7 +89,9 @@ describe('AppLayout', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
 
     const drawer = await screen.findByRole('dialog');
-    expect(within(drawer).getByRole('link', { name: 'Colegios' }).textContent).toBe('Colegios');
+    expect(within(drawer).getByRole('link', { name: 'Instituciones' }).textContent).toBe(
+      'Instituciones',
+    );
   });
 
   it.each([
@@ -102,7 +104,7 @@ describe('AppLayout', () => {
     [
       'una entrada',
       (drawer: HTMLElement) =>
-        fireEvent.click(within(drawer).getByRole('link', { name: 'Colegios' })),
+        fireEvent.click(within(drawer).getByRole('link', { name: 'Instituciones' })),
     ],
   ])('cierra el menú del celular con %s', async (_label, close) => {
     renderAt('/superadmin/schools');
@@ -174,7 +176,7 @@ describe('AppLayout', () => {
     fireEvent.click(collapse);
 
     const sidebar = screen.getByRole('complementary', { name: 'Barra lateral de navegación' });
-    expect(within(sidebar).getByRole('link', { name: 'Colegios' })).toBeDefined();
+    expect(within(sidebar).getByRole('link', { name: 'Instituciones' })).toBeDefined();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Expandir menú');
   });
 });
@@ -204,7 +206,7 @@ describe('AppLayout · cabecera', () => {
 
     const header = screen.getByRole('banner');
     expect(within(header).getAllByText('Alcaldía de Barranquilla').length).toBeGreaterThan(0);
-    expect(within(header).getAllByText('Colegios').length).toBeGreaterThan(0);
+    expect(within(header).getAllByText('Instituciones').length).toBeGreaterThan(0);
   });
 });
 
@@ -227,14 +229,14 @@ describe('AppLayout · campana', () => {
   });
 });
 
-describe('AppLayout · marca del colegio', () => {
+describe('AppLayout · marca de la institución', () => {
   const superadmin = session.user;
   afterEach(() => {
     cleanup();
     session.user = superadmin;
   });
 
-  it('muestra al admin su colegio, que lleva a "Mi institución"', () => {
+  it('muestra al admin su institución, que lleva a "Mi institución"', () => {
     session.user = {
       ...superadmin,
       role: 'INSTITUTION_ADMIN',
@@ -252,7 +254,7 @@ describe('AppLayout · marca del colegio', () => {
     expect(card.getAttribute('href')).toBe('/admin/school');
   });
 
-  it('al estudiante le muestra su nombre arriba y su tarjeta en vez del colegio', () => {
+  it('al estudiante le muestra su nombre arriba y su tarjeta en vez de la institución', () => {
     session.user = {
       ...superadmin,
       role: 'STUDENT',
@@ -269,7 +271,7 @@ describe('AppLayout · marca del colegio', () => {
     expect(within(sidebar).queryByText('I.E.D. Prueba')).toBeNull();
   });
 
-  it('pinta el logo del colegio cuando tiene uno', () => {
+  it('pinta el logo de la institución cuando tiene uno', () => {
     session.user = {
       ...superadmin,
       role: 'INSTITUTION_ADMIN',
@@ -334,7 +336,7 @@ describe('navItemsByRole', () => {
     }
   });
 
-  it('el admin del colegio ve su inicio y sus seis secciones y el estudiante, sus campañas y trámites', () => {
+  it('el admin de la institución ve su inicio y sus seis secciones y el estudiante, sus campañas y trámites', () => {
     expect(navItemsByRole.INSTITUTION_ADMIN.map((item) => item.label)).toEqual([
       'Inicio',
       'Estudiantes',
@@ -354,7 +356,7 @@ describe('navItemsByRole', () => {
 
 describe('sectionLabelFor', () => {
   it('nombra la ruta actual, incluidas las subrutas', () => {
-    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/schools/new')).toBe('Nuevo colegio');
+    expect(sectionLabelFor(Role.SUPER_ADMIN, '/superadmin/schools/new')).toBe('Nueva institución');
     expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/imports')).toBe('Carga masiva');
     expect(sectionLabelFor(Role.INSTITUTION_ADMIN, '/admin/students/123')).toBe(
       'Detalle de estudiante',
@@ -374,9 +376,14 @@ describe('sectionLabelFor', () => {
       'Detalle de campaña',
     );
     expect(
-      breadcrumbsFor(Role.INSTITUTION_ADMIN, '/admin/campaigns/c1/edit', 'Colegio', 'Censo 2026'),
+      breadcrumbsFor(
+        Role.INSTITUTION_ADMIN,
+        '/admin/campaigns/c1/edit',
+        'Institución',
+        'Censo 2026',
+      ),
     ).toEqual([
-      { label: 'Colegio' },
+      { label: 'Institución' },
       { label: 'Campañas', to: '/admin/campaigns' },
       { label: 'Censo 2026', to: '/admin/campaigns/c1' },
       { label: 'Editar' },

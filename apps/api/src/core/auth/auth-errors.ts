@@ -20,7 +20,7 @@ export function invalidCredentials(): UnauthorizedException {
 export function accountWithdrawn(): UnauthorizedException {
   return unauthorized(
     ErrorCode.ACCOUNT_WITHDRAWN,
-    'Tu colegio registró tu retiro. Podrás entrar cuando tu nuevo colegio te matricule.',
+    'Tu institución registró tu retiro. Podrás entrar cuando tu nueva institución te matricule.',
   );
 }
 

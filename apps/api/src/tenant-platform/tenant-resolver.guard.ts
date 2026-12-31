@@ -148,7 +148,7 @@ export class TenantGuard implements CanActivate {
     const body: ApiErrorBody = {
       statusCode: 403,
       code: ErrorCode.FORBIDDEN,
-      message: 'No tienes acceso al colegio de esta operación.',
+      message: 'No tienes acceso a la institución de esta operación.',
       correlationId: context?.correlationId ?? randomUUID(),
     };
     return new ForbiddenException(body);

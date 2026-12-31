@@ -27,24 +27,24 @@ export function MySchoolPage() {
   const [dialog, setDialog] = useState<'logo' | 'contact' | null>(null);
 
   const data = school.data;
-  const name = data?.name ?? user?.tenantName ?? 'Tu colegio';
+  const name = data?.name ?? user?.tenantName ?? 'Tu institución';
   const logoUrl = logo.data?.logoUrl ?? null;
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Mi institución"
-        meta={<p>Los datos con los que aparece tu colegio en NexoEdu.</p>}
+        meta={<p>Los datos con los que aparece tu institución en NexoEdu.</p>}
       />
 
       {logo.isPending || school.isPending ? (
-        <div aria-label="Cargando tu colegio" className="flex flex-col gap-5">
+        <div aria-label="Cargando tu institución" className="flex flex-col gap-5">
           <Skeleton className="h-40 w-full rounded-2xl" />
           <Skeleton className="h-72 w-full rounded-2xl" />
         </div>
       ) : logo.isError || school.isError ? (
         <EmptyState
-          title="No pudimos cargar tu colegio"
+          title="No pudimos cargar tu institución"
           description="Intenta de nuevo en un momento."
           action={
             <Button
@@ -63,7 +63,7 @@ export function MySchoolPage() {
           {data && !readOnly && hasMissingContact(data) ? (
             <Callout tone="warning">
               Completa los datos de contacto. Así la Secretaría y las familias pueden ubicar tu
-              colegio.
+              institución.
             </Callout>
           ) : null}
 
@@ -72,7 +72,7 @@ export function MySchoolPage() {
               {logoUrl ? (
                 <img
                   src={logoUrl}
-                  alt="Logo actual del colegio"
+                  alt="Logo actual de la institución"
                   className="size-full object-contain p-3"
                 />
               ) : (
@@ -92,10 +92,13 @@ export function MySchoolPage() {
                 </p>
               ) : null}
               {logoUrl ? null : (
-                <p className="mt-2 font-semibold text-baq-blue-600">Tu colegio aún no tiene logo</p>
+                <p className="mt-2 font-semibold text-baq-blue-600">
+                  Tu institución aún no tiene logo
+                </p>
               )}
               <p className="mt-1 text-[13px] text-text-muted">
-                El logo lo ven tus estudiantes en su menú y la Secretaría en la lista de colegios.
+                El logo lo ven tus estudiantes en su menú y la Secretaría en la lista de
+                instituciones.
               </p>
             </div>
             {readOnly ? null : (

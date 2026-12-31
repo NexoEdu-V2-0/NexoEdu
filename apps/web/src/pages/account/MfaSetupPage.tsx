@@ -112,7 +112,7 @@ export function MfaSetupPage() {
           key={step}
           icon={<StatusIcon tone="secure" />}
           title="Protege tu cuenta"
-          description="Desde tu cuenta se ven los datos de todos los colegios. Además de la contraseña, te pediremos un código de tu celular al ingresar."
+          description="Desde tu cuenta se ven los datos de todas las instituciones. Además de la contraseña, te pediremos un código de tu celular al ingresar."
         >
           {setupMfa.error ? (
             <Callout tone="danger" glass className="auth-shake">

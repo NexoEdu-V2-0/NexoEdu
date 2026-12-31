@@ -33,7 +33,7 @@ export class ListTenantsQueryDto implements PageQuery {
   @IsIn(Object.values(TenantStatus))
   status?: TenantStatus;
 
-  @ApiPropertyOptional({ minimum: 1, description: 'Localidad del barrio del colegio.' })
+  @ApiPropertyOptional({ minimum: 1, description: 'Localidad del barrio de la institución.' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

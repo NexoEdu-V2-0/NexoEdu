@@ -21,7 +21,7 @@ export function SchoolStatusSection({ school }: { school: TenantDetail }) {
   async function handleDeactivate() {
     try {
       await changeStatus.mutateAsync('deactivate');
-      toast.success('Colegio desactivado', {
+      toast.success('Institución desactivada', {
         description: 'Se cerraron las sesiones de sus usuarios. Los datos se conservan.',
       });
     } catch (error) {
@@ -34,7 +34,7 @@ export function SchoolStatusSection({ school }: { school: TenantDetail }) {
   async function handleActivate() {
     try {
       await changeStatus.mutateAsync('activate');
-      toast.success('Colegio activado', {
+      toast.success('Institución activada', {
         description: 'Sus usuarios ya pueden volver a iniciar sesión.',
       });
     } catch (error) {
@@ -47,12 +47,12 @@ export function SchoolStatusSection({ school }: { school: TenantDetail }) {
   }
 
   return (
-    <SectionCard title="Estado del colegio">
+    <SectionCard title="Estado de la institución">
       {school.status === TenantStatus.INACTIVE ? (
         <>
-          <Callout tone="warning" title="Este colegio está desactivado.">
+          <Callout tone="warning" title="Esta institución está desactivada.">
             Sus administradores y estudiantes no pueden iniciar sesión. Los datos se conservan: al
-            activarlo, cada quien vuelve a entrar con su contraseña.
+            activarla, cada quien vuelve a entrar con su contraseña.
           </Callout>
           <div className="flex justify-end">
             <Button
@@ -63,16 +63,16 @@ export function SchoolStatusSection({ school }: { school: TenantDetail }) {
               onClick={() => void handleActivate()}
             >
               <Power aria-hidden="true" />
-              {changeStatus.isPending ? 'Activando…' : 'Activar colegio'}
+              {changeStatus.isPending ? 'Activando…' : 'Activar institución'}
             </Button>
           </div>
         </>
       ) : (
         <>
           <p className="leading-normal text-text-secondary">
-            Si lo desactivas, se cierran al instante las sesiones de sus administradores y
-            estudiantes y nadie del colegio podrá entrar. Los datos no se borran y puedes activarlo
-            de nuevo cuando quieras.
+            Si la desactivas, se cierran al instante las sesiones de sus administradores y
+            estudiantes y nadie de la institución podrá entrar. Los datos no se borran y puedes
+            activarla de nuevo cuando quieras.
           </p>
           <div className="flex justify-end">
             <Button
@@ -82,7 +82,7 @@ export function SchoolStatusSection({ school }: { school: TenantDetail }) {
               onClick={() => setConfirmOpen(true)}
             >
               <PowerOff aria-hidden="true" />
-              Desactivar colegio
+              Desactivar institución
             </Button>
           </div>
         </>

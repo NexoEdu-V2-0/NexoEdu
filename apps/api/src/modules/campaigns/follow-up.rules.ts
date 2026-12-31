@@ -49,7 +49,7 @@ export function pageSlices(totals: number[], page: number, pageSize: number): Sc
 
 /** Encabezados del Excel de seguimiento, en el orden de las columnas. */
 export const FOLLOW_UP_HEADERS = [
-  'colegio',
+  'institución',
   'apellidos',
   'nombres',
   'grado',

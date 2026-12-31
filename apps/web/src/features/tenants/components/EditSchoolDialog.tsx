@@ -46,7 +46,7 @@ export function EditSchoolDialog({ school, open, onOpenChange }: EditSchoolDialo
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <DialogTitle className="font-brand text-[22px] font-semibold text-baq-blue-600">
-              Editar datos del colegio
+              Editar datos de la institución
             </DialogTitle>
             <DialogDescription className="mt-1.5 text-[15px] text-text-secondary">
               Los cambios quedan en la auditoría.
@@ -122,7 +122,7 @@ function EditSchoolForm({
     }
     try {
       await update.mutateAsync(changes);
-      toast.success('Datos del colegio actualizados');
+      toast.success('Datos de la institución actualizados');
       onClose();
     } catch (error) {
       const details = error instanceof ApiError ? fieldErrorsFrom(error.details) : [];
@@ -143,7 +143,7 @@ function EditSchoolForm({
       ) : null}
 
       <FormField
-        label="Nombre del colegio"
+        label="Nombre de la institución"
         required
         htmlFor="school-name"
         error={errors.name?.message}

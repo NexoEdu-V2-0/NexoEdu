@@ -170,7 +170,7 @@ export function campaignFormSchema(
         fail('scopeLocalityIds', 'Selecciona al menos una localidad.');
       }
       if (values.scope === CampaignScope.TENANTS && values.scopeTenantIds.length === 0) {
-        fail('scopeTenantIds', 'Selecciona al menos un colegio.');
+        fail('scopeTenantIds', 'Selecciona al menos una institución.');
       }
     });
 }

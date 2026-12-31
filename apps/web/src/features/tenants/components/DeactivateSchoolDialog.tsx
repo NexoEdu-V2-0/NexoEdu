@@ -63,7 +63,7 @@ function ConfirmForm({
     <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
       <DialogHeader>
         <DialogTitle className="pr-8 font-brand text-[22px] font-semibold text-baq-blue-600">
-          ¿Desactivar este colegio?
+          ¿Desactivar esta institución?
         </DialogTitle>
         <DialogDescription className="text-[15px] wrap-anywhere text-text-secondary">
           {school.name}
@@ -76,12 +76,12 @@ function ConfirmForm({
           {school.studentCount.toLocaleString('es-CO')}{' '}
           {school.studentCount === 1 ? 'estudiante' : 'estudiantes'}.
         </li>
-        <li>Nadie del colegio puede iniciar sesión mientras esté inactivo.</li>
+        <li>Nadie de la institución puede iniciar sesión mientras esté inactiva.</li>
         <li>Los datos, campañas e historial se conservan.</li>
       </ul>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="confirm-school-name" className="text-[15px]">
-          Para confirmar, escribe el nombre del colegio
+          Para confirmar, escribe el nombre de la institución
         </Label>
         <p id="confirm-school-name-help" className="text-sm">
           <strong className="wrap-anywhere text-baq-blue-600 select-all">{school.name}</strong>
@@ -100,7 +100,7 @@ function ConfirmForm({
         </Button>
         <Button type="submit" variant="danger" size="lg" disabled={!confirmed || pending}>
           <PowerOff aria-hidden="true" />
-          {pending ? 'Desactivando…' : 'Desactivar colegio'}
+          {pending ? 'Desactivando…' : 'Desactivar institución'}
         </Button>
       </DialogFooter>
     </form>

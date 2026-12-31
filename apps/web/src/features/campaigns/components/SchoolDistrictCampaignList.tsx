@@ -58,7 +58,7 @@ export function SchoolDistrictCampaignList() {
       <EmptyState
         icon={<Megaphone />}
         title="Aún no hay campañas distritales"
-        description="Cuando la Alcaldía publique una que incluya a tu colegio, saldrá aquí."
+        description="Cuando la Alcaldía publique una que incluya a tu institución, saldrá aquí."
       />
     );
   }

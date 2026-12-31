@@ -43,7 +43,7 @@ export class ExitRequestNotifier {
       this.notifications.notify(userId, {
         type: NotificationType.EXIT_REQUEST,
         title: 'Tu solicitud no fue aceptada',
-        body: 'Entra a Mis trámites para ver la respuesta de tu colegio.',
+        body: 'Entra a Mis trámites para ver la respuesta de tu institución.',
         link: '/student/requests',
         tenantId: RequestContext.getTenantOrThrow().id,
       }),

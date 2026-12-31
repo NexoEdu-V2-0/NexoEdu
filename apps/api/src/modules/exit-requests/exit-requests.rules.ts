@@ -31,7 +31,7 @@ export function requiresGuardian(birthDate: Date, now: Date): boolean {
  * @returns El mensaje para mostrar, o `null` si se puede retirar.
  */
 export function findWithdrawalProblem(student: WithdrawableStudent): string | null {
-  if (student.withdrawnAt !== null) return 'Este estudiante ya está retirado del colegio.';
+  if (student.withdrawnAt !== null) return 'Este estudiante ya está retirado de la institución.';
   // El egresado ya terminó aquí y sigue entrando para reportar su ocupación.
   if (student.status === StudentStatus.ALUMNI) return 'Un egresado no se puede retirar.';
   return null;

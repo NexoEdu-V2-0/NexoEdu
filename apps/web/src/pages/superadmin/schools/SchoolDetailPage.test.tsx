@@ -100,7 +100,7 @@ describe('SchoolDetailPage', () => {
     cleanup();
   });
 
-  it('muestra los datos del colegio sin datos técnicos', () => {
+  it('muestra los datos de la institución sin datos técnicos', () => {
     useTenant.mockReturnValue(loaded(school()));
     renderPage();
 
@@ -113,7 +113,7 @@ describe('SchoolDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 
-  it('muestra el barrio del colegio', () => {
+  it('muestra el barrio de la institución', () => {
     useTenant.mockReturnValue(loaded(school()));
     renderPage();
     expect(screen.getByText('Barrio')).toBeDefined();
@@ -247,7 +247,7 @@ describe('SchoolDetailPage', () => {
     );
   });
 
-  it('si el colegio no está activo no deja agregar admins ni reenviar invitaciones', () => {
+  it('si la institución no está activa no deja agregar admins ni reenviar invitaciones', () => {
     useTenant.mockReturnValue(loaded(school({ status: 'INACTIVE' })));
     renderPage();
 
@@ -270,7 +270,7 @@ describe('SchoolDetailPage', () => {
     await waitFor(() =>
       expect(updateSchool).toHaveBeenCalledWith({ phone: null, address: 'Cra 54 # 64-120' }),
     );
-    expect(toastSuccess).toHaveBeenCalledWith('Datos del colegio actualizados');
+    expect(toastSuccess).toHaveBeenCalledWith('Datos de la institución actualizados');
   });
 
   it('con datos inválidos marca los campos y no envía nada', async () => {
@@ -304,23 +304,27 @@ describe('SchoolDetailPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar datos' }));
     const dialog = within(await screen.findByRole('dialog'));
-    fireEvent.change(dialog.getByLabelText(/^Nombre del colegio/), { target: { value: 'Otro' } });
+    fireEvent.change(dialog.getByLabelText(/^Nombre de la institución/), {
+      target: { value: 'Otro' },
+    });
     fireEvent.click(dialog.getByRole('button', { name: 'Guardar cambios' }));
 
     expect(await dialog.findByText('Ese nombre no sirve.')).toBeDefined();
     expect(dialog.getByText('No se pudo guardar.')).toBeDefined();
   });
 
-  it('desactiva el colegio solo si se escribe su nombre', async () => {
+  it('desactiva la institución solo si se escribe su nombre', async () => {
     useTenant.mockReturnValue(loaded(school()));
     changeStatus.mockResolvedValue(school({ status: 'INACTIVE' }));
     renderPage();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Desactivar colegio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar institución' }));
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByText(/sus 3 administradores y 1.250 estudiantes/)).toBeDefined();
-    const confirm = dialog.getByRole<HTMLButtonElement>('button', { name: 'Desactivar colegio' });
-    const input = dialog.getByLabelText('Para confirmar, escribe el nombre del colegio');
+    const confirm = dialog.getByRole<HTMLButtonElement>('button', {
+      name: 'Desactivar institución',
+    });
+    const input = dialog.getByLabelText('Para confirmar, escribe el nombre de la institución');
 
     fireEvent.change(input, { target: { value: 'Colegio Demo' } });
     expect(confirm.disabled).toBe(true);
@@ -331,14 +335,14 @@ describe('SchoolDetailPage', () => {
     await waitFor(() => expect(changeStatus).toHaveBeenCalledWith('deactivate'));
   });
 
-  it('un colegio inactivo se activa sin confirmación y no muestra 0 estudiantes', async () => {
+  it('una institución inactivo se activa sin confirmación y no muestra 0 estudiantes', async () => {
     useTenant.mockReturnValue(loaded(school({ status: 'INACTIVE', studentCount: 0 })));
     changeStatus.mockResolvedValue(school());
     renderPage();
 
-    expect(screen.getByText('Este colegio está desactivado.')).toBeDefined();
+    expect(screen.getByText('Esta institución está desactivada.')).toBeDefined();
     expect(screen.getByText('Estudiantes').nextElementSibling?.textContent).toBe('—');
-    fireEvent.click(screen.getByRole('button', { name: 'Activar colegio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Activar institución' }));
 
     await waitFor(() => expect(changeStatus).toHaveBeenCalledWith('activate'));
   });
@@ -350,7 +354,7 @@ describe('SchoolDetailPage', () => {
     renderPage();
 
     expect(screen.getByRole('alert').textContent).toContain('No se pudo crear el schema.');
-    expect(screen.queryByText('Estado del colegio')).toBeNull();
+    expect(screen.queryByText('Estado de la institución')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(mutate).toHaveBeenCalledWith('id-1', expect.any(Object));
   });
@@ -368,14 +372,14 @@ describe('SchoolDetailPage', () => {
     const error = new ApiError(status, {
       statusCode: status,
       code: 'NOT_FOUND',
-      message: 'No encontramos ese colegio.',
+      message: 'No encontramos esa institución.',
       correlationId: 'c-1',
     });
     useTenant.mockReturnValue({ isPending: false, isError: true, error, data: undefined });
     renderPage();
 
-    expect(screen.getByText('No encontramos este colegio')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Volver a colegios' })).toBeDefined();
+    expect(screen.getByText('No encontramos esta institución')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Volver a instituciones' })).toBeDefined();
   });
 
   it('si falla la red pide intentar de nuevo', () => {
@@ -383,6 +387,6 @@ describe('SchoolDetailPage', () => {
     useTenant.mockReturnValue({ isPending: false, isError: true, error, data: undefined });
     renderPage();
 
-    expect(screen.getByText('No pudimos cargar el colegio')).toBeDefined();
+    expect(screen.getByText('No pudimos cargar la institución')).toBeDefined();
   });
 });

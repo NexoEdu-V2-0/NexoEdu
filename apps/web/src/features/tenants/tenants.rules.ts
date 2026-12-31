@@ -13,9 +13,9 @@ export const PROVISIONING_REFETCH_MS = 3000;
 /** Texto en español de cada estado, para el chip y el filtro. */
 export const TENANT_STATUS_LABELS: Record<TenantStatus, string> = {
   PROVISIONING: 'Preparando',
-  ACTIVE: 'Activo',
+  ACTIVE: 'Activa',
   ERROR: 'Con error',
-  INACTIVE: 'Inactivo',
+  INACTIVE: 'Inactiva',
 };
 
 /**

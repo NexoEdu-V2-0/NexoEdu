@@ -63,14 +63,14 @@ describe('AuditPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('cada fila muestra usuario, rol, acción, colegio, fecha de Bogotá, IP e id de petición', async () => {
+  it('cada fila muestra usuario, rol, acción, institución, fecha de Bogotá, IP e id de petición', async () => {
     mockApi([row]);
     renderPage();
 
     const table = within(await screen.findByRole('table'));
     for (const text of [
       'ana@demo.test',
-      'Administrador de colegio',
+      'Administrador de institución',
       'Estudiante actualizado',
       'Colegio Demo',
       '21/12/2026',

@@ -8,7 +8,7 @@ import { GRADUATION_GRADE } from './students.rules';
 
 /** Texto de cada motivo de `skipped`; la API solo manda el código. */
 const SKIP_REASON_TEXT: Record<GraduateSkipReason, string> = {
-  NOT_FOUND: 'no está en tu colegio.',
+  NOT_FOUND: 'no está en tu institución.',
   ALREADY_ALUMNI: 'ya es egresado.',
   INACTIVE: 'está inactivo.',
   NOT_GRADE_11: 'no es de grado 11.',

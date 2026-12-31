@@ -1,5 +1,5 @@
 import type { PageResult, TenantSummary } from '@nexoedu/shared';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TenantListParams } from '@/features/tenants/types';
@@ -65,6 +65,11 @@ function renderPage(url = '/superadmin/schools') {
 
 const lastParams = () => useTenants.mock.lastCall?.[0];
 
+async function chooseView(current: string, next: string) {
+  fireEvent.click(screen.getByRole('button', { name: `Vista: ${current}` }));
+  fireEvent.click(await screen.findByRole('menuitemradio', { name: next }));
+}
+
 describe('SchoolsPage', () => {
   beforeEach(() => {
     useTenants.mockReset();
@@ -76,8 +81,9 @@ describe('SchoolsPage', () => {
     vi.useRealTimers();
   });
 
-  it('muestra los colegios con su estado, enlace al detalle y paginación', () => {
+  it('muestra las instituciones con su estado, enlace al detalle y paginación', async () => {
     renderPage();
+    await chooseView('Tarjetas', 'Tabla');
 
     const link = screen.getByRole('link', { name: 'Ver Colegio Demo 1' });
     expect(link.getAttribute('href')).toBe('/superadmin/schools/id-1');
@@ -85,10 +91,10 @@ describe('SchoolsPage', () => {
     expect(nameLink.getAttribute('href')).toBe('/superadmin/schools/id-1');
     expect(screen.getByText('Con error', { selector: 'span' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Página 3' })).toBeDefined();
-    expect(screen.getAllByRole('button', { name: /Registrar colegio/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Registrar institución/ })).toHaveLength(1);
   });
 
-  it('muestra el escudo del colegio que ya subió su logo', () => {
+  it('muestra el escudo de la institución que ya subió su logo', () => {
     const withLogo = { ...tenant(1, 'ACTIVE'), logoUrl: '/api/files/escudo.webp' };
     useTenants.mockReturnValue(loaded([withLogo, tenant(2, 'ACTIVE')]));
     renderPage();
@@ -98,7 +104,7 @@ describe('SchoolsPage', () => {
     expect(images[0]?.getAttribute('src')).toBe('/api/files/escudo.webp');
   });
 
-  it('en el celular muestra una tarjeta por colegio y no la tabla', () => {
+  it('en el celular muestra una tarjeta por institución y no la tabla', () => {
     // Ancho de celular: la tabla no cabe y la lista pasa a tarjetas.
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
@@ -108,7 +114,7 @@ describe('SchoolsPage', () => {
     renderPage();
 
     expect(screen.queryByRole('table')).toBeNull();
-    const list = screen.getByRole('list', { name: 'Colegios' });
+    const list = screen.getByRole('list', { name: 'Instituciones' });
     expect(within(list).getByRole('heading', { name: 'Colegio Demo 1' })).toBeDefined();
     expect(within(list).getByText('DANE 108001000001')).toBeDefined();
     expect(
@@ -118,16 +124,19 @@ describe('SchoolsPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('en escritorio deja pasar de la tabla a las tarjetas desde el menú de vista', async () => {
+  it('en escritorio arranca en tarjetas y deja pasar a la tabla y volver', async () => {
     renderPage();
-    expect(screen.getByRole('table')).toBeDefined();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Vista: Tabla' }));
-    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Tarjetas' }));
-
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getByRole('list', { name: 'Colegios' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Vista: Tarjetas' })).toBeDefined();
+    expect(screen.getByRole('list', { name: 'Instituciones' })).toBeDefined();
+
+    await chooseView('Tarjetas', 'Tabla');
+    expect(screen.getByRole('table')).toBeDefined();
+    // Al elegir, el menú se cierra solo.
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+    await chooseView('Tabla', 'Tarjetas');
+    expect(screen.queryByRole('table')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
   it('lee los filtros de la URL', () => {
@@ -146,7 +155,7 @@ describe('SchoolsPage', () => {
     renderPage('/superadmin/schools?page=3');
 
     fireEvent.click(screen.getByLabelText('Estado'));
-    const activeOption = screen.getByRole('option', { name: 'Activo' });
+    const activeOption = screen.getByRole('option', { name: 'Activa' });
     fireEvent.pointerDown(activeOption);
     fireEvent.click(activeOption);
 
@@ -170,19 +179,19 @@ describe('SchoolsPage', () => {
     expect(screen.getByLabelText('url').textContent).toBe('?search=prado');
   });
 
-  it('distingue "no hay colegios" de "ningún colegio coincide"', () => {
+  it('distingue "no hay instituciones" de "ninguna institución coincide"', () => {
     useTenants.mockReturnValue(loaded([]));
     renderPage();
-    expect(screen.getByText('Aún no hay colegios')).toBeDefined();
+    expect(screen.getByText('Aún no hay instituciones')).toBeDefined();
     cleanup();
 
     renderPage('/superadmin/schools?status=INACTIVE');
-    expect(screen.getByText('Ningún colegio coincide')).toBeDefined();
+    expect(screen.getByText('Ninguna institución coincide')).toBeDefined();
   });
 
   it('muestra el cargando mientras llega la lista', () => {
     useTenants.mockReturnValue({ isPending: true, isError: false, error: null, data: undefined });
     renderPage();
-    expect(screen.getByLabelText('Cargando colegios')).toBeDefined();
+    expect(screen.getByLabelText('Cargando instituciones')).toBeDefined();
   });
 });

@@ -10,11 +10,11 @@ export type ProvisioningStep =
  * (HU-23). El detalle completo queda solo en el log de la API.
  */
 export const PROVISIONING_ERROR_MESSAGES: Record<ProvisioningStep, string> = {
-  CREATE_SCHEMA: 'No se pudo crear el espacio de datos del colegio.',
-  MIGRATE: 'No se pudieron crear las tablas del colegio.',
-  GRANT_RUNTIME_ACCESS: 'No se pudieron dar los permisos de acceso al colegio.',
+  CREATE_SCHEMA: 'No se pudo crear el espacio de datos de la institución.',
+  MIGRATE: 'No se pudieron crear las tablas de la institución.',
+  GRANT_RUNTIME_ACCESS: 'No se pudieron dar los permisos de acceso a la institución.',
   INVITE_ADMIN: 'No se pudo enviar la invitación al administrador.',
-  MARK_ACTIVE: 'No se pudo activar el colegio.',
+  MARK_ACTIVE: 'No se pudo activar la institución.',
 };
 
 /** Error de un paso concreto; guarda el paso para elegir el mensaje. */

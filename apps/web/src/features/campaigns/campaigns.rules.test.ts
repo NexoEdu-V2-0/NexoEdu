@@ -91,14 +91,14 @@ describe('textos del alcance', () => {
   const district = (overrides: object) =>
     buildCampaign({ origin: 'DISTRICT', ...overrides }) as Parameters<typeof scopeLabel>[0];
 
-  it('resume a qué colegios llega', () => {
+  it('resume a qué instituciones llega', () => {
     const localities = [
       { id: 1, code: 'RIO', name: 'Riomar' },
       { id: 2, code: 'SO', name: 'Suroriente' },
     ];
-    expect(scopeLabel(district({ scope: 'ALL' }), localities)).toBe('Todos los colegios');
+    expect(scopeLabel(district({ scope: 'ALL' }), localities)).toBe('Todas las instituciones');
     expect(scopeLabel(district({ scope: 'TENANTS', scopeTenantIds: ['x'] }), localities)).toBe(
-      '1 colegio',
+      '1 institución',
     );
     expect(
       scopeLabel(district({ scope: 'LOCALITIES', scopeLocalityIds: [1, 2] }), localities),

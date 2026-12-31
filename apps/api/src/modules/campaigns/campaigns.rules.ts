@@ -115,7 +115,7 @@ export function assertCampaignCapacity(openCount: number): void {
     throw new ConflictException({
       code: ErrorCode.CAMPAIGN_LIMIT_REACHED,
       message:
-        'El colegio ya tiene 20 campañas abiertas (borradores, programadas o activas). Espera a que alguna cierre para crear o reabrir otra.',
+        'La institución ya tiene 20 campañas abiertas (borradores, programadas o activas). Espera a que alguna cierre para crear o reabrir otra.',
     });
   }
 }
@@ -286,7 +286,7 @@ export function districtScope(
     invalidCampaign('scopeLocalityIds', 'Selecciona al menos una localidad.');
   }
   if (scope === CampaignScope.TENANTS && !result.scopeTenantIds.length) {
-    invalidCampaign('scopeTenantIds', 'Selecciona al menos un colegio.');
+    invalidCampaign('scopeTenantIds', 'Selecciona al menos una institución.');
   }
   return result;
 }
