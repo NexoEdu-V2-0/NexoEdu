@@ -71,7 +71,7 @@ export function AppShell({
     <div
       ref={frameRef}
       className={cn(
-        'flex bg-background',
+        'flex bg-bg-subtle',
         preview ? 'relative h-160 overflow-hidden' : 'min-h-dvh',
         className,
       )}

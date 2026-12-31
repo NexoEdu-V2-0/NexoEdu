@@ -10,7 +10,7 @@ export function ListCard({ className, children }: { className?: string; children
   return (
     <li
       className={cn(
-        'flex min-w-0 flex-col gap-3 rounded-2xl border border-border-subtle bg-white p-5',
+        'flex min-w-0 flex-col gap-3 rounded-2xl border border-border-strong bg-white p-5 shadow-card-hover',
         className,
       )}
     >
@@ -22,10 +22,7 @@ export function ListCard({ className, children }: { className?: string; children
 /** Cuadrícula de tarjetas: 1 columna en celular, 2 en tablet y 3 en escritorio. */
 export function ListCardGrid({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul
-      aria-label={label}
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4"
-    >
+    <ul aria-label={label} className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {children}
     </ul>
   );
