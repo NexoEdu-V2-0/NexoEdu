@@ -45,7 +45,7 @@ const OCCUPATION_LABELS: Record<OccupationStatus, string> = {
 
 /** Texto y color del origen de un cambio. */
 export const CHANGE_SOURCE_VIEW = {
-  [ChangeSource.ADMIN_EDIT]: { label: 'Edición del colegio', badge: 'blue' },
+  [ChangeSource.ADMIN_EDIT]: { label: 'Edición de la institución', badge: 'blue' },
   [ChangeSource.STUDENT_PROFILE]: { label: 'Perfil del estudiante', badge: 'green' },
   [ChangeSource.STUDENT_CAMPAIGN]: { label: 'Campaña', badge: 'green' },
   [ChangeSource.IMPORT]: { label: 'Carga masiva', badge: 'yellow' },

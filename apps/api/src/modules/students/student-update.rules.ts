@@ -69,7 +69,7 @@ export function findAcademicUpdateErrors(
       // Activarlo aquí lo dejaría sin membresía: activo en el colegio pero sin poder entrar.
       errors.push({
         field: 'status',
-        message: 'Está retirado del colegio. Para que vuelva, matricúlalo con su documento.',
+        message: 'Está retirado de la institución. Para que vuelva, matricúlalo con su documento.',
       });
     }
   }

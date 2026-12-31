@@ -33,7 +33,7 @@ export class TenantSummaryDto implements TenantSummary {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'URL firmada del logo del colegio, que vence; `null` si no tiene.',
+    description: 'URL firmada del logo de la institución, que vence; `null` si no tiene.',
   })
   logoUrl!: string | null;
 }

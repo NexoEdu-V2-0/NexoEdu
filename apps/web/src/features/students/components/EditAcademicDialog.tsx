@@ -177,7 +177,7 @@ function AcademicForm({
         />
 
         <p className="text-[13px] text-text-muted">
-          El colegio no se cambia desde aquí. Cada cambio queda en el historial del estudiante.
+          La institución no se cambia desde aquí. Cada cambio queda en el historial del estudiante.
         </p>
 
         <div className="flex flex-wrap justify-end gap-2">

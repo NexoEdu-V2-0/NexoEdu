@@ -41,7 +41,7 @@ export function ConsentPage() {
   // Ya aceptó (por ejemplo, volvió con el botón Atrás): no hay nada que hacer aquí.
   if (!user.mustConsent) return <Navigate to={homePathForRole(user.role)} replace />;
 
-  const tenantName = user.tenantName ?? 'tu colegio';
+  const tenantName = user.tenantName ?? 'tu institución';
 
   return (
     <div className="flex flex-col gap-5">

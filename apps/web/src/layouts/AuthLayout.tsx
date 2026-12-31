@@ -42,7 +42,7 @@ export function AuthLayout() {
             Los datos de cada estudiante, al día.
           </p>
           <p className="mt-4 max-w-[440px] text-lg leading-relaxed text-baq-green-50">
-            Colegios de Barranquilla conectados para mantener actualizada la información de sus
+            Instituciones de Barranquilla conectadas para mantener actualizada la información de sus
             estudiantes y egresados.
           </p>
           <p className="mt-7 text-[13px] text-white/75">{COPYRIGHT}</p>

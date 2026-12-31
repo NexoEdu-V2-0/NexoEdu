@@ -12,14 +12,14 @@ import type { SchoolFormValues } from './tenants.rules';
  * sin él, zodResolver no sabe qué campos tiene el formulario.
  */
 export const createTenantSchema: z.ZodType<CreateTenantRequest, CreateTenantRequest> = z.object({
-  name: z.string().trim().min(1, 'Escribe el nombre del colegio.'),
+  name: z.string().trim().min(1, 'Escribe el nombre de la institución.'),
   daneCode: z
     .string()
     .trim()
     .regex(/^\d{12}$/, 'El código DANE debe tener exactamente 12 dígitos.'),
   // El select entrega el id como número; si no eligieron barrio llega vacío.
-  neighborhoodId: z.number({ message: 'Elige el barrio del colegio.' }).int().positive({
-    message: 'Elige el barrio del colegio.',
+  neighborhoodId: z.number({ message: 'Elige el barrio de la institución.' }).int().positive({
+    message: 'Elige el barrio de la institución.',
   }),
   // Normalizamos antes de validar porque en public.users el correo se guarda
   // en minúsculas y sin espacios; así el admin no queda con dos cuentas.
@@ -87,8 +87,8 @@ export const schoolFormSchema: z.ZodType<SchoolFormValues, SchoolFormValues> = z
     .trim()
     .min(3, 'Escribe entre 3 y 150 caracteres.')
     .max(150, 'Escribe entre 3 y 150 caracteres.'),
-  neighborhoodId: z.number({ message: 'Elige el barrio del colegio.' }).int().positive({
-    message: 'Elige el barrio del colegio.',
+  neighborhoodId: z.number({ message: 'Elige el barrio de la institución.' }).int().positive({
+    message: 'Elige el barrio de la institución.',
   }),
   ...CONTACT_SHAPE,
 });

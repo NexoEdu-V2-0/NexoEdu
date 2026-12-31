@@ -178,10 +178,10 @@ export function scopeLabel(
   campaign: Extract<CampaignDetail, { origin: 'DISTRICT' }>,
   localities: Locality[] | undefined,
 ): string {
-  if (campaign.scope === CampaignScope.ALL) return 'Todos los colegios';
+  if (campaign.scope === CampaignScope.ALL) return 'Todas las instituciones';
   if (campaign.scope === CampaignScope.TENANTS) {
     const count = campaign.scopeTenantIds.length;
-    return count === 1 ? '1 colegio' : `${count} colegios`;
+    return count === 1 ? '1 institución' : `${count} instituciones`;
   }
   const names = campaign.scopeLocalityIds.map(
     (id) => localities?.find((locality) => locality.id === id)?.name ?? `Localidad ${id}`,

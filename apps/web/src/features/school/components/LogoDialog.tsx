@@ -185,7 +185,7 @@ function LogoPreview({
         </figure>
         <figure className="flex flex-col gap-1.5">
           <figcaption className="text-[13px] font-semibold text-text-muted">
-            En la lista de colegios
+            En la lista de instituciones
           </figcaption>
           <div className="flex flex-1 items-center gap-3 rounded-xl border border-border-subtle p-3">
             <img src={url} alt="" className="size-10 shrink-0 object-contain" />

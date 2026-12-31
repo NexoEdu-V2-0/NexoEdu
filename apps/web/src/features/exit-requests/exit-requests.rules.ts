@@ -11,8 +11,8 @@ import { parsePageSize } from '@/components/ui/data-table.rules';
 
 /** Nombre y explicación de cada trámite. */
 export const EXIT_KIND_VIEW: Record<ExitRequestKind, { label: string; hint: string }> = {
-  TRANSFER: { label: 'Traslado', hint: 'Va a seguir estudiando en otro colegio.' },
-  WITHDRAWAL: { label: 'Retiro', hint: 'Deja el colegio sin matricularse en otro por ahora.' },
+  TRANSFER: { label: 'Traslado', hint: 'Va a seguir estudiando en otra institución.' },
+  WITHDRAWAL: { label: 'Retiro', hint: 'Deja la institución sin matricularse en otra por ahora.' },
 };
 
 /** Etiqueta y color del estado de una solicitud. */

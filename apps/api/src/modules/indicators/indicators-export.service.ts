@@ -37,7 +37,7 @@ export class IndicatorsExportService {
     const rows = buildSchoolIndicatorsRows(data, await this.catalogs.getAll());
     return {
       content: await buildXlsxSheet('Indicadores', INDICATORS_HEADERS, rows),
-      fileName: `indicadores-colegio-${data.to}.xlsx`,
+      fileName: `indicadores-institucion-${data.to}.xlsx`,
     };
   }
 

@@ -69,7 +69,7 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Tablero del colegio"
+        title="Tablero de la institución"
         meta={
           <>
             {user?.tenantName ? <span>{user.tenantName}</span> : null}
@@ -85,7 +85,9 @@ export function DashboardPage() {
       {/* Fuera del contenido: el periodo cambia todo lo de abajo y el Excel, y se puede
           cambiar aunque no haya datos o falle la consulta. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-brand text-xl font-semibold text-baq-blue-600">Cifras del colegio</h2>
+        <h2 className="font-brand text-xl font-semibold text-baq-blue-600">
+          Cifras de la institución
+        </h2>
         <PeriodFilter value={period} onChange={changePeriod} />
       </div>
       {indicators.isPending ? (

@@ -319,7 +319,7 @@ describe('Validaciones y conflictos', () => {
     expect(duplicate.status).toBe(409);
     expect(duplicate.body).toMatchObject({
       code: 'CONFLICT',
-      message: 'Ya hay un colegio registrado con ese código DANE.',
+      message: 'Ya hay una institución registrada con ese código DANE.',
     });
     expect(await db.tenant.count({ where: { daneCode } })).toBe(1);
     expect(await db.user.count({ where: { email: secondEmail } })).toBe(0);
@@ -563,7 +563,7 @@ describe('GET /tenants y GET /tenants/:id (HU-23)', () => {
       .expect(404);
     expect(missing.body).toMatchObject({
       code: 'NOT_FOUND',
-      message: 'No encontramos ese colegio.',
+      message: 'No encontramos esa institución.',
     });
     await api().get('/tenants/no-es-uuid').set('Authorization', superAdmin).expect(400);
   });

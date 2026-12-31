@@ -33,7 +33,7 @@ export function CampaignFormView({ origin, id = '' }: { origin: CampaignOrigin; 
 
   const title = editing ? 'Editar campaña' : district ? 'Nueva campaña distrital' : 'Nueva campaña';
   const intro = district
-    ? 'Llega a los colegios del alcance que elijas. Los campos con * son obligatorios.'
+    ? 'Llega a las instituciones del alcance que elijas. Los campos con * son obligatorios.'
     : 'Los estudiantes que cumplan los criterios la verán en Mis campañas. Los campos con * son obligatorios.';
   const started = hasStarted(campaign.data, new Date());
 

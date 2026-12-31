@@ -137,7 +137,7 @@ export function OfficialDataCard({ school }: { school: MySchool }) {
         <OfficialItem label="Código DANE" value={school.daneCode} />
         <OfficialItem label="Barrio" value={school.neighborhood.name} />
         <OfficialItem label="Localidad" value={school.locality.name} wide />
-        <OfficialItem label="Registrado" value={formatTenantDate(school.createdAt)} wide />
+        <OfficialItem label="Registrada" value={formatTenantDate(school.createdAt)} wide />
       </dl>
       <Callout tone="info">
         ¿Hay un dato errado? Pide el cambio a la Secretaría de Educación.

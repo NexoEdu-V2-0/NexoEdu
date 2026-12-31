@@ -45,7 +45,7 @@ export function isSamePerson(
 
 /** Mensaje para el colegio nuevo. No dice en cuál está, para proteger los datos del menor. */
 export const ACTIVE_ELSEWHERE_MESSAGE =
-  'Este estudiante sigue activo en otro colegio. Pide que lo retiren primero.';
+  'Este estudiante sigue activo en otra institución. Pide que lo retiren primero.';
 
 /** Mensaje cuando el documento está libre pero no parece ser de la misma persona. */
 export const DATA_MISMATCH_MESSAGE =

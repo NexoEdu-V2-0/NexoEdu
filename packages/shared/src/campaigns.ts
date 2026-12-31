@@ -46,6 +46,8 @@ export const MAX_OPEN_CAMPAIGNS_PER_SCHOOL = 20;
 export interface EligibilityCriteria {
   grades?: string[];
   statuses?: StudentStatus[];
+  /** Códigos del catálogo de géneros (`GET /catalogs`). */
+  genderCodes?: string[];
   /** Localidades de residencia del estudiante. */
   localityIds?: number[];
   neighborhoodIds?: number[];

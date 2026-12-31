@@ -23,7 +23,7 @@ export function schoolNotFound(): NotFoundException {
   return new NotFoundException({
     statusCode: 404,
     code: ErrorCode.NOT_FOUND,
-    message: 'No encontramos ese colegio.',
+    message: 'No encontramos esa institución.',
   });
 }
 
@@ -32,6 +32,6 @@ export function schoolNotActive(): ConflictException {
   return new ConflictException({
     statusCode: 409,
     code: ErrorCode.CONFLICT,
-    message: 'Solo se puede entrar a un colegio activo.',
+    message: 'Solo se puede entrar a una institución activa.',
   });
 }

@@ -27,7 +27,7 @@ export function useSchoolIndicators(query: IndicatorsQuery) {
 export function downloadSchoolXlsx(query: IndicatorsQuery): Promise<void> {
   return apiDownload(
     `/indicators/school.xlsx?${toIndicatorsSearch(query)}`,
-    'indicadores-colegio.xlsx',
+    'indicadores-institucion.xlsx',
   );
 }
 

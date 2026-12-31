@@ -65,11 +65,11 @@ describe('ProfilePage', () => {
     saveOccupation.mockReset();
   });
 
-  it('saluda por el primer nombre y muestra el colegio de la sesión, también a un egresado', () => {
+  it('saluda por el primer nombre y muestra la institución de la sesión, también a un egresado', () => {
     render(<ProfilePage />);
 
     expect(
-      screen.getByText('Hola, Valentina. Estos son los datos que tu colegio tiene de ti.'),
+      screen.getByText('Hola, Valentina. Estos son los datos que tu institución tiene de ti.'),
     ).toBeTruthy();
     expect(screen.getByText('Colegio Distrital El Prado')).toBeTruthy();
     expect(screen.getByText('Egresado')).toBeTruthy();

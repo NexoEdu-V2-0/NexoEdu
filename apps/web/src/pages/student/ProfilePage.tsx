@@ -56,7 +56,9 @@ export function ProfilePage() {
       <EmptyState
         icon={<UserRound aria-hidden="true" />}
         title={noProfile ? 'Aún no tienes un perfil de estudiante' : 'No pudimos cargar tu perfil'}
-        description={noProfile ? 'Avísale a tu colegio.' : 'Revisa tu conexión e intenta de nuevo.'}
+        description={
+          noProfile ? 'Avísale a tu institución.' : 'Revisa tu conexión e intenta de nuevo.'
+        }
         action={
           noProfile ? undefined : (
             <Button
@@ -98,7 +100,7 @@ function ProfileView({
         meta={
           <>
             <FreshnessChip status={student.freshness} />
-            <span>Hola, {firstName}. Estos son los datos que tu colegio tiene de ti.</span>
+            <span>Hola, {firstName}. Estos son los datos que tu institución tiene de ti.</span>
           </>
         }
       />
@@ -108,7 +110,7 @@ function ProfileView({
           <UpdatedText dataUpdatedAt={student.dataUpdatedAt} />
           {isAlumni
             ? null
-            : ' Cuando tu colegio abra una campaña podrás revisarlos y ponerlos al día.'}
+            : ' Cuando tu institución abra una campaña podrás revisarlos y ponerlos al día.'}
         </FreshnessCard>
 
         {isAlumni ? <OccupationCard student={student} /> : null}
@@ -131,7 +133,7 @@ function ProfileView({
           <DataCard
             title="Datos académicos"
             items={[
-              { label: 'Colegio', value: user?.tenantName },
+              { label: 'Institución', value: user?.tenantName },
               { label: 'Estado', value: STUDENT_STATUS_VIEW[student.status].label },
               ...(isAlumni
                 ? [
@@ -174,7 +176,9 @@ function ProfileView({
           />
         </div>
 
-        <p className="text-sm text-text-muted">Si ves un dato equivocado, avísale a tu colegio.</p>
+        <p className="text-sm text-text-muted">
+          Si ves un dato equivocado, avísale a tu institución.
+        </p>
       </div>
     </div>
   );

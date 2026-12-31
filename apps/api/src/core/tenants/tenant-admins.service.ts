@@ -34,7 +34,7 @@ export class TenantAdminsService {
     const tenant = await this.repository.findSummary(tenantId);
     if (!tenant) throw tenantNotFound();
     if (tenant.status !== 'ACTIVE') {
-      throw conflict('El colegio debe estar listo antes de agregarle administradores.');
+      throw conflict('La institución debe estar lista antes de agregarle administradores.');
     }
     // Igual que en el alta del colegio: el admin siempre es una cuenta nueva,
     // por la regla de una sola membresía activa.
@@ -49,7 +49,7 @@ export class TenantAdminsService {
       // sendInvitation ya cerró el enlace. No auditamos ADMIN_INVITED porque
       // la invitación no salió.
       this.logger.warn(
-        `No se pudo enviar la invitación al admin ${admin.id} del colegio ${tenantId}: ${
+        `No se pudo enviar la invitación al admin ${admin.id} de la institución ${tenantId}: ${
           error instanceof Error ? error.message : 'error desconocido'
         }`,
       );
@@ -96,7 +96,7 @@ export class TenantAdminsService {
       return { ...current, status };
     }
     if (action === 'BLOCKED_BY_OTHER_TENANT') {
-      throw conflict('Esa cuenta ya administra otro colegio.');
+      throw conflict('Esa cuenta ya administra otra institución.');
     }
     return current;
   }
@@ -113,7 +113,7 @@ export class TenantAdminsService {
     const admin = await this.repository.findAdminRelation(tenantId, userId);
     if (!admin?.hasActiveHere) throw adminNotFound();
     if (tenant.status !== 'ACTIVE') {
-      throw conflict('El colegio debe estar listo antes de reenviar invitaciones.');
+      throw conflict('La institución debe estar lista antes de reenviar invitaciones.');
     }
     if (admin.status !== 'PENDING_ACTIVATION') throw adminAlreadyActivated();
 

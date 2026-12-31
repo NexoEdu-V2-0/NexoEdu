@@ -114,7 +114,7 @@ function ActivateForm({
           id="email"
           icon={Mail}
           trailingIcon={Lock}
-          hint="Lo registró tu colegio y no se puede cambiar."
+          hint="Lo registró tu institución y no se puede cambiar."
         >
           <Input
             id="email"
@@ -179,7 +179,7 @@ function InvalidLink() {
       description="Puede que haya vencido o que ya lo hayas usado para activar tu cuenta."
     >
       <Callout tone="info" glass>
-        Si ya activaste tu cuenta, inicia sesión. Si no, pídele a tu colegio que te envíe una
+        Si ya activaste tu cuenta, inicia sesión. Si no, pídele a tu institución que te envíe una
         invitación nueva.
       </Callout>
       <Link to="/login" className={buttonVariants({ variant: 'brand', size: 'xl' })}>

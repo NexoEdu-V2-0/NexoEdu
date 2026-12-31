@@ -32,14 +32,14 @@ export class ContextualAccessController {
   @Post('tenants/:id/contextual-access')
   @SensitiveThrottle()
   @ApiOperation({
-    summary: 'Abrir acceso contextual a un colegio',
+    summary: 'Abrir acceso contextual a una institución',
     description:
       'Dura 30 minutos y es de solo lectura. Cierra cualquier otra sesión abierta del superadmin.',
   })
   @ApiCreatedResponse({ type: ContextualAccessSessionDto })
   @ApiBadRequestResponse({ description: 'El id o el motivo no son válidos.' })
-  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
-  @ApiConflictResponse({ description: 'El colegio no está activo.' })
+  @ApiNotFoundResponse({ description: 'La institución no existe.' })
+  @ApiConflictResponse({ description: 'La institución no está activa.' })
   open(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() input: OpenContextualAccessDto,

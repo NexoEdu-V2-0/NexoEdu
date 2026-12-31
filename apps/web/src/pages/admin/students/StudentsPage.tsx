@@ -194,7 +194,7 @@ export function StudentsPage() {
         title="Estudiantes"
         meta={
           <span>
-            Estudiantes y egresados de tu colegio. Los inactivos solo salen si los filtras.
+            Estudiantes y egresados de tu institución. Los inactivos solo salen si los filtras.
           </span>
         }
         actions={newStudentLink}
@@ -354,7 +354,7 @@ export function StudentsPage() {
               title="Aún no hay estudiantes"
               description={
                 readOnly
-                  ? 'El colegio todavía no ha creado ni cargado estudiantes.'
+                  ? 'La institución todavía no ha creado ni cargado estudiantes.'
                   : 'Créalos uno por uno o súbelos con la carga masiva.'
               }
               action={newStudentLink}

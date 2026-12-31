@@ -58,7 +58,7 @@ type SchoolRow = TenantSummary & { logoUrl?: string | null };
 const columns: DataTableColumn<SchoolRow>[] = [
   {
     key: 'name',
-    header: 'Colegio',
+    header: 'Institución',
     icon: <School />,
     // El nombre también abre el detalle: en el celular la columna "Acciones"
     // queda fuera de la vista y hay que deslizar la tabla para verla.
@@ -91,7 +91,7 @@ const columns: DataTableColumn<SchoolRow>[] = [
   },
   {
     key: 'createdAt',
-    header: 'Registrado',
+    header: 'Registrada',
     icon: <CalendarDays />,
     render: (tenant) => (
       <span className="whitespace-nowrap">{formatTenantDate(tenant.createdAt)}</span>
@@ -116,7 +116,7 @@ const columns: DataTableColumn<SchoolRow>[] = [
 /** Una tarjeta por colegio: es la lista del celular y la vista "Tarjetas" del escritorio. */
 function SchoolCards({ tenants }: { tenants: SchoolRow[] }) {
   return (
-    <ListCardGrid label="Colegios">
+    <ListCardGrid label="Instituciones">
       {tenants.map((tenant) => (
         <ListCard key={tenant.id}>
           <div className="flex items-start justify-between gap-3">
@@ -132,7 +132,7 @@ function SchoolCards({ tenants }: { tenants: SchoolRow[] }) {
           <ListCardDivider />
           <ListCardRow icon={<MapPin />}>{tenant.locality.name}</ListCardRow>
           <ListCardRow icon={<CalendarDays />}>
-            Registrado {formatTenantDate(tenant.createdAt)}
+            Registrada {formatTenantDate(tenant.createdAt)}
           </ListCardRow>
           <Link
             to={`/superadmin/schools/${tenant.id}`}
@@ -151,7 +151,7 @@ function SchoolCards({ tenants }: { tenants: SchoolRow[] }) {
 /** "9 colegios" o, con filtros, "3 resultados". */
 function countLabel(total: number, filtered: boolean): string {
   if (filtered) return total === 1 ? '1 resultado' : `${total} resultados`;
-  return total === 1 ? '1 colegio' : `${total} colegios`;
+  return total === 1 ? '1 institución' : `${total} instituciones`;
 }
 
 /**
@@ -167,8 +167,8 @@ export function SchoolsPage() {
   const catalogs = useCatalogs();
   const [searchText, setSearchText] = useState(params.search ?? '');
   const [newOpen, setNewOpen] = useState(false);
-  // La tabla solo cabe en pantallas anchas; en celular siempre van tarjetas.
-  const [view, setView] = useState<ListView>('table');
+  // Arranca en tarjetas. La tabla solo cabe en pantallas anchas; en celular no se ofrece.
+  const [view, setView] = useState<ListView>('cards');
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const showTable = isDesktop && view === 'table';
 
@@ -203,18 +203,20 @@ export function SchoolsPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Colegios"
-        meta={<span>Registra y administra los colegios del distrito.</span>}
+        title="Instituciones"
+        meta={<span>Registra y administra las instituciones del distrito.</span>}
         actions={
           <Button size="lg" onClick={() => setNewOpen(true)}>
             <Plus aria-hidden="true" />
-            Registrar colegio
+            Registrar institución
           </Button>
         }
       />
       <div className="flex w-full flex-col gap-4">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-          <h2 className="font-brand text-xl font-semibold text-baq-blue-600">Lista de colegios</h2>
+          <h2 className="font-brand text-xl font-semibold text-baq-blue-600">
+            Lista de instituciones
+          </h2>
           {tenants.data ? (
             <span className="text-sm text-text-muted">
               {countLabel(tenants.data.total, hasFilters)}
@@ -277,14 +279,14 @@ export function SchoolsPage() {
         </div>
 
         {tenants.isPending ? (
-          <div className="flex flex-col gap-2" aria-label="Cargando colegios">
+          <div className="flex flex-col gap-2" aria-label="Cargando instituciones">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
           </div>
         ) : tenants.isError ? (
           <EmptyState
-            title="No pudimos cargar los colegios"
+            title="No pudimos cargar las instituciones"
             description="Revisa tu conexión e intenta de nuevo."
             action={
               <Button variant="outline" onClick={() => tenants.refetch()}>
@@ -295,14 +297,14 @@ export function SchoolsPage() {
         ) : tenants.data.items.length === 0 ? (
           hasFilters ? (
             <EmptyState
-              title="Ningún colegio coincide"
+              title="Ninguna institución coincide"
               description="Prueba con otra búsqueda o quita algún filtro."
             />
           ) : (
             <EmptyState
-              title="Aún no hay colegios"
+              title="Aún no hay instituciones"
               description="Registra el primero para empezar."
-              action={<Button onClick={() => setNewOpen(true)}>Registrar colegio</Button>}
+              action={<Button onClick={() => setNewOpen(true)}>Registrar institución</Button>}
             />
           )
         ) : (

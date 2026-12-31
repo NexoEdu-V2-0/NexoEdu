@@ -44,7 +44,7 @@ export class TenantDetailDto extends TenantSummaryDto implements TenantDetail {
     type: String,
     format: 'email',
     nullable: true,
-    description: 'Correo de contacto del colegio, no de un usuario.',
+    description: 'Correo de contacto de la institución, no de un usuario.',
   })
   email!: string | null;
 
@@ -54,7 +54,7 @@ export class TenantDetailDto extends TenantSummaryDto implements TenantDetail {
   @ApiProperty({ type: [TenantAdminDto] })
   admins!: TenantAdminDto[];
 
-  @ApiProperty({ description: 'Estudiantes del colegio; 0 mientras no esté ACTIVE.' })
+  @ApiProperty({ description: 'Estudiantes de la institución; 0 mientras no esté ACTIVE.' })
   studentCount!: number;
 
   @ApiPropertyOptional({ type: String, nullable: true, example: '20261211220754_tenant_init' })

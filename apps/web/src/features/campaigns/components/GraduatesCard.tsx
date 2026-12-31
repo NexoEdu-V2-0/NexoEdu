@@ -35,8 +35,8 @@ export function GraduatesCard({ campaign }: { campaign: CampaignDetail }) {
             {campaign.title}
           </h2>
           <p className="mt-1 leading-normal text-text-secondary">
-            Nace con cada colegio y no tiene fecha de cierre. Solo la ven los estudiantes de grado
-            11 marcados «por graduarse».
+            Nace con cada institución y no tiene fecha de cierre. Solo la ven los estudiantes de
+            grado 11 marcados «por graduarse».
           </p>
         </div>
       </div>

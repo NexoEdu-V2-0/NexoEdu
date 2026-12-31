@@ -217,11 +217,11 @@ export function DesignSystemPage() {
               user={showcaseUser}
               onLogout={() => undefined}
               institutionLabel="Alcaldía de Barranquilla"
-              breadcrumbs={[{ label: 'Alcaldía de Barranquilla' }, { label: 'Colegios' }]}
+              breadcrumbs={[{ label: 'Alcaldía de Barranquilla' }, { label: 'Instituciones' }]}
               actions={
                 <Button variant="accent">
                   <Plus />
-                  Nuevo colegio
+                  Nueva institución
                 </Button>
               }
             >
@@ -239,9 +239,9 @@ export function DesignSystemPage() {
             user={showcaseUser}
             onLogout={() => undefined}
             institutionLabel="Alcaldía de Barranquilla"
-            breadcrumbs={[{ label: 'Alcaldía de Barranquilla' }, { label: 'Colegios' }]}
+            breadcrumbs={[{ label: 'Alcaldía de Barranquilla' }, { label: 'Instituciones' }]}
             actions={
-              <Button variant="accent" size="icon" aria-label="Nuevo colegio">
+              <Button variant="accent" size="icon" aria-label="Nueva institución">
                 <Plus />
               </Button>
             }

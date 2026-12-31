@@ -75,7 +75,7 @@ export function StudentDetailPage() {
         title={notFound ? 'No encontramos ese estudiante' : 'No pudimos cargar el estudiante'}
         description={
           notFound
-            ? 'Puede que el enlace esté mal o que no sea de tu colegio.'
+            ? 'Puede que el enlace esté mal o que no sea de tu institución.'
             : 'Revisa tu conexión e intenta de nuevo.'
         }
         action={

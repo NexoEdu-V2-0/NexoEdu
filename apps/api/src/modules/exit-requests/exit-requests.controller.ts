@@ -38,7 +38,7 @@ import { ExitRequestsService } from './exit-requests.service';
  */
 @ApiTags('Traslados y retiros')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'Solo el administrador de un colegio activo.' })
+@ApiForbiddenResponse({ description: 'Solo el administrador de una institución activa.' })
 @Roles(Role.INSTITUTION_ADMIN)
 @TenantScoped()
 @NoContextualAccess()
@@ -49,7 +49,7 @@ export class ExitRequestsController {
   /** Solicitudes del colegio, con las pendientes primero. */
   @Get('exit-requests')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Listar las solicitudes de traslado o retiro del colegio' })
+  @ApiOperation({ summary: 'Listar las solicitudes de traslado o retiro de la institución' })
   @ApiOkResponse({ type: ExitRequestPageDto })
   @ApiBadRequestResponse({ description: 'El filtro o la paginación no son válidos.' })
   list(@Query() query: ListExitRequestsQueryDto): Promise<PageResult<ExitRequestItem>> {
@@ -61,7 +61,7 @@ export class ExitRequestsController {
   @HttpCode(204)
   @ApiOperation({ summary: 'Aceptar una solicitud y retirar al estudiante' })
   @ApiNoContentResponse()
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   @ApiConflictResponse({ description: 'Ya se respondió o el estudiante no se puede retirar.' })
   accept(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.requests.accept(id);
@@ -73,7 +73,7 @@ export class ExitRequestsController {
   @ApiOperation({ summary: 'Rechazar una solicitud' })
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ description: 'Falta la respuesta para el estudiante.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   @ApiConflictResponse({ description: 'Ya se respondió o se canceló.' })
   reject(
     @Param('id', ParseUUIDPipe) id: string,
@@ -85,10 +85,10 @@ export class ExitRequestsController {
   /** Retira a un estudiante sin que haya enviado una solicitud. */
   @Post('students/:id/withdraw')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Retirar a un estudiante del colegio' })
+  @ApiOperation({ summary: 'Retirar a un estudiante de la institución' })
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ description: 'Falta el motivo o el trámite no es válido.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   @ApiConflictResponse({
     description: 'Ya está retirado, es egresado o tiene una solicitud pendiente.',
   })

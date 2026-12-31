@@ -71,7 +71,7 @@ export function FollowUpStudents({
       title="Estudiantes"
       description={
         district
-          ? 'Por colegio. No se muestran datos de contacto.'
+          ? 'Por institución. No se muestran datos de contacto.'
           : 'Sin correo, teléfono ni fecha de nacimiento: son datos de menores.'
       }
     >
@@ -175,7 +175,7 @@ function followUpColumns(
 ): DataTableColumn<CampaignFollowUpStudent>[] {
   const school: DataTableColumn<CampaignFollowUpStudent> = {
     key: 'school',
-    header: 'Colegio',
+    header: 'Institución',
     render: (student) => student.schoolName,
   };
   return [

@@ -67,6 +67,13 @@ export function CriteriaSection({
         onChange={(statuses) => setValue('statuses', statuses, change)}
         disabled={locked}
       />
+      <ToggleChips
+        label="Género"
+        options={catalogs.genders.map(({ code, name }) => ({ value: code, label: name }))}
+        selected={values.genderCodes}
+        onChange={(genderCodes) => setValue('genderCodes', genderCodes, change)}
+        disabled={locked}
+      />
       <div className="grid items-start gap-4 *:min-w-0 sm:grid-cols-2">
         <FormField label="Localidad de residencia" htmlFor="criteria-locality">
           <Select

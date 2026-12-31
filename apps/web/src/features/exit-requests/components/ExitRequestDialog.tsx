@@ -92,7 +92,8 @@ function RequestDetail({ request }: { request: ExitRequestItem }) {
   const { guardian } = request;
   const items = [
     {
-      label: request.requestedBy === ExitRequestedBy.ADMIN ? 'Retirado por el colegio' : 'Enviada',
+      label:
+        request.requestedBy === ExitRequestedBy.ADMIN ? 'Retirado por la institución' : 'Enviada',
       value: formatBogotaDate(request.createdAt),
     },
     { label: 'Motivo', value: request.reason },

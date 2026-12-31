@@ -59,7 +59,7 @@ export class CampaignsController {
 
   /** Lista las campañas del propio colegio. */
   @Get()
-  @ApiOperation({ summary: 'Listar las campañas del colegio' })
+  @ApiOperation({ summary: 'Listar las campañas de la institución' })
   @ApiOkResponse({ type: CampaignPageDto })
   list(@Query() query: CampaignQueryDto) {
     return this.campaigns.list(query);
@@ -69,7 +69,7 @@ export class CampaignsController {
   @Get(':id')
   @ApiOperation({ summary: 'Consultar una campaña institucional' })
   @ApiOkResponse({ type: CampaignDetailDto })
-  @ApiNotFoundResponse({ description: 'La campaña no existe en este colegio.' })
+  @ApiNotFoundResponse({ description: 'La campaña no existe en esta institución.' })
   find(@Param('id', ParseUUIDPipe) id: string) {
     return this.campaigns.find(id);
   }
@@ -93,7 +93,7 @@ export class CampaignsController {
   @ApiOkResponse({ type: CampaignDetailDto })
   @ApiBadRequestResponse({ description: 'Falta la imagen o no es JPG, PNG ni WebP.' })
   @ApiPayloadTooLargeResponse({ description: 'La imagen supera el máximo permitido.' })
-  @ApiNotFoundResponse({ description: 'La campaña no existe en este colegio.' })
+  @ApiNotFoundResponse({ description: 'La campaña no existe en esta institución.' })
   updateImage(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() image: { buffer: Buffer } | undefined,

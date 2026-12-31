@@ -210,7 +210,7 @@ describe('Seguimiento de una campaña institucional', () => {
     expect(response.headers['content-disposition']).toMatch(/filename="seguimiento-.+\.xlsx"/);
     const rows = await readRows(response);
     expect(rows[0]).toEqual([
-      'colegio',
+      'institución',
       'apellidos',
       'nombres',
       'grado',

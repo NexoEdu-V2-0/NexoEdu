@@ -21,7 +21,7 @@ describe('DesignSystemPage', () => {
 
     const desktop = screen.getByRole('group', { name: 'Vista de escritorio' });
     expect(within(desktop).getByRole('navigation', { name: 'Menú principal' })).toBeDefined();
-    expect(within(desktop).getByRole('button', { name: 'Nuevo colegio' })).toBeDefined();
+    expect(within(desktop).getByRole('button', { name: 'Nueva institución' })).toBeDefined();
   });
 
   it('permite colapsar el sidebar desde el layout', () => {
