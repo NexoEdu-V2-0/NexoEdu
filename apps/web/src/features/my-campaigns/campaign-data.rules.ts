@@ -50,12 +50,12 @@ export function toCampaignDataForm(student: StudentDetail): CampaignDataForm {
     address: student.address ?? '',
     localityId: String(student.localityId),
     neighborhoodId: String(student.neighborhoodId),
-    // GET /me/student no trae la ocupación, así que siempre empieza vacía.
-    occupationStatus: '',
-    studyPlace: '',
-    studySince: '',
-    workPlace: '',
-    workSince: '',
+    // Lo que ya reportó aparece lleno, para que solo corrija lo que cambió.
+    occupationStatus: student.occupationStatus ?? '',
+    studyPlace: student.studyPlace ?? '',
+    studySince: student.studySince ?? '',
+    workPlace: student.workPlace ?? '',
+    workSince: student.workSince ?? '',
   };
 }
 
