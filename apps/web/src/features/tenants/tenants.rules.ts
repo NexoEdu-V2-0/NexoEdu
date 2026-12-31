@@ -174,6 +174,7 @@ export function tenantAdminActions(status: UserStatus): TenantAdminAction[] {
 export interface SchoolFormValues {
   name: string;
   neighborhoodId: number;
+  principalName: string;
   address: string;
   phone: string;
   email: string;
@@ -185,6 +186,7 @@ export function toSchoolForm(school: TenantDetail): SchoolFormValues {
   return {
     name: school.name,
     neighborhoodId: school.neighborhood.id,
+    principalName: school.principalName ?? '',
     address: school.address ?? '',
     phone: school.phone ?? '',
     email: school.email ?? '',
@@ -207,7 +209,7 @@ export function buildSchoolUpdate(
   if (values.neighborhoodId !== school.neighborhood.id) {
     changes.neighborhoodId = values.neighborhoodId;
   }
-  for (const field of ['address', 'phone', 'email', 'website'] as const) {
+  for (const field of ['principalName', 'address', 'phone', 'email', 'website'] as const) {
     const value = values[field] || null;
     if (value !== school[field]) changes[field] = value;
   }

@@ -159,6 +159,7 @@ function schoolDetails(school: TenantDetail): { label: string; value: ReactNode 
     { label: 'Código DANE', value: school.daneCode },
     { label: 'Localidad', value: school.locality.name },
     { label: 'Barrio', value: school.neighborhood.name },
+    { label: 'Rector(a)', value: school.principalName ?? '—' },
     { label: 'Dirección', value: school.address ?? '—' },
     { label: 'Teléfono', value: school.phone ?? '—' },
     { label: 'Correo de contacto', value: school.email ?? '—' },

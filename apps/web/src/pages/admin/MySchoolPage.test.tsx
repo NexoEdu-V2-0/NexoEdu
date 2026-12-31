@@ -62,7 +62,7 @@ describe('MySchoolPage', () => {
     renderPage();
 
     expect(screen.getByText('Cra 1 # 2-3')).toBeDefined();
-    expect(screen.getAllByText('Sin registrar')).toHaveLength(2);
+    expect(screen.getAllByText('Sin registrar')).toHaveLength(3);
     expect(screen.getByText('080001000001')).toBeDefined();
     expect(screen.getByText(/Completa los datos de contacto/)).toBeDefined();
     expect(screen.getByRole('button', { name: 'Editar' })).toBeDefined();

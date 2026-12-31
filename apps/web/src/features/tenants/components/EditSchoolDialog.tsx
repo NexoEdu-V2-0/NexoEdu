@@ -204,6 +204,19 @@ function EditSchoolForm({
       </div>
 
       <FormField
+        label="Rector(a)"
+        optional
+        htmlFor="school-principal"
+        error={errors.principalName?.message}
+      >
+        <Input
+          id="school-principal"
+          aria-invalid={!!errors.principalName}
+          {...register('principalName')}
+        />
+      </FormField>
+
+      <FormField
         label="Dirección"
         optional
         htmlFor="school-address"

@@ -47,7 +47,8 @@ export function StudentSchoolPage() {
 }
 
 function SchoolDetails({ school }: { school: SchoolInfo }) {
-  const hasContact = school.address || school.phone || school.email || school.website;
+  const hasContact =
+    school.principalName || school.address || school.phone || school.email || school.website;
 
   return (
     <>

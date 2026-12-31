@@ -56,22 +56,31 @@ describe('StudentSchoolPage', () => {
     expect(await screen.findByRole('heading', { name: 'IED de Prueba' })).toBeDefined();
     expect(screen.getByText('Barrio El Prado')).toBeDefined();
     expect(screen.getByText('605 000 0000')).toBeDefined();
+    expect(screen.getByText('Ana María Pérez')).toBeDefined();
     expect(screen.getByRole('link', { name: 'https://prueba.test' })).toBeDefined();
     expect(screen.queryByRole('button')).toBeNull();
     expect(fetchMock).toHaveBeenCalledWith('/api/school', expect.anything());
   });
 
   it('omite los datos que la institución no ha registrado', async () => {
-    renderPage({ ...school, phone: null, website: null });
+    renderPage({ ...school, principalName: null, phone: null, website: null });
 
     expect(await screen.findByText('Cra 1 # 2-3')).toBeDefined();
+    expect(screen.queryByText('Rector(a)')).toBeNull();
     expect(screen.queryByText('Teléfono')).toBeNull();
     expect(screen.queryByText('Sitio web')).toBeNull();
     expect(screen.queryByText('Sin registrar')).toBeNull();
   });
 
   it('avisa cuando no hay ningún dato de contacto', async () => {
-    renderPage({ ...school, address: null, phone: null, email: null, website: null });
+    renderPage({
+      ...school,
+      principalName: null,
+      address: null,
+      phone: null,
+      email: null,
+      website: null,
+    });
 
     expect(await screen.findByText(/aún no ha registrado/)).toBeDefined();
     expect(screen.queryByText('Datos de contacto')).toBeNull();

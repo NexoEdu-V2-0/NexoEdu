@@ -16,6 +16,7 @@ export interface MySchool extends Omit<SchoolInfo, 'neighborhood' | 'logoUrl'> {
 
 /** Lo que edita el admin; un dato vacío va como `''`. */
 export interface SchoolContactValues {
+  principalName: string;
   address: string;
   phone: string;
   email: string;
