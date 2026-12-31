@@ -1,5 +1,5 @@
 import type { CatalogsResponse, StudentDetail } from '@nexoedu/shared';
-import { History, Pencil, UserMinus, UserRound, UserX } from 'lucide-react';
+import { History, UserMinus, UserRound, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -15,7 +15,10 @@ import { canWithdraw } from '@/features/exit-requests/exit-requests.rules';
 import { useStudent } from '@/features/students/api';
 import { DataCard } from '@/features/students/components/DataCard';
 import { EditAcademicDialog } from '@/features/students/components/EditAcademicDialog';
-import { EditPersonalDialog } from '@/features/students/components/EditPersonalDialog';
+import {
+  EditPersonalDialog,
+  type PersonalSection,
+} from '@/features/students/components/EditPersonalDialog';
 import { FreshnessCard } from '@/features/students/components/FreshnessCard';
 import { StudentHistory } from '@/features/students/components/StudentHistory';
 import { StudentStatusBadge } from '@/features/students/components/StudentStatusBadge';
@@ -35,12 +38,13 @@ const DATA_TAB = 'datos';
 const HISTORY_TAB = 'historial';
 // Valores de `?edit=`: qué diálogo está abierto.
 const EDIT_ACADEMIC = '1';
-const EDIT_PERSONAL = 'personal';
+const PERSONAL_SECTIONS: PersonalSection[] = ['personal', 'contact', 'residence'];
 
 /**
- * Detalle de un estudiante (`/admin/students/:id`). El diálogo de datos
- * académicos se abre con `?edit=1`, así "Editar" de la lista llega directo; el de
- * datos personales con `?edit=personal`, y la pestaña Historial con `?tab=historial`, para poder compartir el enlace.
+ * Detalle de un estudiante (`/admin/students/:id`). Cada tarjeta se edita en su
+ * diálogo, que se abre con `?edit=`: `1` es el académico, así "Editar" de la lista
+ * llega directo, y los demás son `personal`, `contact` y `residence`. La pestaña
+ * Historial va en `?tab=historial`, para poder compartir el enlace.
  */
 export function StudentDetailPage() {
   const { id = '' } = useParams();
@@ -101,7 +105,8 @@ function StudentView({
   const readOnly = useReadOnly();
   const withdrawn = student.withdrawnAt !== null;
   const [withdrawing, setWithdrawing] = useState(false);
-  const editing = readOnly || withdrawn ? null : searchParams.get('edit');
+  const canEdit = !readOnly && !withdrawn;
+  const editing = canEdit ? searchParams.get('edit') : null;
   const tab = searchParams.get('tab') === HISTORY_TAB ? HISTORY_TAB : DATA_TAB;
   const grade = catalogName(catalogs.grades, student.gradeCode);
   const fullName = `${student.firstNames} ${student.lastNames}`;
@@ -116,6 +121,11 @@ function StudentView({
       },
       { replace: true },
     );
+  }
+
+  /** Acción del botón "Editar" de una tarjeta, o nada si la ficha es solo de consulta. */
+  function editor(dialog: string) {
+    return canEdit ? () => setEditing(dialog) : undefined;
   }
 
   // Cambiar de pestaña quita también la página del historial.
@@ -145,24 +155,12 @@ function StudentView({
         }
         actions={
           // Ya no es de este colegio: su ficha queda solo para consulta.
-          readOnly || withdrawn ? null : (
-            <>
-              {canWithdraw(student) ? (
-                <Button variant="outline" size="lg" onClick={() => setWithdrawing(true)}>
-                  <UserMinus aria-hidden="true" />
-                  Retirar
-                </Button>
-              ) : null}
-              <Button variant="outline" size="lg" onClick={() => setEditing(EDIT_PERSONAL)}>
-                <Pencil aria-hidden="true" />
-                Editar datos personales
-              </Button>
-              <Button size="lg" onClick={() => setEditing(EDIT_ACADEMIC)}>
-                <Pencil aria-hidden="true" />
-                Editar datos académicos
-              </Button>
-            </>
-          )
+          canEdit && canWithdraw(student) ? (
+            <Button variant="outline" size="lg" onClick={() => setWithdrawing(true)}>
+              <UserMinus aria-hidden="true" />
+              Retirar
+            </Button>
+          ) : null
         }
       />
 
@@ -188,6 +186,7 @@ function StudentView({
             <div className="grid items-start gap-5 lg:grid-cols-2">
               <DataCard
                 title="Datos académicos"
+                onEdit={editor(EDIT_ACADEMIC)}
                 items={[
                   { label: 'Grado', value: grade },
                   { label: 'Grupo', value: student.groupName },
@@ -204,6 +203,7 @@ function StudentView({
               />
               <DataCard
                 title="Datos personales"
+                onEdit={editor('personal')}
                 items={[
                   {
                     label: 'Tipo de documento',
@@ -218,6 +218,7 @@ function StudentView({
               />
               <DataCard
                 title="Contacto"
+                onEdit={editor('contact')}
                 items={[
                   { label: 'Correo', value: student.email, wide: true },
                   { label: 'Teléfono', value: student.phone },
@@ -226,6 +227,7 @@ function StudentView({
               />
               <DataCard
                 title="Residencia"
+                onEdit={editor('residence')}
                 items={[
                   {
                     label: 'Localidad',
@@ -252,12 +254,16 @@ function StudentView({
         open={editing === EDIT_ACADEMIC}
         onOpenChange={(open) => setEditing(open ? EDIT_ACADEMIC : null)}
       />
-      <EditPersonalDialog
-        student={student}
-        catalogs={catalogs}
-        open={editing === EDIT_PERSONAL}
-        onOpenChange={(open) => setEditing(open ? EDIT_PERSONAL : null)}
-      />
+      {PERSONAL_SECTIONS.map((section) => (
+        <EditPersonalDialog
+          key={section}
+          section={section}
+          student={student}
+          catalogs={catalogs}
+          open={editing === section}
+          onOpenChange={(open) => setEditing(open ? section : null)}
+        />
+      ))}
       <WithdrawDialog student={student} open={withdrawing} onOpenChange={setWithdrawing} />
     </div>
   );

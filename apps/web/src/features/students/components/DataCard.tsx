@@ -1,3 +1,5 @@
+import { Pencil } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/section-card';
 import { cn } from '@/lib/utils';
 
@@ -9,10 +11,33 @@ export interface DataItem {
   wide?: boolean;
 }
 
-/** Tarjeta de solo lectura con datos en dos columnas (una en el celular). */
-export function DataCard({ title, items }: { title: string; items: DataItem[] }) {
+/**
+ * Tarjeta con datos en dos columnas (una en el celular).
+ *
+ * @param onEdit Si llega, la tarjeta muestra el botón "Editar".
+ */
+export function DataCard({
+  title,
+  items,
+  onEdit,
+}: {
+  title: string;
+  items: DataItem[];
+  onEdit?: () => void;
+}) {
   return (
-    <SectionCard title={title}>
+    <SectionCard
+      title={title}
+      action={
+        onEdit ? (
+          // Hay un "Editar" por tarjeta: el lector de pantalla necesita saber de cuál es.
+          <Button variant="outline" aria-label={`Editar ${title.toLowerCase()}`} onClick={onEdit}>
+            <Pencil aria-hidden="true" />
+            Editar
+          </Button>
+        ) : undefined
+      }
+    >
       <dl className="grid gap-x-5 gap-y-3.5 sm:grid-cols-2">
         {items.map((item) => (
           <div key={item.label} className={cn('min-w-0', item.wide && 'sm:col-span-2')}>

@@ -175,8 +175,8 @@ describe('StudentDetailPage', () => {
 
     const names = screen.getByLabelText<HTMLInputElement>('Nombres');
     expect(names.value).toBe('Daniela');
-    // La cuenta ya está activa: el correo se ve, pero no se cambia.
-    expect(screen.getByLabelText<HTMLInputElement>('Correo electrónico').readOnly).toBe(true);
+    // Cada tarjeta abre solo sus datos.
+    expect(screen.queryByLabelText('Correo electrónico')).toBeNull();
     fireEvent.change(names, { target: { value: 'Daniela Sofía' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
@@ -186,10 +186,27 @@ describe('StudentDetailPage', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it.each([
+    ['Editar datos académicos', 'Grado'],
+    ['Editar datos personales', 'Nombres'],
+    ['Editar contacto', 'Teléfono'],
+    ['Editar residencia', 'Barrio'],
+  ])('"%s" abre el formulario de su tarjeta', (name, field) => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name }));
+    const dialog = within(screen.getByRole('dialog', { name }));
+    expect(dialog.getByLabelText(new RegExp(`^${field}`))).toBeTruthy();
+  });
+
+  it('con la cuenta activa el correo se ve, pero no se cambia', () => {
+    renderPage('/admin/students/s1?edit=contact');
+    expect(screen.getByLabelText<HTMLInputElement>('Correo electrónico').readOnly).toBe(true);
+  });
+
   it('con la cuenta sin activar deja corregir el correo', async () => {
     pendingActivation = true;
     updatePersonal.mockResolvedValue(student);
-    renderPage('/admin/students/s1?edit=personal');
+    renderPage('/admin/students/s1?edit=contact');
     fireEvent.change(screen.getByLabelText('Correo electrónico'), {
       target: { value: 'Nuevo@Ejemplo.edu.co' },
     });

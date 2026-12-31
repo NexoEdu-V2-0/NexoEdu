@@ -33,8 +33,18 @@ import {
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
 
+/** Tarjeta de la ficha que se corrige. También es el valor de `?edit=` en la página. */
+export type PersonalSection = 'personal' | 'contact' | 'residence';
+
+const TITLES: Record<PersonalSection, string> = {
+  personal: 'Editar datos personales',
+  contact: 'Editar contacto',
+  residence: 'Editar residencia',
+};
+
 /** Propiedades del diálogo de datos personales. */
 export interface EditPersonalDialogProps {
+  section: PersonalSection;
   student: StudentDetail;
   catalogs: CatalogsResponse;
   open: boolean;
@@ -42,8 +52,9 @@ export interface EditPersonalDialogProps {
 }
 
 /**
- * Corrige documento, nombres, contacto y residencia (HU-103F). El correo solo se
- * puede cambiar mientras el estudiante no haya activado su cuenta.
+ * Corrige los datos de una tarjeta de la ficha: personales, contacto o residencia
+ * (HU-103F). El correo solo se puede cambiar mientras el estudiante no haya
+ * activado su cuenta.
  */
 export function EditPersonalDialog({ open, onOpenChange, ...props }: EditPersonalDialogProps) {
   return (
@@ -57,10 +68,11 @@ export function EditPersonalDialog({ open, onOpenChange, ...props }: EditPersona
 }
 
 function PersonalForm({
+  section,
   student,
   catalogs,
   onClose,
-}: Pick<EditPersonalDialogProps, 'student' | 'catalogs'> & { onClose: () => void }) {
+}: Pick<EditPersonalDialogProps, 'section' | 'student' | 'catalogs'> & { onClose: () => void }) {
   const update = useUpdatePersonalData(student.id);
   const {
     register,
@@ -106,7 +118,7 @@ function PersonalForm({
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <DialogTitle className="font-brand text-[22px] font-semibold text-baq-blue-600">
-            Editar datos personales
+            {TITLES[section]}
           </DialogTitle>
           <DialogDescription className="mt-1.5 text-[15px] text-text-secondary">
             {student.firstNames} {student.lastNames} · {student.documentTypeCode}{' '}
@@ -122,160 +134,174 @@ function PersonalForm({
       </div>
 
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <FieldGroup title="Identificación">
-          <FormField
-            label="Tipo de documento"
-            htmlFor="edit-document-type"
-            error={errors.documentTypeCode?.message}
-          >
-            <Controller
-              control={control}
-              name="documentTypeCode"
-              render={({ field }) => (
-                <OptionSelect
-                  id="edit-document-type"
-                  value={field.value}
-                  options={toOptions(catalogs.documentTypes)}
-                  invalid={!!errors.documentTypeCode}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-          </FormField>
-          <FormField
-            label="Número de documento"
-            htmlFor="edit-document-number"
-            error={errors.documentNumber?.message}
-          >
-            <Input
-              id="edit-document-number"
-              autoComplete="off"
-              aria-invalid={!!errors.documentNumber}
-              {...register('documentNumber')}
-            />
-          </FormField>
-          <FormField label="Nombres" htmlFor="edit-first-names" error={errors.firstNames?.message}>
-            <Input
-              id="edit-first-names"
-              autoComplete="off"
-              aria-invalid={!!errors.firstNames}
-              {...register('firstNames')}
-            />
-          </FormField>
-          <FormField label="Apellidos" htmlFor="edit-last-names" error={errors.lastNames?.message}>
-            <Input
-              id="edit-last-names"
-              autoComplete="off"
-              aria-invalid={!!errors.lastNames}
-              {...register('lastNames')}
-            />
-          </FormField>
-          <FormField
-            label="Fecha de nacimiento"
-            htmlFor="edit-birth-date"
-            error={errors.birthDate?.message}
-          >
-            <Input
-              id="edit-birth-date"
-              type="date"
-              aria-invalid={!!errors.birthDate}
-              {...register('birthDate')}
-            />
-          </FormField>
-          <FormField label="Género" htmlFor="edit-gender" error={errors.genderCode?.message}>
-            <Controller
-              control={control}
-              name="genderCode"
-              render={({ field }) => (
-                <OptionSelect
-                  id="edit-gender"
-                  value={field.value}
-                  options={toOptions(catalogs.genders)}
-                  invalid={!!errors.genderCode}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-          </FormField>
-        </FieldGroup>
-
-        <FieldGroup title="Contacto">
-          <div className="sm:col-span-2">
+        {section === 'personal' ? (
+          <FieldGrid>
             <FormField
-              label="Correo electrónico"
-              htmlFor="edit-email"
-              hint={
-                student.pendingActivation
-                  ? 'Si lo cambias, el enlace anterior deja de servir y enviamos otra invitación.'
-                  : 'No se puede cambiar porque el estudiante ya activó su cuenta con este correo.'
-              }
-              error={errors.email?.message}
+              label="Tipo de documento"
+              htmlFor="edit-document-type"
+              error={errors.documentTypeCode?.message}
             >
-              <Input
-                id="edit-email"
-                type="email"
-                autoComplete="off"
-                readOnly={!student.pendingActivation}
-                className="read-only:bg-muted read-only:text-text-muted"
-                aria-invalid={!!errors.email}
-                {...register('email')}
+              <Controller
+                control={control}
+                name="documentTypeCode"
+                render={({ field }) => (
+                  <OptionSelect
+                    id="edit-document-type"
+                    value={field.value}
+                    options={toOptions(catalogs.documentTypes)}
+                    invalid={!!errors.documentTypeCode}
+                    onChange={field.onChange}
+                  />
+                )}
               />
             </FormField>
-          </div>
-          <FormField label="Teléfono" optional htmlFor="edit-phone" error={errors.phone?.message}>
-            <Input id="edit-phone" type="tel" autoComplete="off" {...register('phone')} />
-          </FormField>
-          <FormField
-            label="Dirección"
-            optional
-            htmlFor="edit-address"
-            error={errors.address?.message}
-          >
-            <Input id="edit-address" autoComplete="off" {...register('address')} />
-          </FormField>
-        </FieldGroup>
+            <FormField
+              label="Número de documento"
+              htmlFor="edit-document-number"
+              error={errors.documentNumber?.message}
+            >
+              <Input
+                id="edit-document-number"
+                autoComplete="off"
+                aria-invalid={!!errors.documentNumber}
+                {...register('documentNumber')}
+              />
+            </FormField>
+            <FormField
+              label="Nombres"
+              htmlFor="edit-first-names"
+              error={errors.firstNames?.message}
+            >
+              <Input
+                id="edit-first-names"
+                autoComplete="off"
+                aria-invalid={!!errors.firstNames}
+                {...register('firstNames')}
+              />
+            </FormField>
+            <FormField
+              label="Apellidos"
+              htmlFor="edit-last-names"
+              error={errors.lastNames?.message}
+            >
+              <Input
+                id="edit-last-names"
+                autoComplete="off"
+                aria-invalid={!!errors.lastNames}
+                {...register('lastNames')}
+              />
+            </FormField>
+            <FormField
+              label="Fecha de nacimiento"
+              htmlFor="edit-birth-date"
+              error={errors.birthDate?.message}
+            >
+              <Input
+                id="edit-birth-date"
+                type="date"
+                aria-invalid={!!errors.birthDate}
+                {...register('birthDate')}
+              />
+            </FormField>
+            <FormField label="Género" htmlFor="edit-gender" error={errors.genderCode?.message}>
+              <Controller
+                control={control}
+                name="genderCode"
+                render={({ field }) => (
+                  <OptionSelect
+                    id="edit-gender"
+                    value={field.value}
+                    options={toOptions(catalogs.genders)}
+                    invalid={!!errors.genderCode}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </FormField>
+          </FieldGrid>
+        ) : null}
 
-        <FieldGroup title="Residencia">
-          <FormField label="Localidad" htmlFor="edit-locality" error={errors.localityId?.message}>
-            <Controller
-              control={control}
-              name="localityId"
-              render={({ field }) => (
-                <OptionSelect
-                  id="edit-locality"
-                  value={String(field.value)}
-                  options={toOptions(catalogs.localities)}
-                  invalid={!!errors.localityId}
-                  onChange={(value) => {
-                    field.onChange(Number(value));
-                    // El barrio elegido antes es de otra localidad: 0 obliga a escoger uno.
-                    setValue('neighborhoodId', 0);
-                  }}
+        {section === 'contact' ? (
+          <FieldGrid>
+            <div className="sm:col-span-2">
+              <FormField
+                label="Correo electrónico"
+                htmlFor="edit-email"
+                hint={
+                  student.pendingActivation
+                    ? 'Si lo cambias, el enlace anterior deja de servir y enviamos otra invitación.'
+                    : 'No se puede cambiar porque el estudiante ya activó su cuenta con este correo.'
+                }
+                error={errors.email?.message}
+              >
+                <Input
+                  id="edit-email"
+                  type="email"
+                  autoComplete="off"
+                  readOnly={!student.pendingActivation}
+                  className="read-only:bg-muted read-only:text-text-muted"
+                  aria-invalid={!!errors.email}
+                  {...register('email')}
                 />
-              )}
-            />
-          </FormField>
-          <FormField
-            label="Barrio"
-            htmlFor="edit-neighborhood"
-            error={errors.neighborhoodId?.message}
-          >
-            <Controller
-              control={control}
-              name="neighborhoodId"
-              render={({ field }) => (
-                <OptionSelect
-                  id="edit-neighborhood"
-                  value={field.value ? String(field.value) : ''}
-                  options={toOptions(neighborhoodsByLocality(catalogs.neighborhoods, localityId))}
-                  placeholder="Elige un barrio"
-                  invalid={!!errors.neighborhoodId}
-                  onChange={(value) => field.onChange(Number(value))}
-                />
-              )}
-            />
-          </FormField>
-        </FieldGroup>
+              </FormField>
+            </div>
+            <FormField label="Teléfono" optional htmlFor="edit-phone" error={errors.phone?.message}>
+              <Input id="edit-phone" type="tel" autoComplete="off" {...register('phone')} />
+            </FormField>
+            <FormField
+              label="Dirección"
+              optional
+              htmlFor="edit-address"
+              error={errors.address?.message}
+            >
+              <Input id="edit-address" autoComplete="off" {...register('address')} />
+            </FormField>
+          </FieldGrid>
+        ) : null}
+
+        {section === 'residence' ? (
+          <FieldGrid>
+            <FormField label="Localidad" htmlFor="edit-locality" error={errors.localityId?.message}>
+              <Controller
+                control={control}
+                name="localityId"
+                render={({ field }) => (
+                  <OptionSelect
+                    id="edit-locality"
+                    value={String(field.value)}
+                    options={toOptions(catalogs.localities)}
+                    invalid={!!errors.localityId}
+                    onChange={(value) => {
+                      field.onChange(Number(value));
+                      // El barrio elegido antes es de otra localidad: 0 obliga a escoger uno.
+                      setValue('neighborhoodId', 0);
+                    }}
+                  />
+                )}
+              />
+            </FormField>
+            <FormField
+              label="Barrio"
+              htmlFor="edit-neighborhood"
+              error={errors.neighborhoodId?.message}
+            >
+              <Controller
+                control={control}
+                name="neighborhoodId"
+                render={({ field }) => (
+                  <OptionSelect
+                    id="edit-neighborhood"
+                    value={field.value ? String(field.value) : ''}
+                    options={toOptions(neighborhoodsByLocality(catalogs.neighborhoods, localityId))}
+                    placeholder="Elige un barrio"
+                    invalid={!!errors.neighborhoodId}
+                    onChange={(value) => field.onChange(Number(value))}
+                  />
+                )}
+              />
+            </FormField>
+          </FieldGrid>
+        ) : null}
 
         <p className="text-[13px] text-text-muted">
           Cada cambio queda en el historial del estudiante.
@@ -294,14 +320,9 @@ function PersonalForm({
   );
 }
 
-/** Grupo de campos con título, en dos columnas (una en el celular). */
-function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <fieldset className="grid min-w-0 items-start gap-4 *:min-w-0 sm:grid-cols-2">
-      <legend className="mb-3 font-semibold">{title}</legend>
-      {children}
-    </fieldset>
-  );
+/** Campos en dos columnas (una en el celular). */
+function FieldGrid({ children }: { children: ReactNode }) {
+  return <div className="grid items-start gap-4 *:min-w-0 sm:grid-cols-2">{children}</div>;
 }
 
 interface Option {
