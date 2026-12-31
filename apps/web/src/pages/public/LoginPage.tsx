@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { ApiError } from '@/lib/api/client';
 import { loginSchema } from '@/lib/auth/login.schema';
+import { playLoginSweep } from '@/lib/auth/login-sweep';
 import { getPendingMfaSetup, setMfaChallenge, setPendingMfaSetup } from '@/lib/auth/mfa-memory';
 import { MFA_SETUP_PATH, pathAfterLogin, shouldOfferMfa } from '@/lib/auth/redirect.rules';
 import { useSession } from '@/lib/auth/session';
@@ -60,6 +61,7 @@ export function LoginPage() {
         navigate({ pathname: MFA_SETUP_PATH, search: location.search }, { replace: true });
         return;
       }
+      await playLoginSweep();
       navigate(pathAfterLogin(redirectTo, result.role), { replace: true });
     } catch (error) {
       // La API manda el mismo mensaje para correo o clave malos, para no

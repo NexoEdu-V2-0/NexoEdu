@@ -204,6 +204,7 @@ Chrome no recorta bien el desenfoque de la cabecera si hay un recorte redondeado
 - `Dialog` (Base UI): foco atrapado, nombre por `DialogTitle` y cierre con Escape.
 - El layout tiene enlace "Saltar al contenido", foco visible sobre fondo azul y nombres accesibles también con el sidebar colapsado.
 - Evitar `dangerouslySetInnerHTML` e `innerHTML` (regla del proyecto).
+- **Barrido al iniciar sesión** (`LoginSweep`): solo al ingresar (incluidos el segundo paso y la activación de la cuenta), nunca al recargar ni al renovar la sesión. Panel azul con borde de ola verde y amarillo y el logo de NexoEdu (versión para fondo oscuro) en el centro (aparece con un fundido corto), de izquierda a derecha, 1,3 s. Con "reducir movimiento" se entra directo. No se usa para otros cambios de pantalla.
 
 ---
 

@@ -354,3 +354,33 @@
     transform: translateX(5px);
   }
 }
+
+/* Barrido al iniciar sesión (HU-111F): entra por la izquierda, se queda un momento
+   tapando la pantalla (para que se vea el logo) y sale por la derecha. La duración es SWEEP_MS. */
+.login-sweep {
+  animation: login-sweep 1.3s both;
+}
+@keyframes login-sweep {
+  0% {
+    transform: translateX(-100%);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  36%,
+  66% {
+    transform: translateX(0);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+/* El logo aparece subiendo un poco justo cuando el panel está llegando. */
+.login-sweep-logo {
+  animation: login-sweep-logo 0.3s ease-out 0.3s both;
+}
+@keyframes login-sweep-logo {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
