@@ -23,6 +23,7 @@ vi.mock('@/features/campaigns/api', () => ({
 vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({
     data: {
+      genders: [{ code: 'F', name: 'Femenino' }],
       grades: [
         { code: '10', name: '10°' },
         { code: '11', name: '11°' },
