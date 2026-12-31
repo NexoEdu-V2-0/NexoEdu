@@ -11,16 +11,34 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { totalPages } from '@/features/tenants/tenants.rules';
 import { toastApiError } from '@/lib/api/errors';
 import { useSchoolDistrictCampaigns } from '../api';
-import { campaignDates, CAMPAIGNS_PAGE_SIZE } from '../campaigns.rules';
+import { campaignDates, CAMPAIGNS_PAGE_SIZE, parseCampaignCategory } from '../campaigns.rules';
 import { schoolParticipationLabel } from '../school-district.rules';
-import { CampaignOriginBadge, CampaignStatusBadge } from './CampaignBadges';
+import { CampaignCategoryBadge, CampaignOriginBadge, CampaignStatusBadge } from './CampaignBadges';
+import { CategoryFilter } from './CategoryFilter';
 
 /** Tarjetas de las distritales que alcanzan al colegio, con el avance de sus estudiantes. */
 export function SchoolDistrictCampaignList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = Number(searchParams.get('page'));
   const page = Number.isInteger(requested) && requested > 0 ? requested : 1;
-  const campaigns = useSchoolDistrictCampaigns(page);
+  const category = parseCampaignCategory(searchParams);
+  const campaigns = useSchoolDistrictCampaigns(page, category);
+
+  // La pestaña y el tipo viven en la URL; al cambiar de tipo se vuelve a la primera página.
+  function show(nextCategory: string, nextPage: number) {
+    setSearchParams({
+      tab: 'distritales',
+      ...(nextCategory ? { category: nextCategory } : {}),
+      ...(nextPage > 1 ? { page: String(nextPage) } : {}),
+    });
+  }
+  const filter = (
+    <CategoryFilter
+      value={category}
+      onChange={(next) => show(next, 1)}
+      className="w-full sm:w-64"
+    />
+  );
 
   useEffect(() => {
     if (campaigns.error) toastApiError(campaigns.error);
@@ -53,6 +71,18 @@ export function SchoolDistrictCampaignList() {
   }
 
   const { items, total } = campaigns.data;
+  if (total === 0 && category) {
+    return (
+      <div className="flex flex-col gap-4">
+        {filter}
+        <EmptyState
+          icon={<Megaphone />}
+          title="No hay campañas de ese tipo"
+          description="Prueba con otro tipo."
+        />
+      </div>
+    );
+  }
   if (total === 0) {
     return (
       <EmptyState
@@ -65,6 +95,7 @@ export function SchoolDistrictCampaignList() {
 
   return (
     <div className="flex flex-col gap-4 text-[15px]">
+      {filter}
       <CampaignCardGrid aria-label="Campañas distritales">
         {items.map((campaign) => (
           <li key={campaign.id} className="min-w-0">
@@ -77,7 +108,7 @@ export function SchoolDistrictCampaignList() {
         totalPages={totalPages(total, CAMPAIGNS_PAGE_SIZE)}
         pageSize={CAMPAIGNS_PAGE_SIZE}
         total={total}
-        onPageChange={(next) => setSearchParams({ tab: 'distritales', page: String(next) })}
+        onPageChange={(next) => show(category, next)}
       />
     </div>
   );
@@ -95,6 +126,7 @@ function DistrictItem({ campaign }: { campaign: SchoolDistrictCampaign }) {
         <>
           <CampaignOriginBadge origin={CampaignOrigin.DISTRICT} />
           <CampaignStatusBadge campaign={campaign} />
+          <CampaignCategoryBadge category={campaign.category} />
         </>
       }
     >
