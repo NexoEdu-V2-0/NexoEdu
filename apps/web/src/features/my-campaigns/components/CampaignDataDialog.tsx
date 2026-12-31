@@ -171,8 +171,8 @@ function CampaignDataFields({
         ) : (
           <>
             Te pedimos <strong>solo los datos de esta campaña</strong>, con lo que ya tenemos. Si
-            están bien, confírmalos tal cual. Documento, fecha de nacimiento y colegio no se cambian
-            aquí.
+            están bien, confírmalos tal cual. Documento, fecha de nacimiento y institución no se
+            cambian aquí.
           </>
         )}
       </DismissibleCallout>

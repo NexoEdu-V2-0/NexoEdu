@@ -31,7 +31,7 @@ export class ConsentsController {
   @Get('current-policy')
   @Roles(Role.STUDENT, Role.INSTITUTION_ADMIN)
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Consultar la política vigente del colegio' })
+  @ApiOperation({ summary: 'Consultar la política vigente de la institución' })
   @ApiOkResponse({ type: CurrentConsentPolicyDto })
   currentPolicy(): Promise<CurrentConsentPolicyDto> {
     return this.consents.currentPolicy();
@@ -40,7 +40,7 @@ export class ConsentsController {
   /** Publica el texto recibido como una versión nueva de la política. */
   @Put('policy')
   @Roles(Role.INSTITUTION_ADMIN)
-  @ApiOperation({ summary: 'Publicar una nueva versión de la política del colegio' })
+  @ApiOperation({ summary: 'Publicar una nueva versión de la política de la institución' })
   @ApiOkResponse({ type: CurrentConsentPolicyDto })
   publish(@Body() input: UpdateConsentPolicyDto): Promise<CurrentConsentPolicyDto> {
     return this.consents.publish(input.content);

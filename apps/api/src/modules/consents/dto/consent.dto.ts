@@ -86,7 +86,7 @@ export class CurrentConsentPolicyDto implements CurrentConsentPolicy {
   publishedAt!: string;
 
   @ApiProperty({
-    description: 'true mientras el colegio siga con el texto base de NexoEdu (base-2026-12).',
+    description: 'true mientras la institución siga con el texto base de NexoEdu (base-2026-12).',
   })
   isBaseText!: boolean;
 }

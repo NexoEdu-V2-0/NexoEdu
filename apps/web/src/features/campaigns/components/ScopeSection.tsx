@@ -12,18 +12,18 @@ import { ToggleChips } from './ToggleChips';
 const SCOPE_OPTIONS = [
   {
     value: CampaignScope.ALL,
-    label: 'Todos los colegios',
-    hint: 'La ven los elegibles de todos los colegios activos.',
+    label: 'Todas las instituciones',
+    hint: 'La ven los elegibles de todas las instituciones activas.',
   },
   {
     value: CampaignScope.LOCALITIES,
-    label: 'Por localidad del colegio',
-    hint: 'Los colegios ubicados en las localidades que marques.',
+    label: 'Por localidad de la institución',
+    hint: 'Las instituciones ubicadas en las localidades que marques.',
   },
   {
     value: CampaignScope.TENANTS,
-    label: 'Colegios específicos',
-    hint: 'Eliges cada colegio de la lista.',
+    label: 'Instituciones específicas',
+    hint: 'Eliges cada institución de la lista.',
   },
 ];
 
@@ -39,7 +39,7 @@ export function ScopeSection({ localities, locked }: { localities: Locality[]; l
   const change = { shouldDirty: true, shouldValidate: true };
 
   return (
-    <SectionCard title="Alcance" description="A qué colegios llega la campaña.">
+    <SectionCard title="Alcance" description="A qué instituciones llega la campaña.">
       <RadioCards
         name="scope"
         label="Alcance"
@@ -52,7 +52,7 @@ export function ScopeSection({ localities, locked }: { localities: Locality[]; l
       {scope === CampaignScope.LOCALITIES ? (
         <>
           <ToggleChips
-            label="Localidades de los colegios"
+            label="Localidades de las instituciones"
             options={localities.map(({ id, name }) => ({ value: id, label: name }))}
             selected={localityIds}
             onChange={(ids) => setValue('scopeLocalityIds', ids, change)}
@@ -60,8 +60,8 @@ export function ScopeSection({ localities, locked }: { localities: Locality[]; l
             error={errors.scopeLocalityIds?.message}
           />
           <p className="text-[13px] text-text-muted">
-            Aquí es la localidad del <strong>colegio</strong>; abajo, en los criterios, es la de
-            residencia del estudiante.
+            Aquí es la localidad de la <strong>institución</strong>; abajo, en los criterios, es la
+            de residencia del estudiante.
           </p>
         </>
       ) : null}
@@ -83,7 +83,7 @@ function TenantPicker({ locked }: { locked: boolean }) {
   if (tenants.isError) {
     return (
       <div className="flex flex-wrap items-center gap-3 text-text-secondary">
-        No pudimos cargar los colegios.
+        No pudimos cargar las instituciones.
         <Button type="button" variant="outline" onClick={() => tenants.refetch()}>
           Reintentar
         </Button>
@@ -93,7 +93,7 @@ function TenantPicker({ locked }: { locked: boolean }) {
 
   return (
     <fieldset disabled={locked} className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 font-medium">Colegios</legend>
+      <legend className="mb-1.5 font-medium">Instituciones</legend>
       <div className="max-h-64 overflow-y-auto rounded-xl border border-border-subtle px-3 pt-3">
         {tenants.data.map((tenant) => (
           <CheckboxField

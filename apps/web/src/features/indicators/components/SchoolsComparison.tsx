@@ -47,7 +47,7 @@ function studentsCell(count: SchoolComparisonRow['studentsTotal']): ReactNode {
 const COLUMNS: Column[] = [
   {
     key: 'name',
-    header: 'Colegio',
+    header: 'Institución',
     icon: <School />,
     sortable: true,
     // Los nombres largos parten en dos líneas para que quepan todas las cifras.
@@ -152,7 +152,9 @@ export function SchoolsComparison({
   const start = (current - 1) * DEFAULT_PAGE_SIZE;
   const visible = rows.slice(start, start + DEFAULT_PAGE_SIZE);
   const columns = withCampaign ? CAMPAIGN_COLUMNS : COLUMNS;
-  const emptyMessage = search ? 'Ningún colegio con ese nombre.' : 'No hay colegios con datos.';
+  const emptyMessage = search
+    ? 'Ninguna institución con ese nombre.'
+    : 'No hay instituciones con datos.';
 
   function changeSort(next: string) {
     setSort(next);
@@ -161,7 +163,7 @@ export function SchoolsComparison({
 
   return (
     <DashboardSection
-      title="Comparación por colegio"
+      title="Comparación por institución"
       icon={School}
       action={
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
@@ -179,8 +181,8 @@ export function SchoolsComparison({
             />
             <Input
               type="search"
-              aria-label="Buscar colegio"
-              placeholder="Buscar colegio"
+              aria-label="Buscar institución"
+              placeholder="Buscar institución"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);

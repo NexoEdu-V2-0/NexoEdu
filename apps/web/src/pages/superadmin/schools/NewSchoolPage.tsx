@@ -13,8 +13,8 @@ export function NewSchoolPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Registrar colegio"
-        back={{ to: '/superadmin/schools', label: 'Colegios' }}
+        title="Registrar institución"
+        back={{ to: '/superadmin/schools', label: 'Instituciones' }}
         meta="Al guardarlo preparamos su espacio y le enviamos la invitación al administrador."
       />
       <div className="flex w-full flex-col gap-5">

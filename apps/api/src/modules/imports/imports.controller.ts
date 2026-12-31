@@ -69,7 +69,7 @@ function acceptIfInProgress<T extends ImportBatchSummary>(batch: T, response: Re
 /** Carga masiva de estudiantes del colegio del administrador. */
 @ApiTags('imports')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'Solo el administrador de un colegio activo.' })
+@ApiForbiddenResponse({ description: 'Solo el administrador de una institución activa.' })
 @Roles(Role.INSTITUTION_ADMIN)
 @TenantScoped()
 @Controller('imports')
@@ -131,7 +131,7 @@ export class ImportsController {
 
   /** Historial de cargas del colegio, la más reciente primero. */
   @Get()
-  @ApiOperation({ summary: 'Listar las cargas masivas del colegio' })
+  @ApiOperation({ summary: 'Listar las cargas masivas de la institución' })
   @ApiOkResponse({ type: ImportBatchPageDto })
   list(@Query() query: ListImportsQueryDto): Promise<PageResult<ImportBatchSummary>> {
     return this.imports.list(query);
@@ -141,7 +141,7 @@ export class ImportsController {
   @Get(':id')
   @ApiOperation({ summary: 'Consultar una carga masiva con sus errores' })
   @ApiOkResponse({ type: ImportBatchDetailDto })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ImportBatchDetail> {
     return this.imports.getDetail(id);
   }
@@ -154,7 +154,7 @@ export class ImportsController {
   @ApiOperation({ summary: 'Confirmar una carga masiva validada (todo o nada)' })
   @ApiOkResponse({ type: ImportBatchSummaryDto, description: 'Sin Redis: IMPORTED.' })
   @ApiAcceptedResponse({ type: ImportBatchSummaryDto, description: 'IMPORTING en la cola.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   @ApiConflictResponse({
     description:
       'IMPORT_NOT_CONFIRMABLE (el lote no está VALID) o CONFLICT (un documento o correo se registró después de validar; el lote queda FAILED).',
@@ -174,7 +174,7 @@ export class ImportsController {
   @ApiOperation({ summary: 'Reintentar una carga masiva que no terminó de procesarse' })
   @ApiOkResponse({ type: ImportBatchSummaryDto, description: 'Sin Redis: resultado final.' })
   @ApiAcceptedResponse({ type: ImportBatchSummaryDto, description: 'Encolada de nuevo.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   @ApiConflictResponse({
     description:
       'IMPORT_NOT_RETRYABLE (no hay nada que reintentar) o CONFLICT (sin Redis, un documento o correo se registró después de validar).',
@@ -192,7 +192,7 @@ export class ImportsController {
   @SensitiveThrottle()
   @ApiOperation({ summary: 'Reintentar las invitaciones fallidas de una carga' })
   @ApiAcceptedResponse({ type: RetryImportInvitationsDto })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   @ApiConflictResponse({ description: 'IMPORT_NOT_RETRYABLE: el lote no está IMPORTED.' })
   retryInvitations(
     @Param('id', ParseUUIDPipe) id: string,
@@ -207,7 +207,7 @@ export class ImportsController {
   @ApiOperation({ summary: 'Descargar en Excel los errores de una carga' })
   @ApiProduces(XLSX_CONTENT_TYPE)
   @ApiOkResponse({ description: 'Excel con fila, columna, código y mensaje.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de este colegio.' })
+  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
   @Header('Cache-Control', 'no-store')
   async errorsXlsx(@Param('id', ParseUUIDPipe) id: string): Promise<StreamableFile> {
     const file = await this.imports.getErrorsXlsx(id);

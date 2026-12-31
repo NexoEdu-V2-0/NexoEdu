@@ -43,7 +43,7 @@ export function ExitRequestForm({ requiresGuardian, onClose }: ExitRequestFormPr
   async function onSubmit(values: ExitRequestFormValues) {
     try {
       await createRequest.mutateAsync(toCreateExitRequest(values, requiresGuardian));
-      toast.success('Solicitud enviada a tu colegio');
+      toast.success('Solicitud enviada a tu institución');
       onClose();
     } catch (error) {
       const message = error instanceof ApiError ? error.message : 'Intenta de nuevo en un momento.';
@@ -68,7 +68,7 @@ export function ExitRequestForm({ requiresGuardian, onClose }: ExitRequestFormPr
 
         <SectionCard
           title="Solicitar traslado o retiro"
-          description="Tu colegio la revisa y te responde. Mientras tanto sigues activo."
+          description="Tu institución la revisa y te responde. Mientras tanto sigues activo."
         >
           <Controller
             control={control}
@@ -78,7 +78,7 @@ export function ExitRequestForm({ requiresGuardian, onClose }: ExitRequestFormPr
           <ExitTextField
             id="exit-reason"
             label="Motivo"
-            hint="Cuéntale a tu colegio por qué lo pides."
+            hint="Cuéntale a tu institución por qué lo pides."
             error={errors.reason?.message}
             count={reason.length}
             {...register('reason')}

@@ -41,7 +41,7 @@ export class ConsentGuard implements CanActivate {
     if (mustConsent) {
       throw new ForbiddenException({
         code: ErrorCode.CONSENT_REQUIRED,
-        message: 'Debes aceptar la política vigente del colegio.',
+        message: 'Debes aceptar la política vigente de la institución.',
       });
     }
     return true;

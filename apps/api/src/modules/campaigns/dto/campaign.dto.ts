@@ -72,6 +72,14 @@ export class CampaignCriteriaDto implements EligibilityCriteria {
   })
   statuses?: StudentStatus[];
 
+  // Los códigos salen de la tabla de géneros, así que el servicio revisa que existan.
+  @ApiPropertyOptional({ type: [String], example: ['F'] })
+  @ValidateIf(present)
+  @IsArray(list)
+  @ArrayUnique(unique)
+  @IsString({ each: true, message: 'Cada género debe ser un texto.' })
+  genderCodes?: string[];
+
   @ApiPropertyOptional({ type: [Number] })
   @ValidateIf(present)
   @IsArray(list)
@@ -184,7 +192,10 @@ export class CampaignScopeDto {
   @ValidateIf(present)
   @IsArray(list)
   @ArrayUnique(unique)
-  @IsUUID('all', { each: true, message: 'Cada identificador de colegio debe ser un UUID válido.' })
+  @IsUUID('all', {
+    each: true,
+    message: 'Cada identificador de institución debe ser un UUID válido.',
+  })
   scopeTenantIds?: string[];
 }
 

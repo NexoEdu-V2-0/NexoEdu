@@ -44,14 +44,14 @@ export function SchoolDetailPage() {
 
   function handleRetry() {
     retry.mutate(id, {
-      onSuccess: () => toast.success('Volvimos a preparar el colegio.'),
+      onSuccess: () => toast.success('Volvimos a preparar la institución.'),
       onError: toastApiError,
     });
   }
 
   if (tenant.isPending) {
     return (
-      <div className="flex flex-col gap-3" aria-label="Cargando colegio">
+      <div className="flex flex-col gap-3" aria-label="Cargando institución">
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-40 w-full" />
       </div>
@@ -61,11 +61,11 @@ export function SchoolDetailPage() {
   if (tenant.isError) {
     return (
       <EmptyState
-        title={notFound ? 'No encontramos este colegio' : 'No pudimos cargar el colegio'}
+        title={notFound ? 'No encontramos esta institución' : 'No pudimos cargar la institución'}
         description={notFound ? 'Puede que el enlace esté mal escrito.' : 'Intenta de nuevo.'}
         action={
           <Link to="/superadmin/schools" className={buttonVariants({ variant: 'outline' })}>
-            Volver a colegios
+            Volver a instituciones
           </Link>
         }
       />
@@ -77,7 +77,7 @@ export function SchoolDetailPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        back={{ to: '/superadmin/schools', label: 'Colegios' }}
+        back={{ to: '/superadmin/schools', label: 'Instituciones' }}
         title={school.name}
         meta={
           <>
@@ -93,7 +93,7 @@ export function SchoolDetailPage() {
             {school.status === TenantStatus.ACTIVE ? (
               <Button variant="outline" size="lg" onClick={() => setOpeningSupport(true)}>
                 <Eye aria-hidden="true" />
-                Ver como colegio
+                Ver como institución
               </Button>
             ) : null}
             <Button size="lg" onClick={() => setEditing(true)}>
@@ -107,13 +107,17 @@ export function SchoolDetailPage() {
       <div className="flex w-full flex-col gap-5">
         {school.status === TenantStatus.PROVISIONING ? (
           <Callout tone="info">
-            Estamos preparando el espacio del colegio. Esta página se actualiza sola.
+            Estamos preparando el espacio de la institución. Esta página se actualiza sola.
           </Callout>
         ) : null}
 
         {school.status === TenantStatus.ERROR ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <Callout tone="danger" title="La preparación del colegio falló." className="flex-1">
+            <Callout
+              tone="danger"
+              title="La preparación de la institución falló."
+              className="flex-1"
+            >
               {school.provisioningError ?? 'Intenta de nuevo.'}
             </Callout>
             <Button size="lg" onClick={handleRetry} disabled={retry.isPending}>
@@ -122,7 +126,7 @@ export function SchoolDetailPage() {
           </div>
         ) : null}
 
-        <SectionCard title="Datos del colegio">
+        <SectionCard title="Datos de la institución">
           <dl className="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {schoolDetails(school).map((detail) => (
               <div key={detail.label} className="min-w-0">
@@ -165,7 +169,7 @@ function schoolDetails(school: TenantDetail): { label: string; value: ReactNode 
       value:
         school.status === TenantStatus.INACTIVE ? '—' : school.studentCount.toLocaleString('es-CO'),
     },
-    { label: 'Registrado', value: formatBogotaDate(school.createdAt) },
+    { label: 'Registrada', value: formatBogotaDate(school.createdAt) },
   ];
 }
 

@@ -38,9 +38,9 @@ export class CampaignRemindersController {
   @HttpCode(200)
   @Roles(Role.INSTITUTION_ADMIN)
   @TenantScoped()
-  @ApiOperation({ summary: 'Enviar un recordatorio de una campaña del colegio' })
+  @ApiOperation({ summary: 'Enviar un recordatorio de una campaña de la institución' })
   @ApiOkResponse({ type: CampaignReminderDto })
-  @ApiNotFoundResponse({ description: 'La campaña no existe en este colegio.' })
+  @ApiNotFoundResponse({ description: 'La campaña no existe en esta institución.' })
   institutional(@Param('id', ParseUUIDPipe) id: string): Promise<CampaignReminderResponse> {
     return this.reminders.remind(CampaignOrigin.INSTITUTIONAL, id);
   }

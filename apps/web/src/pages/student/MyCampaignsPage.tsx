@@ -44,7 +44,7 @@ export function MyCampaignsPage() {
         title="Mis campañas"
         meta={
           <span>
-            Campañas de tu colegio y de la Secretaría de Educación para las que cumples los
+            Campañas de tu institución y de la Secretaría de Educación para las que cumples los
             requisitos. Confirma o corrige tus datos en cada una.
           </span>
         }
@@ -71,7 +71,7 @@ export function MyCampaignsPage() {
         <EmptyState
           icon={<Megaphone aria-hidden="true" />}
           title="Por ahora no tienes campañas"
-          description="Cuando tu colegio o la Secretaría de Educación abran una campaña para ti, la verás aquí y te avisaremos con una notificación."
+          description="Cuando tu institución o la Secretaría de Educación abran una campaña para ti, la verás aquí y te avisaremos con una notificación."
         />
       ) : (
         <CampaignCardGrid>

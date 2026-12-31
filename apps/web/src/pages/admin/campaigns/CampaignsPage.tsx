@@ -28,7 +28,7 @@ export function CampaignsPage() {
         title="Campañas"
         meta={
           <span>
-            Las que publica tu colegio y las distritales de la Alcaldía que llegan a tus
+            Las que publica tu institución y las distritales de la Alcaldía que llegan a tus
             estudiantes.
           </span>
         }
@@ -42,7 +42,7 @@ export function CampaignsPage() {
         <TabsList aria-label="Tipo de campaña">
           <TabsTrigger value={SCHOOL_TAB}>
             <School aria-hidden="true" />
-            Mi colegio
+            Mi institución
           </TabsTrigger>
           <TabsTrigger value={DISTRICT_TAB}>
             <Landmark aria-hidden="true" />

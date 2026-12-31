@@ -43,8 +43,8 @@ export function PublishPolicyDialog({
           </DialogDescription>
         </DialogHeader>
         <p className="leading-normal text-text-secondary">
-          Todos los estudiantes del colegio tendrán que aceptarla otra vez. Quien tenga NexoEdu
-          abierto la verá en su siguiente acción.
+          Todos los estudiantes de la institución tendrán que aceptarla otra vez. Quien tenga
+          NexoEdu abierto la verá en su siguiente acción.
         </p>
         <DialogFooter className="m-0 gap-2 border-0 bg-transparent p-0">
           <Button variant="outline" size="lg" onClick={() => onOpenChange(false)}>

@@ -77,7 +77,7 @@ function ReasonForm({ school, onCancel }: { school: TenantDetail; onCancel: () =
     <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
       <DialogHeader>
         <DialogTitle className="pr-8 font-brand text-[22px] font-semibold text-baq-blue-600">
-          Ver como colegio
+          Ver como institución
         </DialogTitle>
         <DialogDescription className="text-[15px] wrap-anywhere text-text-secondary">
           {school.name}
@@ -85,7 +85,7 @@ function ReasonForm({ school, onCancel }: { school: TenantDetail; onCancel: () =
       </DialogHeader>
       <ul className="list-disc pl-5 leading-relaxed text-text-secondary">
         <li>
-          Verás las pantallas del administrador de este colegio durante{' '}
+          Verás las pantallas del administrador de esta institución durante{' '}
           {CONTEXTUAL_ACCESS_DURATION_MINUTES} minutos.
         </li>
         <li>

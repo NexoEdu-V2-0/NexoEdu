@@ -166,7 +166,7 @@ describe('Contexto de colegio', () => {
       expect(response.body).toEqual({
         code: 'FORBIDDEN',
         statusCode: 403,
-        message: 'No tienes acceso al colegio de esta operación.',
+        message: 'No tienes acceso a la institución de esta operación.',
         correlationId,
       });
       await expect(

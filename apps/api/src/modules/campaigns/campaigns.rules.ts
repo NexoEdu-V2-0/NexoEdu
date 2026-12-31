@@ -57,6 +57,7 @@ function criteriaColumns(criteria: EligibilityCriteria = {}) {
   return {
     criteriaGrades: [...(criteria.grades ?? [])].sort(),
     criteriaStatuses: [...(criteria.statuses ?? [])].sort(),
+    criteriaGenderCodes: [...(criteria.genderCodes ?? [])].sort(),
     criteriaLocalityIds: [...(criteria.localityIds ?? [])].sort((a, b) => a - b),
     criteriaNeighborhoodIds: [...(criteria.neighborhoodIds ?? [])].sort((a, b) => a - b),
     criteriaMinAge: criteria.minAge ?? null,
@@ -96,6 +97,7 @@ export function readCriteria(row: ReturnType<typeof criteriaColumns>): Eligibili
   return {
     grades: row.criteriaGrades,
     statuses: row.criteriaStatuses,
+    genderCodes: row.criteriaGenderCodes,
     localityIds: row.criteriaLocalityIds,
     neighborhoodIds: row.criteriaNeighborhoodIds,
     minAge: row.criteriaMinAge ?? undefined,
@@ -115,7 +117,7 @@ export function assertCampaignCapacity(openCount: number): void {
     throw new ConflictException({
       code: ErrorCode.CAMPAIGN_LIMIT_REACHED,
       message:
-        'El colegio ya tiene 20 campañas abiertas (borradores, programadas o activas). Espera a que alguna cierre para crear o reabrir otra.',
+        'La institución ya tiene 20 campañas abiertas (borradores, programadas o activas). Espera a que alguna cierre para crear o reabrir otra.',
     });
   }
 }
@@ -286,7 +288,7 @@ export function districtScope(
     invalidCampaign('scopeLocalityIds', 'Selecciona al menos una localidad.');
   }
   if (scope === CampaignScope.TENANTS && !result.scopeTenantIds.length) {
-    invalidCampaign('scopeTenantIds', 'Selecciona al menos un colegio.');
+    invalidCampaign('scopeTenantIds', 'Selecciona al menos una institución.');
   }
   return result;
 }

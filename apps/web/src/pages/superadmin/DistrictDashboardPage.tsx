@@ -129,7 +129,7 @@ export function DistrictDashboardPage() {
         <EmptyState
           icon={<ChartColumn />}
           title="Todavía no hay indicadores"
-          description="Los números se calculan una vez al día con los datos de los colegios. No hay ningún corte en este periodo."
+          description="Los números se calculan una vez al día con los datos de las instituciones. No hay ningún corte en este periodo."
         />
       ) : (
         <DistrictContent
@@ -174,7 +174,7 @@ function DistrictContent({
     <div aria-busy={loading} className={cn('flex flex-col gap-5', loading && 'opacity-60')}>
       <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
-          label="Colegios activos"
+          label="Instituciones activas"
           value={countText(data.activeSchools)}
           hint="con datos en el último corte"
           tone="blue"

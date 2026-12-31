@@ -40,7 +40,7 @@ export interface BreadcrumbItem {
 export const navItemsByRole: Record<Role, NavItem[]> = {
   [Role.SUPER_ADMIN]: [
     { label: 'Inicio', href: '/superadmin/dashboard', icon: House },
-    { label: 'Colegios', href: '/superadmin/schools', icon: School },
+    { label: 'Instituciones', href: '/superadmin/schools', icon: School },
     { label: 'Campañas', href: '/superadmin/campaigns', icon: Megaphone },
     { label: 'Auditoría', href: '/superadmin/audit', icon: ScrollText },
   ],
@@ -96,18 +96,21 @@ function campaignBreadcrumbs(base: string): BreadcrumbRule[] {
 const BREADCRUMB_RULES: BreadcrumbRule[] = [
   {
     pattern: /^\/superadmin\/schools\/new\/?$/,
-    build: () => [{ label: 'Colegios', to: '/superadmin/schools' }, { label: 'Nuevo colegio' }],
+    build: () => [
+      { label: 'Instituciones', to: '/superadmin/schools' },
+      { label: 'Nueva institución' },
+    ],
   },
   {
     pattern: /^\/superadmin\/schools\/[^/]+\/?$/,
     build: (entityLabel) => [
-      { label: 'Colegios', to: '/superadmin/schools' },
-      { label: entityLabel ?? 'Detalle de colegio' },
+      { label: 'Instituciones', to: '/superadmin/schools' },
+      { label: entityLabel ?? 'Detalle de institución' },
     ],
   },
   {
     pattern: /^\/superadmin\/schools\/?$/,
-    build: () => [{ label: 'Colegios' }],
+    build: () => [{ label: 'Instituciones' }],
   },
   { pattern: /^\/(admin|superadmin)\/dashboard\/?$/, build: () => [{ label: 'Inicio' }] },
   { pattern: /^\/superadmin\/audit\/?$/, build: () => [{ label: 'Auditoría' }] },

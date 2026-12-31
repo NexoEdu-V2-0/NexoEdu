@@ -66,13 +66,13 @@ export class UpdateTenantDto implements UpdateTenantRequest {
     type: String,
     format: 'email',
     nullable: true,
-    description: 'Correo de contacto del colegio. null lo borra.',
+    description: 'Correo de contacto de la institución. null lo borra.',
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? normalizeEmail(value) : value,
   )
-  @IsEmail({}, { message: 'El correo del colegio no es válido.' })
+  @IsEmail({}, { message: 'El correo de la institución no es válido.' })
   @MaxLength(254)
   email?: string | null;
 

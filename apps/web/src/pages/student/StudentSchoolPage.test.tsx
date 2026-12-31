@@ -49,7 +49,7 @@ describe('StudentSchoolPage', () => {
     expect(navItemsByRole.STUDENT.map((item) => item.href)).toContain('/student/school');
   });
 
-  it('muestra los datos del colegio sin controles de edición', async () => {
+  it('muestra los datos de la institución sin controles de edición', async () => {
     const fetchMock = renderPage(school);
 
     expect(await screen.findByRole('heading', { name: 'IED de Prueba' })).toBeDefined();
@@ -60,7 +60,7 @@ describe('StudentSchoolPage', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/school', expect.anything());
   });
 
-  it('omite los datos que el colegio no ha registrado', async () => {
+  it('omite los datos que la institución no ha registrado', async () => {
     renderPage({ ...school, phone: null, website: null });
 
     expect(await screen.findByText('Cra 1 # 2-3')).toBeDefined();
@@ -79,7 +79,7 @@ describe('StudentSchoolPage', () => {
   it('muestra un esqueleto mientras carga y deja reintentar si falla', async () => {
     renderPage({ statusCode: 500, code: 'INTERNAL_ERROR', message: 'Error' }, 500);
 
-    expect(screen.getByLabelText('Cargando tu colegio')).toBeDefined();
+    expect(screen.getByLabelText('Cargando tu institución')).toBeDefined();
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeDefined();
   });
 });

@@ -55,7 +55,7 @@ function WithdrawForm({ student, onClose }: { student: StudentDetail; onClose: (
   async function onSubmit(values: WithdrawStudentRequest) {
     try {
       await withdraw.mutateAsync(values);
-      toast.success(`${fullName} quedó retirado del colegio`);
+      toast.success(`${fullName} quedó retirado de la institución`);
       onClose();
     } catch (error) {
       toastApiError(error);
@@ -66,7 +66,7 @@ function WithdrawForm({ student, onClose }: { student: StudentDetail; onClose: (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
       <DialogHeader>
         <DialogTitle className="pr-8 font-brand text-[22px] font-semibold text-baq-blue-600">
-          Retirar del colegio
+          Retirar de la institución
         </DialogTitle>
         <DialogDescription className="text-[15px] wrap-anywhere text-text-secondary">
           {fullName} · {student.documentTypeCode} {student.documentNumber}

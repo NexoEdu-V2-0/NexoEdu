@@ -23,6 +23,7 @@ vi.mock('@/features/campaigns/api', () => ({
 vi.mock('@/features/catalogs/api', () => ({
   useCatalogs: () => ({
     data: {
+      genders: [{ code: 'F', name: 'Femenino' }],
       grades: [
         { code: '10', name: '10°' },
         { code: '11', name: '11°' },
@@ -206,7 +207,7 @@ describe('CampaignFormPage', () => {
   it('la distrital exige localidades si el alcance es por localidad', async () => {
     renderAt('/c/new', <DistrictCampaignFormPage />);
     fillRequired();
-    fireEvent.click(screen.getByRole('radio', { name: /Por localidad del colegio/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Por localidad de la institución/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Publicar campaña' }));
     expect(await screen.findByText('Selecciona al menos una localidad.')).toBeDefined();
     expect(create).not.toHaveBeenCalled();

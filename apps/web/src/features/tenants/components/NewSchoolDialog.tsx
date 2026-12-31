@@ -46,7 +46,7 @@ export function NewSchoolDialog({ open, onOpenChange }: NewSchoolDialogProps) {
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <DialogTitle className="font-brand text-[22px] font-semibold text-baq-blue-600">
-              Registrar colegio
+              Registrar institución
             </DialogTitle>
             <DialogDescription className="mt-1.5 text-[15px] text-text-secondary">
               Al guardarlo preparamos su espacio y le enviamos la invitación al administrador.
@@ -104,7 +104,7 @@ export function NewSchoolForm({ onCancel, onSuccess }: NewSchoolFormProps) {
   async function onSubmit(values: CreateTenantRequest) {
     try {
       const tenant = await createTenant.mutateAsync(values);
-      toast.success('Colegio registrado; preparando su espacio…');
+      toast.success('Institución registrada; preparando su espacio…');
       onSuccess?.();
       navigate(`/superadmin/schools/${tenant.id}`);
     } catch (error) {
@@ -134,7 +134,7 @@ export function NewSchoolForm({ onCancel, onSuccess }: NewSchoolFormProps) {
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
-      <FormField label="Nombre del colegio" htmlFor="name" error={errors.name?.message}>
+      <FormField label="Nombre de la institución" htmlFor="name" error={errors.name?.message}>
         <Input id="name" aria-invalid={!!errors.name} {...register('name')} />
       </FormField>
 
@@ -242,7 +242,7 @@ export function NewSchoolForm({ onCancel, onSuccess }: NewSchoolFormProps) {
           </Button>
         ) : null}
         <Button type="submit" size="lg" disabled={isSubmitting}>
-          {isSubmitting ? 'Registrando…' : 'Registrar colegio'}
+          {isSubmitting ? 'Registrando…' : 'Registrar institución'}
         </Button>
       </div>
     </form>

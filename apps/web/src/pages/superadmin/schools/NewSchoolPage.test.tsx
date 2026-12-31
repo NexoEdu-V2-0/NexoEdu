@@ -36,7 +36,7 @@ function renderPage() {
     <MemoryRouter initialEntries={['/superadmin/schools/new']}>
       <Routes>
         <Route path="/superadmin/schools/new" element={<NewSchoolPage />} />
-        <Route path="/superadmin/schools/:id" element={<p>Detalle del colegio</p>} />
+        <Route path="/superadmin/schools/:id" element={<p>Detalle de la institución</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -66,11 +66,11 @@ describe('NewSchoolPage', () => {
   it('muestra los errores en español si se envía vacío', async () => {
     renderPage();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar colegio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar institución' }));
 
-    expect(await screen.findByText('Escribe el nombre del colegio.')).toBeDefined();
+    expect(await screen.findByText('Escribe el nombre de la institución.')).toBeDefined();
     expect(screen.getByText('El código DANE debe tener exactamente 12 dígitos.')).toBeDefined();
-    expect(screen.getByText('Elige el barrio del colegio.')).toBeDefined();
+    expect(screen.getByText('Elige el barrio de la institución.')).toBeDefined();
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
@@ -85,39 +85,39 @@ describe('NewSchoolPage', () => {
     expect(options).not.toContain('Barrio Veinte');
   });
 
-  it('envía sin la localidad, avisa y lleva al detalle del colegio', async () => {
+  it('envía sin la localidad, avisa y lleva al detalle de la institución', async () => {
     mutateAsync.mockResolvedValue({ id: 'abc-123', status: 'PROVISIONING' });
     renderPage();
 
-    change('Nombre del colegio', 'Colegio Demo A');
+    change('Nombre de la institución', 'Colegio Demo A');
     change('Código DANE', '108001000001');
     choose('Localidad', 'Localidad Uno');
     choose('Barrio', 'Barrio Diez');
     change('Correo del administrador', 'Admin@Demo.edu.co');
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar colegio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar institución' }));
 
-    expect(await screen.findByText('Detalle del colegio')).toBeDefined();
+    expect(await screen.findByText('Detalle de la institución')).toBeDefined();
     expect(mutateAsync).toHaveBeenCalledWith({
       name: 'Colegio Demo A',
       daneCode: '108001000001',
       neighborhoodId: 10,
       adminEmail: 'admin@demo.edu.co',
     });
-    expect(toast.success).toHaveBeenCalledWith('Colegio registrado; preparando su espacio…');
+    expect(toast.success).toHaveBeenCalledWith('Institución registrada; preparando su espacio…');
   });
 
   it('muestra el error de la API y se queda en el formulario', async () => {
     mutateAsync.mockRejectedValue(new Error('falló'));
     renderPage();
 
-    change('Nombre del colegio', 'Colegio Demo A');
+    change('Nombre de la institución', 'Colegio Demo A');
     change('Código DANE', '108001000001');
     choose('Localidad', 'Localidad Uno');
     choose('Barrio', 'Barrio Diez');
     change('Correo del administrador', 'admin@demo.edu.co');
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar colegio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar institución' }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(screen.getByRole('button', { name: 'Registrar colegio' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Registrar institución' })).toBeDefined();
   });
 });

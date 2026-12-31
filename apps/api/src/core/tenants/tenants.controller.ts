@@ -30,9 +30,9 @@ import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { TenantsService } from './tenants.service';
 
 /** Gestión de colegios. Todo es solo para el superadmin. */
-@ApiTags('Colegios')
+@ApiTags('Instituciones')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'Solo el superadmin puede gestionar colegios.' })
+@ApiForbiddenResponse({ description: 'Solo el superadmin puede gestionar instituciones.' })
 @Roles(Role.SUPER_ADMIN)
 @Controller('tenants')
 export class TenantsController {
@@ -42,9 +42,9 @@ export class TenantsController {
   @Post()
   @HttpCode(202)
   @ApiOperation({
-    summary: 'Registrar un colegio',
+    summary: 'Registrar una institución',
     description:
-      'Crea el colegio en estado PROVISIONING y a su administrador. La preparación (schema, tablas e invitación) sigue en segundo plano.',
+      'Crea la institución en estado PROVISIONING y a su administrador. La preparación (schema, tablas e invitación) sigue en segundo plano.',
   })
   @ApiAcceptedResponse({ type: TenantSummaryDto })
   @ApiBadRequestResponse({ description: 'Datos inválidos o barrio inexistente.' })
@@ -56,10 +56,10 @@ export class TenantsController {
   /** Vuelve a intentar la preparación de un colegio que quedó en ERROR. */
   @Post(':id/retry-provisioning')
   @HttpCode(202)
-  @ApiOperation({ summary: 'Reintentar la preparación de un colegio' })
+  @ApiOperation({ summary: 'Reintentar la preparación de una institución' })
   @ApiAcceptedResponse({ type: TenantSummaryDto })
-  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
-  @ApiConflictResponse({ description: 'El colegio ya está listo o se está preparando.' })
+  @ApiNotFoundResponse({ description: 'La institución no existe.' })
+  @ApiConflictResponse({ description: 'La institución ya está lista o se está preparando.' })
   retryProvisioning(@Param('id', ParseUUIDPipe) id: string): Promise<TenantSummary> {
     return this.tenants.retryProvisioning(id);
   }
@@ -67,9 +67,9 @@ export class TenantsController {
   /** Lista de colegios con búsqueda, filtros y paginación en el servidor. */
   @Get()
   @ApiOperation({
-    summary: 'Listar colegios',
+    summary: 'Listar instituciones',
     description:
-      'Página de colegios. `search` busca en el nombre o el inicio del DANE; `sort` acepta `campo` o `-campo`.',
+      'Página de instituciones. `search` busca en el nombre o el inicio del DANE; `sort` acepta `campo` o `-campo`.',
   })
   @ApiOkResponse({ type: TenantPageDto })
   @ApiBadRequestResponse({ description: 'Filtros inválidos o campos desconocidos.' })
@@ -79,9 +79,9 @@ export class TenantsController {
 
   /** Detalle de un colegio: admins, número de estudiantes y estado del schema. */
   @Get(':id')
-  @ApiOperation({ summary: 'Ver el detalle de un colegio' })
+  @ApiOperation({ summary: 'Ver el detalle de una institución' })
   @ApiOkResponse({ type: TenantDetailDto })
-  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
+  @ApiNotFoundResponse({ description: 'La institución no existe.' })
   getDetail(@Param('id', ParseUUIDPipe) id: string): Promise<TenantDetail> {
     return this.tenants.getDetail(id);
   }
@@ -89,14 +89,14 @@ export class TenantsController {
   /** Edita los datos del colegio; el DANE, el slug y el estado no cambian por aquí. */
   @Patch(':id')
   @ApiOperation({
-    summary: 'Editar un colegio',
+    summary: 'Editar una institución',
     description: 'Solo cambia los campos enviados; en los de contacto, `null` borra el dato.',
   })
   @ApiOkResponse({ type: TenantDetailDto })
   @ApiBadRequestResponse({
     description: 'Datos inválidos, barrio inexistente o campos no editables.',
   })
-  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
+  @ApiNotFoundResponse({ description: 'La institución no existe.' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() input: UpdateTenantDto,
@@ -108,12 +108,14 @@ export class TenantsController {
   @Post(':id/deactivate')
   @HttpCode(200)
   @ApiOperation({
-    summary: 'Desactivar un colegio',
+    summary: 'Desactivar una institución',
     description: 'Sus usuarios pierden la sesión y no pueden entrar. Los datos se conservan.',
   })
   @ApiOkResponse({ type: TenantSummaryDto })
-  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
-  @ApiConflictResponse({ description: 'El colegio todavía no está listo (PROVISIONING o ERROR).' })
+  @ApiNotFoundResponse({ description: 'La institución no existe.' })
+  @ApiConflictResponse({
+    description: 'La institución todavía no está lista (PROVISIONING o ERROR).',
+  })
   deactivate(@Param('id', ParseUUIDPipe) id: string): Promise<TenantSummary> {
     return this.tenants.deactivate(id);
   }
@@ -121,10 +123,12 @@ export class TenantsController {
   /** Vuelve a activar un colegio desactivado. */
   @Post(':id/activate')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Reactivar un colegio' })
+  @ApiOperation({ summary: 'Reactivar una institución' })
   @ApiOkResponse({ type: TenantSummaryDto })
-  @ApiNotFoundResponse({ description: 'El colegio no existe.' })
-  @ApiConflictResponse({ description: 'El colegio todavía no está listo (PROVISIONING o ERROR).' })
+  @ApiNotFoundResponse({ description: 'La institución no existe.' })
+  @ApiConflictResponse({
+    description: 'La institución todavía no está lista (PROVISIONING o ERROR).',
+  })
   activate(@Param('id', ParseUUIDPipe) id: string): Promise<TenantSummary> {
     return this.tenants.activate(id);
   }

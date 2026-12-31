@@ -50,9 +50,9 @@ export class FollowUpController {
   @Get('INSTITUTIONAL/:id/follow-up')
   @Roles(Role.INSTITUTION_ADMIN)
   @TenantScoped()
-  @ApiOperation({ summary: 'Ver el seguimiento de una campaña del colegio' })
+  @ApiOperation({ summary: 'Ver el seguimiento de una campaña de la institución' })
   @ApiOkResponse({ type: CampaignFollowUpDto })
-  @ApiNotFoundResponse({ description: 'La campaña no existe en este colegio.' })
+  @ApiNotFoundResponse({ description: 'La campaña no existe en esta institución.' })
   institutional(@Param('id', ParseUUIDPipe) id: string, @Query() query: CampaignFollowUpQueryDto) {
     return this.followUp.getFollowUp(CampaignOrigin.INSTITUTIONAL, id, query);
   }
@@ -64,10 +64,10 @@ export class FollowUpController {
   @TenantScoped()
   @SensitiveThrottle()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Descargar en Excel el seguimiento de una campaña del colegio' })
+  @ApiOperation({ summary: 'Descargar en Excel el seguimiento de una campaña de la institución' })
   @ApiProduces(XLSX_CONTENT_TYPE)
-  @ApiOkResponse({ description: 'Excel con colegio, nombres, grado, grupo, estado y fechas.' })
-  @ApiNotFoundResponse({ description: 'La campaña no existe en este colegio.' })
+  @ApiOkResponse({ description: 'Excel con institución, nombres, grado, grupo, estado y fechas.' })
+  @ApiNotFoundResponse({ description: 'La campaña no existe en esta institución.' })
   async institutionalXlsx(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: CampaignFollowUpExportQueryDto,
@@ -92,7 +92,7 @@ export class FollowUpController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Descargar en Excel el seguimiento de una campaña distrital' })
   @ApiProduces(XLSX_CONTENT_TYPE)
-  @ApiOkResponse({ description: 'Excel con colegio, nombres, grado, grupo, estado y fechas.' })
+  @ApiOkResponse({ description: 'Excel con institución, nombres, grado, grupo, estado y fechas.' })
   @ApiNotFoundResponse({ description: 'La campaña distrital no existe.' })
   async districtXlsx(
     @Param('id', ParseUUIDPipe) id: string,

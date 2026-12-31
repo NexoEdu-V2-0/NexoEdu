@@ -21,7 +21,7 @@ const TEMPLATE_RULES = [
   'Usa solo la plantilla oficial: no cambies los encabezados ni su orden.',
   `Un estudiante por fila, desde la fila 2. Máximo ${IMPORT_MAX_ROWS} filas y ${IMPORT_MAX_FILE_MB} MB.`,
   'Tipo de documento, género y grado van con su código (TI, M, 11); localidad y barrio, con su nombre.',
-  'Si un documento ya existe en tu colegio, la carga actualiza a ese estudiante.',
+  'Si un documento ya existe en tu institución, la carga actualiza a ese estudiante.',
 ];
 
 /** Estado que el detalle recibe al llegar desde aquí, para mostrar los pasos. */
@@ -99,8 +99,8 @@ export function ImportNewPage() {
         ) : step === 1 ? (
           <ImportStepCard step={1} title="Descarga la plantilla">
             <p className="leading-normal text-text-secondary">
-              Descarga la plantilla, llénala con los estudiantes de tu colegio y vuelve aquí para
-              subirla.
+              Descarga la plantilla, llénala con los estudiantes de tu institución y vuelve aquí
+              para subirla.
             </p>
             <ul className="flex flex-col gap-2">
               {TEMPLATE_RULES.map((rule) => (
