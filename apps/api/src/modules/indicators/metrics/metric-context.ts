@@ -7,6 +7,7 @@ export type CriteriaColumns = Pick<
   CampaignRow,
   | 'criteriaGrades'
   | 'criteriaStatuses'
+  | 'criteriaGenderCodes'
   | 'criteriaLocalityIds'
   | 'criteriaNeighborhoodIds'
   | 'criteriaMinAge'

@@ -73,6 +73,13 @@ describe('toCampaignInput', () => {
     expect(input).not.toHaveProperty('scope');
   });
 
+  it('manda los géneros elegidos y los conserva al volver a abrir la campaña', () => {
+    const input = toCampaignInput({ ...valid, genderCodes: ['F'] }, 'INSTITUTIONAL', 'ACTIVE', NOW);
+    expect(input.criteria?.genderCodes).toEqual(['F']);
+    const saved = buildCampaign({ criteria: { genderCodes: ['F'] } });
+    expect(toCampaignForm(saved).genderCodes).toEqual(['F']);
+  });
+
   it('si empieza hoy manda un instante que no quedó en el pasado', () => {
     const input = toCampaignInput({ ...valid, startsOn: '2026-12-21' }, 'DISTRICT', 'DRAFT', NOW);
     expect(new Date(input.startsAt).getTime()).toBeGreaterThan(NOW.getTime());

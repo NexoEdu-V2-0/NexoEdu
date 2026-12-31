@@ -29,6 +29,7 @@ export interface CampaignFormValues {
   endsOn: string;
   grades: string[];
   statuses: StudentStatus[];
+  genderCodes: string[];
   localityIds: number[];
   neighborhoodIds: number[];
   minAge: string;
@@ -49,6 +50,7 @@ export const EMPTY_CAMPAIGN_FORM: CampaignFormValues = {
   endsOn: '',
   grades: [],
   statuses: [],
+  genderCodes: [],
   localityIds: [],
   neighborhoodIds: [],
   minAge: '',
@@ -78,6 +80,7 @@ export function toCampaignForm(campaign: CampaignDetail): CampaignFormValues {
     endsOn: campaign.endsAt ? toBogotaDay(campaign.endsAt) : '',
     grades: criteria.grades ?? [],
     statuses: criteria.statuses ?? [],
+    genderCodes: criteria.genderCodes ?? [],
     localityIds: criteria.localityIds ?? [],
     neighborhoodIds: criteria.neighborhoodIds ?? [],
     minAge: criteria.minAge?.toString() ?? '',
@@ -132,6 +135,7 @@ export function campaignFormSchema(
       endsOn: z.string(),
       grades: z.array(z.string()),
       statuses: z.array(z.custom<StudentStatus>()),
+      genderCodes: z.array(z.string()),
       localityIds: z.array(z.number()),
       neighborhoodIds: z.array(z.number()),
       minAge: z.string().trim().refine(isAge, 'Escribe una edad válida.'),
@@ -180,6 +184,7 @@ function toCriteria(values: CampaignFormValues): EligibilityCriteria {
   return {
     grades: values.grades,
     statuses: values.statuses,
+    genderCodes: values.genderCodes,
     localityIds: values.localityIds,
     neighborhoodIds: values.neighborhoodIds,
     ...(values.minAge ? { minAge: Number(values.minAge) } : {}),
@@ -226,6 +231,7 @@ const sameValue = (a: unknown, b: unknown) => {
 const CRITERIA_KEYS = [
   'grades',
   'statuses',
+  'genderCodes',
   'localityIds',
   'neighborhoodIds',
   'minAge',

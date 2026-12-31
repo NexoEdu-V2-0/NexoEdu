@@ -103,6 +103,7 @@ function criteriaColumns(criteria: EligibilityCriteria = {}) {
   return {
     criteriaGrades: criteria.grades ?? [],
     criteriaStatuses: criteria.statuses ?? [],
+    criteriaGenderCodes: criteria.genderCodes ?? [],
     criteriaLocalityIds: criteria.localityIds ?? [],
     criteriaNeighborhoodIds: criteria.neighborhoodIds ?? [],
     criteriaMinAge: criteria.minAge ?? null,
@@ -347,6 +348,25 @@ describe('Campañas que ve cada estudiante (una sola consulta)', () => {
       enrollmentStatus: 'UPDATED',
     });
     expect(byTitle['A mayores de 16']?.enrollmentStatus).toBeNull();
+  });
+
+  it('el género filtra igual en Mis campañas y en el conteo, institucional y distrital', async () => {
+    // Todos los estudiantes de estas pruebas son de género femenino.
+    await addInstitutional(schoolA, { title: 'A solo hombres', criteria: { genderCodes: ['M'] } });
+    await addInstitutional(schoolA, { title: 'A solo mujeres', criteria: { genderCodes: ['F'] } });
+    await addDistrict({
+      title: 'D solo mujeres de A',
+      scope: 'TENANTS',
+      tenants: [schoolA.id],
+      criteria: { genderCodes: ['F'] },
+    });
+
+    const titles = await titlesFor(schoolA, ninth);
+    expect(titles).toEqual(expect.arrayContaining(['A solo mujeres', 'D solo mujeres de A']));
+    expect(titles).not.toContain('A solo hombres');
+    expect(await asSchool(schoolA, () => eligibility.countEligible({ genderCodes: ['M'] }))).toBe(
+      0,
+    );
   });
 
   it('un id que no es de un estudiante del colegio no devuelve campañas', async () => {

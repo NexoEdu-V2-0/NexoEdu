@@ -6,6 +6,7 @@ import {
   MapPin,
   Pencil,
   School,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -65,6 +66,12 @@ export function CampaignScopeCard({
             variant="green"
           />
           {criteria.readyToGraduate ? <Badge variant="green">Por graduarse</Badge> : null}
+        </Item>
+        <Item icon={Users} label="Género">
+          <Chips
+            items={criteria.genderCodes?.map((code) => catalogName(catalogs?.genders, code))}
+            empty="Todos"
+          />
         </Item>
         <Item icon={CalendarDays} label="Edad">
           <strong>{ageRangeLabel(criteria)}</strong>
