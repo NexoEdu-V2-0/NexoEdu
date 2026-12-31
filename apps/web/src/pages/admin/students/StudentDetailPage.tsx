@@ -15,6 +15,7 @@ import { canWithdraw } from '@/features/exit-requests/exit-requests.rules';
 import { useStudent } from '@/features/students/api';
 import { DataCard } from '@/features/students/components/DataCard';
 import { EditAcademicDialog } from '@/features/students/components/EditAcademicDialog';
+import { EditPersonalDialog } from '@/features/students/components/EditPersonalDialog';
 import { FreshnessCard } from '@/features/students/components/FreshnessCard';
 import { StudentHistory } from '@/features/students/components/StudentHistory';
 import { StudentStatusBadge } from '@/features/students/components/StudentStatusBadge';
@@ -32,11 +33,14 @@ import { useReadOnly } from '@/lib/support/use-support-mode';
 const back = { to: '/admin/students', label: 'Estudiantes' };
 const DATA_TAB = 'datos';
 const HISTORY_TAB = 'historial';
+// Valores de `?edit=`: qué diálogo está abierto.
+const EDIT_ACADEMIC = '1';
+const EDIT_PERSONAL = 'personal';
 
 /**
  * Detalle de un estudiante (`/admin/students/:id`). El diálogo de datos
- * académicos se abre con `?edit=1`, así "Editar" de la lista llega directo, y la
- * pestaña Historial con `?tab=historial`, para poder compartir el enlace.
+ * académicos se abre con `?edit=1`, así "Editar" de la lista llega directo; el de
+ * datos personales con `?edit=personal`, y la pestaña Historial con `?tab=historial`, para poder compartir el enlace.
  */
 export function StudentDetailPage() {
   const { id = '' } = useParams();
@@ -97,16 +101,16 @@ function StudentView({
   const readOnly = useReadOnly();
   const withdrawn = student.withdrawnAt !== null;
   const [withdrawing, setWithdrawing] = useState(false);
-  const editing = !readOnly && !withdrawn && searchParams.get('edit') === '1';
+  const editing = readOnly || withdrawn ? null : searchParams.get('edit');
   const tab = searchParams.get('tab') === HISTORY_TAB ? HISTORY_TAB : DATA_TAB;
   const grade = catalogName(catalogs.grades, student.gradeCode);
   const fullName = `${student.firstNames} ${student.lastNames}`;
 
-  function setEditing(open: boolean) {
+  function setEditing(dialog: string | null) {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
-        if (open) next.set('edit', '1');
+        if (dialog) next.set('edit', dialog);
         else next.delete('edit');
         return next;
       },
@@ -149,7 +153,11 @@ function StudentView({
                   Retirar
                 </Button>
               ) : null}
-              <Button size="lg" onClick={() => setEditing(true)}>
+              <Button variant="outline" size="lg" onClick={() => setEditing(EDIT_PERSONAL)}>
+                <Pencil aria-hidden="true" />
+                Editar datos personales
+              </Button>
+              <Button size="lg" onClick={() => setEditing(EDIT_ACADEMIC)}>
                 <Pencil aria-hidden="true" />
                 Editar datos académicos
               </Button>
@@ -241,8 +249,14 @@ function StudentView({
       <EditAcademicDialog
         student={student}
         grades={catalogs.grades}
-        open={editing}
-        onOpenChange={setEditing}
+        open={editing === EDIT_ACADEMIC}
+        onOpenChange={(open) => setEditing(open ? EDIT_ACADEMIC : null)}
+      />
+      <EditPersonalDialog
+        student={student}
+        catalogs={catalogs}
+        open={editing === EDIT_PERSONAL}
+        onOpenChange={(open) => setEditing(open ? EDIT_PERSONAL : null)}
       />
       <WithdrawDialog student={student} open={withdrawing} onOpenChange={setWithdrawing} />
     </div>

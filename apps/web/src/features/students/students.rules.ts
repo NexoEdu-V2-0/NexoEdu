@@ -1,10 +1,12 @@
 import {
   StudentStatus,
   type CatalogItem,
+  type CreateStudentRequest,
   type FreshnessLight,
   type ListStudentsQuery,
   type StudentDetail,
   type UpdateStudentAcademicRequest,
+  type UpdateStudentPersonalRequest,
 } from '@nexoedu/shared';
 import { parsePageSize } from '@/components/ui/data-table.rules';
 import { formatBogotaDate } from '@/lib/dates';
@@ -175,4 +177,44 @@ export function buildAcademicUpdate(
   if (ready !== student.readyToGraduate) changes.readyToGraduate = ready;
 
   return Object.keys(changes).length > 0 ? changes : null;
+}
+
+/** Lo que se edita en el diálogo de datos personales. */
+export type PersonalFormValues = Omit<
+  CreateStudentRequest,
+  'gradeCode' | 'groupName' | 'readyToGraduate'
+>;
+
+/** Valores con los que abre el diálogo de datos personales. */
+export function toPersonalForm(student: StudentDetail): PersonalFormValues {
+  return {
+    documentTypeCode: student.documentTypeCode,
+    documentNumber: student.documentNumber,
+    firstNames: student.firstNames,
+    lastNames: student.lastNames,
+    birthDate: student.birthDate,
+    genderCode: student.genderCode,
+    email: student.email,
+    phone: student.phone,
+    address: student.address,
+    localityId: student.localityId,
+    neighborhoodId: student.neighborhoodId,
+  };
+}
+
+/**
+ * Arma el cuerpo del `PATCH /students/:id/personal-data` con solo lo que cambió.
+ *
+ * @param values Valores ya validados por el formulario.
+ * @returns Los cambios, o `null` si no hay ninguno (la API rechaza `{}`).
+ */
+export function buildPersonalUpdate(
+  student: StudentDetail,
+  values: PersonalFormValues,
+): UpdateStudentPersonalRequest | null {
+  const current = toPersonalForm(student);
+  const changes = Object.entries(values).filter(
+    ([field, value]) => value !== current[field as keyof PersonalFormValues],
+  );
+  return changes.length > 0 ? Object.fromEntries(changes) : null;
 }
