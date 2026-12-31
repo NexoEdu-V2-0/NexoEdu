@@ -14,6 +14,7 @@ import { MfaKeyStep } from '@/features/auth/components/MfaKeyStep';
 import { MfaSteps } from '@/features/auth/components/MfaSteps';
 import { QrCode } from '@/features/auth/components/QrCode';
 import { ApiError, renewSession } from '@/lib/api/client';
+import { playLoginSweep } from '@/lib/auth/login-sweep';
 import { getPendingMfaSetup, setPendingMfaSetup } from '@/lib/auth/mfa-memory';
 import { MFA_ACCOUNT_PATH, pathAfterLogin } from '@/lib/auth/redirect.rules';
 import { useSession } from '@/lib/auth/session';
@@ -54,7 +55,11 @@ export function MfaSetupPage() {
     pending.from === 'account'
       ? MFA_ACCOUNT_PATH
       : pathAfterLogin(searchParams.get('redirectTo'), user.role);
-  const exit = () => navigate(exitPath, { replace: true });
+  async function exit() {
+    // Si venía del login, aquí es donde por fin entra a la app.
+    if (pending?.from === 'login') await playLoginSweep();
+    navigate(exitPath, { replace: true });
+  }
   const goTo = (step: Step) => setView({ step, direction: 'forward' });
   const goBackTo = (step: Step) => setView({ step, direction: 'back' });
 
