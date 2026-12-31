@@ -751,8 +751,6 @@ describe('PUT /me/student/occupation (HU-35)', () => {
       studySince: null,
       workPlace: 'Puerto de Barranquilla',
       workSince: '2026-02-01',
-      occupationPlace: 'Puerto de Barranquilla',
-      occupationSince: '2026-02-01',
     });
 
     const row = await tenantDb().student.findUniqueOrThrow({ where: { id: alumni.id } });
@@ -797,24 +795,11 @@ describe('PUT /me/student/occupation (HU-35)', () => {
     expect(response.body).toMatchObject({
       occupationStatus: status,
       ...pairs,
-      // Los obsoletos salen de la pareja de estudio.
-      occupationPlace: pairs.studyPlace,
-      occupationSince: pairs.studySince,
     });
   });
 
-  it('el formulario viejo con BOTH llena las dos parejas', async () => {
-    const response = await put(alumni.authorization, {
-      status: 'BOTH',
-      place: 'SENA',
-      since: '2026-03-01',
-    }).expect(200);
-    expect(response.body).toMatchObject({
-      studyPlace: 'SENA',
-      studySince: '2026-03-01',
-      workPlace: 'SENA',
-      workSince: '2026-03-01',
-    });
+  it('rechaza los campos del formulario viejo, que ya no existen', async () => {
+    await put(alumni.authorization, { status: 'BOTH', place: 'SENA' }).expect(400);
   });
 
   it('con NEITHER sin más datos borra el lugar y la fecha', async () => {
@@ -825,20 +810,18 @@ describe('PUT /me/student/occupation (HU-35)', () => {
       studySince: null,
       workPlace: null,
       workSince: null,
-      occupationPlace: null,
-      occupationSince: null,
     });
   });
 
   it.each([
-    { body: { status: 'NEITHER', place: 'Empresa' }, field: 'place' },
-    { body: { status: 'WORKING', since: '2999-01-01' }, field: 'since' },
+    { body: { status: 'NEITHER', workPlace: 'Empresa' }, field: 'workPlace' },
+    { body: { status: 'WORKING', workSince: '2999-01-01' }, field: 'workSince' },
     { body: { status: 'STUDYING', workPlace: 'Empresa' }, field: 'workPlace' },
     { body: { status: 'WORKING', studySince: '2026-01-01' }, field: 'studySince' },
     { body: { status: 'BOTH', workSince: '2999-01-01' }, field: 'workSince' },
     { body: { status: 'BOTH', studyPlace: 'x'.repeat(151) }, field: 'studyPlace' },
-    { body: { status: 'WORKING', since: '2026-02-30' }, field: 'since' },
-    { body: { status: 'WORKING', place: 'x'.repeat(151) }, field: 'place' },
+    { body: { status: 'WORKING', workSince: '2026-02-30' }, field: 'workSince' },
+    { body: { status: 'WORKING', workPlace: 'x'.repeat(151) }, field: 'workPlace' },
     { body: { status: 'WORKING', studentId: randomUUID() }, field: 'studentId' },
     { body: {}, field: 'status' },
   ])('responde 400 en $field', async ({ body, field }) => {

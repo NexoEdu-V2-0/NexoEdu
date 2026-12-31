@@ -296,11 +296,9 @@ describe('Mis campañas', () => {
     });
   });
 
-  it('guarda estudio y trabajo, y reparte los campos del formulario viejo', async () => {
+  it('guarda estudio y trabajo y vacía la pareja que no corresponde', async () => {
     const campaign = await addCampaign(schoolA, 'Ocupación de A', [
       'occupationStatus',
-      'occupationPlace',
-      'occupationSince',
       'studyPlace',
       'studySince',
       'workPlace',
@@ -315,8 +313,9 @@ describe('Mis campañas', () => {
 
     await send({
       occupationStatus: 'BOTH',
-      occupationPlace: 'SENA',
-      occupationSince: '2026-03-01',
+      studyPlace: 'SENA',
+      workPlace: 'SENA',
+      workSince: '2026-03-01',
     }).expect(200);
     expect(await row()).toMatchObject({ studyPlace: 'SENA', workPlace: 'SENA' });
 

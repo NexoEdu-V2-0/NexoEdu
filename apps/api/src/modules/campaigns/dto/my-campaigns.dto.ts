@@ -110,30 +110,6 @@ export class CampaignDataUpdateDto implements CampaignDataUpdate {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Usa el formato AAAA-MM-DD.' })
   @IsDateString({ strict: true }, { message: 'La fecha no es válida.' })
   workSince?: string | null;
-
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    maxLength: 150,
-    description: 'Obsoleto: usa studyPlace y workPlace.',
-    deprecated: true,
-  })
-  @ValidateIf(sentWithValue)
-  @IsString({ message: 'El lugar debe ser texto.' })
-  @MaxLength(150, { message: 'El lugar debe tener como máximo 150 caracteres.' })
-  occupationPlace?: string | null;
-
-  @ApiPropertyOptional({
-    type: String,
-    format: 'date',
-    nullable: true,
-    description: 'Obsoleto: usa studySince y workSince.',
-    deprecated: true,
-  })
-  @ValidateIf(sentWithValue)
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Usa el formato AAAA-MM-DD.' })
-  @IsDateString({ strict: true }, { message: 'La fecha no es válida.' })
-  occupationSince?: string | null;
 }
 
 /** Tarjeta de Mis campañas. */

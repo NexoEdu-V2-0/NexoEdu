@@ -13,7 +13,7 @@ export function CampaignCardGrid({ className, ...props }: ComponentProps<'ul'>) 
   return (
     <ul
       className={cn(
-        'grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(var(--spacing-campaign-card),1fr))]',
+        'grid gap-7 md:grid-cols-2 md:gap-6 xl:grid-cols-[repeat(auto-fill,minmax(var(--spacing-campaign-card),1fr))]',
         className,
       )}
       {...props}
@@ -49,7 +49,7 @@ export function CampaignCard({
   children,
 }: CampaignCardProps) {
   return (
-    <Card className="h-full gap-0 py-0 text-[15px]">
+    <Card className="h-full gap-0 py-0 text-[15px] shadow-card-hover ring-border-strong">
       {imageUrl ? (
         <CampaignCover title={title} imageUrl={imageUrl} />
       ) : (

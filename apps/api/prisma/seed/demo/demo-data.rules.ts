@@ -65,8 +65,6 @@ export interface DemoStudent {
   readyToGraduate: boolean;
   graduatedAt: Date | null;
   occupationStatus: OccupationStatus | null;
-  occupationPlace: string | null;
-  occupationSince: Date | null;
   studyPlace: string | null;
   studySince: Date | null;
   workPlace: string | null;
@@ -155,13 +153,9 @@ function pickNeighborhood(catalogs: DemoCatalogs, schoolLocalityId: number) {
   return faker.helpers.arrayElement(isNearby ? nearby : catalogs.neighborhoods);
 }
 
-/** Las columnas viejas ya no se llenan; se borran en otro PR. */
-const NO_LEGACY_OCCUPATION = { occupationPlace: null, occupationSince: null };
-
 /** Quien no ha respondido la ocupación. */
 const NO_OCCUPATION = {
   occupationStatus: null,
-  ...NO_LEGACY_OCCUPATION,
   studyPlace: null,
   studySince: null,
   workPlace: null,
@@ -182,7 +176,6 @@ function buildOccupation(graduationYear: number) {
   const works = occupationStatus === 'WORKING' || occupationStatus === 'BOTH';
   return {
     occupationStatus,
-    ...NO_LEGACY_OCCUPATION,
     studyPlace: studies ? university : null,
     // Quince días después del grado: así nunca queda en el futuro.
     studySince: studies ? new Date(Date.UTC(graduationYear, 11, 15)) : null,
@@ -351,15 +344,7 @@ function buildCampaigns(today: Date): { open: DemoCampaign; closed: DemoCampaign
       startsAt: daysAgo(today, 160),
       endsAt: daysAgo(today, 100),
       criteriaStatuses: ['ALUMNI'],
-      fieldsToUpdate: [
-        'occupationStatus',
-        'occupationPlace',
-        'occupationSince',
-        'studyPlace',
-        'studySince',
-        'workPlace',
-        'workSince',
-      ],
+      fieldsToUpdate: ['occupationStatus', 'studyPlace', 'studySince', 'workPlace', 'workSince'],
     },
   };
 }

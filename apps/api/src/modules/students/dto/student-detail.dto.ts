@@ -80,21 +80,4 @@ export class StudentDetailDto implements StudentDetail {
 
   @ApiProperty({ type: String, format: 'date', nullable: true })
   workSince!: string | null;
-
-  @ApiProperty({
-    type: String,
-    nullable: true,
-    deprecated: true,
-    description: 'Obsoleto: lo de estudio y, si no hay, lo de trabajo.',
-  })
-  occupationPlace!: string | null;
-
-  @ApiProperty({
-    type: String,
-    format: 'date',
-    nullable: true,
-    deprecated: true,
-    description: 'Obsoleto: se calcula igual que occupationPlace.',
-  })
-  occupationSince!: string | null;
 }

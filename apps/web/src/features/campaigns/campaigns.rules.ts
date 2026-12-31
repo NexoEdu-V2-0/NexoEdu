@@ -180,9 +180,6 @@ export function toggleFieldGroup(
   }
   if (checked && fields.includes('localityId')) next.add('neighborhoodId');
   if (!checked && fields.includes('neighborhoodId')) next.delete('localityId');
-  // Los campos viejos de ocupación ya no se mandan; si quedaran, la API volvería a pedirla.
-  next.delete('occupationPlace');
-  next.delete('occupationSince');
   return [...next];
 }
 

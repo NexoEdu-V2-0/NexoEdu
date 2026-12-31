@@ -9,6 +9,7 @@ import { StatusIcon } from '@/components/ui/status-icon';
 import { useLoginMfa } from '@/features/auth/api';
 import { MfaCodeForm } from '@/features/auth/components/MfaCodeForm';
 import { ApiError } from '@/lib/api/client';
+import { playLoginSweep } from '@/lib/auth/login-sweep';
 import { getMfaChallenge, setMfaChallenge } from '@/lib/auth/mfa-memory';
 import { pathAfterLogin } from '@/lib/auth/redirect.rules';
 import { useSession } from '@/lib/auth/session';
@@ -43,6 +44,8 @@ export function MfaLoginPage() {
     try {
       const response = await loginMfa.mutateAsync({ mfaToken, code });
       setMfaChallenge(null);
+      // La sesión se abre con la pantalla ya tapada: al abrirla se redirige sola.
+      await playLoginSweep();
       startSession(response);
     } catch (error) {
       const errorCode = error instanceof ApiError ? error.code : null;

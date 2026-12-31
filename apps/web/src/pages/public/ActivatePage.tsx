@@ -17,6 +17,7 @@ import { NewPasswordFields } from '@/features/auth/components/NewPasswordFields'
 import { newPasswordSchema, type NewPasswordFormValues } from '@/features/auth/password.schema';
 import { fieldErrorsFrom } from '@/features/students/students.rules';
 import { ApiError } from '@/lib/api/client';
+import { playLoginSweep } from '@/lib/auth/login-sweep';
 import { pathAfterActivation } from '@/lib/auth/redirect.rules';
 import { useSession } from '@/lib/auth/session';
 
@@ -151,7 +152,8 @@ function Activated({ response }: { response: LoginResponse }) {
 
   useEffect(() => {
     startSession(response);
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
+      await playLoginSweep();
       navigate(pathAfterActivation(response.user), { replace: true });
     }, SUCCESS_DELAY_MS);
     return () => clearTimeout(timer);

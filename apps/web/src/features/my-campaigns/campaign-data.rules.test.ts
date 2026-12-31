@@ -22,8 +22,6 @@ const values: CampaignDataForm = {
 };
 const OCCUPATION: CampaignFieldToUpdate[] = [
   'occupationStatus',
-  'occupationPlace',
-  'occupationSince',
   'studyPlace',
   'studySince',
   'workPlace',

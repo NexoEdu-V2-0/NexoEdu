@@ -35,15 +35,7 @@ describe('sentFields', () => {
 });
 
 describe('findCampaignDataErrors', () => {
-  const occupation = [
-    'occupationStatus',
-    'occupationPlace',
-    'occupationSince',
-    'studyPlace',
-    'studySince',
-    'workPlace',
-    'workSince',
-  ];
+  const occupation = ['occupationStatus', 'studyPlace', 'studySince', 'workPlace', 'workSince'];
   const fieldsWithError = (
     input: Parameters<typeof findCampaignDataErrors>[0],
     status: CampaignStudentData['occupationStatus'] = null,
@@ -62,7 +54,6 @@ describe('findCampaignDataErrors', () => {
   it('las fechas de ocupación pueden ser hoy pero no mañana', () => {
     expect(fieldsWithError({ studySince: today, workSince: today }, 'BOTH')).toEqual([]);
     expect(fieldsWithError({ workSince: '2026-12-18' }, 'WORKING')).toEqual(['workSince']);
-    expect(fieldsWithError({ occupationSince: '2026-12-18' }, 'BOTH')).toEqual(['occupationSince']);
   });
 
   it('valida la pareja contra el estado enviado o, si no llega, el actual', () => {
@@ -71,12 +62,6 @@ describe('findCampaignDataErrors', () => {
       fieldsWithError({ occupationStatus: 'WORKING', workPlace: 'Empresa' }, 'STUDYING'),
     ).toEqual([]);
     expect(fieldsWithError({ studyPlace: 'SENA' })).toEqual(['studyPlace']);
-  });
-
-  it('con el formulario viejo y NEITHER marca el campo que llegó', () => {
-    expect(
-      fieldsWithError({ occupationStatus: 'NEITHER', occupationPlace: 'Empresa' }, 'WORKING'),
-    ).toEqual(['occupationPlace']);
   });
 });
 
@@ -118,25 +103,6 @@ describe('applyCampaignData', () => {
     });
   });
 
-  it('reparte el formulario viejo según el estado que queda', () => {
-    const after = applyCampaignData(student, {
-      occupationStatus: 'BOTH',
-      occupationPlace: 'Universidad',
-      occupationSince: '2026-02-01',
-    });
-    expect(after).toMatchObject({
-      studyPlace: 'Universidad',
-      studySince: new Date('2026-02-01'),
-      workPlace: 'Universidad',
-      workSince: new Date('2026-02-01'),
-    });
-    expect(applyCampaignData(both, { occupationPlace: 'Nuevo' })).toEqual({
-      ...both,
-      studyPlace: 'Nuevo',
-      workPlace: 'Nuevo',
-    });
-  });
-
   it('al cambiar de estado vacía la pareja que ya no corresponde', () => {
     expect(applyCampaignData(both, { occupationStatus: 'WORKING' })).toEqual({
       ...both,
@@ -153,8 +119,8 @@ describe('applyCampaignData', () => {
 });
 
 describe('historyFields', () => {
-  it('cambia los campos viejos por el grupo de estudio y trabajo', () => {
-    expect(historyFields({ phone: '1', occupationPlace: 'SENA' })).toEqual([
+  it('cambiar un dato de ocupación compara todo el grupo', () => {
+    expect(historyFields({ phone: '1', studyPlace: 'SENA' })).toEqual([
       'phone',
       'occupationStatus',
       'studyPlace',
