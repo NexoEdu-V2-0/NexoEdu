@@ -374,3 +374,13 @@
     transform: translateX(100%);
   }
 }
+/* El logo aparece subiendo un poco justo cuando el panel está llegando. */
+.login-sweep-logo {
+  animation: login-sweep-logo 0.3s ease-out 0.3s both;
+}
+@keyframes login-sweep-logo {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
