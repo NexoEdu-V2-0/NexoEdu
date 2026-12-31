@@ -3,6 +3,24 @@ import { z } from 'zod';
 import type { SchoolContactValues } from '@/features/school/types';
 import type { SchoolFormValues } from './tenants.rules';
 
+const WEBSITE = z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(200);
+
+/** Dato de contacto que puede quedar vacío; si se escribe algo, tiene que ser válido. */
+function optionalText(isValid: (value: string) => boolean, message: string) {
+  return z
+    .string()
+    .trim()
+    .refine((value) => value === '' || isValid(value), message);
+}
+
+/** Mismas reglas de la API para el nombre del rector; se puede dejar vacío. */
+function optionalPrincipalName() {
+  return optionalText(
+    (value) => value.length >= 3 && value.length <= 150 && /^(?=.*\p{L})[\p{L} '’-]+$/u.test(value),
+    'Escribe entre 3 y 150 caracteres: letras, espacios, apóstrofos y guiones.',
+  );
+}
+
 /**
  * Validación del formulario de alta de colegio. Se tipa con el contrato
  * compartido: si `CreateTenantRequest` cambia, esto deja de compilar.
@@ -21,6 +39,8 @@ export const createTenantSchema: z.ZodType<CreateTenantRequest, CreateTenantRequ
   neighborhoodId: z.number({ message: 'Elige el barrio de la institución.' }).int().positive({
     message: 'Elige el barrio de la institución.',
   }),
+  // Opcional: vacío significa que todavía no lo conocen.
+  principalName: optionalPrincipalName().optional(),
   // Normalizamos antes de validar porque en public.users el correo se guarda
   // en minúsculas y sin espacios; así el admin no queda con dos cuentas.
   adminEmail: z
@@ -41,17 +61,8 @@ export const createTenantAdminSchema: z.ZodType<
   email: z.string().trim().toLowerCase().pipe(z.email('Escribe un correo válido.')),
 });
 
-const WEBSITE = z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(200);
-
-/** Dato de contacto que puede quedar vacío; si se escribe algo, tiene que ser válido. */
-function optionalText(isValid: (value: string) => boolean, message: string) {
-  return z
-    .string()
-    .trim()
-    .refine((value) => value === '' || isValid(value), message);
-}
-
 const CONTACT_SHAPE = {
+  principalName: optionalPrincipalName(),
   address: optionalText(
     (value) => value.length >= 3 && value.length <= 200,
     'Escribe entre 3 y 200 caracteres.',

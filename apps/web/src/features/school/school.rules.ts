@@ -1,10 +1,13 @@
 import type { MySchool, SchoolContactValues, UpdateSchoolContactRequest } from './types';
 
 const CONTACT_FIELDS = ['address', 'phone', 'email', 'website'] as const;
+// El rector se edita junto al contacto, pero no cuenta como dato de contacto faltante.
+const EDITABLE_FIELDS = ['principalName', ...CONTACT_FIELDS] as const;
 
 /** Valores con los que abre "Editar datos de contacto". */
 export function toContactForm(school: MySchool): SchoolContactValues {
   return {
+    principalName: school.principalName ?? '',
     address: school.address ?? '',
     phone: school.phone ?? '',
     email: school.email ?? '',
@@ -22,7 +25,7 @@ export function buildContactUpdate(
   values: SchoolContactValues,
 ): UpdateSchoolContactRequest | null {
   const changes: UpdateSchoolContactRequest = {};
-  for (const field of CONTACT_FIELDS) {
+  for (const field of EDITABLE_FIELDS) {
     const value = values[field] || null;
     if (value !== school[field]) changes[field] = value;
   }

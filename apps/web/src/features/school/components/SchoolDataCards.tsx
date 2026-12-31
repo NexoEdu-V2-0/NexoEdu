@@ -1,4 +1,4 @@
-import { Globe, Lock, Mail, MapPin, Pencil, Phone, type LucideIcon } from 'lucide-react';
+import { Globe, Lock, Mail, MapPin, Pencil, Phone, UserRound, type LucideIcon } from 'lucide-react';
 import type { SchoolInfo } from '@nexoedu/shared';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
@@ -19,11 +19,17 @@ export function ContactCard({
   onEdit,
   hideMissing = false,
 }: {
-  school: Pick<SchoolInfo, 'address' | 'phone' | 'email' | 'website'>;
+  school: Pick<SchoolInfo, 'principalName' | 'address' | 'phone' | 'email' | 'website'>;
   onEdit?: () => void;
   hideMissing?: boolean;
 }) {
   const rows = [
+    {
+      icon: UserRound,
+      tone: 'bg-baq-blue-50 text-baq-blue-500',
+      label: 'Rector(a)',
+      value: school.principalName,
+    },
     {
       icon: MapPin,
       tone: 'bg-baq-green-50 text-baq-green-700',

@@ -103,7 +103,11 @@ export function NewSchoolForm({ onCancel, onSuccess }: NewSchoolFormProps) {
 
   async function onSubmit(values: CreateTenantRequest) {
     try {
-      const tenant = await createTenant.mutateAsync(values);
+      // Si lo dejaron vacío no se manda: la API no acepta un nombre en blanco.
+      const tenant = await createTenant.mutateAsync({
+        ...values,
+        principalName: values.principalName || undefined,
+      });
       toast.success('Institución registrada; preparando su espacio…');
       onSuccess?.();
       navigate(`/superadmin/schools/${tenant.id}`);
@@ -136,6 +140,19 @@ export function NewSchoolForm({ onCancel, onSuccess }: NewSchoolFormProps) {
     <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
       <FormField label="Nombre de la institución" htmlFor="name" error={errors.name?.message}>
         <Input id="name" aria-invalid={!!errors.name} {...register('name')} />
+      </FormField>
+
+      <FormField
+        label="Rector(a)"
+        optional
+        htmlFor="principalName"
+        error={errors.principalName?.message}
+      >
+        <Input
+          id="principalName"
+          aria-invalid={!!errors.principalName}
+          {...register('principalName')}
+        />
       </FormField>
 
       <FormField

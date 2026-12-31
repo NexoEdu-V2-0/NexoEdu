@@ -70,6 +70,20 @@ export function EditContactDialog({
         ) : null}
 
         <FormField
+          label="Rector(a)"
+          optional
+          htmlFor="contact-principal"
+          hint="Nombres y apellidos."
+          error={errors.principalName?.message}
+        >
+          <Input
+            id="contact-principal"
+            aria-invalid={!!errors.principalName}
+            {...register('principalName')}
+          />
+        </FormField>
+
+        <FormField
           label="Dirección"
           optional
           htmlFor="contact-address"
