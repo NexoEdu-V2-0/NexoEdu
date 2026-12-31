@@ -76,20 +76,23 @@ describe('MyCampaignsPage', () => {
     renderPage([
       card({
         enrollmentStatus: 'ENROLLED',
-        fieldsToUpdate: ['occupationStatus', 'occupationPlace', 'occupationSince'],
+        fieldsToUpdate: ['occupationStatus', 'studyPlace', 'studySince', 'workPlace', 'workSince'],
       }),
     ]);
     fireEvent.click(screen.getByRole('button', { name: /Completar mis datos/ }));
-    fireEvent.click(await screen.findByRole('radio', { name: 'Trabajo' }));
-    expect(screen.getByLabelText(/^Lugar de estudio/)).toBeDefined();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Estudio y trabajo' }));
+    expect(screen.getByLabelText(/^Dónde estudias/)).toBeDefined();
+    expect(screen.getByLabelText(/^Dónde trabajas/)).toBeDefined();
     fireEvent.click(screen.getByRole('radio', { name: 'Ninguna' }));
-    expect(screen.queryByLabelText(/^Lugar de estudio/)).toBeNull();
+    expect(screen.queryByLabelText(/^Dónde/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Guardar y confirmar' }));
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith({
         occupationStatus: 'NEITHER',
-        occupationPlace: null,
-        occupationSince: null,
+        studyPlace: null,
+        studySince: null,
+        workPlace: null,
+        workSince: null,
       }),
     );
   });

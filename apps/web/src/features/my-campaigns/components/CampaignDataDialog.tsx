@@ -1,13 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  OccupationStatus,
   type CampaignFieldToUpdate,
   type CatalogsResponse,
   type MyCampaignCard,
   type StudentDetail,
 } from '@nexoedu/shared';
 import { Check, X } from 'lucide-react';
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -35,6 +34,7 @@ import { RadioCards } from '@/features/campaigns/components/RadioCards';
 import { useCatalogs } from '@/features/catalogs/api';
 import { neighborhoodsByLocality } from '@/features/catalogs/catalogs.rules';
 import { useMyStudent } from '@/features/students/api';
+import { occupationPairs } from '@/features/students/occupation.rules';
 import { fieldErrorsFrom } from '@/features/students/students.rules';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
@@ -143,7 +143,6 @@ function CampaignDataFields({
   });
 
   const asks = (field: CampaignFieldToUpdate) => fields.includes(field);
-  const neither = occupation === OccupationStatus.NEITHER;
   const change = { shouldDirty: true, shouldValidate: true };
 
   async function save(values: CampaignDataForm) {
@@ -290,40 +289,43 @@ function CampaignDataFields({
           error={errors.occupationStatus?.message}
         />
       ) : null}
-      {asks('occupationPlace') && !neither ? (
-        <FormField
-          label="Lugar de estudio o trabajo"
-          required
-          htmlFor="data-place"
-          error={errors.occupationPlace?.message}
-        >
-          <Input
-            id="data-place"
-            autoComplete="organization"
-            aria-required="true"
-            aria-invalid={!!errors.occupationPlace}
-            {...register('occupationPlace')}
-          />
-        </FormField>
-      ) : null}
-      {asks('occupationSince') && !neither ? (
-        <FormField
-          label="Fecha de inicio"
-          required
-          htmlFor="data-since"
-          hint="Cuándo empezaste en ese lugar."
-          error={errors.occupationSince?.message}
-        >
-          <Input
-            id="data-since"
-            type="date"
-            max={today}
-            aria-required="true"
-            aria-invalid={!!errors.occupationSince}
-            {...register('occupationSince')}
-          />
-        </FormField>
-      ) : null}
+      {occupationPairs(occupation).map(({ place, since, placeLabel, sinceLabel }) => (
+        <Fragment key={place}>
+          {asks(place) ? (
+            <FormField
+              label={placeLabel}
+              required
+              htmlFor={`data-${place}`}
+              error={errors[place]?.message}
+            >
+              <Input
+                id={`data-${place}`}
+                autoComplete="organization"
+                aria-required="true"
+                aria-invalid={!!errors[place]}
+                {...register(place)}
+              />
+            </FormField>
+          ) : null}
+          {asks(since) ? (
+            <FormField
+              label={sinceLabel}
+              required
+              htmlFor={`data-${since}`}
+              error={errors[since]?.message}
+            >
+              <Input
+                id={`data-${since}`}
+                type="date"
+                max={today}
+                aria-required="true"
+                aria-invalid={!!errors[since]}
+                {...register(since)}
+              />
+            </FormField>
+          ) : null}
+        </Fragment>
+      ))}
 
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" size="lg" onClick={onClose}>

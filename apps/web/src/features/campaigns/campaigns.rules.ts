@@ -123,7 +123,7 @@ export function campaignsEndpoint(origin: CampaignOrigin): string {
   return origin === CampaignOrigin.DISTRICT ? '/district-campaigns' : '/campaigns';
 }
 
-/** Un dato que se marca en el formulario; la ocupación son tres campos de la API. */
+/** Un dato que se marca en el formulario; la ocupación son cinco campos de la API. */
 export const FIELD_GROUPS: { label: string; short: string; fields: CampaignFieldToUpdate[] }[] = [
   { label: 'Correo electrónico', short: 'Correo', fields: ['email'] },
   { label: 'Teléfono', short: 'Teléfono', fields: ['phone'] },
@@ -133,7 +133,7 @@ export const FIELD_GROUPS: { label: string; short: string; fields: CampaignField
   {
     label: 'Situación ocupacional',
     short: 'Ocupación',
-    fields: ['occupationStatus', 'occupationPlace', 'occupationSince'],
+    fields: ['occupationStatus', 'studyPlace', 'studySince', 'workPlace', 'workSince'],
   },
 ];
 
@@ -154,6 +154,9 @@ export function toggleFieldGroup(
   }
   if (checked && fields.includes('localityId')) next.add('neighborhoodId');
   if (!checked && fields.includes('neighborhoodId')) next.delete('localityId');
+  // Los campos viejos de ocupación ya no se mandan; si quedaran, la API volvería a pedirla.
+  next.delete('occupationPlace');
+  next.delete('occupationSince');
   return [...next];
 }
 

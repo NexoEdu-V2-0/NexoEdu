@@ -71,6 +71,15 @@ describe('lista', () => {
 });
 
 describe('toggleFieldGroup', () => {
+  it('al tocar otro dato suelta los campos viejos de ocupación', () => {
+    const next = toggleFieldGroup(
+      ['occupationStatus', 'occupationPlace', 'occupationSince', 'studyPlace'],
+      ['phone'],
+      true,
+    );
+    expect(next).toEqual(['occupationStatus', 'studyPlace', 'phone']);
+  });
+
   it('pedir la localidad pide también el barrio, y quitar el barrio quita la localidad', () => {
     const both = toggleFieldGroup([], ['localityId'], true);
     expect(both).toEqual(['localityId', 'neighborhoodId']);
