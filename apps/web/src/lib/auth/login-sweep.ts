@@ -7,9 +7,9 @@
  */
 
 /** Lo que dura el barrido completo. Debe coincidir con `.login-sweep` en index.css. */
-export const SWEEP_MS = 1000;
+export const SWEEP_MS = 1300;
 /** Momento en que el panel ya tapa toda la pantalla y se puede cambiar lo de abajo. */
-export const COVERED_MS = 480;
+export const COVERED_MS = 520;
 
 let running = false;
 const listeners = new Set<() => void>();

@@ -1,5 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { isLoginSweepRunning, subscribeLoginSweep } from '@/lib/auth/login-sweep';
+
+// La versión blanca, porque va sobre el azul.
+const DISTRICT_LOGO = '/branding/alcaldia/alcaldia-logo-horizontal-negative.svg';
 
 // Cada capa es la misma ola, un poco más ancha que la de encima, para que en los
 // bordes asomen los colores de la franja. El lienzo mide 1400 de ancho y la
@@ -25,6 +28,10 @@ const WAVES = [
  */
 export function LoginSweep() {
   const running = useSyncExternalStore(subscribeLoginSweep, isLoginSweepRunning);
+  // Se pide desde que abre la app para que ya esté cargado cuando pase el panel.
+  useEffect(() => {
+    new Image().src = DISTRICT_LOGO;
+  }, []);
   if (!running) return null;
 
   return (
@@ -34,15 +41,19 @@ export function LoginSweep() {
       data-testid="login-sweep"
       className="fixed inset-0 z-100 overflow-hidden"
     >
-      <svg
-        viewBox="0 0 1400 1000"
-        preserveAspectRatio="none"
-        className="login-sweep absolute inset-y-0 -left-[20%] h-full w-[140%]"
-      >
-        {WAVES.map((wave) => (
-          <path key={wave.fill} className={wave.fill} d={wave.d} />
-        ))}
-      </svg>
+      <div className="login-sweep absolute inset-y-0 -left-[20%] flex w-[140%] items-center justify-center">
+        <svg
+          viewBox="0 0 1400 1000"
+          preserveAspectRatio="none"
+          className="absolute inset-0 size-full"
+        >
+          {WAVES.map((wave) => (
+            <path key={wave.fill} className={wave.fill} d={wave.d} />
+          ))}
+        </svg>
+        {/* Va fuera del SVG porque las olas se estiran con la pantalla y el logo no debe deformarse. */}
+        <img src={DISTRICT_LOGO} alt="" className="relative w-56 sm:w-80" />
+      </div>
     </div>
   );
 }

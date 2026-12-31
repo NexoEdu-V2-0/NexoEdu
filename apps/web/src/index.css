@@ -355,18 +355,18 @@
   }
 }
 
-/* Barrido al iniciar sesión (HU-111F): entra por la izquierda, se queda un instante
-   tapando la pantalla y sale por la derecha. La duración es SWEEP_MS. */
+/* Barrido al iniciar sesión (HU-111F): entra por la izquierda, se queda un momento
+   tapando la pantalla (para que se vea el logo) y sale por la derecha. La duración es SWEEP_MS. */
 .login-sweep {
-  animation: login-sweep 1s both;
+  animation: login-sweep 1.3s both;
 }
 @keyframes login-sweep {
   0% {
     transform: translateX(-100%);
     animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
   }
-  44%,
-  54% {
+  36%,
+  66% {
     transform: translateX(0);
     animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
   }
