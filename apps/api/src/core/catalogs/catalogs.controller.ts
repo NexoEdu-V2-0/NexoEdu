@@ -5,7 +5,7 @@ import { CatalogService } from './catalog.service';
 import { CatalogsResponseDto } from './dto/catalogs-response.dto';
 
 /** Catálogos para llenar los selects del front (documento, género, grado, localidad, barrio). */
-@ApiTags('catalogs')
+@ApiTags('Catálogos')
 @Controller('catalogs')
 export class CatalogsController {
   constructor(private readonly catalogs: CatalogService) {}

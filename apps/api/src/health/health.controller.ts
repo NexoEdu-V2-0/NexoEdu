@@ -19,7 +19,7 @@ export class HealthResponse {
 }
 
 /** Comprobación pública de disponibilidad para Docker y Render. */
-@ApiTags('health')
+@ApiTags('Salud')
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}

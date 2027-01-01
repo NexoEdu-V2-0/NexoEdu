@@ -67,7 +67,7 @@ function acceptIfInProgress<T extends ImportBatchSummary>(batch: T, response: Re
 }
 
 /** Carga masiva de estudiantes del colegio del administrador. */
-@ApiTags('imports')
+@ApiTags('Cargas masivas')
 @ApiBearerAuth()
 @ApiForbiddenResponse({ description: 'Solo el administrador de una institución activa.' })
 @Roles(Role.INSTITUTION_ADMIN)

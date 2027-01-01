@@ -14,7 +14,7 @@ import { AuditLogPageDto } from './dto/audit-log-page.dto';
 import { ListAuditLogsQueryDto } from './dto/list-audit-logs.dto';
 
 /** Consulta de la auditoría. Solo para el superadmin; no depende de un colegio. */
-@ApiTags('audit')
+@ApiTags('Auditoría')
 @ApiBearerAuth()
 @ApiForbiddenResponse({ description: 'Solo el superadmin puede consultar la auditoría.' })
 @Roles(Role.SUPER_ADMIN)
