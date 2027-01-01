@@ -51,7 +51,7 @@ export class MySchoolDto extends SchoolInfoDto implements MySchool {
   @ApiProperty()
   daneCode!: string;
 
-  @ApiProperty({ enum: ['PROVISIONING', 'ACTIVE', 'INACTIVE', 'ERROR'] })
+  @ApiProperty({ enum: ['PROVISIONING', 'ACTIVE', 'INACTIVE', 'ERROR'], enumName: 'TenantStatus' })
   status!: TenantStatus;
 
   @ApiProperty({ type: SchoolLocalityDto })

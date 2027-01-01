@@ -14,7 +14,7 @@ export class SessionUserDto implements SessionUser {
   @ApiProperty({ format: 'email' })
   email!: string;
 
-  @ApiProperty({ enum: Role })
+  @ApiProperty({ enum: Role, enumName: 'Role' })
   role!: Role;
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })

@@ -21,7 +21,7 @@ export class TenantSummaryDto implements TenantSummary {
   @ApiProperty({ example: '108001000001' })
   daneCode!: string;
 
-  @ApiProperty({ enum: TenantStatus })
+  @ApiProperty({ enum: TenantStatus, enumName: 'TenantStatus' })
   status!: TenantStatus;
 
   @ApiProperty({ type: TenantLocalityDto })

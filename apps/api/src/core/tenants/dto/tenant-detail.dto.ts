@@ -16,7 +16,7 @@ export class TenantAdminDto implements TenantAdmin {
   @ApiProperty({ format: 'email' })
   email!: string;
 
-  @ApiProperty({ enum: UserStatus })
+  @ApiProperty({ enum: UserStatus, enumName: 'UserStatus' })
   status!: UserStatus;
 }
 

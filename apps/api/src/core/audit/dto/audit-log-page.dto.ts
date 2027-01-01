@@ -5,7 +5,7 @@ import { AccessMode, AuditAction, type AuditLogItem, type PageResult } from '@ne
 export class AuditLogItemDto implements AuditLogItem {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ description: 'ISO 8601 en UTC.' }) createdAt!: string;
-  @ApiProperty({ enum: AuditAction }) action!: AuditAction;
+  @ApiProperty({ enum: AuditAction, enumName: 'AuditAction' }) action!: AuditAction;
   @ApiProperty({ type: String, nullable: true }) actorUserId!: string | null;
   @ApiProperty({ type: String, nullable: true }) actorEmail!: string | null;
   @ApiProperty({ type: String, nullable: true }) actorRole!: string | null;
@@ -13,7 +13,7 @@ export class AuditLogItemDto implements AuditLogItem {
   @ApiProperty({ type: String, nullable: true }) tenantName!: string | null;
   @ApiProperty({ type: String, nullable: true }) entityType!: string | null;
   @ApiProperty({ type: String, nullable: true }) entityId!: string | null;
-  @ApiProperty({ enum: AccessMode }) accessMode!: AccessMode;
+  @ApiProperty({ enum: AccessMode, enumName: 'AccessMode' }) accessMode!: AccessMode;
   @ApiProperty({ type: String, nullable: true }) ip!: string | null;
   @ApiProperty({ type: String, nullable: true }) correlationId!: string | null;
   @ApiProperty({ type: 'object', additionalProperties: true, nullable: true })

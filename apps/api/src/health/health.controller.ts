@@ -1,11 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
-import {
-  ApiOkResponse,
-  ApiOperation,
-  ApiProperty,
-  ApiServiceUnavailableResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { ApiErrorResponses } from '../common/decorators/api-error-responses.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { HealthService } from './health.service';
 
@@ -27,12 +22,18 @@ export class HealthController {
   /** Devuelve el estado de la API y PostgreSQL. El filtro global procesa los fallos. */
   @Public()
   @Get()
-  @ApiOperation({ summary: 'Estado de la API y de la base de datos' })
-  @ApiOkResponse({ type: HealthResponse })
-  @ApiServiceUnavailableResponse({
+  @ApiOperation({
+    summary: 'Estado de la API y de la base de datos',
     description:
-      'PostgreSQL no está disponible. Error INTERNAL_ERROR con identificador de correlación.',
+      '**Rol:** Pública\n\nLa usan Docker y Render para saber si la API está disponible.',
   })
+  @ApiOkResponse({ type: HealthResponse })
+  @ApiErrorResponses(
+    {
+      503: 'PostgreSQL no está disponible. Error INTERNAL_ERROR con identificador de correlación.',
+    },
+    { auth: false },
+  )
   check(): Promise<HealthResponse> {
     return this.health.check();
   }
