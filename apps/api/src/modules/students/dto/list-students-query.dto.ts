@@ -10,14 +10,19 @@ const FRESHNESS_VALUES: FreshnessLight[] = ['GREEN', 'YELLOW', 'RED'];
  * fijo y `forbidNonWhitelisted` responde 400 si alguien lo manda.
  */
 export class ListStudentsQueryDto implements ListStudentsQuery {
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({ default: 1, minimum: 1, description: 'Número de página, desde 1.' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page: number = 1;
 
-  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    default: 20,
+    minimum: 1,
+    maximum: 100,
+    description: 'Cantidad de elementos por página.',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -40,13 +45,18 @@ export class ListStudentsQueryDto implements ListStudentsQuery {
 
   @ApiPropertyOptional({
     enum: StudentStatus,
+    enumName: 'StudentStatus',
     description: 'Sin este filtro se listan activos y egresados.',
   })
   @IsOptional()
   @IsIn(Object.values(StudentStatus))
   status?: StudentStatus;
 
-  @ApiPropertyOptional({ enum: FRESHNESS_VALUES, description: 'Semáforo de vigencia.' })
+  @ApiPropertyOptional({
+    enum: FRESHNESS_VALUES,
+    enumName: 'FreshnessLight',
+    description: 'Semáforo de vigencia.',
+  })
   @IsOptional()
   @IsIn(FRESHNESS_VALUES)
   freshness?: FreshnessLight;

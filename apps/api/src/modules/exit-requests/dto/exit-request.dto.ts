@@ -38,7 +38,7 @@ const TOO_LONG = `Escribe máximo ${EXIT_REQUEST_TEXT_MAX_LENGTH} caracteres.`;
 
 /** Trámite y motivo: lo que comparten la solicitud y el retiro directo. */
 export class WithdrawStudentDto implements WithdrawStudentRequest {
-  @ApiProperty({ enum: ExitRequestKind })
+  @ApiProperty({ enum: ExitRequestKind, enumName: 'ExitRequestKind' })
   @IsEnum(ExitRequestKind, { message: 'Elige traslado o retiro.' })
   kind!: ExitRequestKind;
 
@@ -72,20 +72,29 @@ export class RejectExitRequestDto implements RejectExitRequest {
 
 /** Paginación y filtro de las solicitudes del colegio. */
 export class ListExitRequestsQueryDto implements ListExitRequestsQuery {
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({ default: 1, minimum: 1, description: 'Número de página, desde 1.' })
   @Type(() => Number)
   @IsInt({ message: 'La página debe ser un número entero.' })
   @Min(1, { message: 'La página empieza en 1.' })
   page = 1;
 
-  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    default: 20,
+    minimum: 1,
+    maximum: 100,
+    description: 'Cantidad de elementos por página.',
+  })
   @Type(() => Number)
   @IsInt({ message: 'El tamaño debe ser un número entero.' })
   @Min(1, { message: 'Pide al menos una solicitud por página.' })
   @Max(100, { message: 'Se pueden pedir hasta 100 solicitudes por página.' })
   pageSize = 20;
 
-  @ApiPropertyOptional({ enum: ExitRequestStatus })
+  @ApiPropertyOptional({
+    enum: ExitRequestStatus,
+    enumName: 'ExitRequestStatus',
+    description: 'Solo las solicitudes en este estado.',
+  })
   @IsOptional()
   @IsEnum(ExitRequestStatus, { message: 'El estado no es válido.' })
   status?: ExitRequestStatus;
@@ -94,8 +103,9 @@ export class ListExitRequestsQueryDto implements ListExitRequestsQuery {
 /** Una solicitud como la ve el estudiante. */
 export class MyExitRequestItemDto implements MyExitRequestItem {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ enum: ExitRequestKind }) kind!: ExitRequestKind;
-  @ApiProperty({ enum: ExitRequestStatus }) status!: ExitRequestStatus;
+  @ApiProperty({ enum: ExitRequestKind, enumName: 'ExitRequestKind' }) kind!: ExitRequestKind;
+  @ApiProperty({ enum: ExitRequestStatus, enumName: 'ExitRequestStatus' })
+  status!: ExitRequestStatus;
   @ApiProperty() reason!: string;
   @ApiProperty({ type: String, nullable: true }) decisionNote!: string | null;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
@@ -122,7 +132,8 @@ export class ExitRequestStudentDto implements ExitRequestStudent {
 
 /** Una solicitud como la ve el colegio. */
 export class ExitRequestItemDto extends MyExitRequestItemDto implements ExitRequestItem {
-  @ApiProperty({ enum: ExitRequestedBy }) requestedBy!: ExitRequestedBy;
+  @ApiProperty({ enum: ExitRequestedBy, enumName: 'ExitRequestedBy' })
+  requestedBy!: ExitRequestedBy;
   @ApiProperty({ type: ExitRequestStudentDto }) student!: ExitRequestStudentDto;
   @ApiProperty({ type: GuardianDto, nullable: true }) guardian!: GuardianDto | null;
 }

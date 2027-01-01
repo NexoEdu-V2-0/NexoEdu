@@ -9,16 +9,15 @@ import {
   Post,
 } from '@nestjs/common';
 import {
-  ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiParam,
 } from '@nestjs/swagger';
+import { ApiErrorResponses } from '../../common/decorators/api-error-responses.decorator';
 import { Role, type MyExitRequestItem, type MyExitRequestsResponse } from '@nexoedu/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
@@ -33,6 +32,9 @@ import { ExitRequestsService } from './exit-requests.service';
 /** "Mis trámites": solicitudes de traslado o retiro del estudiante de la sesión. */
 @ApiTags('Mis trámites')
 @ApiBearerAuth()
+@ApiErrorResponses({
+  403: 'Tu rol no tiene permiso para esta acción o no has aceptado la política vigente de la institución (CONSENT_REQUIRED).',
+})
 @Roles(Role.STUDENT)
 @TenantScoped()
 @Controller('me/exit-requests')
@@ -42,8 +44,12 @@ export class MyExitRequestsController {
   /** Solicitudes propias y si puede enviar otra. */
   @Get()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Consultar mis solicitudes de traslado o retiro' })
+  @ApiOperation({
+    summary: 'Consultar mis solicitudes de traslado o retiro',
+    description: '**Rol:** Estudiante\n\nDe la más reciente a la más antigua.',
+  })
   @ApiOkResponse({ type: MyExitRequestsResponseDto })
+  @ApiErrorResponses({ 404: 'No tienes un perfil de estudiante.' })
   list(): Promise<MyExitRequestsResponse> {
     return this.requests.listOwn();
   }
@@ -53,11 +59,18 @@ export class MyExitRequestsController {
   @SensitiveThrottle()
   @ApiOperation({
     summary: 'Solicitar traslado o retiro',
-    description: 'Si el estudiante es menor de edad, la confirma su acudiente con sus datos.',
+    description:
+      '**Rol:** Estudiante\n\nSi el estudiante es menor de edad, la confirma su acudiente con sus datos. Solo puede haber una pendiente y el estudiante debe estar activo.',
   })
   @ApiCreatedResponse({ type: MyExitRequestItemDto })
-  @ApiBadRequestResponse({ description: 'Falta el motivo o los datos del acudiente.' })
-  @ApiConflictResponse({ description: 'Ya tiene una solicitud pendiente o no está activo.' })
+  @ApiErrorResponses(
+    {
+      400: 'Falta el motivo o los datos del acudiente.',
+      404: 'No tienes un perfil de estudiante.',
+      409: 'Ya tiene una solicitud pendiente o no está activo.',
+    },
+    { throttle: true },
+  )
   create(@Body() input: CreateExitRequestDto): Promise<MyExitRequestItem> {
     return this.requests.create(input);
   }
@@ -65,10 +78,16 @@ export class MyExitRequestsController {
   /** Cancela una solicitud propia que sigue pendiente. */
   @Post(':id/cancel')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Cancelar mi solicitud pendiente' })
+  @ApiOperation({
+    summary: 'Cancelar mi solicitud pendiente',
+    description: '**Rol:** Estudiante\n\nUna solicitud ajena responde 404, no 403.',
+  })
   @ApiNoContentResponse()
-  @ApiNotFoundResponse({ description: 'No existe o no es tuya.' })
-  @ApiConflictResponse({ description: 'Ya se respondió o ya estaba cancelada.' })
+  @ApiParam({ name: 'id', description: 'Id de la solicitud.', format: 'uuid' })
+  @ApiErrorResponses({
+    404: 'No existe o no es tuya.',
+    409: 'Ya se respondió o ya estaba cancelada.',
+  })
   cancel(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.requests.cancel(id);
   }

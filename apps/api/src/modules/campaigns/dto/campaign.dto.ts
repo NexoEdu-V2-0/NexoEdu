@@ -8,6 +8,7 @@ import {
 import {
   CAMPAIGN_FIELDS_TO_UPDATE,
   CampaignCategory,
+  CampaignOrigin,
   CampaignScope,
   CampaignStatus,
   StudentStatus,
@@ -64,7 +65,7 @@ export class CampaignCriteriaDto implements EligibilityCriteria {
   @Matches(/^(?:[0-9]|1[01])$/, { each: true, message: 'Cada grado debe estar entre 0 y 11.' })
   grades?: string[];
 
-  @ApiPropertyOptional({ enum: StudentStatus, isArray: true })
+  @ApiPropertyOptional({ enum: StudentStatus, isArray: true, enumName: 'StudentStatus' })
   @ValidateIf(present)
   @IsArray(list)
   @ArrayUnique(unique)
@@ -133,7 +134,11 @@ export class CampaignInputDto implements CampaignInput {
   @MaxLength(2000, { message: 'La descripción admite hasta 2.000 caracteres.' })
   description!: string;
 
-  @ApiPropertyOptional({ enum: CampaignCategory, default: CampaignCategory.DATA_UPDATE })
+  @ApiPropertyOptional({
+    enum: CampaignCategory,
+    default: CampaignCategory.DATA_UPDATE,
+    enumName: 'CampaignCategory',
+  })
   @ValidateIf(present)
   @IsIn(Object.values(CampaignCategory), category)
   category?: CampaignCategory;
@@ -165,7 +170,11 @@ export class CampaignInputDto implements CampaignInput {
   @Type(() => CampaignCriteriaDto)
   criteria?: CampaignCriteriaDto;
 
-  @ApiProperty({ enum: CAMPAIGN_FIELDS_TO_UPDATE, isArray: true })
+  @ApiProperty({
+    enum: CAMPAIGN_FIELDS_TO_UPDATE,
+    isArray: true,
+    enumName: 'CampaignFieldToUpdate',
+  })
   @IsArray(list)
   @ArrayUnique(unique)
   @IsIn(CAMPAIGN_FIELDS_TO_UPDATE, {
@@ -182,7 +191,7 @@ export class CampaignInputDto implements CampaignInput {
 
 /** Alcance por localidad del colegio o por colegios seleccionados. */
 export class CampaignScopeDto {
-  @ApiProperty({ enum: CampaignScope })
+  @ApiProperty({ enum: CampaignScope, enumName: 'CampaignScope' })
   @IsIn(Object.values(CampaignScope), { message: 'El alcance no es válido.' })
   scope!: CampaignScope;
 
@@ -216,7 +225,7 @@ export class CampaignPatchDto
   extends PartialType(OmitType(CampaignInputDto, ['status']), { skipNullProperties: false })
   implements CampaignPatch
 {
-  @ApiPropertyOptional({ enum: CampaignStatus })
+  @ApiPropertyOptional({ enum: CampaignStatus, enumName: 'CampaignStatus' })
   @ValidateIf(present)
   @IsIn(Object.values(CampaignStatus), { message: 'El estado de la campaña no es válido.' })
   status?: CampaignStatus;
@@ -232,32 +241,45 @@ export class DistrictCampaignPatchDto
 
 /** Paginación, búsqueda por título, tipo y orden de las campañas. */
 export class CampaignQueryDto implements CampaignListQuery {
-  @ApiPropertyOptional({ enum: CampaignCategory })
+  @ApiPropertyOptional({
+    enum: CampaignCategory,
+    enumName: 'CampaignCategory',
+    description: 'Solo campañas de este tipo.',
+  })
   @ValidateIf(present)
   @IsIn(Object.values(CampaignCategory), category)
   category?: CampaignCategory;
 
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({ default: 1, minimum: 1, description: 'Número de página, desde 1.' })
   @Type(() => Number)
   @IsInt(integer)
   @Min(1, { message: 'Debe ser mayor o igual a uno.' })
   page = 1;
 
-  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    default: 20,
+    minimum: 1,
+    maximum: 100,
+    description: 'Cantidad de elementos por página.',
+  })
   @Type(() => Number)
   @IsInt(integer)
   @Min(1, { message: 'Debe ser mayor o igual a uno.' })
   @Max(100, { message: 'Se pueden pedir hasta 100 campañas por página.' })
   pageSize = 20;
 
-  @ApiPropertyOptional({ maxLength: 100 })
+  @ApiPropertyOptional({ maxLength: 100, description: 'Parte del título.' })
   @ValidateIf(present)
   @Transform(trim)
   @IsString(text)
   @MaxLength(100, { message: 'La búsqueda admite hasta 100 caracteres.' })
   search?: string;
 
-  @ApiPropertyOptional({ enum: SORTS, default: '-createdAt' })
+  @ApiPropertyOptional({
+    enum: SORTS,
+    default: '-createdAt',
+    description: 'Campo de orden (createdAt, startsAt o title); con `-` delante es descendente.',
+  })
   @ValidateIf(present)
   @IsIn(SORTS, { message: 'El campo de orden no es válido.' })
   sort?: string;
@@ -270,16 +292,17 @@ export class CampaignDetailDto extends OmitType(CampaignInputDto, [
   'criteria',
   'category',
 ]) {
-  @ApiProperty({ enum: CampaignCategory }) category!: CampaignCategory;
+  @ApiProperty({ enum: CampaignCategory, enumName: 'CampaignCategory' })
+  category!: CampaignCategory;
   @ApiProperty() canDiscard!: boolean;
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ enum: ['INSTITUTIONAL', 'DISTRICT'] }) origin!: string;
+  @ApiProperty({ enum: Object.values(CampaignOrigin), enumName: 'CampaignOrigin' }) origin!: string;
   @ApiProperty() isSystemCampaign!: boolean;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) endsAt!: string | null;
-  @ApiProperty({ enum: CampaignStatus }) status!: CampaignStatus;
+  @ApiProperty({ enum: CampaignStatus, enumName: 'CampaignStatus' }) status!: CampaignStatus;
   @ApiProperty({ type: CampaignCriteriaDto }) criteria!: CampaignCriteriaDto;
   @ApiProperty({ type: String, nullable: true }) imageUrl!: string | null;
-  @ApiPropertyOptional({ enum: CampaignScope }) scope?: CampaignScope;
+  @ApiPropertyOptional({ enum: CampaignScope, enumName: 'CampaignScope' }) scope?: CampaignScope;
   @ApiPropertyOptional({ type: [Number] }) scopeLocalityIds?: number[];
   @ApiPropertyOptional({ type: [String] }) scopeTenantIds?: string[];
 }

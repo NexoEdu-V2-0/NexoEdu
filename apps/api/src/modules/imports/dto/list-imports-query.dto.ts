@@ -6,14 +6,19 @@ import { DEFAULT_IMPORT_SORT, IMPORT_SORT_VALUES } from '../imports-list.rules';
 
 /** Filtros y orden de `GET /imports` (historial de cargas, HU-37 y HU-40). */
 export class ListImportsQueryDto implements ListImportsQuery {
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({ default: 1, minimum: 1, description: 'Número de página, desde 1.' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page: number = 1;
 
-  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    default: 20,
+    minimum: 1,
+    maximum: 100,
+    description: 'Cantidad de elementos por página.',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -30,6 +35,7 @@ export class ListImportsQueryDto implements ListImportsQuery {
 
   @ApiPropertyOptional({
     enum: Object.values(ImportStatus),
+    enumName: 'ImportStatus',
     description: 'Solo los lotes en este estado.',
   })
   @IsOptional()

@@ -1,13 +1,6 @@
 import { Body, Controller, Get, Header, Put } from '@nestjs/common';
-import {
-  ApiBadRequestResponse,
-  ApiBearerAuth,
-  ApiForbiddenResponse,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiErrorResponses } from '../../common/decorators/api-error-responses.decorator';
 import { Role, type StudentDetail } from '@nexoedu/shared';
 import {
   CurrentUser,
@@ -22,6 +15,9 @@ import { StudentProfileService } from './student-profile.service';
 /** Perfil propio de estudiantes y egresados. */
 @ApiTags('Estudiantes')
 @ApiBearerAuth()
+@ApiErrorResponses({
+  403: 'Tu rol no tiene permiso para esta acción o no has aceptado la política vigente de la institución (CONSENT_REQUIRED).',
+})
 @Roles(Role.STUDENT)
 @TenantScoped()
 @Controller('me/student')
@@ -31,9 +27,12 @@ export class StudentProfileController {
   /** Devuelve el perfil del usuario autenticado o 404 si no existe en su colegio. */
   @Get()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Consultar mi perfil de estudiante' })
+  @ApiOperation({
+    summary: 'Consultar mi perfil de estudiante',
+    description: '**Rol:** Estudiante\n\nIncluye a los egresados. Solo devuelve el perfil propio.',
+  })
   @ApiOkResponse({ type: StudentDetailDto })
-  @ApiNotFoundResponse({ description: 'El estudiante no tiene un perfil en su institución.' })
+  @ApiErrorResponses({ 404: 'El estudiante no tiene un perfil en su institución.' })
   getProfile(@CurrentUser() user: AuthenticatedUser): Promise<StudentDetail> {
     return this.profile.findOwnProfile(user.id);
   }
@@ -41,13 +40,17 @@ export class StudentProfileController {
   /** Reemplaza la ocupación del egresado autenticado. */
   @Put('occupation')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Actualizar mi ocupación (solo egresados)' })
-  @ApiOkResponse({ type: StudentDetailDto })
-  @ApiBadRequestResponse({
-    description: 'Datos inválidos, fecha futura, o lugar o fecha con NEITHER.',
+  @ApiOperation({
+    summary: 'Actualizar mi ocupación (solo egresados)',
+    description:
+      '**Rol:** Estudiante\n\nSolo egresados. El `status` decide qué datos se aceptan: estudio, trabajo, ambos o ninguno.',
   })
-  @ApiForbiddenResponse({ description: 'El estudiante no es egresado.' })
-  @ApiNotFoundResponse({ description: 'El estudiante no tiene un perfil en su institución.' })
+  @ApiOkResponse({ type: StudentDetailDto })
+  @ApiErrorResponses({
+    400: 'Datos inválidos, fecha futura, o lugar o fecha con NEITHER.',
+    403: 'El estudiante no es egresado, o no ha aceptado la política vigente de la institución (CONSENT_REQUIRED).',
+    404: 'El estudiante no tiene un perfil en su institución.',
+  })
   updateOccupation(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: OccupationDto,

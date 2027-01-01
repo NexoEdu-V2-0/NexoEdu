@@ -32,7 +32,7 @@ export class ChangeHistoryItemDto implements ChangeHistoryItem {
   @ApiProperty({ type: String, nullable: true })
   newValue!: string | null;
 
-  @ApiProperty({ enum: ChangeSource })
+  @ApiProperty({ enum: ChangeSource, enumName: 'ChangeSource' })
   source!: ChangeHistoryItem['source'];
 
   @ApiProperty({ format: 'date-time' })

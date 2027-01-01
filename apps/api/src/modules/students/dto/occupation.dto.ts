@@ -12,7 +12,7 @@ function trimText({ value }: { value: unknown }): unknown {
  * estado solo lleve su pareja y que las fechas no sean futuras está en `occupation.rules.ts`.
  */
 export class OccupationDto implements OccupationRequest {
-  @ApiProperty({ enum: Object.values(OccupationStatus) })
+  @ApiProperty({ enum: Object.values(OccupationStatus), enumName: 'OccupationStatus' })
   @IsIn(Object.values(OccupationStatus), { message: 'La ocupación no es válida.' })
   status!: OccupationStatus;
 

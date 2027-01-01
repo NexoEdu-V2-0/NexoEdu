@@ -15,7 +15,7 @@ export class StudentDetailDto implements StudentDetail {
   @ApiProperty({ example: '9' })
   gradeCode!: string;
 
-  @ApiProperty({ enum: StudentStatus })
+  @ApiProperty({ enum: StudentStatus, enumName: 'StudentStatus' })
   status!: StudentDetail['status'];
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
@@ -63,10 +63,10 @@ export class StudentDetailDto implements StudentDetail {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   dataUpdatedAt!: string | null;
 
-  @ApiProperty({ enum: ['GREEN', 'YELLOW', 'RED'] })
+  @ApiProperty({ enum: ['GREEN', 'YELLOW', 'RED'], enumName: 'FreshnessLight' })
   freshness!: StudentDetail['freshness'];
 
-  @ApiProperty({ enum: OccupationStatus, nullable: true })
+  @ApiProperty({ enum: OccupationStatus, enumName: 'OccupationStatus', nullable: true })
   occupationStatus!: StudentDetail['occupationStatus'];
 
   @ApiProperty({ type: String, nullable: true, description: 'Dónde estudia.' })

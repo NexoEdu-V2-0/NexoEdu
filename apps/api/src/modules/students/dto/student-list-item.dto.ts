@@ -24,13 +24,13 @@ export class StudentListItemDto implements StudentListItem {
   @ApiProperty({ type: String, nullable: true })
   groupName!: string | null;
 
-  @ApiProperty({ enum: StudentStatus })
+  @ApiProperty({ enum: StudentStatus, enumName: 'StudentStatus' })
   status!: StudentListItem['status'];
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   dataUpdatedAt!: string | null;
 
-  @ApiProperty({ enum: ['GREEN', 'YELLOW', 'RED'] })
+  @ApiProperty({ enum: ['GREEN', 'YELLOW', 'RED'], enumName: 'FreshnessLight' })
   freshness!: StudentListItem['freshness'];
 
   @ApiProperty({ description: 'La cuenta aún no se activa.' })

@@ -11,7 +11,7 @@ export class NotificationItemDto implements NotificationItem {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ enum: NotificationType })
+  @ApiProperty({ enum: NotificationType, enumName: 'NotificationType' })
   type!: NotificationType;
 
   @ApiProperty()

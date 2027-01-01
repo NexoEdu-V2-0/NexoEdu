@@ -17,7 +17,7 @@ export class SchoolDistrictCampaignDto implements SchoolDistrictCampaign {
   @ApiProperty()
   description!: string;
 
-  @ApiProperty({ enum: CampaignCategory })
+  @ApiProperty({ enum: CampaignCategory, enumName: 'CampaignCategory' })
   category!: CampaignCategory;
 
   @ApiProperty({ format: 'date-time' })

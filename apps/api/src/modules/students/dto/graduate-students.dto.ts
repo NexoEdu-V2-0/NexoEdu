@@ -35,7 +35,7 @@ export class GraduateSkippedStudentDto implements GraduateSkippedStudent {
   @ApiProperty({ format: 'uuid' })
   studentId!: string;
 
-  @ApiProperty({ enum: GraduateSkipReason })
+  @ApiProperty({ enum: GraduateSkipReason, enumName: 'GraduateSkipReason' })
   reason!: GraduateSkippedStudent['reason'];
 }
 
