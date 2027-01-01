@@ -1,18 +1,15 @@
 import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import {
-  ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
   ApiCreatedResponse,
-  ApiForbiddenResponse,
-  ApiGoneResponse,
   ApiNoContentResponse,
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
 import { Role, type TenantAdmin } from '@nexoedu/shared';
+import { ApiErrorResponses } from '../../common/decorators/api-error-responses.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CreateTenantAdminDto, UpdateTenantAdminStatusDto } from './dto/tenant-admin.dto';
 import { TenantAdminDto } from './dto/tenant-detail.dto';
@@ -21,7 +18,7 @@ import { TenantAdminsService } from './tenant-admins.service';
 /** Administradores de un colegio. Todo es solo para el superadmin. */
 @ApiTags('Instituciones')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'Solo el superadmin puede gestionar administradores.' })
+@ApiErrorResponses({ 403: 'Solo el superadmin puede gestionar administradores.' })
 @Roles(Role.SUPER_ADMIN)
 @Controller('tenants')
 export class TenantAdminsController {
@@ -32,12 +29,15 @@ export class TenantAdminsController {
   @ApiOperation({
     summary: 'Agregar un administrador a una institución',
     description:
-      'Crea una cuenta nueva en PENDING_ACTIVATION y le envía la invitación. Una institución puede tener varios administradores.',
+      '**Rol:** Superadmin\n\nCrea una cuenta nueva en PENDING_ACTIVATION y le envía la invitación. Una institución puede tener varios administradores.',
   })
   @ApiCreatedResponse({ type: TenantAdminDto })
-  @ApiBadRequestResponse({ description: 'Correo inválido o campos desconocidos.' })
-  @ApiNotFoundResponse({ description: 'La institución no existe.' })
-  @ApiConflictResponse({ description: 'La institución no está lista o el correo ya tiene cuenta.' })
+  @ApiParam({ name: 'id', description: 'Id de la institución.', format: 'uuid' })
+  @ApiErrorResponses({
+    400: 'Correo inválido o campos desconocidos.',
+    404: 'La institución no existe.',
+    409: 'La institución no está lista o el correo ya tiene cuenta.',
+  })
   create(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() input: CreateTenantAdminDto,
@@ -50,12 +50,16 @@ export class TenantAdminsController {
   @ApiOperation({
     summary: 'Desactivar o reactivar a un administrador',
     description:
-      'DISABLED cierra su membresía, deshabilita la cuenta y revoca sus sesiones y enlaces. ACTIVE abre una membresía nueva.',
+      '**Rol:** Superadmin\n\nDISABLED cierra su membresía, deshabilita la cuenta y revoca sus sesiones y enlaces. ACTIVE abre una membresía nueva.',
   })
   @ApiOkResponse({ type: TenantAdminDto })
-  @ApiBadRequestResponse({ description: 'Estado inválido o campos desconocidos.' })
-  @ApiNotFoundResponse({ description: 'La institución no existe o el usuario no es admin de él.' })
-  @ApiConflictResponse({ description: 'Al reactivar, la cuenta ya administra otra institución.' })
+  @ApiParam({ name: 'id', description: 'Id de la institución.', format: 'uuid' })
+  @ApiParam({ name: 'userId', description: 'Id de la cuenta del administrador.', format: 'uuid' })
+  @ApiErrorResponses({
+    400: 'Estado inválido o campos desconocidos.',
+    404: 'La institución no existe o el usuario no es admin de él.',
+    409: 'Al reactivar, la cuenta ya administra otra institución.',
+  })
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('userId', ParseUUIDPipe) userId: string,
@@ -67,13 +71,18 @@ export class TenantAdminsController {
   /** Reenvía la invitación; el enlace anterior deja de servir. */
   @Post(':id/admins/:userId/resend-invitation')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Reenviar la invitación a un administrador' })
-  @ApiNoContentResponse({ description: 'Invitación enviada.' })
-  @ApiNotFoundResponse({
-    description: 'La institución no existe o el usuario no es su admin activo.',
+  @ApiOperation({
+    summary: 'Reenviar la invitación a un administrador',
+    description: '**Rol:** Superadmin\n\nEmite un enlace nuevo y el anterior deja de servir.',
   })
-  @ApiConflictResponse({ description: 'La institución no está lista.' })
-  @ApiGoneResponse({ description: 'La cuenta ya fue activada.' })
+  @ApiNoContentResponse({ description: 'Invitación enviada.' })
+  @ApiParam({ name: 'id', description: 'Id de la institución.', format: 'uuid' })
+  @ApiParam({ name: 'userId', description: 'Id de la cuenta del administrador.', format: 'uuid' })
+  @ApiErrorResponses({
+    404: 'La institución no existe o el usuario no es su admin activo.',
+    409: 'La institución no está lista.',
+    410: 'La cuenta ya fue activada.',
+  })
   resendInvitation(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('userId', ParseUUIDPipe) userId: string,

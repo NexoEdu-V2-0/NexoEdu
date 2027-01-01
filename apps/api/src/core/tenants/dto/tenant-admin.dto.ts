@@ -21,7 +21,7 @@ export class CreateTenantAdminDto implements CreateTenantAdminRequest {
 
 /** Cuerpo de `PATCH /tenants/:id/admins/:userId`: desactiva o reactiva a un admin. */
 export class UpdateTenantAdminStatusDto implements UpdateTenantAdminStatusRequest {
-  @ApiProperty({ enum: ['ACTIVE', 'DISABLED'] })
+  @ApiProperty({ enum: ['ACTIVE', 'DISABLED'], enumName: 'TenantAdminStatus' })
   @IsIn(['ACTIVE', 'DISABLED'], { message: 'El estado debe ser ACTIVE o DISABLED.' })
   status!: TenantAdminStatus;
 }

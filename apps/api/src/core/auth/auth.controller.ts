@@ -12,18 +12,14 @@ import {
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
-  ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
   ApiCookieAuth,
   ApiExtraModels,
-  ApiGoneResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
-  ApiTooManyRequestsResponse,
-  ApiUnauthorizedResponse,
   getSchemaPath,
 } from '@nestjs/swagger';
 import {
@@ -36,6 +32,7 @@ import {
   type SessionUser,
 } from '@nexoedu/shared';
 import type { Request, Response } from 'express';
+import { ApiErrorResponses } from '../../common/decorators/api-error-responses.decorator';
 import {
   CurrentUser,
   type AuthenticatedUser,
@@ -86,7 +83,11 @@ export class AuthController {
   @Post('auth/login')
   @HttpCode(200)
   @LoginThrottle()
-  @ApiOperation({ summary: 'Iniciar sesión' })
+  @ApiOperation({
+    summary: 'Iniciar sesión',
+    description:
+      '**Rol:** Pública\n\nUn superadmin con verificación en dos pasos activa recibe un `mfaToken` en vez de la sesión. Un estudiante retirado que escribe bien su contraseña recibe 401 `ACCOUNT_WITHDRAWN`. El límite de intentos se cuenta por IP y correo (5 por minuto por defecto).',
+  })
   @ApiExtraModels(LoginResponseDto, MfaChallengeResponseDto)
   @ApiOkResponse({
     description:
@@ -99,8 +100,10 @@ export class AuthController {
     },
     headers: cookieHeader,
   })
-  @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos.' })
-  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de inicio de sesión.' })
+  @ApiErrorResponses(
+    { 401: 'Correo o contraseña incorrectos.', 429: 'Demasiados intentos de inicio de sesión.' },
+    { auth: false, throttle: true },
+  )
   async login(
     @Body() input: LoginDto,
     @Headers('user-agent') userAgent: string | undefined,
@@ -117,13 +120,19 @@ export class AuthController {
   @Post('auth/login/mfa')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Completar el inicio de sesión con el código de verificación' })
-  @ApiOkResponse({ type: LoginResponseDto, headers: cookieHeader })
-  @ApiUnauthorizedResponse({
+  @ApiOperation({
+    summary: 'Completar el inicio de sesión con el código de verificación',
     description:
-      'El mfaToken no es válido o venció (UNAUTHORIZED), o el código no sirve (MFA_CODE_INVALID).',
+      '**Rol:** Pública\n\nCambia el `mfaToken` y el código por la sesión. Con 5 códigos errados de la misma cuenta en 15 minutos responde 429 sin revisar el código.',
   })
-  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos.' })
+  @ApiOkResponse({ type: LoginResponseDto, headers: cookieHeader })
+  @ApiErrorResponses(
+    {
+      401: 'El mfaToken no es válido o venció (UNAUTHORIZED), o el código no sirve (MFA_CODE_INVALID).',
+      429: 'Demasiados intentos.',
+    },
+    { auth: false, throttle: true },
+  )
   async loginMfa(
     @Body() input: LoginMfaDto,
     @Headers('user-agent') userAgent: string | undefined,
@@ -138,12 +147,22 @@ export class AuthController {
   @Post('auth/mfa/setup')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Configurar la verificación en dos pasos' })
+  @ApiOperation({
+    summary: 'Configurar la verificación en dos pasos',
+    description:
+      '**Rol:** Superadmin\n\nPide la contraseña actual y genera un secreto nuevo, que reemplaza a uno sin verificar. No queda activa hasta verificar el primer código.',
+  })
   @ApiBearerAuth()
   @ApiOkResponse({ type: MfaSetupResponseDto })
-  @ApiBadRequestResponse({ description: 'La contraseña actual es incorrecta.' })
-  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
-  @ApiConflictResponse({ description: 'La verificación en dos pasos ya está activa.' })
+  @ApiErrorResponses(
+    {
+      400: 'La contraseña actual es incorrecta.',
+      401: 'La sesión no es válida.',
+      403: 'Tu rol no tiene permiso para esta acción.',
+      409: 'La verificación en dos pasos ya está activa.',
+    },
+    { throttle: true },
+  )
   setupMfa(
     @CurrentUser() user: AuthenticatedUser,
     @Body() input: MfaSetupDto,
@@ -156,12 +175,22 @@ export class AuthController {
   @SensitiveThrottle()
   @Post('auth/mfa/verify')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Activar la verificación en dos pasos' })
+  @ApiOperation({
+    summary: 'Activar la verificación en dos pasos',
+    description:
+      '**Rol:** Superadmin\n\nSe activa con el primer código de la app de autenticación y queda auditada. Un código errado responde 400, no 401.',
+  })
   @ApiBearerAuth()
   @ApiNoContentResponse()
-  @ApiBadRequestResponse({ description: 'El código no es válido.' })
-  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
-  @ApiConflictResponse({ description: 'No hay configuración pendiente o el MFA ya está activo.' })
+  @ApiErrorResponses(
+    {
+      400: 'El código no es válido.',
+      401: 'La sesión no es válida.',
+      403: 'Tu rol no tiene permiso para esta acción.',
+      409: 'No hay configuración pendiente o el MFA ya está activo.',
+    },
+    { throttle: true },
+  )
   verifyMfa(@CurrentUser() user: AuthenticatedUser, @Body() input: MfaVerifyDto): Promise<void> {
     return this.mfa.verify(user, input.code);
   }
@@ -171,9 +200,14 @@ export class AuthController {
   @SensitiveThrottle()
   @Get('auth/activation/:token')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Consultar la invitación de activación' })
+  @ApiOperation({
+    summary: 'Consultar la invitación de activación',
+    description:
+      '**Rol:** Pública\n\nConsulta la invitación sin consumirla e indica si se necesita la autorización del acudiente.',
+  })
   @ApiOkResponse({ type: ActivationInfoDto })
-  @ApiGoneResponse({ description: 'La invitación ya no es válida.' })
+  @ApiParam({ name: 'token', description: 'Token del enlace de invitación.' })
+  @ApiErrorResponses({ 410: 'La invitación ya no es válida.' }, { auth: false, throttle: true })
   inspectActivation(@Param('token') token: string): Promise<ActivationInfoResponse> {
     return this.activation.inspect(token);
   }
@@ -184,9 +218,16 @@ export class AuthController {
   @Post('auth/activate')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Activar la cuenta invitada' })
+  @ApiOperation({
+    summary: 'Activar la cuenta invitada',
+    description:
+      '**Rol:** Pública\n\nDefine la contraseña, activa la cuenta una sola vez y abre la sesión.',
+  })
   @ApiOkResponse({ type: LoginResponseDto, headers: cookieHeader })
-  @ApiGoneResponse({ description: 'La invitación ya no es válida.' })
+  @ApiErrorResponses(
+    { 400: 'La contraseña no cumple la política.', 410: 'La invitación ya no es válida.' },
+    { auth: false, throttle: true },
+  )
   async activate(
     @Body() input: ActivateAccountDto,
     @Headers('user-agent') userAgent: string | undefined,
@@ -200,9 +241,16 @@ export class AuthController {
   @SensitiveThrottle()
   @Post('auth/forgot-password')
   @HttpCode(202)
-  @ApiOperation({ summary: 'Solicitar un enlace para restablecer la contraseña' })
+  @ApiOperation({
+    summary: 'Solicitar un enlace para restablecer la contraseña',
+    description:
+      '**Rol:** Pública\n\nResponde lo mismo exista o no el correo, incluso si el envío falla.',
+  })
   @ApiAcceptedResponse({ type: ForgotPasswordResponseDto })
-  @ApiTooManyRequestsResponse({ description: 'Demasiadas solicitudes de restablecimiento.' })
+  @ApiErrorResponses(
+    { 429: 'Demasiadas solicitudes de restablecimiento.' },
+    { auth: false, throttle: true },
+  )
   forgotPassword(@Body() input: ForgotPasswordDto): ForgotPasswordResponse {
     return this.passwords.requestReset(input.email);
   }
@@ -212,10 +260,19 @@ export class AuthController {
   @SensitiveThrottle()
   @Post('auth/reset-password')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Restablecer la contraseña con un enlace' })
+  @ApiOperation({
+    summary: 'Restablecer la contraseña con un enlace',
+    description:
+      '**Rol:** Pública\n\nEl enlace es de un solo uso y al restablecer se cierran todas las sesiones de la cuenta.',
+  })
   @ApiNoContentResponse()
-  @ApiGoneResponse({ description: 'El enlace no es válido o ya venció.' })
-  @ApiBadRequestResponse({ description: 'La nueva contraseña no cumple la política.' })
+  @ApiErrorResponses(
+    {
+      400: 'La nueva contraseña no cumple la política.',
+      410: 'El enlace no es válido o ya venció.',
+    },
+    { auth: false, throttle: true },
+  )
   resetPassword(@Body() input: ResetPasswordDto): Promise<void> {
     return this.passwords.reset(input);
   }
@@ -223,13 +280,17 @@ export class AuthController {
   /** Cambia la contraseña y conserva la sesión autenticada actual. */
   @Post('auth/change-password')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Cambiar la contraseña de la cuenta autenticada' })
+  @ApiOperation({
+    summary: 'Cambiar la contraseña de la cuenta autenticada',
+    description:
+      '**Rol:** Cualquier usuario con sesión\n\nConserva la sesión desde la que se pide el cambio y queda auditado.',
+  })
   @ApiBearerAuth()
   @ApiNoContentResponse()
-  @ApiBadRequestResponse({
-    description: 'La contraseña actual es incorrecta o la nueva no cumple la política.',
+  @ApiErrorResponses({
+    400: 'La contraseña actual es incorrecta o la nueva no cumple la política.',
+    401: 'La sesión no es válida.',
   })
-  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
   changePassword(
     @CurrentUser() user: AuthenticatedUser,
     @Body() input: ChangePasswordDto,
@@ -241,10 +302,14 @@ export class AuthController {
   @Public()
   @Post('auth/refresh')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Renovar sesión' })
+  @ApiOperation({
+    summary: 'Renovar sesión',
+    description:
+      '**Rol:** Pública\n\nNo usa Bearer: se identifica con la cookie `nx_refresh` y la cambia por una nueva. Reutilizar una cookie ya rotada queda auditado.',
+  })
   @ApiCookieAuth(refreshCookieName)
   @ApiOkResponse({ type: LoginResponseDto, headers: cookieHeader })
-  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiErrorResponses({ 401: 'La sesión no es válida.' }, { auth: false })
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -260,10 +325,14 @@ export class AuthController {
   /** Revoca la familia autenticada y borra la cookie. Lanza 401 si el JWT es inválido. */
   @Post('auth/logout')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Cerrar sesión' })
+  @ApiOperation({
+    summary: 'Cerrar sesión',
+    description:
+      '**Rol:** Cualquier usuario con sesión\n\nRevoca la sesión, borra la cookie `nx_refresh` y queda auditado.',
+  })
   @ApiBearerAuth()
   @ApiNoContentResponse({ headers: cookieHeader })
-  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiErrorResponses({ 401: 'La sesión no es válida.' })
   async logout(
     @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true }) res: Response,
@@ -274,10 +343,14 @@ export class AuthController {
 
   /** Devuelve la identidad actual. Lanza 401 si la sesión ya no tiene acceso. */
   @Get('me')
-  @ApiOperation({ summary: 'Consultar la sesión actual' })
+  @ApiOperation({
+    summary: 'Consultar la sesión actual',
+    description:
+      '**Rol:** Cualquier usuario con sesión\n\n`displayName` solo tiene valor para el estudiante y `mfaEnabled` solo llega para el superadmin.',
+  })
   @ApiBearerAuth()
   @ApiOkResponse({ type: SessionUserDto })
-  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiErrorResponses({ 401: 'La sesión no es válida.' })
   me(@CurrentUser() user: AuthenticatedUser): Promise<SessionUser> {
     return this.auth.me(user);
   }

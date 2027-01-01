@@ -1,16 +1,14 @@
 import { Controller, Get, Put, UploadedFile, UseInterceptors } from '@nestjs/common';
 import {
-  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiBody,
   ApiConsumes,
-  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiPayloadTooLargeResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { Role, type SchoolLogo } from '@nexoedu/shared';
+import { ApiErrorResponses } from '../../common/decorators/api-error-responses.decorator';
 import { AllowWithoutConsent } from '../../common/decorators/allow-without-consent.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
@@ -32,8 +30,13 @@ export class SchoolLogoController {
   @Roles(Role.INSTITUTION_ADMIN, Role.STUDENT)
   // Las pantallas lo piden desde antes de que el estudiante acepte la política.
   @AllowWithoutConsent()
-  @ApiOperation({ summary: 'Ver el logo de la institución' })
+  @ApiOperation({
+    summary: 'Ver el logo de la institución',
+    description:
+      '**Rol:** Administrador de la institución, Estudiante\n\nDevuelve una URL firmada o `null`. El estudiante puede verlo aunque no haya aceptado la política. El superadmin solo entra con acceso contextual.',
+  })
   @ApiOkResponse({ type: SchoolLogoDto })
+  @ApiErrorResponses({ 403: 'Tu rol no tiene permiso para esta acción.' })
   get(): Promise<SchoolLogo> {
     return this.logos.get();
   }
@@ -43,13 +46,22 @@ export class SchoolLogoController {
   @Roles(Role.INSTITUTION_ADMIN)
   @SensitiveThrottle()
   @UseInterceptors(...imageUpload())
-  @ApiOperation({ summary: 'Subir el logo de la institución (JPG, PNG o WebP)' })
+  @ApiOperation({
+    summary: 'Subir el logo de la institución (JPG, PNG o WebP)',
+    description:
+      '**Rol:** Administrador de la institución\n\nLa imagen se guarda en WebP, sin metadatos y de máximo 512 px por lado, y reemplaza al logo anterior. Queda auditado.',
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody(imageBody)
   @ApiOkResponse({ type: SchoolLogoDto })
-  @ApiBadRequestResponse({ description: 'Falta la imagen o no es JPG, PNG ni WebP.' })
-  @ApiPayloadTooLargeResponse({ description: 'La imagen supera el máximo permitido.' })
-  @ApiForbiddenResponse({ description: 'Solo el administrador de la institución puede cambiarlo.' })
+  @ApiErrorResponses(
+    {
+      400: 'Falta la imagen o no es JPG, PNG ni WebP.',
+      403: 'Solo el administrador de la institución puede cambiarlo.',
+      413: 'La imagen supera el máximo permitido.',
+    },
+    { throttle: true },
+  )
   update(@UploadedFile() image: { buffer: Buffer } | undefined): Promise<SchoolLogo> {
     return this.logos.update(image);
   }
