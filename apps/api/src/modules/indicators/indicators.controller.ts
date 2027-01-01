@@ -1,16 +1,13 @@
 import { Controller, Get, Header, HttpCode, Post, Query, StreamableFile } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
-  ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
-  ApiForbiddenResponse,
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiProduces,
   ApiTags,
 } from '@nestjs/swagger';
+import { ApiErrorResponses } from '../../common/decorators/api-error-responses.decorator';
 import {
   Role,
   type DistrictIndicators,
@@ -40,7 +37,7 @@ function xlsxFile(file: IndicatorsXlsxFile): StreamableFile {
 /** Tableros de indicadores (HU-53) y su exportación (HU-57). Leen solo las tablas de métricas. */
 @ApiTags('Indicadores')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'El rol de la sesión no puede ver este tablero.' })
+@ApiErrorResponses({ 403: 'El rol de la sesión no puede ver este tablero.' })
 @Controller('indicators')
 export class IndicatorsController {
   constructor(
@@ -52,9 +49,13 @@ export class IndicatorsController {
   @Get('school')
   @Roles(Role.INSTITUTION_ADMIN)
   @TenantScoped()
-  @ApiOperation({ summary: 'Indicadores de la institución' })
+  @ApiOperation({
+    summary: 'Indicadores de la institución',
+    description:
+      '**Rol:** Administrador de la institución\n\nLas fechas son de Bogotá, ambas incluidas, y el rango no puede pasar de 366 días.',
+  })
   @ApiOkResponse({ type: SchoolIndicatorsDto })
-  @ApiBadRequestResponse({ description: 'El rango de fechas no es válido.' })
+  @ApiErrorResponses({ 400: 'El rango de fechas no es válido.' })
   school(@Query() query: IndicatorsQueryDto): Promise<SchoolIndicators> {
     return this.indicators.school(query);
   }
@@ -65,12 +66,13 @@ export class IndicatorsController {
   @ApiOperation({
     summary: 'Indicadores del distrito',
     description:
-      'Los conteos de 1 a 4 llegan como "LT5". Si el cálculo de una institución falló ese día, ' +
-      'el distrito sale sin él y la respuesta no lo avisa (queda en el log de la API).',
+      '**Rol:** Superadmin\n\nLos conteos de 1 a 4 llegan como "LT5". Si el cálculo de una institución falló ese día, el distrito sale sin él y la respuesta no lo avisa (queda en el log de la API).',
   })
   @ApiOkResponse({ type: DistrictIndicatorsDto })
-  @ApiBadRequestResponse({ description: 'El rango de fechas o un filtro no es válido.' })
-  @ApiNotFoundResponse({ description: 'La campaña distrital no existe.' })
+  @ApiErrorResponses({
+    400: 'El rango de fechas o un filtro no es válido.',
+    404: 'La campaña distrital no existe.',
+  })
   district(@Query() query: DistrictIndicatorsQueryDto): Promise<DistrictIndicators> {
     return this.indicators.district(query);
   }
@@ -81,12 +83,16 @@ export class IndicatorsController {
   @TenantScoped()
   @SensitiveThrottle()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Descargar en Excel los indicadores de la institución' })
+  @ApiOperation({
+    summary: 'Descargar en Excel los indicadores de la institución',
+    description: '**Rol:** Administrador de la institución\n\nUsa los mismos filtros del tablero.',
+  })
   @ApiProduces(XLSX_CONTENT_TYPE)
   @ApiOkResponse({
     description: 'Excel con fecha, indicador, desglose, valor, categoría y cantidad.',
+    content: { [XLSX_CONTENT_TYPE]: { schema: { type: 'string', format: 'binary' } } },
   })
-  @ApiBadRequestResponse({ description: 'El rango de fechas no es válido.' })
+  @ApiErrorResponses({ 400: 'El rango de fechas no es válido.' }, { throttle: true })
   async schoolXlsx(@Query() query: IndicatorsQueryDto): Promise<StreamableFile> {
     return xlsxFile(await this.exports.schoolXlsx(query));
   }
@@ -98,12 +104,17 @@ export class IndicatorsController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'Descargar en Excel los indicadores del distrito',
-    description: 'Los conteos de 1 a 4 salen como "menos de 5".',
+    description: '**Rol:** Superadmin\n\nLos conteos de 1 a 4 salen como "menos de 5".',
   })
   @ApiProduces(XLSX_CONTENT_TYPE)
-  @ApiOkResponse({ description: 'Excel del distrito, con la comparación por institución.' })
-  @ApiBadRequestResponse({ description: 'El rango de fechas o un filtro no es válido.' })
-  @ApiNotFoundResponse({ description: 'La campaña distrital no existe.' })
+  @ApiOkResponse({
+    description: 'Excel del distrito, con la comparación por institución.',
+    content: { [XLSX_CONTENT_TYPE]: { schema: { type: 'string', format: 'binary' } } },
+  })
+  @ApiErrorResponses(
+    { 400: 'El rango de fechas o un filtro no es válido.', 404: 'La campaña distrital no existe.' },
+    { throttle: true },
+  )
   async districtXlsx(@Query() query: DistrictIndicatorsQueryDto): Promise<StreamableFile> {
     return xlsxFile(await this.exports.districtXlsx(query));
   }
@@ -113,9 +124,15 @@ export class IndicatorsController {
   @HttpCode(202)
   @Roles(Role.SUPER_ADMIN)
   @SensitiveThrottle()
-  @ApiOperation({ summary: 'Recalcular los indicadores de hoy' })
+  @ApiOperation({
+    summary: 'Recalcular los indicadores de hoy',
+    description: '**Rol:** Superadmin\n\nEl cálculo sigue en segundo plano. Queda auditado.',
+  })
   @ApiAcceptedResponse({ type: RecalculateIndicatorsResponseDto })
-  @ApiConflictResponse({ description: 'Ya hay un cálculo en curso (METRICS_RUN_IN_PROGRESS).' })
+  @ApiErrorResponses(
+    { 409: 'Ya hay un cálculo en curso (METRICS_RUN_IN_PROGRESS).' },
+    { throttle: true },
+  )
   recalculate(): Promise<RecalculateIndicatorsResponse> {
     return this.indicators.recalculate();
   }

@@ -62,7 +62,11 @@ export class CampaignDataUpdateDto implements CampaignDataUpdate {
   @IsInt({ message: 'El id del barrio debe ser un número entero.' })
   neighborhoodId?: number;
 
-  @ApiPropertyOptional({ enum: Object.values(OccupationStatus), nullable: true })
+  @ApiPropertyOptional({
+    enum: Object.values(OccupationStatus),
+    enumName: 'OccupationStatus',
+    nullable: true,
+  })
   @ValidateIf(sentWithValue)
   @IsIn(Object.values(OccupationStatus), { message: 'La ocupación no es válida.' })
   occupationStatus?: OccupationStatus | null;
@@ -114,7 +118,7 @@ export class CampaignDataUpdateDto implements CampaignDataUpdate {
 
 /** Tarjeta de Mis campañas. */
 export class MyCampaignCardDto implements MyCampaignCard {
-  @ApiProperty({ enum: Object.values(CampaignOrigin) })
+  @ApiProperty({ enum: Object.values(CampaignOrigin), enumName: 'CampaignOrigin' })
   origin!: CampaignOrigin;
 
   @ApiProperty({ format: 'uuid' })
@@ -126,7 +130,7 @@ export class MyCampaignCardDto implements MyCampaignCard {
   @ApiProperty()
   description!: string;
 
-  @ApiProperty({ enum: CampaignCategory })
+  @ApiProperty({ enum: CampaignCategory, enumName: 'CampaignCategory' })
   category!: CampaignCategory;
 
   @ApiProperty({ format: 'date-time' })
@@ -138,12 +142,20 @@ export class MyCampaignCardDto implements MyCampaignCard {
   @ApiProperty()
   isSystemCampaign!: boolean;
 
-  @ApiProperty({ enum: CAMPAIGN_FIELDS_TO_UPDATE, isArray: true })
+  @ApiProperty({
+    enum: CAMPAIGN_FIELDS_TO_UPDATE,
+    enumName: 'CampaignFieldToUpdate',
+    isArray: true,
+  })
   fieldsToUpdate!: CampaignFieldToUpdate[];
 
   @ApiProperty({ type: String, nullable: true })
   imageUrl!: string | null;
 
-  @ApiProperty({ enum: Object.values(EnrollmentStatus), nullable: true })
+  @ApiProperty({
+    enum: Object.values(EnrollmentStatus),
+    enumName: 'EnrollmentStatus',
+    nullable: true,
+  })
   enrollmentStatus!: EnrollmentStatus | null;
 }

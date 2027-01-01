@@ -10,14 +10,8 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiErrorResponses } from '../../common/decorators/api-error-responses.decorator';
 import { CampaignOrigin, Role, type MyCampaignCard } from '@nexoedu/shared';
 import {
   CurrentUser,
@@ -34,6 +28,9 @@ const originPipe = new ParseEnumPipe(CampaignOrigin);
 /** Campañas del estudiante o egresado de la sesión (HU-44). */
 @ApiTags('Mis campañas')
 @ApiBearerAuth()
+@ApiErrorResponses({
+  403: 'Tu rol no tiene permiso para esta acción o no has aceptado la política vigente de la institución (CONSENT_REQUIRED).',
+})
 @Roles(Role.STUDENT)
 @TenantScoped()
 @Controller('me/campaigns')
@@ -43,8 +40,13 @@ export class MyCampaignsController {
   /** Campañas abiertas que el estudiante cumple, Graduados primero. */
   @Get()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Ver mis campañas' })
+  @ApiOperation({
+    summary: 'Ver mis campañas',
+    description:
+      '**Rol:** Estudiante\n\nSolo las campañas abiertas que cumple, con Graduados primero.',
+  })
   @ApiOkResponse({ type: [MyCampaignCardDto] })
+  @ApiErrorResponses({ 404: 'No tienes un perfil de estudiante en esta institución.' })
   list(@CurrentUser() user: AuthenticatedUser): Promise<MyCampaignCard[]> {
     return this.myCampaigns.list(user.id);
   }
@@ -53,10 +55,23 @@ export class MyCampaignsController {
   @Post(':origin/:id/enroll')
   @HttpCode(200)
   @SensitiveThrottle()
-  @ApiOperation({ summary: 'Inscribirme en una campaña' })
-  @ApiParam({ name: 'origin', enum: Object.values(CampaignOrigin) })
+  @ApiOperation({
+    summary: 'Inscribirme en una campaña',
+    description:
+      '**Rol:** Estudiante\n\nSi la campaña no está abierta para el estudiante responde 404. Repetirlo no cambia nada.',
+  })
+  @ApiParam({
+    name: 'origin',
+    description: 'Origen de la campaña.',
+    enum: Object.values(CampaignOrigin),
+    enumName: 'CampaignOrigin',
+  })
   @ApiOkResponse({ type: MyCampaignCardDto })
-  @ApiNotFoundResponse({ description: 'La campaña no está abierta para este estudiante.' })
+  @ApiParam({ name: 'id', description: 'Id de la campaña.', format: 'uuid' })
+  @ApiErrorResponses(
+    { 404: 'La campaña no está abierta para este estudiante.' },
+    { throttle: true },
+  )
   enroll(
     @CurrentUser() user: AuthenticatedUser,
     @Param('origin', originPipe) origin: CampaignOrigin,
@@ -68,10 +83,26 @@ export class MyCampaignsController {
   /** Guarda los datos que pide la campaña y la marca como actualizada. */
   @Put(':origin/:id/data')
   @SensitiveThrottle()
-  @ApiOperation({ summary: 'Actualizar mis datos en una campaña' })
-  @ApiParam({ name: 'origin', enum: Object.values(CampaignOrigin) })
+  @ApiOperation({
+    summary: 'Actualizar mis datos en una campaña',
+    description:
+      '**Rol:** Estudiante\n\nSolo acepta los campos que pide la campaña. Si no estaba inscrito, lo inscribe en el mismo paso.',
+  })
+  @ApiParam({
+    name: 'origin',
+    description: 'Origen de la campaña.',
+    enum: Object.values(CampaignOrigin),
+    enumName: 'CampaignOrigin',
+  })
   @ApiOkResponse({ type: MyCampaignCardDto })
-  @ApiNotFoundResponse({ description: 'La campaña no está abierta para este estudiante.' })
+  @ApiParam({ name: 'id', description: 'Id de la campaña.', format: 'uuid' })
+  @ApiErrorResponses(
+    {
+      400: 'Algún dato no es válido o la campaña no lo pide.',
+      404: 'La campaña no está abierta para este estudiante.',
+    },
+    { throttle: true },
+  )
   updateData(
     @CurrentUser() user: AuthenticatedUser,
     @Param('origin', originPipe) origin: CampaignOrigin,

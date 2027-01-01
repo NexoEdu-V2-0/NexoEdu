@@ -15,21 +15,18 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
-  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiBody,
-  ApiConflictResponse,
   ApiConsumes,
   ApiCreatedResponse,
   ApiAcceptedResponse,
-  ApiForbiddenResponse,
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiPayloadTooLargeResponse,
   ApiProduces,
   ApiTags,
+  ApiParam,
 } from '@nestjs/swagger';
+import { ApiErrorResponses } from '../../common/decorators/api-error-responses.decorator';
 import type { Response } from 'express';
 import {
   ErrorCode,
@@ -69,7 +66,7 @@ function acceptIfInProgress<T extends ImportBatchSummary>(batch: T, response: Re
 /** Carga masiva de estudiantes del colegio del administrador. */
 @ApiTags('Cargas masivas')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'Solo el administrador de una institución activa.' })
+@ApiErrorResponses({ 403: 'Solo el administrador de una institución activa.' })
 @Roles(Role.INSTITUTION_ADMIN)
 @TenantScoped()
 @Controller('imports')
@@ -78,15 +75,24 @@ export class ImportsController {
 
   /** Descarga la plantilla oficial en Excel o CSV. */
   @Get('template')
-  @ApiOperation({ summary: 'Descargar la plantilla oficial de carga masiva (xlsx o csv)' })
+  @ApiOperation({
+    summary: 'Descargar la plantilla oficial de carga masiva (xlsx o csv)',
+    description: '**Rol:** Administrador de la institución\n\nSin `format` se descarga en Excel.',
+  })
   @ApiProduces(
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'text/csv; charset=utf-8',
   )
-  @ApiOkResponse({ description: 'Archivo de la plantilla.' })
-  @ApiBadRequestResponse({ description: 'Formato distinto de xlsx o csv.' })
+  @ApiOkResponse({
+    description: 'Archivo de la plantilla.',
+    content: {
+      [XLSX_CONTENT_TYPE]: { schema: { type: 'string', format: 'binary' } },
+      'text/csv; charset=utf-8': { schema: { type: 'string', format: 'binary' } },
+    },
+  })
   // Es una ruta con sesión: que ningún proxy ni navegador compartido guarde el archivo.
   @Header('Cache-Control', 'no-store')
+  @ApiErrorResponses({ 400: 'Formato distinto de xlsx o csv.' })
   async template(@Query() query: TemplateQueryDto): Promise<StreamableFile> {
     const file = await this.imports.getTemplate(query.format);
     return new StreamableFile(file.buffer, {
@@ -106,16 +112,22 @@ export class ImportsController {
     }),
   )
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Subir y validar un archivo de carga masiva (xlsx o csv)' })
+  @ApiOperation({
+    summary: 'Subir y validar un archivo de carga masiva (xlsx o csv)',
+    description:
+      '**Rol:** Administrador de la institución\n\nUn archivo con filas inválidas no es un error HTTP: queda un lote `INVALID` con sus errores por fila. Todavía no guarda estudiantes.',
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: UploadImportDto })
   @ApiCreatedResponse({ type: ImportBatchDetailDto, description: 'Sin Redis: VALID o INVALID.' })
   @ApiAcceptedResponse({ type: ImportBatchDetailDto, description: 'VALIDATING en la cola.' })
-  @ApiBadRequestResponse({
-    description:
-      'VALIDATION_FAILED (sin archivo o vacío), FILE_TYPE_NOT_ALLOWED, IMPORT_INVALID_TEMPLATE o IMPORT_TOO_MANY_ROWS.',
-  })
-  @ApiPayloadTooLargeResponse({ description: 'IMPORT_FILE_TOO_LARGE: pasa de IMPORT_MAX_FILE_MB.' })
+  @ApiErrorResponses(
+    {
+      400: 'VALIDATION_FAILED (sin archivo o vacío), FILE_TYPE_NOT_ALLOWED, IMPORT_INVALID_TEMPLATE o IMPORT_TOO_MANY_ROWS.',
+      413: 'IMPORT_FILE_TOO_LARGE: pasa de IMPORT_MAX_FILE_MB.',
+    },
+    { throttle: true },
+  )
   async upload(
     @UploadedFile() file: UploadedImportFile | undefined,
     @Res({ passthrough: true }) response: Response,
@@ -131,7 +143,11 @@ export class ImportsController {
 
   /** Historial de cargas del colegio, la más reciente primero. */
   @Get()
-  @ApiOperation({ summary: 'Listar las cargas masivas de la institución' })
+  @ApiOperation({
+    summary: 'Listar las cargas masivas de la institución',
+    description:
+      '**Rol:** Administrador de la institución\n\nPor defecto, la más reciente primero.',
+  })
   @ApiOkResponse({ type: ImportBatchPageDto })
   list(@Query() query: ListImportsQueryDto): Promise<PageResult<ImportBatchSummary>> {
     return this.imports.list(query);
@@ -139,9 +155,14 @@ export class ImportsController {
 
   /** Un lote con sus errores por fila. */
   @Get(':id')
-  @ApiOperation({ summary: 'Consultar una carga masiva con sus errores' })
+  @ApiOperation({
+    summary: 'Consultar una carga masiva con sus errores',
+    description:
+      '**Rol:** Administrador de la institución\n\nCon el lote `VALID` incluye el pronóstico de invitaciones.',
+  })
   @ApiOkResponse({ type: ImportBatchDetailDto })
-  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
+  @ApiParam({ name: 'id', description: 'Id de la carga.', format: 'uuid' })
+  @ApiErrorResponses({ 404: 'No existe o no es de esta institución.' })
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ImportBatchDetail> {
     return this.imports.getDetail(id);
   }
@@ -151,14 +172,21 @@ export class ImportsController {
   @HttpCode(200)
   @SensitiveThrottle()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Confirmar una carga masiva validada (todo o nada)' })
+  @ApiOperation({
+    summary: 'Confirmar una carga masiva validada (todo o nada)',
+    description:
+      '**Rol:** Administrador de la institución\n\nSolo lotes `VALID`. Si algo falla no se guarda nada y el lote queda `FAILED`. Queda auditado.',
+  })
   @ApiOkResponse({ type: ImportBatchSummaryDto, description: 'Sin Redis: IMPORTED.' })
   @ApiAcceptedResponse({ type: ImportBatchSummaryDto, description: 'IMPORTING en la cola.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
-  @ApiConflictResponse({
-    description:
-      'IMPORT_NOT_CONFIRMABLE (el lote no está VALID) o CONFLICT (un documento o correo se registró después de validar; el lote queda FAILED).',
-  })
+  @ApiParam({ name: 'id', description: 'Id de la carga.', format: 'uuid' })
+  @ApiErrorResponses(
+    {
+      404: 'No existe o no es de esta institución.',
+      409: 'IMPORT_NOT_CONFIRMABLE (el lote no está VALID) o CONFLICT (un documento o correo se registró después de validar; el lote queda FAILED).',
+    },
+    { throttle: true },
+  )
   async confirm(
     @Param('id', ParseUUIDPipe) id: string,
     @Res({ passthrough: true }) response: Response,
@@ -171,14 +199,21 @@ export class ImportsController {
   @HttpCode(200)
   @SensitiveThrottle()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Reintentar una carga masiva que no terminó de procesarse' })
+  @ApiOperation({
+    summary: 'Reintentar una carga masiva que no terminó de procesarse',
+    description:
+      '**Rol:** Administrador de la institución\n\nAplica a lotes `FAILED` con `WORKER_ERROR` o en proceso cuyo trabajo se perdió de la cola. Queda auditado.',
+  })
   @ApiOkResponse({ type: ImportBatchSummaryDto, description: 'Sin Redis: resultado final.' })
   @ApiAcceptedResponse({ type: ImportBatchSummaryDto, description: 'Encolada de nuevo.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
-  @ApiConflictResponse({
-    description:
-      'IMPORT_NOT_RETRYABLE (no hay nada que reintentar) o CONFLICT (sin Redis, un documento o correo se registró después de validar).',
-  })
+  @ApiParam({ name: 'id', description: 'Id de la carga.', format: 'uuid' })
+  @ApiErrorResponses(
+    {
+      404: 'No existe o no es de esta institución.',
+      409: 'IMPORT_NOT_RETRYABLE (no hay nada que reintentar) o CONFLICT (sin Redis, un documento o correo se registró después de validar).',
+    },
+    { throttle: true },
+  )
   async retry(
     @Param('id', ParseUUIDPipe) id: string,
     @Res({ passthrough: true }) response: Response,
@@ -190,10 +225,20 @@ export class ImportsController {
   @Post(':id/invitations/retry')
   @HttpCode(202)
   @SensitiveThrottle()
-  @ApiOperation({ summary: 'Reintentar las invitaciones fallidas de una carga' })
+  @ApiOperation({
+    summary: 'Reintentar las invitaciones fallidas de una carga',
+    description:
+      '**Rol:** Administrador de la institución\n\nSolo lotes `IMPORTED`. Repetirlo no duplica correos.',
+  })
   @ApiAcceptedResponse({ type: RetryImportInvitationsDto })
-  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
-  @ApiConflictResponse({ description: 'IMPORT_NOT_RETRYABLE: el lote no está IMPORTED.' })
+  @ApiParam({ name: 'id', description: 'Id de la carga.', format: 'uuid' })
+  @ApiErrorResponses(
+    {
+      404: 'No existe o no es de esta institución.',
+      409: 'IMPORT_NOT_RETRYABLE: el lote no está IMPORTED.',
+    },
+    { throttle: true },
+  )
   retryInvitations(
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<RetryImportInvitationsResponse> {
@@ -204,11 +249,25 @@ export class ImportsController {
   @Get(':id/errors.xlsx')
   @SensitiveThrottle()
   @NoContextualAccess()
-  @ApiOperation({ summary: 'Descargar en Excel los errores de una carga' })
+  @ApiOperation({
+    summary: 'Descargar en Excel los errores de una carga',
+    description:
+      '**Rol:** Administrador de la institución\n\nNo está disponible en acceso contextual (soporte).',
+  })
   @ApiProduces(XLSX_CONTENT_TYPE)
-  @ApiOkResponse({ description: 'Excel con fila, columna, código y mensaje.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
+  @ApiOkResponse({
+    description: 'Excel con fila, columna, código y mensaje.',
+    content: { [XLSX_CONTENT_TYPE]: { schema: { type: 'string', format: 'binary' } } },
+  })
   @Header('Cache-Control', 'no-store')
+  @ApiParam({ name: 'id', description: 'Id de la carga.', format: 'uuid' })
+  @ApiErrorResponses(
+    {
+      403: 'Solo el administrador de una institución activa; no está disponible en acceso contextual (soporte).',
+      404: 'No existe o no es de esta institución.',
+    },
+    { throttle: true },
+  )
   async errorsXlsx(@Param('id', ParseUUIDPipe) id: string): Promise<StreamableFile> {
     const file = await this.imports.getErrorsXlsx(id);
     return new StreamableFile(file.content, {

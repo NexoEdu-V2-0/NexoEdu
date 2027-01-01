@@ -17,13 +17,18 @@ const integer = { message: 'Debe ser un número entero.' };
 
 /** Página, búsqueda por nombre y estado del seguimiento. */
 export class CampaignFollowUpQueryDto implements CampaignFollowUpQuery {
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({ default: 1, minimum: 1, description: 'Número de página, desde 1.' })
   @Type(() => Number)
   @IsInt(integer)
   @Min(1, { message: 'Debe ser mayor o igual a uno.' })
   page = 1;
 
-  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    default: 20,
+    minimum: 1,
+    maximum: 100,
+    description: 'Cantidad de elementos por página.',
+  })
   @Type(() => Number)
   @IsInt(integer)
   @Min(1, { message: 'Debe ser mayor o igual a uno.' })
@@ -39,6 +44,7 @@ export class CampaignFollowUpQueryDto implements CampaignFollowUpQuery {
 
   @ApiPropertyOptional({
     enum: STATES,
+    enumName: 'FollowUpState',
     description:
       'missing: les falta actualizar · enrolled: inscritos sin actualizar · updated: ya actualizaron.',
   })
@@ -73,7 +79,11 @@ export class CampaignFollowUpStudentDto implements CampaignFollowUpStudent {
   @ApiProperty({ type: String, nullable: true, description: 'Solo en campañas distritales.' })
   schoolName!: string | null;
 
-  @ApiProperty({ enum: Object.values(EnrollmentStatus), nullable: true })
+  @ApiProperty({
+    enum: Object.values(EnrollmentStatus),
+    enumName: 'EnrollmentStatus',
+    nullable: true,
+  })
   enrollmentStatus!: EnrollmentStatus | null;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })

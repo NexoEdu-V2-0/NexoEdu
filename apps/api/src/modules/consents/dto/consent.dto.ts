@@ -44,7 +44,7 @@ export class GuardianDto implements ConsentGuardian {
 
 /** Solicitud de aceptación del titular o del acudiente. */
 export class ConsentDto implements ConsentRequest {
-  @ApiProperty({ enum: ConsentGivenBy })
+  @ApiProperty({ enum: ConsentGivenBy, enumName: 'ConsentGivenBy' })
   @IsEnum(ConsentGivenBy)
   givenBy!: ConsentGivenBy;
 

@@ -10,16 +10,14 @@ import {
   Query,
 } from '@nestjs/common';
 import {
-  ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
-  ApiForbiddenResponse,
   ApiNoContentResponse,
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiParam,
 } from '@nestjs/swagger';
+import { ApiErrorResponses } from '../../common/decorators/api-error-responses.decorator';
 import { Role, type ExitRequestItem, type PageResult } from '@nexoedu/shared';
 import { NoContextualAccess } from '../../common/decorators/no-contextual-access.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -38,7 +36,7 @@ import { ExitRequestsService } from './exit-requests.service';
  */
 @ApiTags('Traslados y retiros')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'Solo el administrador de una institución activa.' })
+@ApiErrorResponses({ 403: 'Solo el administrador de una institución activa.' })
 @Roles(Role.INSTITUTION_ADMIN)
 @TenantScoped()
 @NoContextualAccess()
@@ -49,9 +47,13 @@ export class ExitRequestsController {
   /** Solicitudes del colegio, con las pendientes primero. */
   @Get('exit-requests')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Listar las solicitudes de traslado o retiro de la institución' })
+  @ApiOperation({
+    summary: 'Listar las solicitudes de traslado o retiro de la institución',
+    description:
+      '**Rol:** Administrador de la institución\n\nLas pendientes primero. No está disponible en acceso contextual (soporte).',
+  })
   @ApiOkResponse({ type: ExitRequestPageDto })
-  @ApiBadRequestResponse({ description: 'El filtro o la paginación no son válidos.' })
+  @ApiErrorResponses({ 400: 'El filtro o la paginación no son válidos.' })
   list(@Query() query: ListExitRequestsQueryDto): Promise<PageResult<ExitRequestItem>> {
     return this.requests.list(query);
   }
@@ -59,10 +61,17 @@ export class ExitRequestsController {
   /** Acepta una solicitud: el estudiante queda retirado y pierde el acceso. */
   @Post('exit-requests/:id/accept')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Aceptar una solicitud y retirar al estudiante' })
+  @ApiOperation({
+    summary: 'Aceptar una solicitud y retirar al estudiante',
+    description:
+      '**Rol:** Administrador de la institución\n\nEl estudiante queda retirado y pierde el acceso. No está disponible en acceso contextual (soporte).',
+  })
   @ApiNoContentResponse()
-  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
-  @ApiConflictResponse({ description: 'Ya se respondió o el estudiante no se puede retirar.' })
+  @ApiParam({ name: 'id', description: 'Id de la solicitud.', format: 'uuid' })
+  @ApiErrorResponses({
+    404: 'No existe o no es de esta institución.',
+    409: 'Ya se respondió o el estudiante no se puede retirar.',
+  })
   accept(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.requests.accept(id);
   }
@@ -70,11 +79,18 @@ export class ExitRequestsController {
   /** Rechaza una solicitud con una respuesta escrita. */
   @Post('exit-requests/:id/reject')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Rechazar una solicitud' })
+  @ApiOperation({
+    summary: 'Rechazar una solicitud',
+    description:
+      '**Rol:** Administrador de la institución\n\nEl estudiante sigue activo y puede volver a pedirlo. No está disponible en acceso contextual (soporte).',
+  })
   @ApiNoContentResponse()
-  @ApiBadRequestResponse({ description: 'Falta la respuesta para el estudiante.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
-  @ApiConflictResponse({ description: 'Ya se respondió o se canceló.' })
+  @ApiParam({ name: 'id', description: 'Id de la solicitud.', format: 'uuid' })
+  @ApiErrorResponses({
+    400: 'Falta la respuesta para el estudiante.',
+    404: 'No existe o no es de esta institución.',
+    409: 'Ya se respondió o se canceló.',
+  })
   reject(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() input: RejectExitRequestDto,
@@ -85,12 +101,17 @@ export class ExitRequestsController {
   /** Retira a un estudiante sin que haya enviado una solicitud. */
   @Post('students/:id/withdraw')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Retirar a un estudiante de la institución' })
+  @ApiOperation({
+    summary: 'Retirar a un estudiante de la institución',
+    description:
+      '**Rol:** Administrador de la institución\n\nRetiro directo. Si hay una solicitud pendiente, se responde primero. No está disponible en acceso contextual (soporte).',
+  })
   @ApiNoContentResponse()
-  @ApiBadRequestResponse({ description: 'Falta el motivo o el trámite no es válido.' })
-  @ApiNotFoundResponse({ description: 'No existe o no es de esta institución.' })
-  @ApiConflictResponse({
-    description: 'Ya está retirado, es egresado o tiene una solicitud pendiente.',
+  @ApiParam({ name: 'id', description: 'Id del estudiante.', format: 'uuid' })
+  @ApiErrorResponses({
+    400: 'Falta el motivo o el trámite no es válido.',
+    404: 'No existe o no es de esta institución.',
+    409: 'Ya está retirado, es egresado o tiene una solicitud pendiente.',
   })
   withdraw(
     @Param('id', ParseUUIDPipe) id: string,

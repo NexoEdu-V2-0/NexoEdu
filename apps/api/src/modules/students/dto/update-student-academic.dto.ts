@@ -21,7 +21,11 @@ export class UpdateStudentAcademicDto implements UpdateStudentAcademicRequest {
   @IsString({ message: 'El código de grado debe ser texto.' })
   gradeCode?: string;
 
-  @ApiPropertyOptional({ enum: StudentStatus, description: 'Solo ACTIVE ↔ INACTIVE.' })
+  @ApiPropertyOptional({
+    enum: StudentStatus,
+    enumName: 'StudentStatus',
+    description: 'Solo ACTIVE ↔ INACTIVE.',
+  })
   @ValidateIf(isPresent)
   @IsIn(Object.values(StudentStatus), { message: 'El estado no es válido.' })
   status?: StudentStatus;

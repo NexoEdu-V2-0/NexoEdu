@@ -29,7 +29,7 @@ export class ImportRowErrorDto implements ImportRowError {
   @ApiProperty({ type: String, nullable: true, example: 'numero_documento' })
   column!: string | null;
 
-  @ApiProperty({ enum: Object.values(ImportRowErrorCode) })
+  @ApiProperty({ enum: Object.values(ImportRowErrorCode), enumName: 'ImportRowErrorCode' })
   code!: ImportRowErrorCode;
 
   @ApiProperty({ description: 'Explicación en español.' })
@@ -44,7 +44,7 @@ export class ImportBatchSummaryDto implements ImportBatchSummary {
   @ApiProperty()
   fileName!: string;
 
-  @ApiProperty({ enum: Object.values(ImportStatus) })
+  @ApiProperty({ enum: Object.values(ImportStatus), enumName: 'ImportStatus' })
   status!: ImportStatus;
 
   @ApiProperty()
@@ -102,6 +102,7 @@ export class ImportBatchSummaryDto implements ImportBatchSummary {
 
   @ApiPropertyOptional({
     enum: Object.values(ImportFailureReason),
+    enumName: 'ImportFailureReason',
     nullable: true,
     description: 'Por qué falló el lote; solo con FAILED.',
   })
