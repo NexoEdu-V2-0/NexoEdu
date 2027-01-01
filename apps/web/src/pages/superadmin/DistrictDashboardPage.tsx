@@ -10,6 +10,7 @@ import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { IntroAnimation } from '@/components/ui/intro-animation';
 import {
   CheckIllustration,
   GraduationIllustration,
@@ -171,7 +172,10 @@ function DistrictContent({
 
   return (
     // Atenuado mientras llegan los filtros nuevos: los números todavía son de los anteriores.
-    <div aria-busy={loading} className={cn('flex flex-col gap-5', loading && 'opacity-60')}>
+    <IntroAnimation
+      aria-busy={loading}
+      className={cn('flex flex-col gap-5', loading && 'opacity-60')}
+    >
       <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           label="Instituciones activas"
@@ -228,6 +232,6 @@ function DistrictContent({
         onCampaignChange={onCampaignChange}
         withCampaign={data.campaignId !== null}
       />
-    </div>
+    </IntroAnimation>
   );
 }

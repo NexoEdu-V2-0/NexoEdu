@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { IntroAnimation } from '@/components/ui/intro-animation';
 import {
   CheckIllustration,
   GraduationIllustration,
@@ -121,7 +122,10 @@ function DashboardContent({ data, loading }: { data: SchoolIndicators; loading: 
 
   // Atenuado mientras llega el otro periodo: los números todavía son del anterior.
   return (
-    <div aria-busy={loading} className={cn('flex flex-col gap-5', loading && 'opacity-60')}>
+    <IntroAnimation
+      aria-busy={loading}
+      className={cn('flex flex-col gap-5', loading && 'opacity-60')}
+    >
       <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatTile
           label="Estudiantes"
@@ -171,6 +175,6 @@ function DashboardContent({ data, loading }: { data: SchoolIndicators; loading: 
         <GradesCard grades={freshness.byGrade} className="xl:order-first xl:col-span-2" />
         <OccupationCard occupation={data.alumniOccupation} />
       </div>
-    </div>
+    </IntroAnimation>
   );
 }

@@ -1,5 +1,6 @@
 import type { CampaignParticipationItem, DistrictIndicators, MaskedCount } from '@nexoedu/shared';
 import { Briefcase, MapPin, Megaphone } from 'lucide-react';
+import { CountUp } from '@/components/ui/intro-animation';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { cn } from '@/lib/utils';
 import { occupationRatio } from '../district.rules';
@@ -54,7 +55,9 @@ export function LocalitiesCard({
           <li key={value} className="flex flex-col gap-2">
             <span className="flex items-baseline justify-between gap-2.5 font-semibold tabular-nums">
               {localityName(value)}
-              <span className="font-brand text-lg">{ratioText(ratio)}</span>
+              <span className="font-brand text-lg">
+                <CountUp text={ratioText(ratio)} />
+              </span>
             </span>
             <ProgressBar
               value={(ratio ?? 0) * 100}
@@ -112,6 +115,7 @@ export function LocalityOccupationCard({
             >
               <span className="font-semibold">{localityName(value)}</span>
               <div
+                data-bar
                 role="img"
                 aria-label={`${localityName(value)}: ${parts
                   .map(({ key, ratio }) => `${OCCUPATION_TEXT[key]} ${ratioText(ratio)}`)
