@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { NotificationType, type CampaignOrigin } from '@nexoedu/shared';
+import { currentStageIndex, NotificationType, type CampaignOrigin } from '@nexoedu/shared';
 import { RequestContext } from '../../common/context/request-context';
 import { MailService } from '../../infrastructure/mail/mail.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { toCampaignStages } from './campaign-stages.rules';
 import { CampaignsRepository } from './campaigns.repository';
-import { newCampaignNoticeTitle } from './campaigns.rules';
+import { campaignNoticeTitle } from './campaigns.rules';
 import { FollowUpService } from './follow-up.service';
 
 interface CompletedEnrollment {
@@ -43,7 +44,7 @@ export class CampaignNotifier {
         recipients.map(({ userId }) => userId),
         {
           type: NotificationType.CAMPAIGN_NEW,
-          title: newCampaignNoticeTitle(title),
+          title: campaignNoticeTitle('Nueva campaña: ', title),
           body: 'Entra a Mis campañas para verla y actualizar tus datos.',
           link: '/student/campaigns',
           // Una distrital llega a varios colegios, así que no se amarra a ninguno.
@@ -74,6 +75,7 @@ export class CampaignNotifier {
         );
         return;
       }
+      const stages = toCampaignStages(campaign);
       await this.mail.send({
         to: recipient.user.email,
         template: 'CAMPAIGN_CONFIRMATION',
@@ -81,6 +83,7 @@ export class CampaignNotifier {
           campaignTitle: campaign.title,
           schoolName: recipient.tenant.name,
           emailMessage: campaign.emailMessage,
+          nextStage: stages[currentStageIndex(stages) + 1]?.name ?? '',
         },
       });
     } catch {

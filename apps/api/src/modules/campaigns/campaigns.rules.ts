@@ -16,6 +16,7 @@ import {
   type EligibilityCriteria,
 } from '@nexoedu/shared';
 import { isDeepStrictEqual } from 'node:util';
+import { prepareStages, toCampaignStages } from './campaign-stages.rules';
 
 const bogotaDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Bogota',
@@ -70,6 +71,8 @@ export interface CampaignRow extends ReturnType<typeof criteriaColumns> {
   category: CampaignCategory;
   emailMessage: string;
   fieldsToUpdate: string[];
+  /** Lista JSON de etapas; se lee y se escribe con `campaign-stages.rules.ts`. */
+  stages: unknown;
   status: CampaignStatus;
   startsAt: Date;
   endsAt: Date | null;
@@ -213,9 +216,12 @@ export function isAnnounceable(
   );
 }
 
-/** Título del aviso de campaña nueva, recortado si no cabe en una notificación. */
-export function newCampaignNoticeTitle(campaignTitle: string): string {
-  const title = `Nueva campaña: ${campaignTitle}`;
+/**
+ * Título de un aviso de campaña, recortado si no cabe en una notificación.
+ * @param prefix Qué pasó, por ejemplo `Nueva campaña: `.
+ */
+export function campaignNoticeTitle(prefix: string, campaignTitle: string): string {
+  const title = `${prefix}${campaignTitle}`;
   if (title.length <= NOTIFICATION_TITLE_MAX_LENGTH) return title;
   return `${title.slice(0, NOTIFICATION_TITLE_MAX_LENGTH - 1).trimEnd()}…`;
 }
@@ -240,6 +246,7 @@ export function newCampaign(input: CampaignInput, actorId: string, now: Date) {
     status,
     startsAt,
     endsAt,
+    stages: prepareStages(input.stages ?? []),
     createdByUserId: actorId,
     ...criteriaColumns(input.criteria),
   };
@@ -277,6 +284,8 @@ export function campaignChanges(row: CampaignRow, input: CampaignPatch, now: Dat
     invalidCampaign('endsAt', 'Envía un nuevo cierre para reabrir la campaña.');
   }
   assertCriteria(criteria);
+  // Un borrador se puede rehacer entero, aunque su fecha de inicio ya haya pasado.
+  const stagesLocked = row.status !== CampaignStatus.DRAFT && row.startsAt <= now;
   return {
     title,
     description,
@@ -285,6 +294,7 @@ export function campaignChanges(row: CampaignRow, input: CampaignPatch, now: Dat
     fieldsToUpdate,
     startsAt,
     endsAt,
+    stages: input.stages && prepareStages(input.stages, row.stages, stagesLocked),
     status: closed && changesEnd ? CampaignStatus.ACTIVE : input.status,
     ...(criteria !== undefined ? criteriaColumns(criteria) : {}),
   };
@@ -347,6 +357,7 @@ export function toCampaignDetail(
     emailMessage: row.emailMessage,
     fieldsToUpdate: CAMPAIGN_FIELDS_TO_UPDATE.filter((field) => row.fieldsToUpdate.includes(field)),
     criteria: readCriteria(row),
+    stages: toCampaignStages(row),
     startsAt: row.startsAt.toISOString(),
     status: campaignStatus(row, now),
     imageUrl,

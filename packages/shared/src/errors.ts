@@ -41,6 +41,8 @@ export const ErrorCode = {
   CAMPAIGN_ALREADY_STARTED: 'CAMPAIGN_ALREADY_STARTED',
   CAMPAIGN_NOT_DRAFT: 'CAMPAIGN_NOT_DRAFT',
   SYSTEM_CAMPAIGN_LOCKED: 'SYSTEM_CAMPAIGN_LOCKED',
+  /** 409: la campaña no puede pasar de etapa (sin publicar, ya va en la última o alguien la movió antes). */
+  CAMPAIGN_STAGE_CONFLICT: 'CAMPAIGN_STAGE_CONFLICT',
   REMINDER_TOO_SOON: 'REMINDER_TOO_SOON',
   /**
    * 409: ya hay un cálculo de métricas corriendo (cron, `metrics:run` o

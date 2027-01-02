@@ -11,6 +11,7 @@ import {
 import { RequestContext } from '../../common/context/request-context';
 import type { DistrictCampaign } from '../../generated/core/client';
 import { StorageService } from '../../infrastructure/storage/storage.service';
+import { toCampaignStages } from './campaign-stages.rules';
 import { campaignStatus, readCriteria } from './campaigns.rules';
 import { bogotaToday, toStudentFilter } from './eligibility.rules';
 import { EligibilityService } from './eligibility.service';
@@ -91,6 +92,7 @@ export class SchoolDistrictCampaignsService {
       title: row.title,
       description: row.description,
       category: row.category,
+      stages: toCampaignStages(row),
       startsAt: row.startsAt.toISOString(),
       endsAt: row.endsAt.toISOString(),
       status: campaignStatus(row, now),

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EnrollmentStatus, type CampaignOrigin, type FieldChange } from '@nexoedu/shared';
 import type { Prisma } from '../../generated/tenant/client';
+import { CorePrismaService } from '../../core/prisma/core-prisma.service';
 import { TenantPrismaFactory } from '../../tenant-platform/tenant-prisma.factory';
 import type { CampaignStudentData } from './my-campaigns.rules';
 
@@ -32,7 +33,10 @@ const STUDENT_SELECT = {
 /** Persistencia de Mis campañas: inscripción y actualización de datos (HU-44). */
 @Injectable()
 export class MyCampaignsRepository {
-  constructor(private readonly tenants: TenantPrismaFactory) {}
+  constructor(
+    private readonly tenants: TenantPrismaFactory,
+    private readonly core: CorePrismaService,
+  ) {}
 
   /**
    * Estudiante del colegio de la petición que corresponde a la cuenta.
@@ -42,6 +46,32 @@ export class MyCampaignsRepository {
     return this.tenants.forCurrentTenant().student.findUnique({
       where: { userId },
       select: STUDENT_SELECT,
+    });
+  }
+
+  /**
+   * Inscripciones del estudiante con su campaña, la más reciente primero. Las
+   * distritales viven en `public`, así que se buscan aparte y se unen aquí.
+   */
+  async listEnrollments(studentId: string) {
+    const db = this.tenants.forCurrentTenant();
+    const enrollments = await db.campaignEnrollment.findMany({
+      where: { studentId },
+      orderBy: [{ enrolledAt: 'desc' }, { id: 'asc' }],
+    });
+    const idsOf = (origin: CampaignOrigin) =>
+      enrollments.filter((e) => e.campaignOrigin === origin).map((e) => e.campaignId);
+    const [institutional, district] = await Promise.all([
+      db.campaign.findMany({ where: { id: { in: idsOf('INSTITUTIONAL') } } }),
+      this.core.districtCampaign.findMany({ where: { id: { in: idsOf('DISTRICT') } } }),
+    ]);
+    const campaigns = new Map<string, (typeof institutional | typeof district)[number]>([
+      ...institutional.map((c) => [`INSTITUTIONAL:${c.id}`, c] as const),
+      ...district.map((c) => [`DISTRICT:${c.id}`, c] as const),
+    ]);
+    return enrollments.flatMap((enrollment) => {
+      const campaign = campaigns.get(`${enrollment.campaignOrigin}:${enrollment.campaignId}`);
+      return campaign ? [{ enrollment, campaign }] : [];
     });
   }
 

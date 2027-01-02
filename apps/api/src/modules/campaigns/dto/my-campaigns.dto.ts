@@ -1,13 +1,15 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import {
   CAMPAIGN_FIELDS_TO_UPDATE,
   CampaignCategory,
   CampaignOrigin,
+  CampaignStatus,
   EnrollmentStatus,
   OccupationStatus,
   type CampaignDataUpdate,
   type CampaignFieldToUpdate,
   type MyCampaignCard,
+  type MyEnrollment,
 } from '@nexoedu/shared';
 import { Transform } from 'class-transformer';
 import {
@@ -20,6 +22,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+import { CampaignStageDto } from './campaign-stages.dto';
 
 // `undefined` = no se mandó (queda igual). `null` se acepta solo en los
 // campos opcionales, para borrarlos.
@@ -146,4 +149,28 @@ export class MyCampaignCardDto implements MyCampaignCard {
 
   @ApiProperty({ enum: Object.values(EnrollmentStatus), nullable: true })
   enrollmentStatus!: EnrollmentStatus | null;
+}
+
+/** Campaña en la que el estudiante se inscribió, aunque ya haya cerrado. */
+export class MyEnrollmentDto
+  extends OmitType(MyCampaignCardDto, ['enrollmentStatus'])
+  implements MyEnrollment
+{
+  @ApiProperty({ enum: Object.values(EnrollmentStatus) })
+  enrollmentStatus!: EnrollmentStatus;
+
+  @ApiProperty({ enum: Object.values(CampaignStatus) })
+  status!: CampaignStatus;
+
+  @ApiProperty({ format: 'date-time' })
+  enrolledAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  enrollmentUpdatedAt!: string;
+
+  @ApiProperty({ description: 'Si todavía puede completar o corregir sus datos.' })
+  canUpdateData!: boolean;
+
+  @ApiProperty({ type: [CampaignStageDto] })
+  stages!: CampaignStageDto[];
 }

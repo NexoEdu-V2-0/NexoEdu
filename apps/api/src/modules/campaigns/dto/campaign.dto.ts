@@ -10,6 +10,7 @@ import {
   CampaignCategory,
   CampaignScope,
   CampaignStatus,
+  MAX_CAMPAIGN_STAGES,
   StudentStatus,
   type CampaignFieldToUpdate,
   type CampaignInput,
@@ -19,8 +20,10 @@ import {
   type DistrictCampaignPatch,
   type EligibilityCriteria,
 } from '@nexoedu/shared';
+import { CampaignStageDto, CampaignStageInputDto } from './campaign-stages.dto';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayUnique,
   IsArray,
   IsBoolean,
@@ -178,6 +181,14 @@ export class CampaignInputDto implements CampaignInput {
   @IsString(text)
   @MaxLength(1000, { message: 'El mensaje de correo admite hasta 1.000 caracteres.' })
   emailMessage!: string;
+
+  @ApiPropertyOptional({ type: [CampaignStageInputDto], maxItems: MAX_CAMPAIGN_STAGES })
+  @ValidateIf(present)
+  @IsArray(list)
+  @ArrayMaxSize(MAX_CAMPAIGN_STAGES, { message: 'Una campaña tiene hasta 6 etapas.' })
+  @ValidateNested({ each: true, message: 'Hay una etapa que no es válida.' })
+  @Type(() => CampaignStageInputDto)
+  stages?: CampaignStageInputDto[];
 }
 
 /** Alcance por localidad del colegio o por colegios seleccionados. */
@@ -269,7 +280,9 @@ export class CampaignDetailDto extends OmitType(CampaignInputDto, [
   'status',
   'criteria',
   'category',
+  'stages',
 ]) {
+  @ApiProperty({ type: [CampaignStageDto] }) stages!: CampaignStageDto[];
   @ApiProperty({ enum: CampaignCategory }) category!: CampaignCategory;
   @ApiProperty() canDiscard!: boolean;
   @ApiProperty({ format: 'uuid' }) id!: string;

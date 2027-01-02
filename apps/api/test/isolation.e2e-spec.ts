@@ -254,6 +254,19 @@ describe('Aislamiento entre colegios', () => {
     }
   });
 
+  it('un colegio no puede mover las etapas de la campaña de otro (HU-113)', async () => {
+    const campaignA = await ctx.tenants
+      .forSchema(schoolA.schemaName)
+      .campaign.findFirstOrThrow({ where: { systemKey: 'GRADUATES' } });
+    const tokenB = await loginAs(ctx, schoolB.admin);
+    await ctx
+      .api()
+      .post(`/campaigns/${campaignA.id}/stages/advance`)
+      .set('Authorization', tokenB)
+      .send({ fromStage: 0, message: 'No debería pasar.', sendEmail: false })
+      .expect(404);
+  });
+
   it('el seguimiento de una campaña de A pedido por el admin de B responde 404 (HU-47)', async () => {
     const graduatesA = await ctx.tenants
       .forSchema(schoolA.schemaName)

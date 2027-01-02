@@ -5,6 +5,7 @@ import {
   type PageResult,
   type SchoolDistrictCampaign,
 } from '@nexoedu/shared';
+import { CampaignStageDto } from './campaign-stages.dto';
 
 /** Campaña distrital vista por el admin de un colegio. */
 export class SchoolDistrictCampaignDto implements SchoolDistrictCampaign {
@@ -19,6 +20,9 @@ export class SchoolDistrictCampaignDto implements SchoolDistrictCampaign {
 
   @ApiProperty({ enum: CampaignCategory })
   category!: CampaignCategory;
+
+  @ApiProperty({ type: [CampaignStageDto] })
+  stages!: CampaignStageDto[];
 
   @ApiProperty({ format: 'date-time' })
   startsAt!: string;

@@ -14,6 +14,9 @@ const keys = [
   'eventType',
   'detail',
   'decisionNote',
+  'nextStage',
+  'stageName',
+  'stageMessage',
 ];
 const templates: MailTemplate[] = [
   'ADMIN_INVITATION',
@@ -21,6 +24,7 @@ const templates: MailTemplate[] = [
   'PASSWORD_RESET',
   'CAMPAIGN_CONFIRMATION',
   'CAMPAIGN_REMINDER',
+  'CAMPAIGN_STAGE',
   'SECURITY_ALERT',
   'EXIT_REQUEST_REJECTED',
   'STUDENT_WITHDRAWN',
@@ -55,6 +59,10 @@ describe('renderMail', () => {
       ['CAMPAIGN_CONFIRMATION', 'campaignTitle'],
       ['CAMPAIGN_CONFIRMATION', 'schoolName'],
       ['CAMPAIGN_CONFIRMATION', 'emailMessage'],
+      ['CAMPAIGN_CONFIRMATION', 'nextStage'],
+      ['CAMPAIGN_STAGE', 'campaignTitle'],
+      ['CAMPAIGN_STAGE', 'stageName'],
+      ['CAMPAIGN_STAGE', 'stageMessage'],
       ['CAMPAIGN_REMINDER', 'campaignTitle'],
       ['CAMPAIGN_REMINDER', 'schoolName'],
       ['CAMPAIGN_REMINDER', 'endsAt'],
