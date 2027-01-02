@@ -3,7 +3,8 @@ import type { PageQuery } from './pagination';
 /**
  * Tipos de notificación in-app. Espeja el enum `NotificationType` de Prisma.
  *
- * - `CAMPAIGN_NEW`: se publicó una campaña para la que el estudiante es elegible.
+ * - `CAMPAIGN_NEW`: novedad de una campaña: se publicó una para la que el estudiante es elegible o
+ *   cambió de etapa una en la que está inscrito (HU-113).
  * - `CAMPAIGN_REMINDER`: recordatorio de una campaña que el estudiante aún no completa.
  * - `IMPORT_FINISHED`: terminó una carga masiva del colegio (para su administrador).
  * - `EXIT_REQUEST`: llegó una solicitud de traslado o retiro (para los administradores) o el

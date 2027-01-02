@@ -6,6 +6,7 @@ import {
   type CampaignDataUpdate,
   type CampaignOrigin,
   type MyCampaignCard,
+  type MyEnrollment,
 } from '@nexoedu/shared';
 import { AuditService } from '../../core/audit/audit.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
@@ -22,6 +23,7 @@ import {
   historyFields,
   sentFields,
   toMyCampaignCard,
+  toMyEnrollment,
 } from './my-campaigns.rules';
 
 function profileNotFound(): never {
@@ -55,6 +57,31 @@ export class MyCampaignsService {
     const student = await this.findStudent(userId);
     const rows = await this.eligibility.listEligibleCampaigns(student.id);
     return Promise.all(rows.map((row) => this.card(row)));
+  }
+
+  /**
+   * Campañas en las que el estudiante se inscribió, la más reciente primero.
+   * A diferencia de `list`, aquí siguen las cerradas: es donde mira en qué van.
+   * @throws NotFoundException si la cuenta no tiene perfil en su colegio.
+   */
+  async listEnrollments(userId: string): Promise<MyEnrollment[]> {
+    const student = await this.findStudent(userId);
+    const [rows, open] = await Promise.all([
+      this.repository.listEnrollments(student.id),
+      this.eligibility.listEligibleCampaigns(student.id),
+    ]);
+    const now = new Date();
+    return Promise.all(
+      rows.map(async ({ enrollment, campaign }) =>
+        toMyEnrollment(enrollment, campaign, {
+          now,
+          imageUrl: campaign.imageKey ? await this.storage.getSignedUrl(campaign.imageKey) : null,
+          canUpdateData: open.some(
+            (c) => c.origin === enrollment.campaignOrigin && c.id === campaign.id,
+          ),
+        }),
+      ),
+    );
   }
 
   /**

@@ -5,7 +5,7 @@ import {
   isCampaignLimitReached,
   newCampaign,
   isAnnounceable,
-  newCampaignNoticeTitle,
+  campaignNoticeTitle,
   normalizeOccupationFields,
 } from './campaigns.rules';
 
@@ -65,8 +65,8 @@ describe('aviso de campaña nueva', () => {
   });
 
   it('recorta un título que no cabe en la notificación', () => {
-    expect(newCampaignNoticeTitle('Censo')).toBe('Nueva campaña: Censo');
-    const long = newCampaignNoticeTitle('a'.repeat(200));
+    expect(campaignNoticeTitle('Nueva campaña: ', 'Censo')).toBe('Nueva campaña: Censo');
+    const long = campaignNoticeTitle('Nueva campaña: ', 'a'.repeat(200));
     expect(long).toHaveLength(120);
     expect(long.endsWith('…')).toBe(true);
   });

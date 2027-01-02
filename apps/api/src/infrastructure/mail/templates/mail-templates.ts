@@ -61,18 +61,39 @@ export function passwordReset(data: TemplateData): RenderedMail {
 
 /**
  * Confirmación de que el estudiante actualizó sus datos en una campaña.
- * Datos: `campaignTitle`, `schoolName`, `emailMessage` (texto plano).
+ * Datos: `campaignTitle`, `schoolName`, `emailMessage` (texto plano) y `nextStage`
+ * (nombre de la etapa que sigue; vacío si la campaña no usa etapas o ya va en la última).
  */
 export function campaignConfirmation(data: TemplateData): RenderedMail {
   const title = value(data, 'campaignTitle');
+  const nextStage = value(data, 'nextStage');
   return buildMail({
     subject: `Recibimos tus datos: ${title.replace(/[\r\n]+/g, ' ')}`,
     heading: 'Gracias por actualizar tus datos',
     paragraphs: [
       `Registramos tu respuesta en la campaña "${title}" de ${value(data, 'schoolName')}.`,
       ...value(data, 'emailMessage').split(/\r?\n/).filter(Boolean),
-      'No tienes que hacer nada más.',
+      nextStage
+        ? `Después sigue la etapa "${nextStage}". Te avisaremos, y en Mis inscripciones puedes ver en qué va la campaña.`
+        : 'No tienes que hacer nada más.',
     ],
+  });
+}
+
+/**
+ * Una campaña en la que el estudiante está inscrito pasó de etapa (HU-113).
+ * Datos: `campaignTitle`, `stageName`, `stageMessage` (texto plano), `campaignUrl`.
+ */
+export function campaignStage(data: TemplateData): RenderedMail {
+  const title = value(data, 'campaignTitle');
+  return buildMail({
+    subject: `Novedad de tu inscripción: ${title}`.replace(/[\r\n]+/g, ' '),
+    heading: value(data, 'stageName') || 'Novedad de tu inscripción',
+    paragraphs: [
+      `La campaña "${title}" pasó a una nueva etapa.`,
+      ...value(data, 'stageMessage').split(/\r?\n/).filter(Boolean),
+    ],
+    action: { label: 'Ver en qué va', url: value(data, 'campaignUrl') },
   });
 }
 

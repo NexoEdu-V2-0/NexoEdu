@@ -93,6 +93,68 @@ export const CAMPAIGN_FIELDS_TO_UPDATE = [
 /** Nombre de un campo que el estudiante puede actualizar desde una campaña. */
 export type CampaignFieldToUpdate = (typeof CAMPAIGN_FIELDS_TO_UPDATE)[number];
 
+/** Nombres fijos de la primera y la última etapa: solo se eligen las del medio. */
+export const FIRST_CAMPAIGN_STAGE = 'Inscripciones';
+export const LAST_CAMPAIGN_STAGE = 'Cierre';
+
+/** Cuántas etapas puede tener una campaña que las usa, contando la primera y la última. */
+export const MIN_CAMPAIGN_STAGES = 2;
+export const MAX_CAMPAIGN_STAGES = 6;
+
+/** Largos máximos de los textos de una etapa. */
+export const CAMPAIGN_STAGE_NAME_MAX_LENGTH = 60;
+export const CAMPAIGN_STAGE_MESSAGE_MAX_LENGTH = 500;
+export const CAMPAIGN_STAGE_LINK_MAX_LENGTH = 300;
+
+/**
+ * Una etapa como la escribe quien lanza la campaña (HU-113). Las etapas son de
+ * la campaña, iguales para todos los inscritos: no dicen nada de una persona.
+ */
+export interface CampaignStageInput {
+  name: string;
+  /** Texto plano que leen los inscritos. */
+  message?: string;
+  /** Enlace `http(s)` opcional, para lo que sigue en otra página. */
+  link?: string | null;
+  /** `YYYY-MM-DD`. Es una fecha estimada: la etapa no cambia sola al cumplirse. */
+  estimatedEndDate?: string | null;
+}
+
+/** Una etapa como la devuelve la API. */
+export interface CampaignStage {
+  name: string;
+  message: string;
+  link: string | null;
+  /** `YYYY-MM-DD`. En la primera etapa es el cierre de las inscripciones. */
+  estimatedEndDate: string | null;
+  /** Cuándo empezó, en ISO 8601 UTC; `null` si todavía no llega. */
+  startedAt: string | null;
+}
+
+/**
+ * Posición de la etapa en curso: la última que ya empezó.
+ * @param stages Etapas de la campaña, en orden.
+ * @returns la posición desde 0, o `-1` si la campaña no usa etapas.
+ */
+export function currentStageIndex(stages: readonly Pick<CampaignStage, 'startedAt'>[]): number {
+  return stages.reduce((last, stage, index) => (stage.startedAt ? index : last), -1);
+}
+
+/**
+ * Cuerpo de `POST /campaigns/:id/stages/advance` y de su par distrital.
+ * Pasa a la etapa siguiente y avisa a los inscritos. No se puede devolver.
+ */
+export interface AdvanceCampaignStageRequest {
+  /** Posición (desde 0) de la etapa que ve quien hace clic; evita avanzar dos veces. */
+  fromStage: number;
+  /** Mensaje de la etapa que empieza. Aquí sí es obligatorio. */
+  message: string;
+  link?: string | null;
+  estimatedEndDate?: string | null;
+  /** `true` para mandar también un correo a los inscritos. */
+  sendEmail: boolean;
+}
+
 /** Cuerpo de `POST /campaigns`. El colegio se toma de la sesión del administrador. */
 export interface CampaignInput {
   title: string;
@@ -110,6 +172,11 @@ export interface CampaignInput {
   fieldsToUpdate: CampaignFieldToUpdate[];
   /** Texto plano, máximo 1.000 caracteres. */
   emailMessage: string;
+  /**
+   * Etapas de la campaña, todas y en orden (HU-113). Vacío o sin enviar = no usa.
+   * Al editar, las que ya empezaron no se pueden quitar ni renombrar.
+   */
+  stages?: CampaignStageInput[];
 }
 
 /** Cuerpo de `POST /district-campaigns`, con el alcance por colegio. */
@@ -143,6 +210,8 @@ interface CampaignDetails {
   title: string;
   description: string;
   category: CampaignCategory;
+  /** Etapas en orden; vacío si la campaña no usa. */
+  stages: CampaignStage[];
   startsAt: string;
   status: CampaignStatus;
   /**
@@ -182,6 +251,8 @@ export interface SchoolDistrictCampaign {
   title: string;
   description: string;
   category: CampaignCategory;
+  /** Etapas que maneja la Alcaldía; aquí solo se consultan. Vacío si no usa. */
+  stages: CampaignStage[];
   /** ISO 8601 en UTC. */
   startsAt: string;
   /** ISO 8601 en UTC. */
@@ -289,6 +360,23 @@ export interface MyCampaignCard {
   /** URL firmada de la portada, que vence; `null` si la campaña no tiene. */
   imageUrl: string | null;
   enrollmentStatus: EnrollmentStatus | null;
+}
+
+/**
+ * Fila de `GET /me/campaigns/enrollments`: una campaña en la que el estudiante
+ * se inscribió, aunque ya haya cerrado (HU-113).
+ */
+export interface MyEnrollment extends Omit<MyCampaignCard, 'enrollmentStatus'> {
+  enrollmentStatus: EnrollmentStatus;
+  status: CampaignStatus;
+  /** ISO 8601 en UTC. */
+  enrolledAt: string;
+  /** Última vez que cambió la inscripción. ISO 8601 en UTC. */
+  enrollmentUpdatedAt: string;
+  /** `true` si todavía puede completar o corregir los datos que pide la campaña. */
+  canUpdateData: boolean;
+  /** Etapas en orden; vacío si la campaña no usa. */
+  stages: CampaignStage[];
 }
 
 /**

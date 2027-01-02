@@ -424,6 +424,8 @@ model DistrictCampaign {
   fieldsToUpdate          String[]         @map("fields_to_update")
   emailMessage            String           @map("email_message")
   imageKey                String?          @map("image_key")
+  /// Etapas en orden, como lista JSON (HU-113). Vacía = la campaña no usa etapas.
+  stages                  Json             @default("[]")
   lastReminderAt          DateTime?        @map("last_reminder_at") @db.Timestamptz(3)
   createdByUserId         String           @map("created_by_user_id") @db.Uuid
   createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)

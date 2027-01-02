@@ -2,9 +2,13 @@ import {
   CAMPAIGN_FIELDS_TO_UPDATE,
   type CampaignDataUpdate,
   type CampaignFieldToUpdate,
+  type CampaignStatus,
   type MyCampaignCard,
+  type MyEnrollment,
   type OccupationStatus,
 } from '@nexoedu/shared';
+import { toCampaignStages } from './campaign-stages.rules';
+import { campaignStatus } from './campaigns.rules';
 import { normalizeEmail } from '../../common/utils/normalize-email';
 import {
   acceptsStudy,
@@ -61,6 +65,50 @@ export function toMyCampaignCard(
     fieldsToUpdate: CAMPAIGN_FIELDS_TO_UPDATE.filter((field) => row.fieldsToUpdate.includes(field)),
     imageUrl,
     enrollmentStatus: row.enrollmentStatus,
+  };
+}
+
+/** Inscripción como se guarda en el colegio. */
+export interface EnrollmentRow {
+  campaignOrigin: MyEnrollment['origin'];
+  status: MyEnrollment['enrollmentStatus'];
+  enrolledAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * Pasa una inscripción y su campaña a la fila de Mis inscripciones.
+ * @param enrollment Inscripción del estudiante.
+ * @param campaign Campaña institucional o distrital, abierta o cerrada.
+ * @param extra URL de la portada, hora actual y si aún puede cambiar sus datos.
+ */
+export function toMyEnrollment(
+  enrollment: EnrollmentRow,
+  campaign: Omit<EligibleCampaignRow, 'origin' | 'isSystemCampaign' | 'enrollmentStatus'> & {
+    isSystemCampaign?: boolean;
+    status: CampaignStatus;
+    stages: unknown;
+  },
+  extra: { now: Date; imageUrl: string | null; canUpdateData: boolean },
+): MyEnrollment {
+  const card = toMyCampaignCard(
+    {
+      ...campaign,
+      origin: enrollment.campaignOrigin,
+      // Las distritales no tienen esa columna: Graduados siempre es del colegio.
+      isSystemCampaign: campaign.isSystemCampaign ?? false,
+      enrollmentStatus: enrollment.status,
+    },
+    extra.imageUrl,
+  );
+  return {
+    ...card,
+    enrollmentStatus: enrollment.status,
+    status: campaignStatus(campaign, extra.now),
+    enrolledAt: enrollment.enrolledAt.toISOString(),
+    enrollmentUpdatedAt: enrollment.updatedAt.toISOString(),
+    canUpdateData: extra.canUpdateData,
+    stages: toCampaignStages(campaign),
   };
 }
 

@@ -18,7 +18,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { CampaignOrigin, Role, type MyCampaignCard } from '@nexoedu/shared';
+import { CampaignOrigin, Role, type MyCampaignCard, type MyEnrollment } from '@nexoedu/shared';
 import {
   CurrentUser,
   type AuthenticatedUser,
@@ -26,7 +26,7 @@ import {
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantScoped } from '../../common/decorators/tenant-scoped.decorator';
 import { SensitiveThrottle } from '../../common/throttle/throttle.decorators';
-import { CampaignDataUpdateDto, MyCampaignCardDto } from './dto/my-campaigns.dto';
+import { CampaignDataUpdateDto, MyCampaignCardDto, MyEnrollmentDto } from './dto/my-campaigns.dto';
 import { MyCampaignsService } from './my-campaigns.service';
 
 const originPipe = new ParseEnumPipe(CampaignOrigin);
@@ -47,6 +47,15 @@ export class MyCampaignsController {
   @ApiOkResponse({ type: [MyCampaignCardDto] })
   list(@CurrentUser() user: AuthenticatedUser): Promise<MyCampaignCard[]> {
     return this.myCampaigns.list(user.id);
+  }
+
+  /** Todas mis inscripciones, también las de campañas que ya cerraron. */
+  @Get('enrollments')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Ver mis inscripciones y en qué etapa va cada campaña' })
+  @ApiOkResponse({ type: [MyEnrollmentDto] })
+  listEnrollments(@CurrentUser() user: AuthenticatedUser): Promise<MyEnrollment[]> {
+    return this.myCampaigns.listEnrollments(user.id);
   }
 
   /** Inscribe al estudiante; repetirlo no cambia nada. */

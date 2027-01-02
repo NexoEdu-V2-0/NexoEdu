@@ -4,6 +4,12 @@ import { StorageModule } from '../../infrastructure/storage/storage.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { StudentsModule } from '../students/students.module';
 import { CampaignNotifier } from './campaign-notifier';
+import {
+  CampaignStagesController,
+  DistrictCampaignStagesController,
+} from './campaign-stages.controller';
+import { CampaignStagesRepository } from './campaign-stages.repository';
+import { CampaignStagesService } from './campaign-stages.service';
 import { CampaignsController, DistrictCampaignsController } from './campaigns.controller';
 import { CampaignRemindersController } from './campaign-reminders.controller';
 import { CampaignRemindersRepository } from './campaign-reminders.repository';
@@ -39,6 +45,8 @@ import { WeeklyRemindersService } from './weekly-reminders.service';
   controllers: [
     FollowUpController,
     CampaignRemindersController,
+    CampaignStagesController,
+    DistrictCampaignStagesController,
     CampaignsController,
     DistrictCampaignsController,
     MyCampaignsController,
@@ -50,6 +58,8 @@ import { WeeklyRemindersService } from './weekly-reminders.service';
     CampaignRemindersRepository,
     CampaignRemindersService,
     CampaignsService,
+    CampaignStagesRepository,
+    CampaignStagesService,
     EligibilityRepository,
     EligibilityService,
     FollowUpRepository,

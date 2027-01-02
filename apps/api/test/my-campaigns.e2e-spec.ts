@@ -291,6 +291,7 @@ describe('Mis campañas', () => {
       data: {
         campaignTitle: 'Contacto de A',
         schoolName: expect.any(String),
+        nextStage: '',
         emailMessage: CONFIRMATION_MESSAGE,
       },
     });
@@ -398,6 +399,7 @@ describe('Mis campañas', () => {
         data: {
           campaignTitle: district.title,
           schoolName: school.name,
+          nextStage: '',
           emailMessage: CONFIRMATION_MESSAGE,
         },
       });

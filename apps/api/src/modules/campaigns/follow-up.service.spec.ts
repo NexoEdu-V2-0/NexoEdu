@@ -25,6 +25,7 @@ const district = {
   criteriaMinAge: null,
   criteriaMaxAge: null,
   criteriaReadyToGraduate: null,
+  stages: [],
 };
 
 function student(id: string): FollowUpStudentRow {
