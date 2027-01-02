@@ -1,6 +1,7 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  NoSuchKey,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -64,6 +65,19 @@ export class S3StorageAdapter implements StorageAdapter {
         ContentType: contentType,
       }),
     );
+  }
+
+  /** Descarga el archivo, o devuelve `null` si no existe. */
+  async read(key: string): Promise<Buffer | null> {
+    try {
+      const { Body } = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      return Body ? Buffer.from(await Body.transformToByteArray()) : null;
+    } catch (error) {
+      if (error instanceof NoSuchKey) return null;
+      throw error;
+    }
   }
 
   /** URL firmada de solo lectura para ese único archivo; el bucket sigue privado. */

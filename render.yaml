@@ -101,6 +101,10 @@ services:
       # que en pruebas se corre a mano con `pnpm --filter api reminders:run`.
       - key: REMINDERS_CRON
         value: ''
+      # Borrado de documentos de campañas vencidos (HU-114). Vacío por lo mismo:
+      # en pruebas se corre a mano con `pnpm --filter api documents:purge`.
+      - key: DOCUMENT_PURGE_CRON
+        value: ''
       # Alertas de seguridad (HU-74): sin ALERT_EMAIL_TO quedan apagadas.
       - key: ALERT_EMAIL_TO
         sync: false

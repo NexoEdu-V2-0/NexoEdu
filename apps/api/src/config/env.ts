@@ -481,6 +481,16 @@ export function loadRemindersConfig(env: NodeJS.ProcessEnv = process.env): {
   return { cron: env.REMINDERS_CRON?.trim() || undefined };
 }
 
+/**
+ * Lee DOCUMENT_PURGE_CRON (HU-114). Sin valor no se programa nada: en pruebas el
+ * borrado de documentos viejos se corre a mano con `documents:purge`.
+ */
+export function loadDocumentPurgeConfig(env: NodeJS.ProcessEnv = process.env): {
+  cron: string | undefined;
+} {
+  return { cron: env.DOCUMENT_PURGE_CRON?.trim() || undefined };
+}
+
 /** Configuración de las alertas de seguridad (HU-74). */
 export interface AlertsConfig {
   /** Correo del equipo que recibe las alertas. Sin él, las alertas quedan apagadas. */

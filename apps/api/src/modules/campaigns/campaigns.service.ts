@@ -18,6 +18,7 @@ import { CatalogService } from '../../core/catalogs/catalog.service';
 import { buildCampaignImageKey } from '../../infrastructure/storage/storage.rules';
 import { processImage } from '../../infrastructure/storage/process-image';
 import { StorageService } from '../../infrastructure/storage/storage.service';
+import { storedDocument } from './campaign-documents.rules';
 import { CampaignNotifier } from './campaign-notifier';
 import { CampaignsRepository } from './campaigns.repository';
 import {
@@ -202,6 +203,8 @@ export class CampaignsService {
       ? await this.repository.deleteDistrict(id, assert)
       : await this.repository.deleteInstitutional(id, assert);
     if (deleted.imageKey) await this.deleteQuietly(deleted.imageKey);
+    const documentKey = 'document' in deleted ? storedDocument(deleted.document)?.fileKey : null;
+    if (documentKey) await this.deleteQuietly(documentKey);
     await this.audit.log({
       action: AuditAction.CAMPAIGN_DISCARDED,
       entityType: 'campaign',

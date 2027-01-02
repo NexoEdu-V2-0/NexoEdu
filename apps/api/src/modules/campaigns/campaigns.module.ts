@@ -10,6 +10,13 @@ import {
 } from './campaign-stages.controller';
 import { CampaignStagesRepository } from './campaign-stages.repository';
 import { CampaignStagesService } from './campaign-stages.service';
+import { CampaignDocumentsController } from './campaign-documents.controller';
+import { CampaignDocumentsRepository } from './campaign-documents.repository';
+import { CampaignDocumentsService } from './campaign-documents.service';
+import { DocumentPurgeScheduler } from './document-purge.scheduler';
+import { DocumentPurgeService } from './document-purge.service';
+import { MyCampaignDocumentsController } from './my-campaign-documents.controller';
+import { MyCampaignDocumentsService } from './my-campaign-documents.service';
 import { CampaignsController, DistrictCampaignsController } from './campaigns.controller';
 import { CampaignRemindersController } from './campaign-reminders.controller';
 import { CampaignRemindersRepository } from './campaign-reminders.repository';
@@ -47,6 +54,8 @@ import { WeeklyRemindersService } from './weekly-reminders.service';
     CampaignRemindersController,
     CampaignStagesController,
     DistrictCampaignStagesController,
+    CampaignDocumentsController,
+    MyCampaignDocumentsController,
     CampaignsController,
     DistrictCampaignsController,
     MyCampaignsController,
@@ -57,6 +66,11 @@ import { WeeklyRemindersService } from './weekly-reminders.service';
     CampaignsRepository,
     CampaignRemindersRepository,
     CampaignRemindersService,
+    CampaignDocumentsRepository,
+    CampaignDocumentsService,
+    DocumentPurgeScheduler,
+    DocumentPurgeService,
+    MyCampaignDocumentsService,
     CampaignsService,
     CampaignStagesRepository,
     CampaignStagesService,

@@ -77,6 +77,7 @@ model Student {
 
   consentRecords      ConsentRecord[]
   campaignEnrollments CampaignEnrollment[]
+  campaignDocuments   CampaignDocumentSubmission[]
   exitRequests        ExitRequest[]
 
   @@map("students")
@@ -317,13 +318,45 @@ model Campaign {
   imageKey                String?          @map("image_key")
   /// Etapas en orden, como lista JSON (HU-113). Vacía = la campaña no usa etapas.
   stages                  Json             @default("[]")
+  /// Documento que la institución deja en la campaña, como objeto JSON (HU-114).
+  document                Json?
   lastReminderAt          DateTime?        @map("last_reminder_at") @db.Timestamptz(3)
   /// Usuario en public.users, sin FK. Graduados queda sin autor.
   createdByUserId         String?          @map("created_by_user_id") @db.Uuid
   createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt               DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  documentSubmissions CampaignDocumentSubmission[]
+
   @@map("campaigns")
+}
+
+enum CampaignDocumentStatus {
+  IN_REVIEW
+  APPROVED
+  RETURNED
+}
+
+/// Lo que devolvió un estudiante en una campaña de su institución (HU-114). Hay una
+/// fila por estudiante y campaña; si se lo devuelven, al subirlo otra vez se reemplaza.
+model CampaignDocumentSubmission {
+  id               String                 @id @default(uuid()) @db.Uuid
+  campaignId       String                 @map("campaign_id") @db.Uuid
+  campaign         Campaign               @relation(fields: [campaignId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  studentId        String                 @map("student_id") @db.Uuid
+  student          Student                @relation(fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// Clave en el almacenamiento. Null cuando el archivo ya se borró (ADR 0019).
+  fileKey          String?                @map("file_key")
+  status           CampaignDocumentStatus @default(IN_REVIEW)
+  returnReason     String?                @map("return_reason")
+  submittedAt      DateTime               @map("submitted_at") @db.Timestamptz(3)
+  reviewedAt       DateTime?              @map("reviewed_at") @db.Timestamptz(3)
+  /// Usuario en public.users, sin FK.
+  reviewedByUserId String?                @map("reviewed_by_user_id") @db.Uuid
+
+  @@unique([campaignId, studentId])
+  @@index([studentId])
+  @@map("campaign_document_submissions")
 }
 
 /// Inscripción en el colegio del estudiante, incluso si la campaña es distrital.

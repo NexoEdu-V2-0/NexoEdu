@@ -4,6 +4,7 @@ import type { AuditService } from '../../core/audit/audit.service';
 import type { CatalogService } from '../../core/catalogs/catalog.service';
 import type { StorageService } from '../../infrastructure/storage/storage.service';
 import type { StudentHistoryService } from '../students/student-history.service';
+import type { CampaignDocumentsRepository } from './campaign-documents.repository';
 import type { CampaignNotifier } from './campaign-notifier';
 import type { EligibleCampaignRow } from './eligibility.repository';
 import type { EligibilityService } from './eligibility.service';
@@ -64,6 +65,7 @@ function setup(rows: EligibleCampaignRow[] = [campaign]) {
     audit as unknown as AuditService,
     notifier as unknown as CampaignNotifier,
     storage as unknown as StorageService,
+    { listByStudent: vi.fn().mockResolvedValue([]) } as unknown as CampaignDocumentsRepository,
   );
   return { service, repository, history, catalogs, audit };
 }

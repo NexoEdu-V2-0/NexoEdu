@@ -40,6 +40,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   CAMPAIGN_NOT_DRAFT: 'Solo se pueden descartar los borradores.',
   SYSTEM_CAMPAIGN_LOCKED: 'Este campo de Graduados está protegido.',
   CAMPAIGN_STAGE_CONFLICT: 'La campaña no puede pasar de etapa.',
+  CAMPAIGN_DOCUMENT_CONFLICT: 'El documento no admite ese cambio.',
   REMINDER_TOO_SOON: 'Espera 24 horas antes de volver a enviar un recordatorio.',
   METRICS_RUN_IN_PROGRESS: 'Ya hay un cálculo de indicadores en curso. Intenta cuando termine.',
   EXIT_REQUEST_ALREADY_OPEN: 'Ya hay una solicitud pendiente de respuesta.',

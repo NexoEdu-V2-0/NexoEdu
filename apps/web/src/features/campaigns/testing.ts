@@ -16,6 +16,7 @@ export function buildCampaign(overrides: Partial<CampaignDetail> = {}): Campaign
     fieldsToUpdate: ['email', 'phone'],
     emailMessage: '',
     stages: [],
+    document: null,
     imageUrl: null,
     isSystemCampaign: false,
     ...overrides,
