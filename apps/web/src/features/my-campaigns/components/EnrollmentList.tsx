@@ -10,7 +10,7 @@ import {
   CampaignOriginBadge,
 } from '@/features/campaigns/components/CampaignBadges';
 import { StageBar } from '@/features/campaigns/components/StageBar';
-import { enrollmentPath, hasPendingData } from '../enrollments.rules';
+import { enrollmentPath, hasPendingData, pendingDocumentLabel } from '../enrollments.rules';
 import { EnrollmentState } from './EnrollmentState';
 
 /** "Mis inscripciones": en qué va cada campaña, también las que ya cerraron. */
@@ -43,19 +43,27 @@ export function EnrollmentList({
 
 function EnrollmentCard({ enrollment, onEdit }: { enrollment: MyEnrollment; onEdit: () => void }) {
   const pending = hasPendingData(enrollment);
-  const action = enrollment.stages.length > 0 ? 'Ver en qué va' : 'Ver detalle';
+  const pendingDocument = pendingDocumentLabel(enrollment);
+  const action = pendingDocument
+    ? 'Ver documento'
+    : enrollment.stages.length > 0
+      ? 'Ver en qué va'
+      : 'Ver detalle';
   return (
     <Card className="h-full gap-3 p-5 text-[15px]">
       <div className="flex flex-wrap gap-1.5">
         <CampaignOriginBadge origin={enrollment.origin} />
         <CampaignCategoryBadge category={enrollment.category} />
-        {pending ? <Badge variant="yellow">Te falta un paso</Badge> : null}
+        {pending || pendingDocument ? <Badge variant="yellow">Te falta un paso</Badge> : null}
       </div>
       <h3 className="font-brand text-lg leading-snug font-semibold wrap-anywhere text-baq-blue-600">
         {enrollment.title}
       </h3>
       {enrollment.stages.length > 0 ? <StageBar stages={enrollment.stages} /> : null}
       <EnrollmentState enrollment={enrollment} />
+      {pendingDocument ? (
+        <p className="wrap-anywhere text-text-secondary">{pendingDocument}</p>
+      ) : null}
       <div className="mt-auto flex flex-col gap-2 pt-1">
         {pending ? (
           <Button
@@ -72,7 +80,10 @@ function EnrollmentCard({ enrollment, onEdit }: { enrollment: MyEnrollment; onEd
           to={enrollmentPath(enrollment)}
           aria-label={`${action} ${enrollment.title}`}
           className={buttonVariants({
-            variant: pending || enrollment.stages.length === 0 ? 'outline' : 'accent',
+            variant:
+              pending || (enrollment.stages.length === 0 && !pendingDocument)
+                ? 'outline'
+                : 'accent',
             size: 'lg',
           })}
         >

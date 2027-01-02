@@ -13,11 +13,13 @@ const useCampaign = vi.fn<(origin: CampaignOrigin, id: string) => unknown>();
 const create = vi.fn();
 const update = vi.fn();
 const upload = vi.fn();
+const saveDocument = vi.fn();
 vi.mock('@/features/campaigns/api', () => ({
   useCampaign: (origin: CampaignOrigin, id: string) => useCampaign(origin, id),
   useCreateCampaign: () => ({ mutateAsync: create }),
   useUpdateCampaign: () => ({ mutateAsync: update }),
   useUploadCampaignImage: () => ({ mutateAsync: upload }),
+  useSaveCampaignDocument: () => ({ mutateAsync: saveDocument }),
   useScopeTenants: () => ({ data: [], isPending: false, isError: false }),
 }));
 vi.mock('@/features/catalogs/api', () => ({
@@ -211,5 +213,21 @@ describe('CampaignFormPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicar campaña' }));
     expect(await screen.findByText('Selecciona al menos una localidad.')).toBeDefined();
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('crea la campaña y después guarda su documento', async () => {
+    create.mockResolvedValue(buildCampaign({ id: 'nueva' }));
+    renderAt('/c/new', <CampaignFormPage />);
+    fillRequired();
+    fireEvent.click(screen.getByLabelText('Agregar un documento'));
+    const file = new File(['%PDF-'], 'Permiso.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText('Documento en PDF'), { target: { files: [file] } });
+    fireEvent.click(screen.getByLabelText('Teléfono'));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar campaña' }));
+    await waitFor(() => expect(saveDocument).toHaveBeenCalledOnce());
+    expect(saveDocument.mock.calls[0]![0]).toMatchObject({
+      id: 'nueva',
+      document: { name: 'Permiso', mustReturn: true, file },
+    });
   });
 });

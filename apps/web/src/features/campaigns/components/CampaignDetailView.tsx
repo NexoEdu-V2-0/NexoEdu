@@ -25,6 +25,7 @@ import {
   SystemCampaignBadge,
 } from './CampaignBadges';
 import { DiscardDraftDialog } from './DiscardDraftDialog';
+import { DocumentPanel } from './DocumentPanel';
 import { ExtendCampaignDialog } from './ExtendCampaignDialog';
 import { FinishCampaignDialog } from './FinishCampaignDialog';
 import { FollowUpSection } from './FollowUpSection';
@@ -168,6 +169,13 @@ function CampaignDetailContent({
       ) : null}
 
       {campaign.stages.length > 0 ? <StagesPanel campaign={campaign} /> : null}
+      {campaign.document ? (
+        <DocumentPanel
+          campaign={campaign}
+          document={campaign.document}
+          grades={catalogs.data?.grades}
+        />
+      ) : null}
 
       <FollowUpSection campaign={campaign} catalogs={catalogs.data} />
 
