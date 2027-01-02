@@ -54,6 +54,7 @@ import { CampaignCategoryBadge, CampaignOriginBadge } from './CampaignBadges';
 import { CampaignImageSection } from './CampaignImageSection';
 import { CriteriaSection } from './CriteriaSection';
 import { ScopeSection } from './ScopeSection';
+import { StagesSection } from './StagesSection';
 
 /** Propiedades del formulario de campaña. */
 export interface CampaignFormProps {
@@ -175,6 +176,7 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
                 locked={locked}
               />
               <FieldsSection />
+              <StagesSection campaign={campaign} locked={locked && !canBeDraft} />
             </>
           )}
           <EmailSection />

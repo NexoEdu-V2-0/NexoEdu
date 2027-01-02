@@ -12,6 +12,7 @@ import {
 } from '@nexoedu/shared';
 import { z } from 'zod';
 import { endOfBogotaDay, toBogotaDay } from './campaigns.rules';
+import { stageFormSchema, toStageForms, toStageInputs, type StageFormValue } from './stages.rules';
 
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 2000;
@@ -39,6 +40,8 @@ export interface CampaignFormValues {
   readyToGraduate: boolean;
   fieldsToUpdate: CampaignFieldToUpdate[];
   emailMessage: string;
+  /** Vacío = la campaña no usa etapas. */
+  stages: StageFormValue[];
   scope: CampaignScope;
   scopeLocalityIds: number[];
   scopeTenantIds: string[];
@@ -61,6 +64,7 @@ export const EMPTY_CAMPAIGN_FORM: CampaignFormValues = {
   readyToGraduate: false,
   fieldsToUpdate: ['email', 'phone', 'address'],
   emailMessage: '',
+  stages: [],
   scope: CampaignScope.ALL,
   scopeLocalityIds: [],
   scopeTenantIds: [],
@@ -92,6 +96,7 @@ export function toCampaignForm(campaign: CampaignDetail): CampaignFormValues {
     readyToGraduate: criteria.readyToGraduate ?? false,
     fieldsToUpdate: campaign.fieldsToUpdate,
     emailMessage: campaign.emailMessage,
+    stages: toStageForms(campaign.stages),
     scope: district?.scope ?? CampaignScope.ALL,
     scopeLocalityIds: district?.scopeLocalityIds ?? [],
     scopeTenantIds: district?.scopeTenantIds ?? [],
@@ -147,6 +152,7 @@ export function campaignFormSchema(
       maxAge: z.string().trim().refine(isAge, 'Escribe una edad válida.'),
       readyToGraduate: z.boolean(),
       fieldsToUpdate: z.array(z.custom<CampaignFieldToUpdate>()),
+      stages: z.array(stageFormSchema),
       scope: z.custom<CampaignScope>(),
       scopeLocalityIds: z.array(z.number()),
       scopeTenantIds: z.array(z.string()),
@@ -224,6 +230,7 @@ export function toCampaignInput(
     criteria: toCriteria(values),
     fieldsToUpdate: values.fieldsToUpdate,
     emailMessage: values.emailMessage,
+    stages: toStageInputs(values.stages),
   };
   return origin === CampaignOrigin.DISTRICT ? { ...input, ...toScope(values) } : input;
 }
@@ -274,6 +281,7 @@ export function buildCampaignPatches(
   if (changed('category')) main.category = values.category;
 
   if (changed('fieldsToUpdate')) main.fieldsToUpdate = values.fieldsToUpdate;
+  if (changed('stages')) main.stages = toStageInputs(values.stages);
   if (publish) main.status = 'ACTIVE';
 
   let changesLocked = false;
@@ -301,5 +309,7 @@ export function formFieldFromApi(field: string): keyof CampaignFormValues | null
   const name = field.replace(/^criteria\./, '');
   if (name === 'startsAt') return 'startsOn';
   if (name === 'endsAt') return 'endsOn';
+  // Un error dentro de una etapa llega como `stages.1.name`.
+  if (name.startsWith('stages.')) return 'stages';
   return name in EMPTY_CAMPAIGN_FORM ? (name as keyof CampaignFormValues) : null;
 }

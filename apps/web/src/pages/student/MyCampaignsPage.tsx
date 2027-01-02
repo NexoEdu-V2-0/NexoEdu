@@ -1,47 +1,63 @@
-import { EnrollmentStatus, type MyCampaignCard } from '@nexoedu/shared';
-import { Check, Pencil, Megaphone } from 'lucide-react';
+import type { MyCampaignCard } from '@nexoedu/shared';
+import { ClipboardList, Megaphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CampaignCard, CampaignCardGrid } from '@/components/ui/campaign-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   CampaignCategoryBadge,
   CampaignOriginBadge,
 } from '@/features/campaigns/components/CampaignBadges';
-import { useEnroll, useMyCampaigns } from '@/features/my-campaigns/api';
+import { useEnroll, useMyCampaigns, useMyEnrollments } from '@/features/my-campaigns/api';
 import { CampaignDataDialog } from '@/features/my-campaigns/components/CampaignDataDialog';
+import { EnrollmentList } from '@/features/my-campaigns/components/EnrollmentList';
 import { toastApiError } from '@/lib/api/errors';
 import { formatBogotaDate } from '@/lib/dates';
 
-const ENROLLMENT_VIEW = {
-  NEW: { label: 'Nueva', badge: 'blue' },
-  ENROLLED: { label: 'Inscrito', badge: 'yellow' },
-  UPDATED: { label: 'Actualizado', badge: 'green' },
-} as const;
+const AVAILABLE_TAB = 'disponibles';
+const ENROLLMENTS_TAB = 'inscripciones';
 
-/** Mis campañas (`/student/campaigns`): inscribirse y actualizar los datos que piden. */
+/** Mis campañas (`/student/campaigns`): inscribirse y ver en qué va cada inscripción. */
 export function MyCampaignsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === ENROLLMENTS_TAB ? ENROLLMENTS_TAB : AVAILABLE_TAB;
   const campaigns = useMyCampaigns();
+  const enrollments = useMyEnrollments();
   const enroll = useEnroll();
   const [editing, setEditing] = useState<{
     campaign: MyCampaignCard;
     justEnrolled?: boolean;
   } | null>(null);
+  const error = campaigns.error ?? enrollments.error;
+  // En las que ya se inscribió las sigue desde la otra pestaña.
+  const available = campaigns.data?.filter((campaign) => !campaign.enrollmentStatus);
 
   useEffect(() => {
-    if (campaigns.error) toastApiError(campaigns.error);
-  }, [campaigns.error]);
+    if (error) toastApiError(error);
+  }, [error]);
+
+  function changeTab(value: string) {
+    setSearchParams(value === ENROLLMENTS_TAB ? { tab: ENROLLMENTS_TAB } : {}, { replace: true });
+  }
 
   async function enrollIn(campaign: MyCampaignCard) {
     try {
       // Queda inscrito de una vez; si cierra el formulario, lo completa después.
       setEditing({ campaign: await enroll.mutateAsync(campaign), justEnrolled: true });
-    } catch (error) {
-      toastApiError(error);
+    } catch (cause) {
+      toastApiError(cause);
     }
+  }
+
+  function closeDialog() {
+    // Recién inscrito, la campaña ya no está en Disponibles: lo llevamos a donde quedó.
+    if (editing?.justEnrolled) changeTab(ENROLLMENTS_TAB);
+    setEditing(null);
   }
 
   return (
@@ -50,66 +66,106 @@ export function MyCampaignsPage() {
         title="Mis campañas"
         meta={
           <span>
-            Campañas de tu institución y de la Secretaría de Educación para las que cumples los
-            requisitos. Confirma o corrige tus datos en cada una.
+            Inscríbete en las campañas de tu institución y de la Secretaría de Educación, y mira en
+            qué va cada una.
           </span>
         }
       />
-      {campaigns.isPending ? (
-        <CampaignCardGrid aria-label="Cargando campañas">
-          {[1, 2, 3].map((item) => (
-            <li key={item}>
-              <Skeleton className="h-96 w-full" />
-            </li>
-          ))}
-        </CampaignCardGrid>
-      ) : campaigns.isError ? (
-        <EmptyState
-          title="No pudimos cargar tus campañas"
-          description="Revisa tu conexión e intenta de nuevo."
-          action={
-            <Button variant="outline" size="lg" onClick={() => campaigns.refetch()}>
-              Reintentar
-            </Button>
-          }
-        />
-      ) : campaigns.data.length === 0 ? (
-        <EmptyState
-          icon={<Megaphone aria-hidden="true" />}
-          title="Por ahora no tienes campañas"
-          description="Cuando tu institución o la Secretaría de Educación abran una campaña para ti, la verás aquí y te avisaremos con una notificación."
-        />
-      ) : (
-        <CampaignCardGrid>
-          {campaigns.data.map((campaign) => (
-            <li key={`${campaign.origin}-${campaign.id}`} className="min-w-0">
-              <MyCampaignItem
-                campaign={campaign}
-                enrolling={enroll.isPending}
-                onEnroll={() => enrollIn(campaign)}
-                onEdit={() => setEditing({ campaign })}
-              />
-            </li>
-          ))}
-        </CampaignCardGrid>
-      )}
-      {editing ? <CampaignDataDialog {...editing} onClose={() => setEditing(null)} /> : null}
+      <Tabs value={tab} onValueChange={(value) => changeTab(String(value))}>
+        <TabsList aria-label="Mis campañas">
+          <TabsTrigger value={AVAILABLE_TAB}>
+            Disponibles{available ? ` (${available.length})` : ''}
+          </TabsTrigger>
+          <TabsTrigger value={ENROLLMENTS_TAB}>
+            Mis inscripciones{enrollments.data ? ` (${enrollments.data.length})` : ''}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value={AVAILABLE_TAB}>
+          {campaigns.isError ? (
+            <LoadError onRetry={() => campaigns.refetch()} />
+          ) : !available ? (
+            <LoadingCards />
+          ) : available.length === 0 ? (
+            <EmptyState
+              icon={<Megaphone aria-hidden="true" />}
+              title="Por ahora no tienes campañas nuevas"
+              description="Cuando tu institución o la Secretaría de Educación abran una campaña para ti, la verás aquí y te avisaremos con una notificación."
+              action={
+                enrollments.data?.length ? (
+                  <Button variant="outline" size="lg" onClick={() => changeTab(ENROLLMENTS_TAB)}>
+                    <ClipboardList aria-hidden="true" />
+                    Ver mis inscripciones
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <CampaignCardGrid>
+              {available.map((campaign) => (
+                <li key={`${campaign.origin}-${campaign.id}`} className="min-w-0">
+                  <AvailableCampaign
+                    campaign={campaign}
+                    enrolling={enroll.isPending}
+                    onEnroll={() => enrollIn(campaign)}
+                  />
+                </li>
+              ))}
+            </CampaignCardGrid>
+          )}
+        </TabsContent>
+        <TabsContent value={ENROLLMENTS_TAB}>
+          {enrollments.isError ? (
+            <LoadError onRetry={() => enrollments.refetch()} />
+          ) : !enrollments.data ? (
+            <LoadingCards />
+          ) : (
+            <EnrollmentList
+              enrollments={enrollments.data}
+              onEdit={(campaign) => setEditing({ campaign })}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
+      {editing ? <CampaignDataDialog {...editing} onClose={closeDialog} /> : null}
     </div>
   );
 }
 
-function MyCampaignItem({
+function LoadingCards() {
+  return (
+    <CampaignCardGrid aria-label="Cargando campañas">
+      {[1, 2, 3].map((item) => (
+        <li key={item}>
+          <Skeleton className="h-96 w-full" />
+        </li>
+      ))}
+    </CampaignCardGrid>
+  );
+}
+
+function LoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <EmptyState
+      title="No pudimos cargar tus campañas"
+      description="Revisa tu conexión e intenta de nuevo."
+      action={
+        <Button variant="outline" size="lg" onClick={onRetry}>
+          Reintentar
+        </Button>
+      }
+    />
+  );
+}
+
+function AvailableCampaign({
   campaign,
   enrolling,
   onEnroll,
-  onEdit,
 }: {
   campaign: MyCampaignCard;
   enrolling: boolean;
   onEnroll: () => void;
-  onEdit: () => void;
 }) {
-  const view = ENROLLMENT_VIEW[campaign.enrollmentStatus ?? 'NEW'];
   return (
     <CampaignCard
       title={campaign.title}
@@ -120,38 +176,20 @@ function MyCampaignItem({
         <>
           <CampaignOriginBadge origin={campaign.origin} />
           <CampaignCategoryBadge category={campaign.category} />
-          <Badge variant={view.badge}>{view.label}</Badge>
+          <Badge variant="blue">Nueva</Badge>
         </>
       }
     >
-      {campaign.enrollmentStatus === EnrollmentStatus.UPDATED ? (
-        <p className="flex min-h-11 items-center gap-2 font-semibold text-baq-green-700">
-          <Check className="size-4 shrink-0" aria-hidden="true" />
-          Actualizaste tus datos
-        </p>
-      ) : campaign.enrollmentStatus === EnrollmentStatus.ENROLLED ? (
-        <Button
-          variant="accent"
-          size="lg"
-          className="w-full"
-          aria-label={`Completar mis datos en ${campaign.title}`}
-          onClick={onEdit}
-        >
-          <Pencil aria-hidden="true" />
-          Completar mis datos
-        </Button>
-      ) : (
-        <Button
-          variant="accent"
-          size="lg"
-          className="w-full"
-          aria-label={`Inscribirme en ${campaign.title}`}
-          disabled={enrolling}
-          onClick={onEnroll}
-        >
-          Inscribirme
-        </Button>
-      )}
+      <Button
+        variant="accent"
+        size="lg"
+        className="w-full"
+        aria-label={`Inscribirme en ${campaign.title}`}
+        disabled={enrolling}
+        onClick={onEnroll}
+      >
+        Inscribirme
+      </Button>
     </CampaignCard>
   );
 }

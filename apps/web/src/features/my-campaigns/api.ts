@@ -1,4 +1,4 @@
-import type { CampaignDataUpdate, MyCampaignCard } from '@nexoedu/shared';
+import type { CampaignDataUpdate, MyCampaignCard, MyEnrollment } from '@nexoedu/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
 
@@ -12,6 +12,15 @@ export function useMyCampaigns() {
   return useQuery({
     queryKey: LIST_KEY,
     queryFn: () => apiFetch<MyCampaignCard[]>('/me/campaigns'),
+  });
+}
+
+/** Todas las inscripciones del estudiante, también las cerradas (`GET /me/campaigns/enrollments`). */
+export function useMyEnrollments() {
+  return useQuery({
+    // Cuelga de LIST_KEY: inscribirse o guardar los datos también la refresca.
+    queryKey: [...LIST_KEY, 'enrollments'],
+    queryFn: () => apiFetch<MyEnrollment[]>('/me/campaigns/enrollments'),
   });
 }
 

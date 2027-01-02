@@ -8,7 +8,8 @@ import {
   toCampaignInput,
   type CampaignFormValues,
 } from './campaign-form.rules';
-import { buildCampaign } from './testing';
+import { DEFAULT_STAGES, EMPTY_STAGE } from './stages.rules';
+import { buildCampaign, buildStages } from './testing';
 
 const NOW = new Date('2026-12-21T15:00:00.000Z');
 const valid: CampaignFormValues = {
@@ -132,5 +133,29 @@ describe('formFieldFromApi', () => {
     expect(formFieldFromApi('endsAt')).toBe('endsOn');
     expect(formFieldFromApi('criteria.maxAge')).toBe('maxAge');
     expect(formFieldFromApi('otro')).toBeNull();
+  });
+});
+
+describe('etapas en el formulario', () => {
+  it('pide el nombre de la etapa y las manda completas', () => {
+    const [first, last] = DEFAULT_STAGES;
+    expect(errorsOf({ stages: [first!, EMPTY_STAGE, last!] })).toHaveProperty('stages');
+    const values = { ...valid, stages: [first!, { ...EMPTY_STAGE, name: 'Revisión' }, last!] };
+    const input = toCampaignInput(values, 'INSTITUTIONAL', 'ACTIVE', NOW);
+    expect(input.stages?.map((stage) => stage.name)).toEqual([
+      'Inscripciones',
+      'Revisión',
+      'Cierre',
+    ]);
+  });
+
+  it('al editar solo van si cambiaron', () => {
+    const campaign = buildCampaign({ stages: buildStages(0) });
+    const values = toCampaignForm(campaign);
+    expect(buildCampaignPatches(campaign, values, false, NOW)).toEqual([]);
+    expect(buildCampaignPatches(campaign, { ...values, stages: [] }, false, NOW)).toEqual([
+      { stages: [] },
+    ]);
+    expect(formFieldFromApi('stages.1.name')).toBe('stages');
   });
 });
