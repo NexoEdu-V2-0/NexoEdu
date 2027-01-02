@@ -1,6 +1,11 @@
-import type { CampaignDataUpdate, MyCampaignCard, MyEnrollment } from '@nexoedu/shared';
+import type {
+  CampaignDataUpdate,
+  MyCampaignCard,
+  MyCampaignDocument,
+  MyEnrollment,
+} from '@nexoedu/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch } from '@/lib/api/client';
+import { apiDownload, apiFetch } from '@/lib/api/client';
 
 const LIST_KEY = ['me', 'campaigns'];
 
@@ -56,5 +61,35 @@ export function useUpdateCampaignData(campaign: MyCampaignCard) {
         // El perfil muestra los mismos datos.
         queryClient.invalidateQueries({ queryKey: ['students', 'me'] }),
       ]),
+  });
+}
+
+/** Descarga el PDF de la institución (`template`) o lo que subió el estudiante (`mine`). */
+export function downloadMyDocument(
+  enrollment: MyEnrollment,
+  which: 'template' | 'mine',
+): Promise<void> {
+  const file = which === 'template' ? 'file' : 'submission/file';
+  return apiDownload(`${campaignPath(enrollment)}/document/${file}`, 'documento');
+}
+
+/**
+ * Envía el documento a la institución (`PUT /me/campaigns/INSTITUTIONAL/:id/document/submission`).
+ *
+ * @throws {ApiError} 400 si no es PDF ni foto; 409 si ya no se puede enviar.
+ */
+export function useSubmitDocument(enrollment: MyEnrollment) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => {
+      const body = new FormData();
+      body.append('file', file);
+      return apiFetch<MyCampaignDocument>(`${campaignPath(enrollment)}/document/submission`, {
+        method: 'PUT',
+        body,
+      });
+    },
+    // También si falla: pudo vencer la fecha con la página abierta.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: LIST_KEY }),
   });
 }

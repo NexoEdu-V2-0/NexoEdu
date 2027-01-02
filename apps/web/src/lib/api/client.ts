@@ -91,6 +91,17 @@ export async function apiDownload(path: string, fallbackName = 'archivo'): Promi
 }
 
 /**
+ * Trae un archivo de la API para mostrarlo en pantalla (la foto de un documento).
+ * Como en {@link apiDownload}, un `<img src="/api/...">` no mandaría el token.
+ *
+ * @param path Ruta de la API sin el prefijo `/api`.
+ * @throws {ApiError} Si la API responde con un error.
+ */
+export async function apiBlob(path: string): Promise<Blob> {
+  return (await sendWithRenewal(path, {})).blob();
+}
+
+/**
  * Saca el nombre del archivo de una cabecera `Content-Disposition`.
  *
  * @param header Valor de la cabecera, por ejemplo `attachment; filename="errores.xlsx"`.

@@ -12,6 +12,12 @@ import {
 } from '@nexoedu/shared';
 import { z } from 'zod';
 import { endOfBogotaDay, toBogotaDay } from './campaigns.rules';
+import {
+  documentFormSchema,
+  EMPTY_DOCUMENT,
+  toDocumentForm,
+  type DocumentFormValue,
+} from './document.rules';
 import { stageFormSchema, toStageForms, toStageInputs, type StageFormValue } from './stages.rules';
 
 export const TITLE_MAX = 120;
@@ -42,6 +48,8 @@ export interface CampaignFormValues {
   emailMessage: string;
   /** Vacío = la campaña no usa etapas. */
   stages: StageFormValue[];
+  /** Solo en las institucionales. Se guarda aparte, porque lleva un archivo. */
+  document: DocumentFormValue;
   scope: CampaignScope;
   scopeLocalityIds: number[];
   scopeTenantIds: string[];
@@ -65,6 +73,7 @@ export const EMPTY_CAMPAIGN_FORM: CampaignFormValues = {
   fieldsToUpdate: ['email', 'phone', 'address'],
   emailMessage: '',
   stages: [],
+  document: EMPTY_DOCUMENT,
   scope: CampaignScope.ALL,
   scopeLocalityIds: [],
   scopeTenantIds: [],
@@ -97,6 +106,7 @@ export function toCampaignForm(campaign: CampaignDetail): CampaignFormValues {
     fieldsToUpdate: campaign.fieldsToUpdate,
     emailMessage: campaign.emailMessage,
     stages: toStageForms(campaign.stages),
+    document: toDocumentForm(campaign.document),
     scope: district?.scope ?? CampaignScope.ALL,
     scopeLocalityIds: district?.scopeLocalityIds ?? [],
     scopeTenantIds: district?.scopeTenantIds ?? [],
@@ -153,6 +163,7 @@ export function campaignFormSchema(
       readyToGraduate: z.boolean(),
       fieldsToUpdate: z.array(z.custom<CampaignFieldToUpdate>()),
       stages: z.array(stageFormSchema),
+      document: documentFormSchema,
       scope: z.custom<CampaignScope>(),
       scopeLocalityIds: z.array(z.number()),
       scopeTenantIds: z.array(z.string()),

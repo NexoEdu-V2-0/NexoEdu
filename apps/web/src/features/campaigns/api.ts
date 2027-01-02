@@ -2,6 +2,8 @@ import type {
   AdvanceCampaignStageRequest,
   CampaignCategory,
   CampaignDetail,
+  CampaignDocumentFilter,
+  CampaignDocumentReview,
   CampaignFollowUp,
   CampaignInput,
   CampaignOrigin,
@@ -10,13 +12,15 @@ import type {
   DistrictCampaignInput,
   DistrictCampaignPatch,
   PageResult,
+  ReviewCampaignDocumentRequest,
   SchoolDistrictCampaign,
   TenantSummary,
 } from '@nexoedu/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchTenants } from '@/features/tenants/api';
-import { apiDownload, apiFetch } from '@/lib/api/client';
+import { apiBlob, apiDownload, apiFetch } from '@/lib/api/client';
 import { campaignsEndpoint, CAMPAIGNS_PAGE_SIZE } from './campaigns.rules';
+import type { DocumentFormValue } from './document.rules';
 import type { FollowUpFilters } from './follow-up.rules';
 
 // El máximo que acepta la API por página.
@@ -209,6 +213,94 @@ export function useDiscardCampaign(origin: CampaignOrigin, id: string) {
       }),
     // Solo las listas: volver a pedir el detalle borrado daría un 404 en pantalla.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['campaigns', origin, 'list'] }),
+  });
+}
+
+const documentPath = (id: string) => `/campaigns/${encodeURIComponent(id)}/document`;
+const submissionPath = (id: string, studentId: string) =>
+  `${documentPath(id)}/submissions/${encodeURIComponent(studentId)}`;
+
+/**
+ * Pone, cambia o quita el documento de una campaña de la institución. Sin archivo
+ * nuevo, la API conserva el que ya tenía.
+ *
+ * @throws {ApiError} 409 `CAMPAIGN_DOCUMENT_CONFLICT` si ya hay estudiantes que lo devolvieron.
+ */
+export function useSaveCampaignDocument() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, document }: { id: string; document: DocumentFormValue }) => {
+      if (!document.enabled) {
+        await apiFetch<void>(documentPath(id), { method: 'DELETE' });
+        return;
+      }
+      const body = new FormData();
+      body.append('name', document.name);
+      body.append('instructions', document.instructions);
+      body.append('mustReturn', String(document.mustReturn));
+      body.append('dueDate', document.dueDate);
+      if (document.file) body.append('file', document.file);
+      await apiFetch<CampaignDetail>(documentPath(id), { method: 'PUT', body });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+  });
+}
+
+/** Descarga el PDF que dejó la institución. */
+export function downloadCampaignDocument(id: string): Promise<void> {
+  return apiDownload(`${documentPath(id)}/file`, 'documento.pdf');
+}
+
+/** Inscritos y en qué va el documento de cada uno. */
+export function useDocumentReview(
+  id: string,
+  status: CampaignDocumentFilter | '',
+  page: number,
+  pageSize: number,
+) {
+  return useQuery({
+    queryKey: ['campaigns', 'document', id, 'list', status, page, pageSize],
+    queryFn: () => {
+      const query = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+        ...(status ? { status } : {}),
+      });
+      return apiFetch<CampaignDocumentReview>(`${documentPath(id)}/submissions?${query}`);
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** La foto que subió un estudiante, para verla en pantalla. */
+export function useSubmissionPhoto(id: string, studentId: string) {
+  return useQuery({
+    queryKey: ['campaigns', 'document', id, 'photo', studentId],
+    queryFn: () => apiBlob(`${submissionPath(id, studentId)}/file`),
+    // Es un documento de un menor: no se queda en memoria al cerrar, y cada
+    // apertura queda en la auditoría, así que tampoco se pide de más.
+    gcTime: 0,
+    staleTime: Infinity,
+  });
+}
+
+/** Descarga lo que subió un estudiante. */
+export function downloadSubmission(id: string, studentId: string): Promise<void> {
+  return apiDownload(`${submissionPath(id, studentId)}/file`, 'documento');
+}
+
+/**
+ * Aprueba o devuelve el documento de un estudiante.
+ *
+ * @throws {ApiError} 409 `CAMPAIGN_DOCUMENT_CONFLICT` si ya cambió de estado.
+ */
+export function useReviewSubmission(id: string, studentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ReviewCampaignDocumentRequest) =>
+      apiFetch<void>(`${submissionPath(id, studentId)}/review`, { method: 'POST', json: input }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ['campaigns', 'document', id, 'list'] }),
   });
 }
 

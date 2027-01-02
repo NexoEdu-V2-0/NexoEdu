@@ -30,7 +30,12 @@ import { CharacterCount, Textarea } from '@/components/ui/textarea';
 import { fieldErrorsFrom, formatDate } from '@/features/students/students.rules';
 import { ApiError } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
-import { useCreateCampaign, useUpdateCampaign, useUploadCampaignImage } from '../api';
+import {
+  useCreateCampaign,
+  useSaveCampaignDocument,
+  useUpdateCampaign,
+  useUploadCampaignImage,
+} from '../api';
 import {
   buildCampaignPatches,
   campaignFormSchema,
@@ -50,9 +55,11 @@ import {
   FIELD_GROUPS,
   toggleFieldGroup,
 } from '../campaigns.rules';
+import { documentChanged } from '../document.rules';
 import { CampaignCategoryBadge, CampaignOriginBadge } from './CampaignBadges';
 import { CampaignImageSection } from './CampaignImageSection';
 import { CriteriaSection } from './CriteriaSection';
+import { DocumentSection } from './DocumentSection';
 import { ScopeSection } from './ScopeSection';
 import { StagesSection } from './StagesSection';
 
@@ -73,6 +80,7 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
   const create = useCreateCampaign(origin);
   const update = useUpdateCampaign(origin, campaign?.id ?? '');
   const uploadImage = useUploadCampaignImage(origin);
+  const saveDocument = useSaveCampaignDocument();
   // El archivo elegido y una URL temporal para verlo sin subirlo.
   const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const previewUrl = image?.url ?? campaign?.imageUrl ?? null;
@@ -112,6 +120,9 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
       return;
     }
     try {
+      if (id && documentChanged(campaign?.document ?? null, values.document)) {
+        await saveDocument.mutateAsync({ id, document: values.document });
+      }
       if (image && id) await uploadImage.mutateAsync({ id, file: image.file });
       toast.success(
         publish ? 'Campaña publicada' : campaign ? 'Cambios guardados' : 'Borrador guardado',
@@ -121,7 +132,9 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
     } catch (error) {
       // La campaña ya quedó guardada: seguimos en su edición para no crearla dos veces.
       toastApiError(error);
-      toast.warning('La campaña se guardó, pero sin la imagen nueva. Intenta subirla otra vez.');
+      toast.warning(
+        'La campaña se guardó, pero faltó la imagen o el documento. Revísalos e intenta otra vez.',
+      );
       navigate(`${campaignsPath(origin)}/${id}/edit`, { replace: true });
     }
   }
@@ -177,6 +190,7 @@ export function CampaignForm({ origin, catalogs, campaign }: CampaignFormProps) 
               />
               <FieldsSection />
               <StagesSection campaign={campaign} locked={locked && !canBeDraft} />
+              {isDistrict ? null : <DocumentSection stored={Boolean(campaign?.document)} />}
             </>
           )}
           <EmailSection />

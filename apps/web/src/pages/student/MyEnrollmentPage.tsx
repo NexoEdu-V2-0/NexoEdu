@@ -15,6 +15,7 @@ import {
 import { StageTimeline } from '@/features/campaigns/components/StageTimeline';
 import { useMyEnrollments } from '@/features/my-campaigns/api';
 import { CampaignDataDialog } from '@/features/my-campaigns/components/CampaignDataDialog';
+import { DocumentCard } from '@/features/my-campaigns/components/DocumentCard';
 import { EnrollmentState } from '@/features/my-campaigns/components/EnrollmentState';
 import { hasPendingData } from '@/features/my-campaigns/enrollments.rules';
 import { useBreadcrumbEntity } from '@/layouts/AppLayout';
@@ -86,6 +87,9 @@ function EnrollmentDetail({ enrollment }: { enrollment: MyEnrollment }) {
           </Button>
         ) : null}
       </SectionCard>
+      {enrollment.document ? (
+        <DocumentCard enrollment={enrollment} document={enrollment.document} />
+      ) : null}
       {enrollment.stages.length > 0 ? (
         <>
           <SectionCard title="Etapas de la campaña">
