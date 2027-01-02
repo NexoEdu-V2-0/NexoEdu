@@ -28,6 +28,7 @@ import { MfaLoginPage } from '@/pages/public/MfaLoginPage';
 import { ResetPasswordPage } from '@/pages/public/ResetPasswordPage';
 import { ConsentPage } from '@/pages/student/ConsentPage';
 import { MyCampaignsPage } from '@/pages/student/MyCampaignsPage';
+import { MyEnrollmentPage } from '@/pages/student/MyEnrollmentPage';
 import { MyRequestsPage } from '@/pages/student/MyRequestsPage';
 import { ProfilePage } from '@/pages/student/ProfilePage';
 import { StudentSchoolPage } from '@/pages/student/StudentSchoolPage';
@@ -126,6 +127,10 @@ export const router = createBrowserRouter([
             children: [
               { path: '/student/profile', element: <ProfilePage /> },
               { path: '/student/campaigns', element: <MyCampaignsPage /> },
+              {
+                path: '/student/campaigns/enrollments/:origin/:id',
+                element: <MyEnrollmentPage />,
+              },
               { path: '/student/requests', element: <MyRequestsPage /> },
               { path: '/student/school', element: <StudentSchoolPage /> },
               { path: '/consent', element: <ConsentPage /> },

@@ -30,6 +30,7 @@ import { FinishCampaignDialog } from './FinishCampaignDialog';
 import { FollowUpSection } from './FollowUpSection';
 import { INITIAL_FOLLOW_UP } from '../follow-up.rules';
 import { ReminderDialog } from './ReminderDialog';
+import { StagesPanel } from './StagesPanel';
 
 /** Detalle y seguimiento de una campaña, igual para el admin y el superadmin. */
 export function CampaignDetailView({ origin, id }: { origin: CampaignOrigin; id: string }) {
@@ -165,6 +166,8 @@ function CampaignDetailContent({
           se extiende. El recordatorio se puede enviar una vez cada 24 horas.
         </DismissibleCallout>
       ) : null}
+
+      {campaign.stages.length > 0 ? <StagesPanel campaign={campaign} /> : null}
 
       <FollowUpSection campaign={campaign} catalogs={catalogs.data} />
 

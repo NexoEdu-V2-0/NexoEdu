@@ -154,6 +154,8 @@ Los tipos de S3 y S4 los publica cada dueño del back el primer día del sprint;
 
 **7.3 Origen en las rutas.** Las rutas del estudiante y del seguimiento llevan el origen: `/me/campaigns/:origin/:id/...` con `DISTRICT` o `INSTITUTIONAL`. **Por qué:** las distritales viven en `public` y las institucionales en el schema del colegio (ADR 0007), y un id solo no dice dónde buscar.
 
+**7.3.1 Mis inscripciones y etapas (HU-113F).** `/student/campaigns` tiene dos pestañas: "Disponibles" (las de `GET /me/campaigns` en las que aún no se inscribe) y "Mis inscripciones" (`GET /me/campaigns/enrollments`, también las cerradas). El detalle vive en `/student/campaigns/enrollments/:origin/:id`, la misma ruta que llega en los avisos. Las etapas se pintan igual para los tres roles con `StageTimeline`; solo quien lanzó la campaña ve `StagesPanel`. **Por qué:** así todos leen lo mismo, y la institución no puede mover una distrital.
+
 **7.4 Imágenes de campañas.** Se suben con `PUT /campaigns/:id/image` (multipart, campo `image`, JPG, PNG o WebP hasta 2 MB). La campaña trae `imageUrl` firmada que **vence** (60 min): no se guarda, se usa la que llega con la campaña. Si es `null`, fondo por defecto. **Por qué:** el bucket de las imágenes es privado (ADR 0012 y 0016); la URL firmada solo abre esa imagen y por un rato.
 
 **7.5 Notificaciones.** `GET /notifications/unread-count` cada 60 s para la campana. **Por qué:** sin websockets en el stack, una consulta cada minuto basta y no carga la API.

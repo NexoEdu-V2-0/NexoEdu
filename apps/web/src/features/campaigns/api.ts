@@ -1,4 +1,5 @@
 import type {
+  AdvanceCampaignStageRequest,
   CampaignCategory,
   CampaignDetail,
   CampaignFollowUp,
@@ -172,6 +173,24 @@ export function useUpdateCampaign(origin: CampaignOrigin, id: string) {
       }
     },
     // También si falla: el primer cambio pudo quedar guardado.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+  });
+}
+
+/**
+ * Pasa a la etapa siguiente y avisa a los inscritos (`POST /campaigns/:id/stages/advance`).
+ *
+ * @throws {ApiError} 409 `CAMPAIGN_STAGE_CONFLICT` si otra persona ya la avanzó.
+ */
+export function useAdvanceStage(origin: CampaignOrigin, id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: AdvanceCampaignStageRequest) =>
+      apiFetch<CampaignDetail>(
+        `${campaignsEndpoint(origin)}/${encodeURIComponent(id)}/stages/advance`,
+        { method: 'POST', json: input },
+      ),
+    // También si falla: si otra persona la avanzó, hay que mostrar la etapa de verdad.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
   });
 }

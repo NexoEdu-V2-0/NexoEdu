@@ -16,6 +16,7 @@ import {
 } from '@/features/campaigns/components/CampaignBadges';
 import { FollowUpStats } from '@/features/campaigns/components/FollowUpSection';
 import { FollowUpStudents } from '@/features/campaigns/components/FollowUpStudents';
+import { StageTimeline } from '@/features/campaigns/components/StageTimeline';
 import { ProgressDonut } from '@/features/campaigns/components/ProgressDonut';
 import {
   parseFollowUpFilters,
@@ -127,6 +128,15 @@ function DistrictContent({ campaign }: { campaign: SchoolDistrictCampaign }) {
           {campaign.description}
         </p>
       </SectionCard>
+
+      {campaign.stages.length > 0 ? (
+        <SectionCard
+          title="En qué va"
+          description="La Alcaldía maneja las etapas de esta campaña; aquí solo las consultas."
+        >
+          <StageTimeline stages={campaign.stages} />
+        </SectionCard>
+      ) : null}
 
       {followUp.isError ? (
         <EmptyState
