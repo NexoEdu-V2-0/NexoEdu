@@ -12,6 +12,8 @@ import { AuditService } from '../../core/audit/audit.service';
 import { CatalogService } from '../../core/catalogs/catalog.service';
 import { StorageService } from '../../infrastructure/storage/storage.service';
 import { StudentHistoryService } from '../students/student-history.service';
+import { CampaignDocumentsRepository } from './campaign-documents.repository';
+import { toMyCampaignDocument } from './campaign-documents.rules';
 import { CampaignNotifier } from './campaign-notifier';
 import type { EligibleCampaignRow } from './eligibility.repository';
 import { bogotaToday } from './eligibility.rules';
@@ -45,6 +47,7 @@ export class MyCampaignsService {
     private readonly audit: AuditService,
     private readonly notifier: CampaignNotifier,
     private readonly storage: StorageService,
+    private readonly documents: CampaignDocumentsRepository,
   ) {}
 
   /**
@@ -66,9 +69,10 @@ export class MyCampaignsService {
    */
   async listEnrollments(userId: string): Promise<MyEnrollment[]> {
     const student = await this.findStudent(userId);
-    const [rows, open] = await Promise.all([
+    const [rows, open, submissions] = await Promise.all([
       this.repository.listEnrollments(student.id),
       this.eligibility.listEligibleCampaigns(student.id),
+      this.documents.listByStudent(student.id),
     ]);
     const now = new Date();
     return Promise.all(
@@ -79,6 +83,15 @@ export class MyCampaignsService {
           canUpdateData: open.some(
             (c) => c.origin === enrollment.campaignOrigin && c.id === campaign.id,
           ),
+          // Una distrital no tiene la columna, así que queda en `null`.
+          document:
+            'document' in campaign
+              ? toMyCampaignDocument(
+                  campaign,
+                  submissions.find((s) => s.campaignId === campaign.id) ?? null,
+                  now,
+                )
+              : null,
         }),
       ),
     );

@@ -22,6 +22,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+import { MyCampaignDocumentDto } from './campaign-document.dto';
 import { CampaignStageDto } from './campaign-stages.dto';
 
 // `undefined` = no se mandó (queda igual). `null` se acepta solo en los
@@ -173,4 +174,7 @@ export class MyEnrollmentDto
 
   @ApiProperty({ type: [CampaignStageDto] })
   stages!: CampaignStageDto[];
+
+  @ApiProperty({ type: MyCampaignDocumentDto, nullable: true })
+  document!: MyCampaignDocumentDto | null;
 }

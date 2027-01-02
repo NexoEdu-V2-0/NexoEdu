@@ -155,6 +155,98 @@ export interface AdvanceCampaignStageRequest {
   sendEmail: boolean;
 }
 
+/** Estado del documento que devolvió un estudiante (HU-114). Sin enviar, es `null`. */
+export const CampaignDocumentStatus = {
+  IN_REVIEW: 'IN_REVIEW',
+  APPROVED: 'APPROVED',
+  RETURNED: 'RETURNED',
+} as const;
+
+/** En qué va el documento de un estudiante. */
+export type CampaignDocumentStatus =
+  (typeof CampaignDocumentStatus)[keyof typeof CampaignDocumentStatus];
+
+/** Peso máximo de un documento de campaña, el de la institución o el del estudiante. */
+export const CAMPAIGN_DOCUMENT_MAX_MB = 5;
+
+/** Largos máximos de los textos del documento. */
+export const CAMPAIGN_DOCUMENT_NAME_MAX_LENGTH = 80;
+export const CAMPAIGN_DOCUMENT_TEXT_MAX_LENGTH = 500;
+
+/** Días que se guarda lo que subió el estudiante después de terminar la campaña (ADR 0019). */
+export const CAMPAIGN_DOCUMENT_RETENTION_DAYS = 90;
+
+/** Datos del documento que la institución le pone a una campaña suya. */
+export interface CampaignDocumentInput {
+  /** Cómo se llama, por ejemplo "Autorización del acudiente". */
+  name: string;
+  /** Texto plano: qué hacer con él. */
+  instructions: string;
+  /** `true` si el estudiante lo debe devolver; `false` si solo lo descarga. */
+  mustReturn: boolean;
+  /** Último día para devolverlo, `YYYY-MM-DD`. */
+  dueDate: string | null;
+}
+
+/** Documento de una campaña institucional. El archivo se pide aparte. */
+export type CampaignDocument = CampaignDocumentInput;
+
+/** El documento como lo ve el estudiante inscrito, con lo que él devolvió. */
+export interface MyCampaignDocument extends CampaignDocument {
+  /** `null` si no lo ha devuelto. */
+  status: CampaignDocumentStatus | null;
+  /** Por qué se lo devolvieron; solo con `RETURNED`. */
+  returnReason: string | null;
+  /** ISO 8601 en UTC. */
+  submittedAt: string | null;
+  /** `true` si hoy lo puede subir (o volver a subir). */
+  canSubmit: boolean;
+  /** `false` si no ha subido nada o el archivo ya se borró (ADR 0019). */
+  hasFile: boolean;
+}
+
+/** Filtro de la revisión: un estado, o `PENDING` para los que no lo han devuelto. */
+export type CampaignDocumentFilter = CampaignDocumentStatus | 'PENDING';
+
+/** Parámetros de `GET /campaigns/:id/document/submissions`. */
+export interface CampaignDocumentQuery extends PageQuery {
+  status?: CampaignDocumentFilter;
+}
+
+/** Un estudiante inscrito y lo que devolvió. */
+export interface CampaignDocumentSubmission {
+  studentId: string;
+  firstNames: string;
+  lastNames: string;
+  gradeCode: string;
+  groupName: string | null;
+  /** `null` si no lo ha devuelto. */
+  status: CampaignDocumentStatus | null;
+  returnReason: string | null;
+  /** ISO 8601 en UTC. */
+  submittedAt: string | null;
+  /** ISO 8601 en UTC. */
+  reviewedAt: string | null;
+  /** Qué subió; `null` si nada o si el archivo ya se borró. */
+  fileKind: 'PDF' | 'IMAGE' | null;
+}
+
+/** Respuesta de `GET /campaigns/:id/document/submissions`. */
+export interface CampaignDocumentReview {
+  pending: number;
+  inReview: number;
+  approved: number;
+  returned: number;
+  students: PageResult<CampaignDocumentSubmission>;
+}
+
+/** Cuerpo de `POST /campaigns/:id/document/submissions/:studentId/review`. */
+export interface ReviewCampaignDocumentRequest {
+  status: 'APPROVED' | 'RETURNED';
+  /** Obligatorio al devolverlo; lo lee el estudiante. */
+  reason?: string;
+}
+
 /** Cuerpo de `POST /campaigns`. El colegio se toma de la sesión del administrador. */
 export interface CampaignInput {
   title: string;
@@ -212,6 +304,8 @@ interface CampaignDetails {
   category: CampaignCategory;
   /** Etapas en orden; vacío si la campaña no usa. */
   stages: CampaignStage[];
+  /** Documento de la institución (HU-114); `null` si no tiene. En una distrital siempre es `null`. */
+  document: CampaignDocument | null;
   startsAt: string;
   status: CampaignStatus;
   /**
@@ -377,6 +471,8 @@ export interface MyEnrollment extends Omit<MyCampaignCard, 'enrollmentStatus'> {
   canUpdateData: boolean;
   /** Etapas en orden; vacío si la campaña no usa. */
   stages: CampaignStage[];
+  /** Documento que dejó la institución, o `null`. */
+  document: MyCampaignDocument | null;
 }
 
 /**

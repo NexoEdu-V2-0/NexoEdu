@@ -158,7 +158,7 @@ Para rotar la contraseña: se corre el paso 2 con la nueva y se actualizan el se
 
 Las imágenes de las tarjetas de campaña (HU-76, ADR 0012 y 0016) se guardan en Supabase Storage, por su protocolo S3, cuando la API corre en Render, porque el disco de Render se borra en cada despliegue. Con `docker compose up` y en la Alcaldía se usa `STORAGE_PROVIDER=local` y un volumen, sin cuentas externas.
 
-1. En el panel de Supabase, *Storage*: crea el bucket `campaign-images` **privado**, con límite de archivo de 2 MB y solo el tipo `image/webp`.
+1. En el panel de Supabase, *Storage*: crea el bucket `campaign-images` **privado**, con límite de archivo de 5 MB y solo los tipos `image/webp` y `application/pdf` (el PDF es para los documentos de campaña, HU-114).
 2. *Storage → Settings*: activa **S3 protocol connection**.
 3. En la misma pantalla crea una **Access key** y copia el id y el secreto. Son secretos y dan acceso a todos los buckets del proyecto: no los pegues en el repo, en chats ni en el PR.
 4. En Render, en las variables de la API: `S3_ACCESS_KEY_ID` y `S3_SECRET_ACCESS_KEY`. `STORAGE_PROVIDER=s3`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `STORAGE_SIGNED_URL_TTL_MINUTES` y `CAMPAIGN_IMAGE_MAX_MB` ya vienen en `render.yaml`.

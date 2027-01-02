@@ -20,6 +20,7 @@ import {
   type DistrictCampaignPatch,
   type EligibilityCriteria,
 } from '@nexoedu/shared';
+import { CampaignDocumentDto } from './campaign-document.dto';
 import { CampaignStageDto, CampaignStageInputDto } from './campaign-stages.dto';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -283,6 +284,7 @@ export class CampaignDetailDto extends OmitType(CampaignInputDto, [
   'stages',
 ]) {
   @ApiProperty({ type: [CampaignStageDto] }) stages!: CampaignStageDto[];
+  @ApiProperty({ type: CampaignDocumentDto, nullable: true }) document!: CampaignDocumentDto | null;
   @ApiProperty({ enum: CampaignCategory }) category!: CampaignCategory;
   @ApiProperty() canDiscard!: boolean;
   @ApiProperty({ format: 'uuid' }) id!: string;

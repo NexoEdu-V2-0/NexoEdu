@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { LocalStorageAdapter } from './adapters/local-storage.adapter';
-import { isValidStorageKey } from './storage.rules';
+import { isDocumentKey, isValidStorageKey } from './storage.rules';
 import type { StorageAdapter } from './storage.types';
 
 /**
@@ -22,7 +22,17 @@ export class StorageService {
   /** URL de solo lectura que vence a los `STORAGE_SIGNED_URL_TTL_MINUTES`. */
   getSignedUrl(key: string): Promise<string> {
     this.assertKey(key);
+    if (isDocumentKey(key)) throw new Error('Un documento no se entrega con un enlace firmado');
     return this.adapter.getSignedUrl(key);
+  }
+
+  /**
+   * Trae el archivo para que la API lo entregue ella misma (documentos de campaña).
+   * @returns los bytes, o `null` si no existe.
+   */
+  read(key: string): Promise<Buffer | null> {
+    this.assertKey(key);
+    return this.adapter.read(key);
   }
 
   /** Borra el archivo; si no existe no pasa nada. */
@@ -37,7 +47,11 @@ export class StorageService {
    * @throws NotFoundException si el adaptador no es local o el archivo no está.
    */
   async readLocal(key: string): Promise<Buffer> {
-    if (!(this.adapter instanceof LocalStorageAdapter) || !isValidStorageKey(key)) {
+    if (
+      !(this.adapter instanceof LocalStorageAdapter) ||
+      !isValidStorageKey(key) ||
+      isDocumentKey(key)
+    ) {
       throw new NotFoundException('No encontramos ese archivo.');
     }
     const data = await this.adapter.read(key);

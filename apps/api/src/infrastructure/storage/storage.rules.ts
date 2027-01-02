@@ -3,10 +3,10 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 // Solo aceptamos claves con la forma exacta que generamos nosotros. Así una clave
 // con `..` o una ruta absoluta nunca llega al disco ni al proveedor S3.
 const STORAGE_KEY =
-  /^(campaigns\/(district|[0-9a-f-]{36})|logos\/[0-9a-f-]{36})\/[0-9a-f-]{36}\.webp$/;
+  /^((campaigns\/(district|[0-9a-f-]{36})|logos\/[0-9a-f-]{36})\/[0-9a-f-]{36}\.webp|documents\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|webp))$/;
 
-/** Indica si la clave tiene la forma `campaigns/<tenantId|district>/<uuid>.webp`
- * o `logos/<tenantId>/<uuid>.webp`. */
+/** Indica si la clave tiene la forma `campaigns/<tenantId|district>/<uuid>.webp`,
+ * `logos/<tenantId>/<uuid>.webp` o `documents/<tenantId>/<uuid>.(pdf|webp)`. */
 export function isValidStorageKey(key: string): boolean {
   return STORAGE_KEY.test(key);
 }
@@ -23,6 +23,19 @@ export function buildCampaignImageKey(owner: string): string {
 /** Clave aleatoria del logo de un colegio (HU-26). */
 export function buildLogoKey(tenantId: string): string {
   return `logos/${tenantId}/${randomUUID()}.webp`;
+}
+
+/** Clave aleatoria de un documento de campaña (HU-114): un PDF o una foto en WebP. */
+export function buildDocumentKey(tenantId: string, extension: 'pdf' | 'webp'): string {
+  return `documents/${tenantId}/${randomUUID()}.${extension}`;
+}
+
+/**
+ * Los documentos pueden ser de menores: solo salen por la API, con sesión y auditoría,
+ * nunca por un enlace firmado que cualquiera pueda reenviar (ADR 0019).
+ */
+export function isDocumentKey(key: string): boolean {
+  return key.startsWith('documents/');
 }
 
 /** Firma HMAC-SHA256 (en hexadecimal) de la clave y el vencimiento. */

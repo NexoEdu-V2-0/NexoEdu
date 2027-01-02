@@ -61,6 +61,7 @@ function enrollment(overrides: Partial<MyEnrollment> = {}): MyEnrollment {
     enrollmentUpdatedAt: '2027-01-04T15:00:00.000Z',
     canUpdateData: true,
     stages: [],
+    document: null,
     ...overrides,
   };
 }

@@ -18,6 +18,7 @@
     "db:seed:demo": "tsx prisma/seed/demo/demo-seed.ts",
     "names:format": "tsx scripts/format-stored-names.ts",
     "metrics:run": "tsx scripts/run-metrics.ts",
+    "documents:purge": "pnpm build && node dist/scripts/purge-documents.js",
     "reminders:run": "pnpm build && node dist/scripts/run-reminders.js",
     "mfa:disable": "pnpm build && node dist/scripts/disable-mfa.js",
     "test": "vitest run",

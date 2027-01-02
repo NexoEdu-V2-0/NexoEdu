@@ -4,6 +4,7 @@ import {
   type CampaignFieldToUpdate,
   type CampaignStatus,
   type MyCampaignCard,
+  type MyCampaignDocument,
   type MyEnrollment,
   type OccupationStatus,
 } from '@nexoedu/shared';
@@ -80,7 +81,7 @@ export interface EnrollmentRow {
  * Pasa una inscripción y su campaña a la fila de Mis inscripciones.
  * @param enrollment Inscripción del estudiante.
  * @param campaign Campaña institucional o distrital, abierta o cerrada.
- * @param extra URL de la portada, hora actual y si aún puede cambiar sus datos.
+ * @param extra URL de la portada, hora actual, si aún puede cambiar sus datos y su documento.
  */
 export function toMyEnrollment(
   enrollment: EnrollmentRow,
@@ -89,7 +90,12 @@ export function toMyEnrollment(
     status: CampaignStatus;
     stages: unknown;
   },
-  extra: { now: Date; imageUrl: string | null; canUpdateData: boolean },
+  extra: {
+    now: Date;
+    imageUrl: string | null;
+    canUpdateData: boolean;
+    document: MyCampaignDocument | null;
+  },
 ): MyEnrollment {
   const card = toMyCampaignCard(
     {
@@ -109,6 +115,7 @@ export function toMyEnrollment(
     enrollmentUpdatedAt: enrollment.updatedAt.toISOString(),
     canUpdateData: extra.canUpdateData,
     stages: toCampaignStages(campaign),
+    document: extra.document,
   };
 }
 

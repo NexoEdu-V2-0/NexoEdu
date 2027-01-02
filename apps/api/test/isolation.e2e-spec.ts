@@ -1944,3 +1944,34 @@ describe('Contacto del colegio que edita el admin (HU-99)', () => {
     expect(after.address).toBe(before.address);
   });
 });
+
+describe('Documento de una campaña (HU-114)', () => {
+  it('el admin de B no lo ve, no lo cambia ni lo quita aunque conozca el id', async () => {
+    const { id } = await ctx.tenants.forSchema(schoolA.schemaName).campaign.create({
+      data: {
+        title: 'Con documento',
+        createdByUserId: randomUUID(),
+        description: 'x',
+        emailMessage: 'x',
+        status: 'ACTIVE',
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + 86_400_000),
+        fieldsToUpdate: ['phone'],
+        document: {
+          name: 'Permiso',
+          instructions: '',
+          mustReturn: true,
+          dueDate: null,
+          fileKey: `documents/${schoolA.id}/${randomUUID()}.pdf`,
+        },
+      },
+    });
+    const as = (method: 'get' | 'put' | 'delete', path = '') =>
+      ctx.api()[method](`/campaigns/${id}/document${path}`).set('Authorization', adminB);
+
+    await as('get', '/file').expect(404);
+    await as('get', '/submissions').expect(404);
+    await as('put').field({ name: 'Otro', mustReturn: 'false' }).expect(404);
+    await as('delete').expect(404);
+  });
+});

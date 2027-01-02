@@ -16,6 +16,7 @@ import {
   type EligibilityCriteria,
 } from '@nexoedu/shared';
 import { isDeepStrictEqual } from 'node:util';
+import { toCampaignDocument } from './campaign-documents.rules';
 import { prepareStages, toCampaignStages } from './campaign-stages.rules';
 
 const bogotaDate = new Intl.DateTimeFormat('en-CA', {
@@ -73,6 +74,8 @@ export interface CampaignRow extends ReturnType<typeof criteriaColumns> {
   fieldsToUpdate: string[];
   /** Lista JSON de etapas; se lee y se escribe con `campaign-stages.rules.ts`. */
   stages: unknown;
+  /** Objeto JSON del documento; las distritales no tienen la columna. */
+  document?: unknown;
   status: CampaignStatus;
   startsAt: Date;
   endsAt: Date | null;
@@ -358,6 +361,7 @@ export function toCampaignDetail(
     fieldsToUpdate: CAMPAIGN_FIELDS_TO_UPDATE.filter((field) => row.fieldsToUpdate.includes(field)),
     criteria: readCriteria(row),
     stages: toCampaignStages(row),
+    document: toCampaignDocument(row.document),
     startsAt: row.startsAt.toISOString(),
     status: campaignStatus(row, now),
     imageUrl,
